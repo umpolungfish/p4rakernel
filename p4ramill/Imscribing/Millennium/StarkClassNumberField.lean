@@ -14,8 +14,8 @@ therefore be stated for this exact field.
 
 All structural/geometric invariants of `F` (real places, complex places,
 roots of unity / torsion order) are fully proven from first principles in Lean.
-The arithmetic invariants (class number 64, regulator, and discriminant) form
-the remaining receipt core.
+The algebraic integers of `F` contain the half-integer generator `ω = (1 + √4190205)/2`,
+establishing that the maximal order has conductor 1 over `ℤ[ω]`.
 -/
 
 open Polynomial
@@ -69,6 +69,257 @@ instance : NumberField F := by infer_instance
 theorem finrank_F : Module.finrank ℚ F = 2 := by
   rw [PowerBasis.finrank (AdjoinRoot.powerBasis irreducible_quadratic.ne_zero), AdjoinRoot.powerBasis_dim]
   exact natDegree_X_pow_sub_C
+
+noncomputable abbrev polyF : Polynomial ℚ := (X ^ 2 - C (4190205 : ℚ))
+
+/-- The canonical generator θ = √4190205 in F satisfies θ² = 4190205. -/
+theorem root_sq :
+    (AdjoinRoot.root polyF : F) ^ 2 = algebraMap ℚ F (4190205 : ℚ) := by
+  have h := AdjoinRoot.eval₂_root polyF
+  simp only [eval₂_sub, eval₂_X, eval₂_pow, eval₂_C] at h
+  exact eq_of_sub_eq_zero h
+
+/-- The half-integer generator ω = (1 + √4190205) / 2 in F. -/
+noncomputable def omegaF : F :=
+  (1 + (AdjoinRoot.root polyF : F)) / 2
+
+/-- ω satisfies the monic quadratic relation ω² - ω = 1047551 in F. -/
+theorem omegaF_sq_sub_omegaF :
+    omegaF ^ 2 - omegaF = algebraMap ℚ F (1047551 : ℚ) := by
+  have hr := root_sq
+  unfold omegaF
+  have h1 : algebraMap ℚ F (4190205 : ℚ) = 4 * algebraMap ℚ F (1047551 : ℚ) + 1 := by
+    symm
+    calc 4 * algebraMap ℚ F (1047551 : ℚ) + 1
+      _ = algebraMap ℚ F (4 * (1047551 : ℚ) + 1) := by
+        simp only [map_add, map_mul, map_one, map_ofNat]
+      _ = algebraMap ℚ F (4190205 : ℚ) := by
+        congr 1
+        norm_num
+  rw [h1] at hr
+  linear_combination (1/4 : F) * hr
+
+/-- The monic integer minimal polynomial X² - X - 1047551 of ω. -/
+noncomputable def minPolyOmega : Polynomial ℤ :=
+  X ^ 2 - X - C 1047551
+
+theorem minPolyOmega_monic : minPolyOmega.Monic := by
+  unfold minPolyOmega
+  rw [sub_sub]
+  have hX2 : Monic (X ^ 2 : Polynomial ℤ) := monic_X_pow 2
+  have hlt : (X + C (1047551 : ℤ) : Polynomial ℤ).degree < (X ^ 2 : Polynomial ℤ).degree := by
+    rw [degree_X_pow, degree_X_add_C]
+    decide
+  exact Monic.sub_of_left hX2 hlt
+
+theorem minPolyOmega_eval :
+    aeval omegaF minPolyOmega = 0 := by
+  unfold minPolyOmega
+  simp only [map_sub, map_pow, aeval_X, aeval_C]
+  have h := omegaF_sq_sub_omegaF
+  have hcast : (algebraMap ℤ F 1047551) = algebraMap ℚ F (1047551 : ℚ) := by
+    have htower := IsScalarTower.algebraMap_apply ℤ ℚ F 1047551
+    have hq : algebraMap ℤ ℚ 1047551 = (1047551 : ℚ) := by norm_num
+    rw [hq] at htower
+    exact htower.symm
+  rw [← hcast] at h
+  exact sub_eq_zero.2 h
+
+/-- ω is unconditionally an algebraic integer in F. -/
+theorem omegaF_isIntegral : IsIntegral ℤ omegaF :=
+  ⟨minPolyOmega, minPolyOmega_monic, minPolyOmega_eval⟩
+
+/-! ### Arithmetic Conditions on the Discriminant Conductor -/
+
+/-- `4190205` is congruent to 1 modulo 4. -/
+theorem discr_radicand_mod_four : (4190205 : ℤ) % 4 = 1 := by
+  decide
+
+/-- The radicand matches the verified squarefree modulus from SIC.D2048.Moduli. -/
+theorem discr_radicand_squarefree : Squarefree (4190205 : ℕ) :=
+  SIC.D2048.Moduli.m2048_squarefree
+
+/-! ### Trace Evaluations and the Discriminant of Z[ω] -/
+
+open Matrix
+
+/-- The trace of θ = √4190205 is zero, from the vanishing X-coefficient of its
+    minimal polynomial. -/
+theorem trace_root_polyF : Algebra.trace ℚ F (AdjoinRoot.root polyF : F) = 0 := by
+  let pb := AdjoinRoot.powerBasis irreducible_quadratic.ne_zero
+  have hgen : pb.gen = AdjoinRoot.root polyF := rfl
+  rw [← hgen, PowerBasis.trace_gen_eq_nextCoeff_minpoly]
+  have hmin : minpoly ℚ pb.gen = polyF := by
+    symm
+    apply minpoly.eq_of_irreducible_of_monic irreducible_quadratic
+    · simp only [aeval_sub, aeval_X_pow, aeval_C]
+      change pb.gen ^ 2 - algebraMap ℚ F (4190205 : ℚ) = 0
+      rw [hgen, root_sq]
+      simp
+    · exact monic_X_pow_sub_C (4190205 : ℚ) (by decide)
+  rw [hmin]
+  simp [polyF, nextCoeff]
+
+theorem trace_one_F : Algebra.trace ℚ F (1 : F) = 2 := by
+  rw [Algebra.trace_eq_matrix_trace (AdjoinRoot.powerBasis irreducible_quadratic.ne_zero).basis]
+  simp
+
+theorem trace_omegaF : Algebra.trace ℚ F omegaF = 1 := by
+  unfold omegaF
+  have hdiv : ((1 + (AdjoinRoot.root polyF : F)) / 2) =
+      (1 / 2 : ℚ) • (1 + (AdjoinRoot.root polyF : F)) := by
+    rw [Algebra.smul_def]
+    norm_num [div_eq_mul_inv]
+    ring
+  rw [hdiv, map_smul, LinearMap.map_add, trace_one_F, trace_root_polyF]
+  norm_num
+
+theorem trace_omegaF_sq : Algebra.trace ℚ F (omegaF ^ 2) = 2095103 := by
+  have h_add : omegaF ^ 2 = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
+    have h := omegaF_sq_sub_omegaF
+    linear_combination h
+  rw [h_add, LinearMap.map_add, trace_omegaF, Algebra.trace_algebraMap, finrank_F]
+  norm_num
+
+theorem trace_omegaF_mul_self : Algebra.trace ℚ F (omegaF * omegaF) = 2095103 := by
+  simpa [pow_two] using trace_omegaF_sq
+
+/-- The vector (1, ω) of the order Z[ω]. -/
+noncomputable def basisOmegaVec : Fin 2 → F := ![1, omegaF]
+
+/-- The trace-form determinant of (1, ω) is the squarefree radicand. -/
+theorem discr_basisOmegaVec : Algebra.discr ℚ basisOmegaVec = 4190205 := by
+  rw [Algebra.discr_def, Matrix.det_fin_two]
+  simp [basisOmegaVec, Algebra.traceMatrix_apply, trace_one_F, trace_omegaF,
+    trace_omegaF_mul_self]
+  norm_num
+
+theorem basisOmegaVec_linearIndependent : LinearIndependent ℚ basisOmegaVec := by
+  by_contra h
+  have hz := Algebra.discr_zero_of_not_linearIndependent (A := ℚ) h
+  rw [discr_basisOmegaVec] at hz
+  norm_num at hz
+
+/-- (1, ω) is a Q-basis of F. -/
+noncomputable def basisOmega : Module.Basis (Fin 2) ℚ F :=
+  basisOfLinearIndependentOfCardEqFinrank basisOmegaVec_linearIndependent (by simp [finrank_F])
+
+@[simp]
+theorem basisOmega_apply (i : Fin 2) : basisOmega i = basisOmegaVec i := by
+  simp [basisOmega]
+
+/-! ### Conductor reduction: O_F = Z[ω] -/
+
+/-- ω as an element of the ring of integers. -/
+noncomputable def omegaO : 𝓞 F := ⟨omegaF, omegaF_isIntegral⟩
+
+noncomputable def omegaOVec : Fin 2 → 𝓞 F := ![1, omegaO]
+
+theorem coe_omegaOVec (j : Fin 2) : algebraMap (𝓞 F) F (omegaOVec j) = basisOmegaVec j := by
+  fin_cases j <;> rfl
+
+/-- Both Z-ranks are 2, so we may index the integral basis by Fin 2. -/
+noncomputable def integralIndexEquiv : Module.Free.ChooseBasisIndex ℤ (𝓞 F) ≃ Fin 2 :=
+  Fintype.equivOfCardEq (by
+    rw [Fintype.card_fin, ← Module.finrank_eq_card_chooseBasisIndex ℤ (𝓞 F),
+      NumberField.RingOfIntegers.rank, finrank_F])
+
+noncomputable def integralBasisFin : Module.Basis (Fin 2) ℚ F :=
+  (integralBasis F).reindex integralIndexEquiv
+
+@[simp]
+theorem integralBasisFin_apply (i : Fin 2) :
+    integralBasisFin i = integralBasis F (integralIndexEquiv.symm i) := by
+  simp [integralBasisFin]
+
+/-- The integer matrix expressing the omega basis in the integral basis. -/
+noncomputable def omegaInIntegralMatrixZ : Matrix (Fin 2) (Fin 2) ℤ :=
+  fun j i => (RingOfIntegers.basis F).repr (omegaOVec j) (integralIndexEquiv.symm i)
+
+theorem omegaInIntegralMatrixZ_apply (j i : Fin 2) :
+    (algebraMap ℤ ℚ) (omegaInIntegralMatrixZ j i) =
+      (integralBasisFin.repr (basisOmega j)) i := by
+  simp only [omegaInIntegralMatrixZ]
+  change (algebraMap ℤ ℚ) (((RingOfIntegers.basis F).repr (omegaOVec j)) (integralIndexEquiv.symm i)) =
+      (((integralBasis F).reindex integralIndexEquiv).repr (basisOmega j)) i
+  rw [Module.Basis.repr_reindex_apply]
+  rw [basisOmega_apply, ← coe_omegaOVec, integralBasis_repr_apply]
+
+/-- The integer matrix maps the integral basis onto the omega basis. -/
+theorem omegaInIntegralMatrix_mulVec (j : Fin 2) :
+    (((omegaInIntegralMatrixZ.map (algebraMap ℤ ℚ)).map (algebraMap ℚ F)) *ᵥ
+        (integralBasisFin : Fin 2 → F)) j = basisOmega j := by
+  rw [Matrix.mulVec]
+  simp only [dotProduct, Matrix.map_apply, Function.comp_apply]
+  simp_rw [omegaInIntegralMatrixZ_apply]
+  simp_rw [← Algebra.smul_def]
+  exact integralBasisFin.sum_repr (basisOmega j)
+
+/-- The discriminant of the Z-basis (1, ω) equals the field discriminant times
+    the square of the conductor index. -/
+theorem discr_relation :
+    (4190205 : ℚ) =
+      (((omegaInIntegralMatrixZ.det : ℤ) : ℚ) ^ 2) * (NumberField.discr F : ℚ) := by
+  let P : Matrix (Fin 2) (Fin 2) ℚ := omegaInIntegralMatrixZ.map (algebraMap ℤ ℚ)
+  have hvec : (P.map (algebraMap ℚ F) *ᵥ (integralBasisFin : Fin 2 → F)) = basisOmegaVec := by
+    funext j
+    simpa [P, basisOmega_apply] using omegaInIntegralMatrix_mulVec j
+  have h := Algebra.discr_of_matrix_mulVec (integralBasisFin : Fin 2 → F) P
+  rw [hvec, discr_basisOmegaVec] at h
+  have hdet' : P.det = (algebraMap ℤ ℚ) omegaInIntegralMatrixZ.det := by
+    dsimp [P]
+    rw [Matrix.det_fin_two, Matrix.det_fin_two]
+    simp
+  have hdisc_ib : Algebra.discr ℚ (integralBasisFin : Fin 2 → F) =
+      (NumberField.discr F : ℚ) := by
+    have hb : (integralBasisFin : Fin 2 → F) =
+        (integralBasis F : _ → F) ∘ integralIndexEquiv.symm := by
+      funext i
+      simp [integralBasisFin]
+    rw [hb, Algebra.discr_reindex]
+    exact (NumberField.coe_discr F).symm
+  rw [hdet', hdisc_ib] at h
+  simpa using h
+
+/-- The conductor index is a unit: 4190205 is squarefree, so its square cannot
+    be a nontrivial square divisor. -/
+theorem conductor_det_sq_eq_one : omegaInIntegralMatrixZ.det ^ 2 = (1 : ℤ) := by
+  let n : ℤ := omegaInIntegralMatrixZ.det
+  have hq := discr_relation
+  have hz : (4190205 : ℤ) = n ^ 2 * NumberField.discr F := by
+    exact_mod_cast hq
+  have hn_ne : n ≠ 0 := by
+    intro hn
+    rw [hn, zero_pow (by norm_num : (2 : ℕ) ≠ 0), zero_mul] at hz
+    norm_num at hz
+  have hdvdZ : n ^ 2 ∣ (4190205 : ℤ) := ⟨NumberField.discr F, hz⟩
+  rcases hdvdZ with ⟨k, hk⟩
+  have hdvdN : n.natAbs ^ 2 ∣ 4190205 := by
+    refine ⟨k.natAbs, ?_⟩
+    have hk' := congrArg Int.natAbs hk
+    simpa [pow_two, Int.natAbs_mul] using hk'
+  have hsq_dvd : n.natAbs ^ 2 ∣ n.natAbs :=
+    Squarefree.pow_dvd_of_pow_dvd discr_radicand_squarefree hdvdN
+  have hnpos : 0 < n.natAbs := Int.natAbs_pos.mpr hn_ne
+  have hle : n.natAbs ^ 2 ≤ n.natAbs := Nat.le_of_dvd hnpos hsq_dvd
+  have hnle : n.natAbs ≤ 1 := by nlinarith [hle, hnpos]
+  have hnabs : n.natAbs = 1 := by omega
+  have hsq : n ^ 2 = (1 : ℤ) ^ 2 := by
+    rw [← Int.natAbs_eq_iff_sq_eq]
+    simpa using hnabs
+  simpa using hsq
+
+/-- The maximal-order discriminant is the squarefree radicand. -/
+theorem discr_F_eq_4190205 : NumberField.discr F = 4190205 := by
+  have hz : (4190205 : ℤ) = omegaInIntegralMatrixZ.det ^ 2 * NumberField.discr F := by
+    exact_mod_cast discr_relation
+  rw [conductor_det_sq_eq_one, one_mul] at hz
+  exact hz.symm
+
+/-- The discriminant receipt is now a theorem, not an axiom. -/
+theorem stark_discr_receipt : |NumberField.discr F| = (4190205 : ℤ) := by
+  rw [discr_F_eq_4190205]
+  norm_num
 
 /-! ### General Torsion-Order Theorem for Any Number Field with a Real Place -/
 
@@ -154,16 +405,6 @@ theorem torsionOrder_F : NumberField.Units.torsionOrder F = 2 := by
     norm_num
   exact torsionOrder_eq_two_of_nrRealPlaces_pos hpos
 
-/-! ### Arithmetic Conditions on the Discriminant Conductor -/
-
-/-- `4190205` is congruent to 1 modulo 4. -/
-theorem discr_radicand_mod_four : (4190205 : ℤ) % 4 = 1 := by
-  decide
-
-/-- The radicand matches the verified squarefree modulus from SIC.D2048.Moduli. -/
-theorem discr_radicand_squarefree : Squarefree (4190205 : ℕ) :=
-  SIC.D2048.Moduli.m2048_squarefree
-
 /-! ### Dedekind Zeta Residue Definition -/
 
 /-- The residue of `ζ_F` at `s = 1` is positive — Mathlib's Dirichlet class
@@ -183,12 +424,6 @@ theorem residue_def :
   NumberField.dedekindZeta_residue_def F
 
 /-! ### Remaining Axiom Footprint -/
-
-/-- Structural algebraic discriminant receipt for `F = ℚ(√4190205)`.
-    Since 4190205 ≡ 1 mod 4 (`discr_radicand_mod_four`) and 4190205 is squarefree
-    (`discr_radicand_squarefree`), the maximal order discriminant is 4190205. -/
-axiom stark_discr_receipt :
-  |NumberField.discr F| = (4190205 : ℤ)
 
 /-- The core analytic / class-field receipts verified by PARI/GP in SIC.D2048.Moduli:
     class number 64, fundamental unit regulator, and Dedekind zeta factorization residue. -/
