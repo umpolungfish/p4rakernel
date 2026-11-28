@@ -667,6 +667,345 @@ theorem realEmbeddingConj_epsilonF : realEmbeddingConj epsilonF = epsilonConjRea
   rw [map_add, realEmbeddingConj_omegaF, realEmbeddingConj_ratCast]
   ring_nf
 
+/-- Coordinates in the ε basis and the norm equation, in one place. -/
+noncomputable def epsilonCoords (c b : ℤ) : F :=
+  algebraMap ℤ F c + algebraMap ℤ F b * epsilonF
+
+theorem omegaCoords_eq_epsilonCoords (a b : ℤ) :
+    omegaCoords a b = epsilonCoords (a - 1023 * b) b := by
+  unfold omegaCoords epsilonCoords epsilonF
+  rw [map_sub, map_mul]
+  rw [show algebraMap ℚ F (1023 : ℚ) = algebraMap ℤ F (1023 : ℤ) by
+    norm_num [IsScalarTower.algebraMap_apply]]
+  ring
+
+theorem realEmbedding_epsilonCoords (c b : ℤ) :
+    real_embedding_F (epsilonCoords c b) = (c : ℝ) + (b : ℝ) * epsilonReal 2048 := by
+  unfold epsilonCoords
+  rw [map_add, map_mul, realEmbedding_intCast, realEmbedding_epsilonF]
+  norm_num
+
+theorem realEmbeddingConj_epsilonCoords (c b : ℤ) :
+    realEmbeddingConj (epsilonCoords c b) = (c : ℝ) + (b : ℝ) * epsilonConjReal 2048 := by
+  unfold epsilonCoords
+  rw [map_add, map_mul, realEmbeddingConj_intCast, realEmbeddingConj_epsilonF]
+  norm_num
+
+theorem integralBasisFin_zero_eq_omega :
+    integralBasisFin (0 : Fin 2) =
+      algebraMap ℤ F (integralToOmegaZ (0 : Fin 2) (0 : Fin 2)) * basisOmega (0 : Fin 2) +
+      algebraMap ℤ F (integralToOmegaZ (0 : Fin 2) (1 : Fin 2)) * basisOmega (1 : Fin 2) := by
+  let d := omegaInIntegralMatrixZ.det
+  let q00 := omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2)
+  let q01 := omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2)
+  let q10 := omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2)
+  let q11 := omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2)
+  have hz : d * q11 * q00 - d * q01 * q10 = 1 := conductor_det_cross
+  have h0 := omegaInIntegralMatrix_mulVec (0 : Fin 2)
+  have h1 := omegaInIntegralMatrix_mulVec (1 : Fin 2)
+  simp only [omegaInIntegralMatrixZ, Matrix.map_apply, Function.comp_apply, Matrix.mulVec,
+    dotProduct, Fin.sum_univ_two] at h0 h1
+  simp_rw [← IsScalarTower.algebraMap_apply ℤ ℚ F] at h0 h1
+  change (algebraMap ℤ F (omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2))) * integralBasisFin (0 : Fin 2) +
+      (algebraMap ℤ F (omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2))) * integralBasisFin (1 : Fin 2) =
+    basisOmega (0 : Fin 2) at h0
+  change (algebraMap ℤ F (omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2))) * integralBasisFin (0 : Fin 2) +
+      (algebraMap ℤ F (omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2))) * integralBasisFin (1 : Fin 2) =
+    basisOmega (1 : Fin 2) at h1
+  rw [integralToOmegaZ_00, integralToOmegaZ_01]
+  change integralBasisFin (0 : Fin 2) =
+      algebraMap ℤ F (d * q11) * basisOmega (0 : Fin 2) +
+      algebraMap ℤ F (-(d * q01)) * basisOmega (1 : Fin 2)
+  have e0 : algebraMap ℤ F q00 * integralBasisFin (0 : Fin 2) =
+      basisOmega (0 : Fin 2) - algebraMap ℤ F q01 * integralBasisFin (1 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]
+    exact h0
+  have e1 : algebraMap ℤ F q10 * integralBasisFin (0 : Fin 2) =
+      basisOmega (1 : Fin 2) - algebraMap ℤ F q11 * integralBasisFin (1 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]
+    exact h1
+  calc
+    integralBasisFin (0 : Fin 2)
+        = algebraMap ℤ F (d * q11 * q00 - d * q01 * q10) * integralBasisFin (0 : Fin 2) := by
+          rw [hz]; simp
+    _ = algebraMap ℤ F (d * q11) * (algebraMap ℤ F q00 * integralBasisFin (0 : Fin 2)) -
+        algebraMap ℤ F (d * q01) * (algebraMap ℤ F q10 * integralBasisFin (0 : Fin 2)) := by
+          simp [map_sub, map_mul]; ring
+    _ = algebraMap ℤ F (d * q11) * (basisOmega (0 : Fin 2) -
+          algebraMap ℤ F q01 * integralBasisFin (1 : Fin 2)) -
+        algebraMap ℤ F (d * q01) * (basisOmega (1 : Fin 2) -
+          algebraMap ℤ F q11 * integralBasisFin (1 : Fin 2)) := by rw [e0, e1]
+    _ = algebraMap ℤ F (d * q11) * basisOmega (0 : Fin 2) +
+        algebraMap ℤ F (-(d * q01)) * basisOmega (1 : Fin 2) := by
+          simp [map_neg, map_mul]; ring
+
+theorem integralBasisFin_one_eq_omega :
+    integralBasisFin (1 : Fin 2) =
+      algebraMap ℤ F (integralToOmegaZ (1 : Fin 2) (0 : Fin 2)) * basisOmega (0 : Fin 2) +
+      algebraMap ℤ F (integralToOmegaZ (1 : Fin 2) (1 : Fin 2)) * basisOmega (1 : Fin 2) := by
+  let d := omegaInIntegralMatrixZ.det
+  let q00 := omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2)
+  let q01 := omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2)
+  let q10 := omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2)
+  let q11 := omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2)
+  have hz : d * q00 * q11 - d * q10 * q01 = 1 := by
+    rw [show d * q00 * q11 - d * q10 * q01 = d * q11 * q00 - d * q01 * q10 by ring]
+    exact conductor_det_cross
+  have h0 := omegaInIntegralMatrix_mulVec (0 : Fin 2)
+  have h1 := omegaInIntegralMatrix_mulVec (1 : Fin 2)
+  simp only [omegaInIntegralMatrixZ, Matrix.map_apply, Function.comp_apply, Matrix.mulVec,
+    dotProduct, Fin.sum_univ_two] at h0 h1
+  simp_rw [← IsScalarTower.algebraMap_apply ℤ ℚ F] at h0 h1
+  change (algebraMap ℤ F (omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2))) * integralBasisFin (0 : Fin 2) +
+      (algebraMap ℤ F (omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2))) * integralBasisFin (1 : Fin 2) =
+    basisOmega (0 : Fin 2) at h0
+  change (algebraMap ℤ F (omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2))) * integralBasisFin (0 : Fin 2) +
+      (algebraMap ℤ F (omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2))) * integralBasisFin (1 : Fin 2) =
+    basisOmega (1 : Fin 2) at h1
+  rw [integralToOmegaZ_10, integralToOmegaZ_11]
+  change integralBasisFin (1 : Fin 2) =
+      algebraMap ℤ F (-(d * q10)) * basisOmega (0 : Fin 2) +
+      algebraMap ℤ F (d * q00) * basisOmega (1 : Fin 2)
+  have e0 : algebraMap ℤ F q11 * integralBasisFin (1 : Fin 2) =
+      basisOmega (1 : Fin 2) - algebraMap ℤ F q10 * integralBasisFin (0 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]; rw [add_comm]; simpa [q10, q11] using h1
+  have e1 : algebraMap ℤ F q01 * integralBasisFin (1 : Fin 2) =
+      basisOmega (0 : Fin 2) - algebraMap ℤ F q00 * integralBasisFin (0 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]; rw [add_comm]; simpa [q00, q01] using h0
+  calc
+    integralBasisFin (1 : Fin 2)
+        = algebraMap ℤ F (d * q00 * q11 - d * q10 * q01) * integralBasisFin (1 : Fin 2) := by
+          rw [hz]; simp
+    _ = algebraMap ℤ F (d * q00) * (algebraMap ℤ F q11 * integralBasisFin (1 : Fin 2)) -
+        algebraMap ℤ F (d * q10) * (algebraMap ℤ F q01 * integralBasisFin (1 : Fin 2)) := by
+          simp [map_sub, map_mul]; ring
+    _ = algebraMap ℤ F (d * q00) * (basisOmega (1 : Fin 2) -
+          algebraMap ℤ F q10 * integralBasisFin (0 : Fin 2)) -
+        algebraMap ℤ F (d * q10) * (basisOmega (0 : Fin 2) -
+          algebraMap ℤ F q00 * integralBasisFin (0 : Fin 2)) := by rw [e0, e1]
+    _ = algebraMap ℤ F (-(d * q10)) * basisOmega (0 : Fin 2) +
+        algebraMap ℤ F (d * q00) * basisOmega (1 : Fin 2) := by
+          simp [map_neg, map_mul]; ring
+
+theorem integralBasisFin_repr_z (z : 𝓞 F) (i : Fin 2) :
+    integralBasisFin.repr (algebraMap (𝓞 F) F z) i =
+      algebraMap ℤ ℚ ((RingOfIntegers.basis F).repr z (integralIndexEquiv.symm i)) := by
+  rw [integralBasisFin, Module.Basis.repr_reindex_apply]
+  rw [integralBasis_repr_apply]
+
+theorem exists_omegaCoords (z : 𝓞 F) : ∃ a b : ℤ, (z : F) = omegaCoords a b := by
+  let c0 : ℤ := (RingOfIntegers.basis F).repr z (integralIndexEquiv.symm (0 : Fin 2))
+  let c1 : ℤ := (RingOfIntegers.basis F).repr z (integralIndexEquiv.symm (1 : Fin 2))
+  refine ⟨c0 * integralToOmegaZ (0 : Fin 2) (0 : Fin 2) + c1 * integralToOmegaZ (1 : Fin 2) (0 : Fin 2),
+    c0 * integralToOmegaZ (0 : Fin 2) (1 : Fin 2) + c1 * integralToOmegaZ (1 : Fin 2) (1 : Fin 2), ?_⟩
+  have hsum := integralBasisFin.sum_repr (algebraMap (𝓞 F) F z)
+  change (algebraMap (𝓞 F) F) z = omegaCoords _ _
+  rw [← hsum]
+  rw [Fin.sum_univ_two]
+  rw [integralBasisFin_repr_z, integralBasisFin_repr_z]
+  simp_rw [Algebra.smul_def]
+  rw [← IsScalarTower.algebraMap_apply ℤ ℚ F]
+  rw [integralBasisFin_zero_eq_omega, integralBasisFin_one_eq_omega]
+  rw [basisOmega_apply, basisOmega_apply]
+  rw [show basisOmegaVec (0 : Fin 2) = (1 : F) by simp [basisOmegaVec],
+    show basisOmegaVec (1 : Fin 2) = omegaF by simp [basisOmegaVec]]
+  rw [← IsScalarTower.algebraMap_apply ℤ ℚ F]
+  simp [omegaCoords, c0, c1, map_add, map_mul]
+  ring
+
+/-- The norm of an integer unit is ±1, in the ring of integers of Q. -/
+theorem unit_norm_abs_eq_one (u : (𝓞 F)ˣ) :
+    |(RingOfIntegers.norm ℚ (u : 𝓞 F) : ℚ)| = 1 :=
+  NumberField.isUnit_iff_norm.mp u.isUnit
+
+/-- The norm of a unit equals ±1 as a rational. -/
+theorem unit_algebraNorm_eq (u : (𝓞 F)ˣ) :
+    Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F)) = 1 ∨
+    Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F)) = -1 := by
+  have hn := unit_norm_abs_eq_one u
+  have hcast : (((RingOfIntegers.norm ℚ (u : 𝓞 F) : 𝓞 ℚ) : ℚ)) =
+      Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F)) := by
+    rw [RingOfIntegers.coe_norm]
+  rw [hcast] at hn
+  have hn' : |(Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F)))| = |(1 : ℚ)| := by simpa using hn
+  have hsq := abs_eq_iff_mul_self_eq.mp hn'
+  have hsq' : (Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F))) ^ 2 = 1 := by
+    rw [pow_two]
+    norm_num at hsq ⊢
+    exact hsq
+  rcases sq_eq_one_iff.mp hsq' with h | h
+  · exact Or.inl h
+  · exact Or.inr h
+
+theorem norm_epsilonCoords (c b : ℤ) :
+    Algebra.norm ℚ (epsilonCoords c b) =
+      (c : ℚ) ^ 2 + 2047 * (c : ℚ) * (b : ℚ) + (b : ℚ) ^ 2 := by
+  rw [show epsilonCoords c b = omegaCoords (c + 1023 * b) b by
+    unfold epsilonCoords omegaCoords epsilonF
+    rw [map_add, map_mul]
+    rw [show algebraMap ℚ F (1023 : ℚ) = algebraMap ℤ F (1023 : ℤ) by
+      norm_num [IsScalarTower.algebraMap_apply]]
+    ring]
+  rw [norm_omegaCoords]
+  push_cast
+  ring
+
+/-- The Stark unit is the smallest unit greater than 1 (STITCH_3 / Pell minimality). -/
+theorem unit_emb_ge_epsilon (u : (𝓞 F)ˣ)
+    (hgt : 1 < real_embedding_F ((algebraMap (𝓞 F) F) (u : 𝓞 F))) :
+    epsilonReal 2048 ≤ real_embedding_F ((algebraMap (𝓞 F) F) (u : 𝓞 F)) := by
+  rcases exists_omegaCoords (u : 𝓞 F) with ⟨a, b, hab⟩
+  let c : ℤ := a - 1023 * b
+  let x : ℝ := real_embedding_F ((algebraMap (𝓞 F) F) (u : 𝓞 F))
+  let y : ℝ := realEmbeddingConj ((algebraMap (𝓞 F) F) (u : 𝓞 F))
+  have hab' : (algebraMap (𝓞 F) F) (u : 𝓞 F) = omegaCoords a b := by simpa using hab
+  have hcoords : (algebraMap (𝓞 F) F) (u : 𝓞 F) = epsilonCoords c b := by
+    rw [hab', omegaCoords_eq_epsilonCoords]
+  have hx : x = (c : ℝ) + (b : ℝ) * epsilonReal 2048 := by
+    dsimp [x]
+    rw [hcoords, realEmbedding_epsilonCoords]
+  have hy : y = (c : ℝ) + (b : ℝ) * epsilonConjReal 2048 := by
+    dsimp [y]
+    rw [hcoords, realEmbeddingConj_epsilonCoords]
+  have hN := unit_algebraNorm_eq u
+  have hnormVal : Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F)) =
+      (c : ℚ) ^ 2 + 2047 * (c : ℚ) * (b : ℚ) + (b : ℚ) ^ 2 := by
+    rw [hcoords, norm_epsilonCoords]
+  have hxyeq : (algebraMap ℚ ℝ)
+      ((c : ℚ) ^ 2 + 2047 * (c : ℚ) * (b : ℚ) + (b : ℚ) ^ 2) = x * y := by
+    push_cast
+    rw [hx, hy]
+    have hs := epsilonReal_add_conj 2048
+    norm_num at hs
+    have hp := epsilonReal_mul_conj 2048 (by norm_num : 4 ≤ 2048)
+    rw [show ((c : ℝ) + (b : ℝ) * epsilonReal 2048) *
+      ((c : ℝ) + (b : ℝ) * epsilonConjReal 2048) =
+      (c : ℝ) ^ 2 + (epsilonReal 2048 + epsilonConjReal 2048) * (c : ℝ) * (b : ℝ) +
+        (b : ℝ) ^ 2 * (epsilonReal 2048 * epsilonConjReal 2048) by ring]
+    rw [hs, hp]
+    norm_num
+  have hxy : x * y = 1 ∨ x * y = -1 := by
+    rw [← hxyeq]
+    have hNR : (algebraMap ℚ ℝ) (Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F))) = 1 ∨
+        (algebraMap ℚ ℝ) (Algebra.norm ℚ ((algebraMap (𝓞 F) F) (u : 𝓞 F))) = -1 := by
+      rcases hN with hN | hN
+      · left; rw [hN]; norm_num
+      · right; rw [hN]; norm_num
+    rw [hnormVal] at hNR
+    exact hNR
+  have hxpos : 0 < x := by linarith
+  have hxyabs : |x| * |y| = 1 := by
+    rcases hxy with hxy | hxy
+    · rw [← abs_mul, hxy, abs_one]
+    · rw [← abs_mul, hxy, abs_neg, abs_one]
+  have hyabs : |y| < 1 := by
+    rw [abs_of_pos hxpos] at hxyabs
+    nlinarith [abs_nonneg y]
+  have hp := epsilonReal_mul_conj 2048 (by norm_num : 4 ≤ 2048)
+  have hgtEps : 1 < epsilonReal 2048 := one_lt_epsilonReal 2048 (by norm_num)
+  have hEpsCpos : 0 < epsilonConjReal 2048 := by nlinarith [hp, hgtEps]
+  have hEpsClt : epsilonConjReal 2048 < 1 := by nlinarith [hp, hgtEps]
+  have hEpsRpos : 0 < epsilonReal 2048 := by linarith [hgtEps]
+  change epsilonReal 2048 ≤ x
+  change 1 < x at hgt
+  by_cases hb0 : b = 0
+  · subst b
+    have hx1 : x = (c : ℝ) := by rw [hx]; norm_num
+    rcases hxy with hxy | hxy
+    · rw [hx] at hgt
+      rw [hx, hy] at hxy
+      norm_num at hxy ⊢
+      rw [← pow_two] at hxy
+      nlinarith [hxy, sq_nonneg ((c : ℝ) - 1)]
+    · rw [hx, hy] at hxy
+      norm_num at hxy
+      nlinarith [sq_nonneg (c : ℝ)]
+  by_cases hbneg : b < 0
+  · let k : ℤ := -b
+    have hkpos : 0 < k := by omega
+    have hxk : x = (c : ℝ) - (k : ℝ) * epsilonReal 2048 := by
+      rw [hx]
+      simp [k]
+    have hyk : y = (c : ℝ) - (k : ℝ) * epsilonConjReal 2048 := by
+      rw [hy]
+      simp [k]
+    have hc_gt : (c : ℝ) > 1 + (k : ℝ) * epsilonReal 2048 := by linarith
+    have hy_gt : y > 1 := by
+      rw [hyk]
+      have hdiff : epsilonReal 2048 - epsilonConjReal 2048 > 0 := by
+        nlinarith [hgtEps, hEpsClt]
+      have hm : (0 : ℝ) < (k : ℝ) * (epsilonReal 2048 - epsilonConjReal 2048) :=
+        mul_pos (by exact_mod_cast hkpos) hdiff
+      nlinarith [hc_gt, hm]
+    rcases hxy with hxy | hxy
+    · nlinarith [hxy, hxpos, hy_gt]
+    · nlinarith [hxy, hxpos, hy_gt]
+  · have hbpos : 0 < b := by omega
+    by_cases hc0 : c = 0
+    · rw [hx, hc0]
+      have hbge : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hbpos
+      have hbmul : (1 : ℝ) * epsilonReal 2048 ≤ (b : ℝ) * epsilonReal 2048 :=
+        mul_le_mul_of_nonneg_right hbge (le_of_lt hEpsRpos)
+      norm_num at hbmul
+      simpa using hbmul
+    · have hc_le : c ≤ 0 := by
+        by_contra hcn
+        have hcge : (c : ℝ) ≥ 1 := by exact_mod_cast (show c ≥ 1 by omega)
+        have hy_gt_one : y > 1 := by
+          rw [hy]
+          nlinarith [hcge, hEpsCpos, hbpos]
+        rw [abs_of_pos (by linarith [hy_gt_one])] at hyabs
+        linarith
+      have hcneg : c ≤ -1 := by omega
+      by_cases hbge2 : 2 ≤ b
+      · rw [hx]
+        have hy_gt_neg1 : y > -1 := (abs_lt.mp hyabs).1
+        rw [hy] at hy_gt_neg1
+        have hcy : (c : ℝ) > -1 - (b : ℝ) * epsilonConjReal 2048 := by linarith
+        have hdiff : 0 < epsilonReal 2048 - epsilonConjReal 2048 := by
+          nlinarith [hgtEps, hEpsClt]
+        have hbge2r : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hbge2
+        have hbmul : (2 : ℝ) * (epsilonReal 2048 - epsilonConjReal 2048) ≤
+            (b : ℝ) * (epsilonReal 2048 - epsilonConjReal 2048) :=
+          mul_le_mul_of_nonneg_right hbge2r (le_of_lt hdiff)
+        have hEpsRbig : (2046 : ℝ) < epsilonReal 2048 :=
+          Imscribing.Millennium.StarkTheoremD2048.epsilonReal_2048_bounds.1
+        have htwoc : 2 * epsilonConjReal 2048 < 2 := by nlinarith [hEpsClt]
+        have hneed : epsilonReal 2048 + 1 ≤ 2 * (epsilonReal 2048 - epsilonConjReal 2048) := by
+          nlinarith [hEpsRbig, htwoc]
+        nlinarith [hcy, hbmul, hneed]
+      · have hb1 : b = 1 := by omega
+        have hc_eq : c = -1 := by
+          by_contra hcne
+          have hcle2 : c ≤ -2 := by omega
+          have hcle2r : (c : ℝ) ≤ -2 := by exact_mod_cast hcle2
+          have hb1r : (b : ℝ) = 1 := by exact_mod_cast hb1
+          have hy_lt_neg1 : y < -1 := by
+            rw [hy, hb1r]
+            nlinarith [hEpsClt]
+          have hy_lt_zero : y < 0 := by linarith
+          rw [abs_of_neg hy_lt_zero] at hyabs
+          linarith
+        rw [hx, hb1, hc_eq]
+        have hs := epsilonReal_add_conj 2048
+        have hbad : (-1 + epsilonReal 2048) *
+            (-1 + epsilonConjReal 2048) = (-2045 : ℝ) := by
+          norm_num at hs
+          rw [show (-1 + epsilonReal 2048) * (-1 + epsilonConjReal 2048) =
+            1 - (epsilonReal 2048 + epsilonConjReal 2048) +
+              epsilonReal 2048 * epsilonConjReal 2048 by ring]
+          rw [hs, hp]
+          norm_num
+        rw [hx, hy, hb1, hc_eq] at hxy
+        norm_num at hxy
+        rcases hxy with hxy | hxy
+        · rw [hbad] at hxy
+          norm_num at hxy
+        · rw [hbad] at hxy
+          norm_num at hxy
+
+
+
 /-- The complex embedding obtained by post-composing with ℝ ↪ ℂ. -/
 noncomputable def c_embedding_F : F →+* ℂ :=
   Complex.ofRealHom.comp real_embedding_F
