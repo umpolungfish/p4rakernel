@@ -218,6 +218,200 @@ noncomputable def omegaOVec : Fin 2 → 𝓞 F := ![1, omegaO]
 theorem coe_omegaOVec (j : Fin 2) : algebraMap (𝓞 F) F (omegaOVec j) = basisOmegaVec j := by
   fin_cases j <;> rfl
 
+/-! #### PRIME_POINT: the Stark unit ε = 1023 + ω as an explicit unit -/
+
+/-- The Stark unit of F: ε = 1023 + ω = (2047 + √4190205)/2. -/
+noncomputable def epsilonF : F := omegaF + algebraMap ℚ F (1023 : ℚ)
+
+/-- The Stark unit as an element of the ring of integers. -/
+noncomputable def epsilonO : 𝓞 F := omegaO + algebraMap ℤ (𝓞 F) 1023
+
+theorem coe_epsilonO : algebraMap (𝓞 F) F epsilonO = epsilonF := by
+  simp [epsilonO, epsilonF, omegaO]
+  change (algebraMap (𝓞 F) F) (1023 : 𝓞 F) = (1023 : F)
+  exact map_natCast (algebraMap (𝓞 F) F) 1023
+
+theorem basisOmega_repr_one_zero : basisOmega.repr (1 : F) (0 : Fin 2) = 1 := by
+  have h := basisOmega.repr_self (0 : Fin 2)
+  have hb : basisOmega (0 : Fin 2) = (1 : F) := by simp [basisOmega, basisOmegaVec]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega_repr_one_one : basisOmega.repr (1 : F) (1 : Fin 2) = 0 := by
+  have h := basisOmega.repr_self (0 : Fin 2)
+  have hb : basisOmega (0 : Fin 2) = (1 : F) := by simp [basisOmega, basisOmegaVec]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega_repr_omega_zero : basisOmega.repr omegaF (0 : Fin 2) = 0 := by
+  have h := basisOmega.repr_self (1 : Fin 2)
+  have hb : basisOmega (1 : Fin 2) = omegaF := by simp [basisOmega, basisOmegaVec]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega_repr_omega_one : basisOmega.repr omegaF (1 : Fin 2) = 1 := by
+  have h := basisOmega.repr_self (1 : Fin 2)
+  have hb : basisOmega (1 : Fin 2) = omegaF := by simp [basisOmega, basisOmegaVec]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega_repr_rat_zero (q : ℚ) : basisOmega.repr (algebraMap ℚ F q) (0 : Fin 2) = q := by
+  have hsmul : algebraMap ℚ F q = q • (1 : F) := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega_repr_one_zero]
+
+theorem basisOmega_repr_rat_one (q : ℚ) : basisOmega.repr (algebraMap ℚ F q) (1 : Fin 2) = 0 := by
+  have hsmul : algebraMap ℚ F q = q • (1 : F) := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega_repr_one_one]
+
+theorem basisOmega_repr_rat_omega_zero (q : ℚ) :
+    basisOmega.repr (algebraMap ℚ F q * omegaF) (0 : Fin 2) = 0 := by
+  have hsmul : algebraMap ℚ F q * omegaF = q • omegaF := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega_repr_omega_zero]
+
+theorem basisOmega_repr_rat_omega_one (q : ℚ) :
+    basisOmega.repr (algebraMap ℚ F q * omegaF) (1 : Fin 2) = q := by
+  have hsmul : algebraMap ℚ F q * omegaF = q • omegaF := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega_repr_omega_one]
+
+theorem epsilonF_mul_one : epsilonF * 1 = algebraMap ℚ F (1023 : ℚ) + omegaF := by
+  simp [epsilonF, add_comm]
+
+theorem epsilonF_mul_omega :
+    epsilonF * omegaF = algebraMap ℚ F (1047551 : ℚ) + algebraMap ℚ F (1024 : ℚ) * omegaF := by
+  unfold epsilonF
+  rw [add_mul]
+  have hw : omegaF * omegaF = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
+    have h := omegaF_sq_sub_omegaF
+    linear_combination h
+  rw [hw]
+  norm_num
+  ring
+
+set_option maxHeartbeats 2000000 in
+/-- Left multiplication by ε on the basis (1, ω) has matrix
+    [[1023, 1047551], [1, 1024]], since ω² = ω + 1047551. -/
+theorem leftMulMatrix_epsilonF :
+    Algebra.leftMulMatrix basisOmega epsilonF =
+      !![(1023 : ℚ), (1047551 : ℚ); (1 : ℚ), (1024 : ℚ)] := by
+  ext i j
+  rw [Algebra.leftMulMatrix_eq_repr_mul]
+  fin_cases i <;> fin_cases j <;> simp
+  · rw [show basisOmegaVec 0 = (1 : F) by simp [basisOmegaVec], epsilonF_mul_one]
+    rw [map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_zero (1023 : ℚ), basisOmega_repr_omega_zero]
+    norm_num
+  · rw [show basisOmegaVec 1 = omegaF by simp [basisOmegaVec], epsilonF_mul_omega]
+    rw [map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_zero (1047551 : ℚ), basisOmega_repr_rat_omega_zero (1024 : ℚ)]
+    norm_num
+  · rw [show basisOmegaVec 0 = (1 : F) by simp [basisOmegaVec], epsilonF_mul_one]
+    rw [map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_one (1023 : ℚ), basisOmega_repr_omega_one]
+    norm_num
+  · rw [show basisOmegaVec 1 = omegaF by simp [basisOmegaVec], epsilonF_mul_omega]
+    rw [map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_one (1047551 : ℚ), basisOmega_repr_rat_omega_one (1024 : ℚ)]
+    norm_num
+
+/-- The field norm of ε is 1. -/
+theorem norm_epsilonF : Algebra.norm ℚ epsilonF = 1 := by
+  rw [Algebra.norm_eq_matrix_det basisOmega, leftMulMatrix_epsilonF]
+  norm_num [Matrix.det_fin_two]
+
+/-- ε is a unit of the maximal order (PRIME_POINT realized). -/
+theorem epsilonO_isUnit : IsUnit epsilonO := by
+  rw [NumberField.isUnit_iff_norm]
+  have hnorm : (algebraMap ℚ F) (((RingOfIntegers.norm ℚ epsilonO : 𝓞 ℚ) : ℚ)) =
+      Algebra.norm ℚ epsilonF := by
+    rw [RingOfIntegers.coe_norm]
+    change (algebraMap ℚ F) ((Algebra.norm ℚ) (algebraMap (𝓞 F) F epsilonO)) = _
+    rw [coe_epsilonO]
+    rfl
+  have hnormQ : (((RingOfIntegers.norm ℚ epsilonO : 𝓞 ℚ) : ℚ)) = 1 := by
+    apply (algebraMap ℚ F).injective
+    rw [hnorm, norm_epsilonF]
+    norm_num
+  rw [hnormQ]
+  norm_num
+
+noncomputable def epsilonUnit : (𝓞 F)ˣ := epsilonO_isUnit.unit
+
+theorem epsilonUnit_val : (epsilonUnit : 𝓞 F) = epsilonO := rfl
+
+
+/-- An element with integer coordinates a + b·ω in the omega basis. -/
+noncomputable def omegaCoords (a b : ℤ) : F :=
+  algebraMap ℤ F a + algebraMap ℤ F b * omegaF
+
+theorem omegaCoords_one : omegaCoords 1 0 = (1 : F) := by
+  simp [omegaCoords]
+
+theorem omegaCoords_omega : omegaCoords 0 1 = omegaF := by
+  simp [omegaCoords]
+
+set_option maxHeartbeats 2000000 in
+theorem leftMulMatrix_omegaCoords (a b : ℤ) :
+    Algebra.leftMulMatrix basisOmega (omegaCoords a b) =
+      !![((a : ℚ)), ((b : ℚ) * 1047551); ((b : ℚ)), ((a : ℚ) + b)] := by
+  ext i j
+  rw [Algebra.leftMulMatrix_eq_repr_mul]
+  fin_cases i <;> fin_cases j <;> simp
+  · rw [show basisOmegaVec 0 = (1 : F) by simp [basisOmegaVec], mul_one]
+    have hcoords : omegaCoords a b = algebraMap ℚ F (a : ℚ) + algebraMap ℚ F (b : ℚ) * omegaF := by
+      simp [omegaCoords]
+    rw [hcoords, map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_zero (a : ℚ), basisOmega_repr_rat_omega_zero (b : ℚ)]
+    norm_num
+  · rw [show basisOmegaVec 1 = omegaF by simp [basisOmegaVec]]
+    have hw : omegaCoords a b * omegaF =
+        algebraMap ℚ F ((b : ℚ) * 1047551) + algebraMap ℚ F ((a : ℚ) + b) * omegaF := by
+      unfold omegaCoords
+      rw [add_mul, mul_assoc]
+      have h : omegaF * omegaF = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
+        have h0 := omegaF_sq_sub_omegaF
+        linear_combination h0
+      rw [h]
+      norm_num [Algebra.smul_def]
+      ring_nf
+    rw [hw, map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_zero ((b : ℚ) * 1047551), basisOmega_repr_rat_omega_zero ((a : ℚ) + b)]
+    norm_num
+  · rw [show basisOmegaVec 0 = (1 : F) by simp [basisOmegaVec], mul_one]
+    have hcoords : omegaCoords a b = algebraMap ℚ F (a : ℚ) + algebraMap ℚ F (b : ℚ) * omegaF := by
+      simp [omegaCoords]
+    rw [hcoords, map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_one (a : ℚ), basisOmega_repr_rat_omega_one (b : ℚ)]
+    norm_num
+  · rw [show basisOmegaVec 1 = omegaF by simp [basisOmegaVec]]
+    have hw : omegaCoords a b * omegaF =
+        algebraMap ℚ F ((b : ℚ) * 1047551) + algebraMap ℚ F ((a : ℚ) + b) * omegaF := by
+      unfold omegaCoords
+      rw [add_mul, mul_assoc]
+      have h : omegaF * omegaF = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
+        have h0 := omegaF_sq_sub_omegaF
+        linear_combination h0
+      rw [h]
+      norm_num [Algebra.smul_def]
+      ring_nf
+    rw [hw, map_add, Finsupp.add_apply]
+    rw [basisOmega_repr_rat_one ((b : ℚ) * 1047551), basisOmega_repr_rat_omega_one ((a : ℚ) + b)]
+    norm_num
+
+/-- The norm of a + b·ω is a² + ab − 1047551·b². -/
+theorem norm_omegaCoords (a b : ℤ) :
+    Algebra.norm ℚ (omegaCoords a b) = (a : ℚ) ^ 2 + (a : ℚ) * b - 1047551 * (b : ℚ) ^ 2 := by
+  rw [Algebra.norm_eq_matrix_det basisOmega, leftMulMatrix_omegaCoords]
+  norm_num [Matrix.det_fin_two]
+  ring
+
 /-- Both Z-ranks are 2, so we may index the integral basis by Fin 2. -/
 noncomputable def integralIndexEquiv : Module.Free.ChooseBasisIndex ℤ (𝓞 F) ≃ Fin 2 :=
   Fintype.equivOfCardEq (by
@@ -308,6 +502,24 @@ theorem conductor_det_sq_eq_one : omegaInIntegralMatrixZ.det ^ 2 = (1 : ℤ) := 
     rw [← Int.natAbs_eq_iff_sq_eq]
     simpa using hnabs
   simpa using hsq
+
+/-- The inverse conductor matrix over Z: det = ±1 makes the adjugate integral. -/
+noncomputable def integralToOmegaZ : Matrix (Fin 2) (Fin 2) ℤ :=
+  omegaInIntegralMatrixZ.det • omegaInIntegralMatrixZ.adjugate
+
+theorem integralToOmegaZ_mul :
+    integralToOmegaZ * omegaInIntegralMatrixZ = 1 := by
+  dsimp [integralToOmegaZ]
+  rw [Matrix.smul_mul, Matrix.adjugate_mul, smul_smul]
+  rw [← pow_two, conductor_det_sq_eq_one]
+  simp
+
+theorem omegaInIntegralMatrixZ_mul_integralToOmegaZ :
+    omegaInIntegralMatrixZ * integralToOmegaZ = 1 := by
+  dsimp [integralToOmegaZ]
+  rw [Matrix.mul_smul, Matrix.mul_adjugate, smul_smul]
+  rw [← pow_two, conductor_det_sq_eq_one]
+  simp
 
 /-- The maximal-order discriminant is the squarefree radicand. -/
 theorem discr_F_eq_4190205 : NumberField.discr F = 4190205 := by
