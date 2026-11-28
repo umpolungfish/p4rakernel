@@ -1,0 +1,36 @@
+name: Continuous Formal Verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  verify-yang-mills:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Elan (Lean version manager)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Verify Toolchain
+        run: |
+          lean --version
+          lake --version
+
+      - name: Build Lean Target
+        run: |
+          lake build Imscribing.TrilatticeYM.UnconditionalMassGap
+          lake build Imscribing.TrilatticeYM.GNSReconstruction
+          lake build Imscribing.TrilatticeYM.YM_Closure_Bridge
+
+      - name: Execute Kernel Axiom Audit
+        run: |
+          chmod +x scripts/verify_certificate.sh
+          ./scripts/verify_certificate.sh

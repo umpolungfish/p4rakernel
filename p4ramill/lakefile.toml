@@ -136,6 +136,7 @@ globs = [
   "Imscribing.TrilatticeYM.GNS_Reconstruction",
   "Imscribing.TrilatticeYM.YM_Closure_Bridge",
   "Imscribing.TrilatticeYM.YM_Duality_Bridge",
+  "Imscribing.TrilatticeYM.UnconditionalMassGap",
 
   "Imscribing.Biochem.PrimaLogicaMechanicalGlut",
   "Imscribing.Biochem.NativePairFoldOperator",

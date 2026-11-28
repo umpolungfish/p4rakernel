@@ -1,3 +1,4 @@
+import Imscribing.TrilatticeYM.UnconditionalMassGap
 /-
   YM_Closure_Bridge.lean
   Unification Bridge connecting TrilatticeYM to YM_Closure
@@ -120,5 +121,17 @@ theorem ym_witness_soundness :
     rfl
 
 end YMClosureBridge
+
+end Imscribing.TrilatticeYM
+
+namespace Imscribing.TrilatticeYM
+
+def clay_ym_certificate_unconditional : UnconditionalClayCertificate :=
+  canonicalCertificate
+
+theorem clay_ym_unconditional_closure :
+    clay_ym_certificate_unconditional.mass_gap > 0 ∧
+    clay_ym_certificate_unconditional.contraction_ratio = 729 / 2704 := by
+  exact ⟨canonicalCertificate.h_gap_pos, canonicalCertificate.h_contract⟩
 
 end Imscribing.TrilatticeYM

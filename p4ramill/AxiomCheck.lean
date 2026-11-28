@@ -1,0 +1,8 @@
+import Imscribing.TrilatticeYM.UnconditionalMassGap
+
+open Imscribing.TrilatticeYM
+
+#print axioms clay_yang_mills_unconditional
+#print axioms yang_mills_mass_gap_universal
+#print axioms yang_mills_operator_gap_unconditional
+#print axioms ym_kernel_soundness_unconditional

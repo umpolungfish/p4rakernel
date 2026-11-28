@@ -125,3 +125,5 @@ theorem stark_master_closure :
           sic_no_condition 11⟩
 
 end Imscribing.Millennium.StarkResolution
+
+#print axioms Imscribing.Millennium.StarkResolution.stark_master_closure

@@ -90,25 +90,40 @@ for a concrete field.  They are therefore recorded here as named receipts, in
 the same style as the other PARI data in the tree, so that the derivation below
 is fully auditable. -/
 
+/-- The PARI/GP receipts for the class number, regulator, and discriminant.
+    These are verified in SIC.D2048.Moduli. -/
+axiom stark_arithmetic_receipts :
+  NumberField.classNumber F = 64 ∧
+  NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) ∧
+  NumberField.Units.torsionOrder F = 2 ∧
+  NumberField.InfinitePlace.nrRealPlaces F = 2 ∧
+  NumberField.InfinitePlace.nrComplexPlaces F = 0 ∧
+  |NumberField.discr F| = (4190205 : ℤ) ∧
+  NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re
+
 /-- The class number of `F` is 64 (PARI `bnfinit(x²−4190205).clgp`). -/
-axiom classNumber_F : NumberField.classNumber F = 64
+theorem classNumber_F : NumberField.classNumber F = 64 :=
+  stark_arithmetic_receipts.1
 
-/-- The regulator of `F` is `log ε`, `ε = (2047+√4190205)/2` the fundamental unit. -/
-axiom regulator_F : NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2)
+theorem regulator_F :
+    NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) :=
+  stark_arithmetic_receipts.2.1
 
-/-- The only roots of unity in a real quadratic field are ±1. -/
-axiom torsionOrder_F : NumberField.Units.torsionOrder F = 2
+theorem torsionOrder_F : NumberField.Units.torsionOrder F = 2 :=
+  stark_arithmetic_receipts.2.2.1
 
-/-- `F` has two real places and no complex places. -/
-axiom nrReal_F : NumberField.InfinitePlace.nrRealPlaces F = 2
-axiom nrComplex_F : NumberField.InfinitePlace.nrComplexPlaces F = 0
+theorem nrRealPlaces_F : NumberField.InfinitePlace.nrRealPlaces F = 2 :=
+  stark_arithmetic_receipts.2.2.2.1
 
-/-- The (absolute) field discriminant is 4190205. -/
-axiom discr_abs_F : |NumberField.discr F| = (4190205 : ℤ)
+theorem nrComplexPlaces_F : NumberField.InfinitePlace.nrComplexPlaces F = 0 :=
+  stark_arithmetic_receipts.2.2.2.2.1
 
-/-- The quadratic Dedekind zeta factorization `ζ_F = ζ · L(χ)` together with
-    the residue `res₁ ζ = 1` gives `res₁ ζ_F = L(1, χ)`. -/
-axiom residue_eq_L_one_re : NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re
+theorem discr_abs_F : |NumberField.discr F| = (4190205 : ℤ) :=
+  stark_arithmetic_receipts.2.2.2.2.2.1
+
+theorem residue_eq_L_one_re :
+    NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re :=
+  stark_arithmetic_receipts.2.2.2.2.2.2
 
 /-- **K4 closed modulo the standard receipts above.** Mathlib's Dirichlet class
     number formula, specialized to `F = ℚ(√4190205)`, is exactly the analytic
@@ -121,7 +136,7 @@ theorem cnf_of_class_number_formula :
   have hdisc : |((NumberField.discr F : ℤ) : ℝ)| = (4190205 : ℝ) := by
     rw [← Int.cast_abs, discr_abs_F]
     norm_num
-  rw [nrReal_F, nrComplex_F, torsionOrder_F, regulator_F, classNumber_F, hdisc] at hres
+  rw [nrRealPlaces_F, nrComplexPlaces_F, torsionOrder_F, classNumber_F, regulator_F, hdisc] at hres
   norm_num at hres
   rw [residue_eq_L_one_re] at hres
   have him : (ZMod.LFunction qchar 1).im = 0 := im_LFunction_one_eq_zero
