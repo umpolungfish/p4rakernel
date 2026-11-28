@@ -521,6 +521,52 @@ theorem omegaInIntegralMatrixZ_mul_integralToOmegaZ :
   rw [← pow_two, conductor_det_sq_eq_one]
   simp
 
+theorem integralToOmegaZ_00 :
+    integralToOmegaZ (0 : Fin 2) (0 : Fin 2) =
+      omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2) := by
+  rw [integralToOmegaZ, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+
+theorem integralToOmegaZ_01 :
+    integralToOmegaZ (0 : Fin 2) (1 : Fin 2) =
+      -(omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2)) := by
+  rw [integralToOmegaZ, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+
+theorem integralToOmegaZ_10 :
+    integralToOmegaZ (1 : Fin 2) (0 : Fin 2) =
+      -(omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2)) := by
+  rw [integralToOmegaZ, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+
+theorem integralToOmegaZ_11 :
+    integralToOmegaZ (1 : Fin 2) (1 : Fin 2) =
+      omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2) := by
+  rw [integralToOmegaZ, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+
+theorem conductor_det_cross :
+    omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2) *
+        omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2) -
+      omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2) *
+        omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2) = 1 := by
+  have hdetexp : omegaInIntegralMatrixZ.det =
+      omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2) * omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2) -
+      omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2) * omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2) := by
+    rw [Matrix.det_fin_two]
+  calc
+    omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2) *
+        omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2) -
+      omegaInIntegralMatrixZ.det * omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2) *
+        omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2)
+        = omegaInIntegralMatrixZ.det *
+          (omegaInIntegralMatrixZ (0 : Fin 2) (0 : Fin 2) *
+            omegaInIntegralMatrixZ (1 : Fin 2) (1 : Fin 2) -
+           omegaInIntegralMatrixZ (0 : Fin 2) (1 : Fin 2) *
+            omegaInIntegralMatrixZ (1 : Fin 2) (0 : Fin 2)) := by ring
+    _ = omegaInIntegralMatrixZ.det ^ 2 := by rw [← hdetexp]; ring
+    _ = 1 := conductor_det_sq_eq_one
+
 /-- The maximal-order discriminant is the squarefree radicand. -/
 theorem discr_F_eq_4190205 : NumberField.discr F = 4190205 := by
   have hz : (4190205 : ℤ) = omegaInIntegralMatrixZ.det ^ 2 * NumberField.discr F := by
@@ -572,6 +618,54 @@ theorem eval_defining_poly_real :
 /-- An explicit real embedding of F into ℝ. -/
 noncomputable def real_embedding_F : F →+* ℝ :=
   AdjoinRoot.lift (algebraMap ℚ ℝ) (Real.sqrt 4190205) eval_defining_poly_real
+
+/-- The conjugate real embedding θ ↦ −√4190205. -/
+theorem eval_defining_poly_real_neg :
+    eval₂ (algebraMap ℚ ℝ) (-Real.sqrt 4190205) (X ^ 2 - C (4190205 : ℚ)) = 0 := by
+  simp only [eval₂_sub, eval₂_X, eval₂_pow, eval₂_C]
+  rw [show (-Real.sqrt 4190205) ^ 2 = (Real.sqrt 4190205) ^ 2 by ring,
+    Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 4190205)]
+  norm_num
+
+noncomputable def realEmbeddingConj : F →+* ℝ :=
+  AdjoinRoot.lift (algebraMap ℚ ℝ) (-Real.sqrt 4190205) eval_defining_poly_real_neg
+
+theorem realEmbedding_ratCast (q : ℚ) : real_embedding_F (algebraMap ℚ F q) = (q : ℝ) := by norm_num
+theorem realEmbedding_intCast (z : ℤ) : real_embedding_F (algebraMap ℤ F z) = (z : ℝ) := by norm_num
+theorem realEmbeddingConj_ratCast (q : ℚ) : realEmbeddingConj (algebraMap ℚ F q) = (q : ℝ) := by norm_num
+theorem realEmbeddingConj_intCast (z : ℤ) : realEmbeddingConj (algebraMap ℤ F z) = (z : ℝ) := by norm_num
+
+theorem realEmbedding_root : real_embedding_F (AdjoinRoot.root polyF : F) = Real.sqrt 4190205 := by
+  rw [real_embedding_F, AdjoinRoot.lift_root]
+theorem realEmbeddingConj_root : realEmbeddingConj (AdjoinRoot.root polyF : F) = -Real.sqrt 4190205 := by
+  rw [realEmbeddingConj, AdjoinRoot.lift_root]
+
+theorem realEmbedding_omegaF :
+    real_embedding_F omegaF = ((1 : ℝ) + Real.sqrt 4190205) / 2 := by
+  unfold omegaF
+  rw [map_div₀, map_add, map_one, realEmbedding_root]
+  rw [show (2 : F) = algebraMap ℚ F (2 : ℚ) by norm_num]
+  rw [realEmbedding_ratCast]
+  norm_num
+
+theorem realEmbeddingConj_omegaF :
+    realEmbeddingConj omegaF = ((1 : ℝ) - Real.sqrt 4190205) / 2 := by
+  unfold omegaF
+  rw [map_div₀, map_add, map_one, realEmbeddingConj_root]
+  rw [show (2 : F) = algebraMap ℚ F (2 : ℚ) by norm_num]
+  rw [realEmbeddingConj_ratCast]
+  norm_num
+  ring
+
+theorem realEmbedding_epsilonF : real_embedding_F epsilonF = epsilonReal 2048 := by
+  unfold epsilonF epsilonReal
+  rw [map_add, realEmbedding_omegaF, realEmbedding_ratCast]
+  ring_nf
+
+theorem realEmbeddingConj_epsilonF : realEmbeddingConj epsilonF = epsilonConjReal 2048 := by
+  unfold epsilonF epsilonConjReal
+  rw [map_add, realEmbeddingConj_omegaF, realEmbeddingConj_ratCast]
+  ring_nf
 
 /-- The complex embedding obtained by post-composing with ℝ ↪ ℂ. -/
 noncomputable def c_embedding_F : F →+* ℂ :=
