@@ -161,7 +161,6 @@ structure TamagawaData where
   componentGroup : ℕ → Type
   componentGroup_group : ∀ p, AddCommGroup (componentGroup p)
   componentGroup_fintype : ∀ p, Fintype (componentGroup p)
-  componentGroup_nonempty : ∀ p, Nonempty (componentGroup p)
 
 namespace TamagawaData
 
@@ -174,8 +173,9 @@ def tamagawaNumber (D : TamagawaData) (p : ℕ) : ℕ := by
 theorem tamagawaNumber_pos (D : TamagawaData) (p : ℕ) :
     0 < D.tamagawaNumber p := by
   unfold tamagawaNumber
+  letI := D.componentGroup_group p
   letI := D.componentGroup_fintype p
-  exact Fintype.card_pos_iff.mpr (D.componentGroup_nonempty p)
+  exact Fintype.card_pos_iff.mpr ⟨0⟩
 
 /-- The finite product of the local Tamagawa numbers at bad primes. -/
 def tamagawaProduct (D : TamagawaData) : ℝ :=
@@ -385,7 +385,7 @@ theorem log_arithmeticVolume_decomposition
       intro p hp
       exact_mod_cast (A.tamagawaNumber_pos p hp).ne')]
   rw [Real.log_pow]
-  simp [A, arithmeticVolume]
+  simp [A, arithmeticVolume, toBSDArithmeticFactors]
   ring
 
 end EllipticBSDArithmeticFactors
