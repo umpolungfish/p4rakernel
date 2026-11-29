@@ -16,7 +16,7 @@ import Imscribing.Millennium.StarkClassNumberCertificate
 
 namespace Imscribing.Millennium.StarkClassNumberLink
 
-open scoped NumberField
+open scoped NumberField nonZeroDivisors
 open Imscribing.Millennium.StarkClassNumberField
 open Imscribing.Millennium.StarkClassNumberCertificate
 
@@ -49,5 +49,60 @@ theorem first_generator_ne_zero (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms
   have ha : 0 < f.1 := leading_pos f hf
   change (f.1 : 𝓞 F) ≠ 0
   exact_mod_cast (show (f.1 : ℤ) ≠ 0 by omega)
+
+
+
+/-- The attached ideal is nonzero: it contains the nonzero first generator. -/
+theorem formIdeal_ne_bot (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    formIdeal f ≠ ⊥ := by
+  intro h
+  have hmem : algebraMap ℤ (𝓞 F) (f.1 : ℤ) ∈ formIdeal f :=
+    Ideal.subset_span (by simp [formIdeal])
+  rw [h] at hmem
+  exact first_generator_ne_zero f hf (by simpa using hmem)
+
+/-- The ideal class attached to a reduced form. -/
+noncomputable def classOfForm (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    ClassGroup (𝓞 F) :=
+  ClassGroup.mk0 ⟨formIdeal f, mem_nonZeroDivisors_iff_ne_zero.mpr (formIdeal_ne_bot f hf)⟩
+
+/-! ### Algebraic-number-theory carrier
+
+HOLOBOUND is now the actual Minkowski bound on integral ideals, not a Set
+predicate: every ideal class has an integral representative of norm below the
+bound. BRIDGE_COMP and BRIDGE_COMM are the group law and its commutativity in
+the ideal class group.
+-/
+
+/-- HOLOBOUND (𐑸): every ideal class has an integral representative of norm at
+    most 1023 = floor(sqrt 4190205 / 2). -/
+theorem holobound_ideal (C : ClassGroup (𝓞 F)) :
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧
+      Ideal.absNorm (I : Ideal (𝓞 F)) ≤ 1023 := by
+  obtain ⟨I, hI, hbound⟩ := NumberField.exists_ideal_in_class_of_norm_le C
+  refine ⟨I, hI, ?_⟩
+  have hM : (4 / Real.pi : ℝ) ^ (NumberField.InfinitePlace.nrComplexPlaces F) *
+        ((Nat.factorial (Module.finrank ℚ F) : ℝ) /
+          (Module.finrank ℚ F : ℝ) ^ (Module.finrank ℚ F) *
+          Real.sqrt (|(NumberField.discr F : ℤ)| : ℝ)) < 1024 := by
+    rw [nrComplexPlaces_F, finrank_F, discr_F_eq_4190205]
+    norm_num
+    have hsqrt : Real.sqrt (4190205 : ℝ) < 2047 := by
+      rw [Real.sqrt_lt] <;> norm_num
+    nlinarith
+  have hlt : (Ideal.absNorm (I : Ideal (𝓞 F)) : ℝ) < 1024 := lt_of_le_of_lt hbound hM
+  have hn : Ideal.absNorm (I : Ideal (𝓞 F)) < 1024 := by exact_mod_cast hlt
+  omega
+
+/-- BRIDGE_COMP (𐑑): transitivity of class equality under the class-group law. -/
+theorem bridge_comp_ideal (I J K : (Ideal (𝓞 F))⁰)
+    (hIJ : ClassGroup.mk0 I = ClassGroup.mk0 J)
+    (hJK : ClassGroup.mk0 J = ClassGroup.mk0 K) :
+    ClassGroup.mk0 I = ClassGroup.mk0 K := hIJ.trans hJK
+
+/-- BRIDGE_COMM (𐑐): the class-group law is commutative. -/
+theorem bridge_comm_ideal (I J : (Ideal (𝓞 F))⁰) :
+    ClassGroup.mk0 I * ClassGroup.mk0 J = ClassGroup.mk0 J * ClassGroup.mk0 I :=
+  mul_comm _ _
 
 end Imscribing.Millennium.StarkClassNumberLink
