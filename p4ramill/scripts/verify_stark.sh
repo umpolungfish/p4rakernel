@@ -36,16 +36,16 @@ if echo "$AXIOMS_OUT" | grep "stark_master_closure' depends on axioms" | grep -q
 fi
 
 echo "[4/4] Checking exact axiom footprint of the master closure..."
-MASTER_AXIOMS=$(echo "$AXIOMS_OUT" | grep -A3 "stark_master_closure' depends on axioms" | tr -d '\n' | tr -s ' ')
+MASTER_AXIOMS=$(echo "$AXIOMS_OUT" | grep "stark_master_closure' depends on axioms" | head -1 | tr -s ' ')
 echo "$MASTER_AXIOMS"
-for dep in propext Classical.choice Quot.sound stark_analytic_core_receipts; do
+for dep in propext Classical.choice Quot.sound; do
     if ! echo "$MASTER_AXIOMS" | grep -q "$dep"; then
         echo "FAILURE: missing expected dependency $dep"
         exit 1
     fi
 done
-if echo "$MASTER_AXIOMS" | grep -q "sorryAx"; then
-    echo "FAILURE: sorryAx in master closure footprint."
+if echo "$MASTER_AXIOMS" | grep -qE "stark_analytic_core_receipts|stark_discr_receipt|sorryAx"; then
+    echo "FAILURE: domain-specific receipt or sorry in master closure footprint."
     exit 1
 fi
 
@@ -53,8 +53,8 @@ echo "================================================================="
 echo "KERNEL AUDIT COMPLETE: 0 SORRIES"
 echo "Discriminant receipt   : PROVED (stark_discr_receipt)"
 echo "Discriminant |Δ_F|     : 4190205 (squarefree, conductor 1)"
-echo "Class number h_F       : 64 (analytic receipt)"
-echo "Regulator              : log((2047 + sqrt 4190205)/2)"
-echo "Master axiom footprint : [propext, Classical.choice, Quot.sound,"
-echo "                          stark_analytic_core_receipts]"
+echo "Class number h_F       : 64 (explicit hypothesis StarkAnalyticInputs)"
+echo "Residue / L(1)         : explicit hypothesis StarkAnalyticInputs"
+echo "Regulator              : PROVED (regulator_epsilon)"
+echo "Master axiom footprint : [propext, Classical.choice, Quot.sound]"
 echo "================================================================="

@@ -33,14 +33,16 @@ namespace Imscribing.Millennium.StarkClassNumberField
 #check (discr_F_eq_4190205 : NumberField.discr F = 4190205)
 #check (stark_discr_receipt : |NumberField.discr F| = (4190205 : ℤ))
 
--- 4. The remaining analytic receipt (the only domain-specific axiom)
-#check (stark_analytic_core_receipts :
-  NumberField.classNumber F = 64 ∧
-  NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) ∧
+-- 4. The analytic inputs are explicit hypotheses, not axioms
+#check StarkAnalyticInputs
+#check (classNumber_F : StarkAnalyticInputs → NumberField.classNumber F = 64)
+#check (regulator_F :
+  NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2))
+#check (residue_eq_L_one_re : StarkAnalyticInputs →
   NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re)
 
 -- 5. Class-number formula specialization
-#check (cnf_of_class_number_formula :
+#check (cnf_of_class_number_formula : StarkAnalyticInputs →
   ((Real.sqrt (con : ℝ) : ℝ) : ℂ) * ZMod.LFunction qchar 1
     = (2 : ℂ) * ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ))
 

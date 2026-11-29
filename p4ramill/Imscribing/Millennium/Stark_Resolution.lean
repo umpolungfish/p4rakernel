@@ -59,10 +59,10 @@ theorem stark_gauss_sum_unconditional :
 /-- The analytic derivative of the abelian L-function at s = 0 evaluates to
     the class number times the logarithm of the Stark unit:
     L'(0, χ) = h_F · log(ε_{2048}) -/
-theorem stark_analytic_derivative_2048 :
+theorem stark_analytic_derivative_2048 (h : StarkAnalyticInputs) :
     deriv (ZMod.LFunction qchar) 0
       = ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) :=
-  stark_ladder_closed_of_class_number_formula.2
+  (stark_ladder_closed_of_class_number_formula h).2
 
 /-!
   ### Section 3: Galois Abelianity & Ray Class Field Generation (Hilbert's 12th Problem)
@@ -93,14 +93,14 @@ theorem stark_sic_multilattice_unconditional (n : ℕ) :
   ### Section 5: The Master Unconditional Stark Theorem
 -/
 
-/-- **Master Unconditional Stark Theorem (d = 2048).**
+/-- **Master Stark Theorem (d = 2048), given the explicit analytic inputs.**
     Simultaneously witnesses:
     1. The algebraic Stark unit ε_{2048} with norm one and trace 2047
     2. The unconditional Gauss sum evaluation τ = +√con
     3. The analytic derivative identity L'(0, χ) = h_F · log ε_{2048}
     4. The Galois abelianity of the splitting field E / ℚ (Hilbert's 12th Problem)
     5. The unconditional SIC-POVM orbit of size 4^11 = 2048^2 -/
-theorem stark_master_closure :
+theorem stark_master_closure (h : StarkAnalyticInputs) :
     -- (1) Exact algebraic Stark unit invariants at d = 2048
     (epsilonReal 2048 * epsilonConjReal 2048 = 1 ∧
      epsilonReal 2048 + epsilonConjReal 2048 = (2047 : ℝ) ∧
@@ -120,7 +120,7 @@ theorem stark_master_closure :
     ((mlOrbit 11).card = 4 ^ 11) := by
   refine ⟨stark_theorem_d2048,
           gaussSum_eq_sqrt_con_unconditional,
-          stark_ladder_closed_of_class_number_formula.2,
+          stark_analytic_derivative_2048 h,
           galois_abelian_trans,
           sic_no_condition 11⟩
 
