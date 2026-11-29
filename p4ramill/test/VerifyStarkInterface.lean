@@ -33,7 +33,9 @@ namespace Imscribing.Millennium.StarkClassNumberField
 #check (discr_F_eq_4190205 : NumberField.discr F = 4190205)
 #check (stark_discr_receipt : |NumberField.discr F| = (4190205 : ℤ))
 
--- 4. The analytic inputs are explicit hypotheses, not axioms
+-- 4. The analytic inputs are explicit hypotheses, not axioms:
+--    class number 64 and the Kronecker log-sum relation. The residue equality
+--    is a theorem derived from them.
 #check StarkAnalyticInputs
 #check (classNumber_F : StarkAnalyticInputs → NumberField.classNumber F = 64)
 #check (regulator_F :

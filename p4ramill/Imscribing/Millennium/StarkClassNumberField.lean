@@ -1453,18 +1453,6 @@ theorem stark_structural_receipts :
   |NumberField.discr F| = (4190205 : ℤ) :=
   ⟨nrComplexPlaces_F, torsionOrder_F, discr_abs_F⟩
 
-/-- Composite arithmetic receipt theorem, given the two explicit analytic inputs. -/
-theorem stark_arithmetic_receipts (h : StarkAnalyticInputs) :
-  NumberField.classNumber F = 64 ∧
-  NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) ∧
-  NumberField.Units.torsionOrder F = 2 ∧
-  NumberField.InfinitePlace.nrRealPlaces F = 2 ∧
-  NumberField.InfinitePlace.nrComplexPlaces F = 0 ∧
-  |NumberField.discr F| = (4190205 : ℤ) ∧
-  NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re :=
-  ⟨classNumber_F h, regulator_F, torsionOrder_F, nrRealPlaces_F, nrComplexPlaces_F,
-    discr_abs_F, residue_eq_L_one_re h⟩
-
 /-- **K4 closed given the explicit analytic inputs.** Mathlib's Dirichlet class
     number formula, specialized to `F = ℚ(√4190205)`, is exactly the analytic
     class number relation `√con · L(1, χ) = 2 h · log ε`. -/
@@ -1480,7 +1468,7 @@ theorem residue_eq_L_one_re (h : StarkAnalyticInputs) :
   have hdisc : |((NumberField.discr F : ℤ) : ℝ)| = (4190205 : ℝ) := by
     rw [← Int.cast_abs, discr_abs_F]
     norm_num
-  rw [nrRealPlaces_F, nrComplexPlaces_F, torsionOrder_F, classNumber_F h, regulator_F, hdisc] at hres
+  rw [nrRealPlaces_F, nrComplexPlaces_F, torsionOrder_F, classNumber_F h, regulator_epsilon, hdisc] at hres
   norm_num at hres
   have hcnfre := congrArg Complex.re hcnf
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hcnfre
@@ -1490,8 +1478,25 @@ theorem residue_eq_L_one_re (h : StarkAnalyticInputs) :
   have hfieldval : ((hField : ℕ) : ℝ) = 64 := by
     norm_num [SIC.D2048.Moduli.hilbert_class_degree, hField]
   rw [hfieldval] at hcnfre
-  field_simp [ne_of_gt hsqrt_pos] at hcnfre ⊢
-  linarith
+  norm_num at hcnfre
+  have hLmul : Real.sqrt 4190205 * (ZMod.LFunction qchar 1).re =
+      2 * (64 * Real.log (epsilonReal 2048)) := by
+    simpa [mul_assoc] using hcnfre
+  rw [hres]
+  field_simp [ne_of_gt hsqrt_pos]
+  nlinarith [hLmul]
+
+/-- Composite arithmetic receipt theorem, given the two explicit analytic inputs. -/
+theorem stark_arithmetic_receipts (h : StarkAnalyticInputs) :
+  NumberField.classNumber F = 64 ∧
+  NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) ∧
+  NumberField.Units.torsionOrder F = 2 ∧
+  NumberField.InfinitePlace.nrRealPlaces F = 2 ∧
+  NumberField.InfinitePlace.nrComplexPlaces F = 0 ∧
+  |NumberField.discr F| = (4190205 : ℤ) ∧
+  NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re :=
+  ⟨classNumber_F h, regulator_F, torsionOrder_F, nrRealPlaces_F, nrComplexPlaces_F,
+    discr_abs_F, residue_eq_L_one_re h⟩
 
 /-- **The Stark ladder is closed** given the explicit analytic inputs. -/
 theorem stark_ladder_closed_of_class_number_formula (h : StarkAnalyticInputs) :
