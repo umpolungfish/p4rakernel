@@ -309,7 +309,7 @@ lemma omega_mul_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
   have homega_al : omegaO * al ∈ formSpan f := by
     have hkc := k_const f hf
     have heqF : (algebraMap (𝓞 F) F) (omegaO * al) =
-        (algebraMap (𝓞 F) F) (omegaOCoords (f.2.2 : ℤ) 0 * (f.1 : 𝓞 F) +
+        (algebraMap (𝓞 F) F) (omegaOCoords (-(f.2.2 : ℤ)) 0 * (f.1 : 𝓞 F) +
           al * ((((f.2.1 / 2 : ℕ) : ℤ) + 1 : ℤ) : 𝓞 F)) := by
       simp [al, omegaOCoords, omegaCoords, omegaOCoords_mul]
       have hw : omegaF ^ 2 = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
@@ -320,16 +320,21 @@ lemma omega_mul_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
       have hkcF : ((1047551 : ℤ) - ((f.2.1 / 2 : ℕ) : ℤ) *
           (((f.2.1 / 2 : ℕ) : ℤ) + 1) : F) =
           (-(f.1 : ℤ) * (f.2.2 : ℤ) : F) := by exact_mod_cast hkc
+      norm_num at hw
+      have hkdiv := k_ediv f hf
+      have hkdivF : (((f.2.1 : ℤ) / 2 : ℤ) : F) = (((f.2.1 / 2 : ℕ) : ℤ) : F) := by
+        exact_mod_cast hkdiv
+      rw [hkdivF]
       ring_nf at hw hkcF ⊢
-      nlinarith [hw, hkcF]
+      linear_combination hw + hkcF
     have heq : omegaO * al =
-        omegaOCoords (f.2.2 : ℤ) 0 * (f.1 : 𝓞 F) +
+        omegaOCoords (-(f.2.2 : ℤ)) 0 * (f.1 : 𝓞 F) +
           al * ((((f.2.1 / 2 : ℕ) : ℤ) + 1 : ℤ) : 𝓞 F) :=
       Subtype.ext heqF
     rw [heq]
     exact (formSpan f).add_mem
       (by simpa [a0, omegaOCoords_zero, smul_eq_mul, mul_comm] using
-        (formSpan f).smul_mem (f.2.2 : ℤ) ha0)
+        (formSpan f).smul_mem (-(f.2.2 : ℤ)) ha0)
       (by simpa [smul_eq_mul, mul_comm] using
         (formSpan f).smul_mem (((f.2.1 / 2 : ℕ) : ℤ) + 1) hal)
   induction hy using Submodule.span_induction with

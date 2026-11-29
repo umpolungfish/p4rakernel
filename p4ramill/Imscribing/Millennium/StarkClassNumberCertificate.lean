@@ -139,6 +139,9 @@ theorem alpha_coord_one_int : ∀ f ∈ reducedForms,
       ((f.2.1 / 2 : ℕ) : ℤ)) - (f.1 : ℤ) * (f.2.2.natAbs : ℤ) * 2 = 0 := by
   native_decide
 
+theorem k_ediv : ∀ f ∈ reducedForms, (f.2.1 : ℤ) / 2 = ((f.2.1 / 2 : ℕ) : ℤ) := by
+  native_decide
+
 /-- Integer identities for k = (b-1)/2 used by the form-ideal ℤ-basis. -/
 theorem k_twice : ∀ f ∈ reducedForms,
     ((f.2.1 / 2 : ℕ) : ℤ) * 2 = (f.2.1 : ℤ) - 1 := by native_decide
