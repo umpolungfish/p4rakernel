@@ -1149,4 +1149,240 @@ theorem stark_ladder_closed_of_class_number_formula :
       = ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) :=
   Imscribing.Millennium.StarkDualLimit.stark_ladder_closed cnf_of_class_number_formula
 
+/-- ε = (2047+√4190205)/2 is irrational. -/
+theorem epsilonReal_irrational : ¬ ∃ q : ℚ, (q : ℝ) = epsilonReal 2048 := by
+  rintro ⟨q, hq⟩
+  have hs : Real.sqrt 4190205 = (2 * q - 2047 : ℚ) := by
+    unfold epsilonReal at hq
+    norm_num at hq ⊢
+    linarith
+  have hsq : ((2 * q - 2047 : ℚ) : ℝ) ^ 2 = (4190205 : ℝ) := by
+    rw [← hs]
+    exact Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 4190205)
+  have hrat : (2 * q - 2047 : ℚ) ^ 2 = (4190205 : ℚ) := by
+    exact_mod_cast hsq
+  exact not_sq_rat (2 * q - 2047) hrat
+
+/-- A unit whose dominant embedding has absolute value 1 is ±1. -/
+theorem unit_abs_emb_eq_one (u : (𝓞 F)ˣ)
+    (h : |real_embedding_F ((algebraMap (𝓞 F) F) (u : 𝓞 F))| = 1) :
+    (u : 𝓞 F) = 1 ∨ (u : 𝓞 F) = -1 := by
+  rcases exists_omegaCoords (u : 𝓞 F) with ⟨a, b, hab⟩
+  let c : ℤ := a - 1023 * b
+  have hab' : (algebraMap (𝓞 F) F) (u : 𝓞 F) = omegaCoords a b := by simpa using hab
+  have hcoords : (algebraMap (𝓞 F) F) (u : 𝓞 F) = epsilonCoords c b := by
+    rw [hab', omegaCoords_eq_epsilonCoords]
+  have hx : real_embedding_F ((algebraMap (𝓞 F) F) (u : 𝓞 F)) =
+      (c : ℝ) + (b : ℝ) * epsilonReal 2048 := by
+    rw [hcoords, realEmbedding_epsilonCoords]
+  have hcases : (c : ℝ) + (b : ℝ) * epsilonReal 2048 = 1 ∨
+      (c : ℝ) + (b : ℝ) * epsilonReal 2048 = -1 := by
+    rw [hx] at h
+    rcases abs_cases ((c : ℝ) + (b : ℝ) * epsilonReal 2048) with hp | hn
+    · left
+      rw [← h, hp.1]
+    · right
+      have hneg : -((c : ℝ) + (b : ℝ) * epsilonReal 2048) = 1 := by
+        rw [← hn.1, h]
+      linarith
+  have hb0 : b = 0 := by
+    by_contra hbne
+    have hbR : (b : ℝ) ≠ 0 := by exact_mod_cast hbne
+    have hq : ∃ q : ℚ, (q : ℝ) = epsilonReal 2048 := by
+      rcases hcases with hcase | hcase
+      · refine ⟨(1 - c : ℤ) / b, ?_⟩
+        push_cast
+        field_simp [hbR]
+        linarith
+      · refine ⟨(-1 - c : ℤ) / b, ?_⟩
+        push_cast
+        field_simp [hbR]
+        linarith
+    exact epsilonReal_irrational hq
+  subst b
+  have hc : c = 1 ∨ c = -1 := by
+    rcases hcases with hcase | hcase
+    · left
+      norm_num at hcase ⊢
+      exact_mod_cast hcase
+    · right
+      norm_num at hcase ⊢
+      exact_mod_cast hcase
+  rcases hc with hc | hc
+  · left
+    apply Subtype.ext
+    change (algebraMap (𝓞 F) F) (u : 𝓞 F) = (1 : F)
+    rw [hab']
+    have ha : a = 1 := by simpa [c] using hc
+    rw [ha]
+    simp [omegaCoords]
+  · right
+    apply Subtype.ext
+    change (algebraMap (𝓞 F) F) (u : 𝓞 F) = (-1 : F)
+    rw [hab']
+    have ha : a = -1 := by simpa [c] using hc
+    rw [ha]
+    simp [omegaCoords]
+
+
+/-- The unit rank of F is one: two real places, no complex places. -/
+theorem rank_F : NumberField.Units.rank F = 1 := by
+  rw [NumberField.Units.rank]
+  have hcard := InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces F
+  have hreal := nrRealPlaces_F
+  have hcomplex := nrComplexPlaces_F
+  omega
+
+/-- The Stark unit as a unit of the ring of integers. -/
+theorem epsilonUnit_embedding :
+    real_embedding_F (algebraMap (𝓞 F) F (epsilonUnit : 𝓞 F)) = epsilonReal 2048 := by
+  exact realEmbedding_epsilonF
+
+
+/-- The real embedding composed with the ring-of-integers inclusion. -/
+noncomputable def OEmb : (𝓞 F) →+* ℝ := real_embedding_F.comp (algebraMap (𝓞 F) F)
+
+theorem OEmb_unit_mul (a b : (𝓞 F)ˣ) :
+    OEmb ((a * b : (𝓞 F)ˣ) : 𝓞 F) = OEmb (a : 𝓞 F) * OEmb (b : 𝓞 F) := by
+  simp [OEmb]
+
+theorem OEmb_unit_inv (a : (𝓞 F)ˣ) :
+    OEmb ((a⁻¹ : (𝓞 F)ˣ) : 𝓞 F) = (OEmb (a : 𝓞 F))⁻¹ := by
+  simp [OEmb]
+
+theorem OEmb_unit_pow (a : (𝓞 F)ˣ) (n : ℕ) :
+    OEmb ((a ^ n : (𝓞 F)ˣ) : 𝓞 F) = (OEmb (a : 𝓞 F)) ^ n := by
+  simpa [OEmb] using (map_pow (real_embedding_F.comp (algebraMap (𝓞 F) F)) (a : 𝓞 F) n)
+
+theorem OEmb_epsilonUnit : OEmb (epsilonUnit : 𝓞 F) = epsilonReal 2048 := by
+  exact realEmbedding_epsilonF
+
+/-- If a unit's dominant embedding lies in [1, ε), its absolute value is 1. -/
+theorem abs_OEmb_eq_one_of_bounds (w : (𝓞 F)ˣ)
+    (hlo : 1 ≤ |OEmb (w : 𝓞 F)|) (hhi : |OEmb (w : 𝓞 F)| < epsilonReal 2048) :
+    |OEmb (w : 𝓞 F)| = 1 := by
+  by_contra hne
+  have hgt : 1 < |OEmb (w : 𝓞 F)| := lt_of_le_of_ne hlo (Ne.symm hne)
+  have hnz : OEmb (w : 𝓞 F) ≠ 0 := by
+    intro hz
+    rw [hz, abs_zero] at hgt
+    linarith
+  rcases lt_or_gt_of_ne hnz.symm with hpos | hneg
+  · have hgtpos : 1 < OEmb (w : 𝓞 F) := by
+      rw [← abs_of_pos hpos]
+      exact hgt
+    have hmin := unit_emb_ge_epsilon w (by change 1 < OEmb (w : 𝓞 F); exact hgtpos)
+    change epsilonReal 2048 ≤ OEmb (w : 𝓞 F) at hmin
+    rw [abs_of_pos hpos] at hhi
+    linarith
+  · have hgtneg : 1 < -OEmb (w : 𝓞 F) := by
+      rw [← abs_of_neg hneg]
+      exact hgt
+    let wneg : (𝓞 F)ˣ := -w
+    have hwneg : OEmb (wneg : 𝓞 F) = -OEmb (w : 𝓞 F) := by simp [wneg, OEmb]
+    have hmin := unit_emb_ge_epsilon wneg (by change 1 < OEmb (wneg : 𝓞 F); rw [hwneg]; exact hgtneg)
+    change epsilonReal 2048 ≤ OEmb (wneg : 𝓞 F) at hmin
+    rw [hwneg] at hmin
+    rw [abs_of_neg hneg] at hhi
+    linarith
+
+/-- Every unit is the product of a torsion unit and a power of ε. -/
+theorem unit_mem_closure_epsilon (x : (𝓞 F)ˣ) :
+    x ∈ Subgroup.closure (Set.range (fun _ : Fin 1 => epsilonUnit)) ⊔ NumberField.Units.torsion F := by
+  let S := Subgroup.closure (Set.range (fun _ : Fin 1 => epsilonUnit)) ⊔ NumberField.Units.torsion F
+  have heps_base : epsilonUnit ∈ Subgroup.closure (Set.range (fun _ : Fin 1 => epsilonUnit)) :=
+    Subgroup.subset_closure ⟨0, rfl⟩
+  have heps_mem : epsilonUnit ∈ S :=
+    (show Subgroup.closure (Set.range (fun _ : Fin 1 => epsilonUnit)) ≤ S from le_sup_left) heps_base
+  have hneg_mem : (-1 : (𝓞 F)ˣ) ∈ S :=
+    (show NumberField.Units.torsion F ≤ S from le_sup_right)
+      (neg_one_mem_torsion : (-1 : (𝓞 F)ˣ) ∈ NumberField.Units.torsion F)
+  let t : ℝ := |OEmb (x : 𝓞 F)|
+  have htpos : 0 < t := by
+    dsimp [t]
+    exact abs_pos.mpr (by
+      intro hz
+      have hmap : algebraMap (𝓞 F) F (x : 𝓞 F) = 0 := by
+        apply real_embedding_F.injective
+        simpa [OEmb] using hz
+      have hxinv : (x : 𝓞 F) * ((x⁻¹ : (𝓞 F)ˣ) : 𝓞 F) = 1 := by simp
+      have hone : (1 : F) = 0 := by
+        rw [← map_one (algebraMap (𝓞 F) F), ← hxinv, map_mul, hmap, zero_mul]
+      exact one_ne_zero hone)
+  have hnit : 0 < epsilonReal 2048 := by
+    linarith [one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)]
+  by_cases htge : 1 ≤ t
+  · rcases exists_nat_pow_near htge (one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)) with ⟨n, hnlow, hnhigh⟩
+    let w : (𝓞 F)ˣ := x * (epsilonUnit⁻¹) ^ n
+    have hepsinv : OEmb ((epsilonUnit⁻¹ : (𝓞 F)ˣ) : 𝓞 F) = (epsilonReal 2048)⁻¹ := by
+      rw [OEmb_unit_inv, OEmb_epsilonUnit]
+    have hwabs : |OEmb (w : 𝓞 F)| = t / (epsilonReal 2048) ^ n := by
+      dsimp [w, t]
+      rw [map_mul, map_pow, hepsinv]
+      rw [inv_pow, ← div_eq_mul_inv, abs_div, abs_of_pos (pow_pos hnit n)]
+    have hwge : 1 ≤ |OEmb (w : 𝓞 F)| := by
+      rw [hwabs]
+      rw [one_le_div (pow_pos hnit n)]
+      exact hnlow
+    have hwle : |OEmb (w : 𝓞 F)| < epsilonReal 2048 := by
+      rw [hwabs]
+      rw [div_lt_iff₀ (pow_pos hnit n)]
+      simpa [pow_succ, mul_comm] using hnhigh
+    have hwcases := unit_abs_emb_eq_one w (by
+      change |OEmb (w : 𝓞 F)| = 1
+      exact abs_OEmb_eq_one_of_bounds w hwge hwle)
+    have hw_mem : w ∈ S := by
+      rcases hwcases with hwone | hwnegone
+      · have hwone' : w = 1 := Units.ext (by simpa using hwone)
+        rw [hwone']
+        exact S.one_mem
+      · have hwnegone' : w = -1 := Units.ext (by simpa using hwnegone)
+        rw [hwnegone']
+        exact hneg_mem
+    have hxeq : x = w * epsilonUnit ^ n := by
+      dsimp [w]
+      group
+    rw [hxeq]
+    exact S.mul_mem hw_mem (S.pow_mem heps_mem n)
+  · have htlt : t < 1 := lt_of_not_ge htge
+    have htinv : 1 ≤ |OEmb ((x⁻¹ : (𝓞 F)ˣ) : 𝓞 F)| := by
+      dsimp [t] at htlt ⊢
+      rw [OEmb_unit_inv, abs_inv]
+      rw [one_le_inv₀ htpos]
+      exact le_of_lt htlt
+    rcases exists_nat_pow_near htinv (one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)) with ⟨n, hnlow, hnhigh⟩
+    let w : (𝓞 F)ˣ := x⁻¹ * (epsilonUnit⁻¹) ^ n
+    have hepsinv : OEmb ((epsilonUnit⁻¹ : (𝓞 F)ˣ) : 𝓞 F) = (epsilonReal 2048)⁻¹ := by
+      rw [OEmb_unit_inv, OEmb_epsilonUnit]
+    have hwabs : |OEmb (w : 𝓞 F)| = |OEmb ((x⁻¹ : (𝓞 F)ˣ) : 𝓞 F)| / (epsilonReal 2048) ^ n := by
+      dsimp [w]
+      rw [map_mul, map_pow, hepsinv]
+      rw [inv_pow, ← div_eq_mul_inv, abs_div, abs_of_pos (pow_pos hnit n)]
+    have hwge : 1 ≤ |OEmb (w : 𝓞 F)| := by
+      rw [hwabs]
+      rw [one_le_div (pow_pos hnit n)]
+      exact hnlow
+    have hwle : |OEmb (w : 𝓞 F)| < epsilonReal 2048 := by
+      rw [hwabs]
+      rw [div_lt_iff₀ (pow_pos hnit n)]
+      simpa [pow_succ, mul_comm] using hnhigh
+    have hwcases := unit_abs_emb_eq_one w (by
+      change |OEmb (w : 𝓞 F)| = 1
+      exact abs_OEmb_eq_one_of_bounds w hwge hwle)
+    have hw_mem : w ∈ S := by
+      rcases hwcases with hwone | hwnegone
+      · have hwone' : w = 1 := Units.ext (by simpa using hwone)
+        rw [hwone']
+        exact S.one_mem
+      · have hwnegone' : w = -1 := Units.ext (by simpa using hwnegone)
+        rw [hwnegone']
+        exact hneg_mem
+    have hxinv_mem : x⁻¹ ∈ S := by
+      have hxeq : x⁻¹ = w * epsilonUnit ^ n := by
+        dsimp [w]
+        group
+      rw [hxeq]
+      exact S.mul_mem hw_mem (S.pow_mem heps_mem n)
+    exact S.inv_mem hxinv_mem
+
 end Imscribing.Millennium.StarkClassNumberField
