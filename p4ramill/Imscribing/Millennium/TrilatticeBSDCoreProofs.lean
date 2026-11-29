@@ -2779,4 +2779,847 @@ theorem unconditionalCanonicalHeight_torsion (W : WeierstrassCurve ℚ) [W.IsEll
     unconditionalCanonicalHeight W P = 0 :=
   (unconditionalNaiveHeightEstimate W).canonicalHeight_torsion P hP
 
+
+/-! ## Section 6 (Front A & B): Northcott, Torsion Finiteness, MW Descent, & `11a1` Exact Torsion -/
+
+/-- Unconditional `NeronTateHeightData W r` for any `W / ℚ` directly from free generators,
+with no `NaiveHeightQuadEstimate W` parameter. -/
+noncomputable def unconditionalNeronTateHeightData
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] {r : ℕ}
+    (freeBasis : Fin r → RationalPoints W)
+    (basis_generates_quotient :
+      ∀ P : RationalPoints W,
+        ∃ c : Fin r → ℤ,
+          P - ∑ i : Fin r, c i • freeBasis i ∈ ellipticTorsionSubgroup W)
+    (gram_posDef :
+      (Matrix.of fun i j =>
+        unconditionalNTPairing W (freeBasis i) (freeBasis j)).PosDef) :
+    NeronTateHeightData W r :=
+  (unconditionalNaiveHeightEstimate W).toNeronTateHeightData
+    freeBasis basis_generates_quotient gram_posDef
+
+/-- Unconditional `BSDResolutionClosure W` from a `PrimePowerSelmerTower`, free basis,
+and arithmetic/analytic invariants, discharging both `GlobalMinimalModel` and `NaiveHeightQuadEstimate`. -/
+noncomputable def unconditionalBSDResolutionClosure_of_tower
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] {p r : ℕ}
+    (T : PrimePowerSelmerTower W p r)
+    (freeBasis : Fin r → RationalPoints W)
+    (basis_generates_quotient :
+      ∀ P : RationalPoints W,
+        ∃ c : Fin r → ℤ,
+          P - ∑ i : Fin r, c i • freeBasis i ∈ ellipticTorsionSubgroup W)
+    (gram_posDef :
+      (Matrix.of fun i j =>
+        unconditionalNTPairing W (freeBasis i) (freeBasis j)).PosDef)
+    (periodData : RealPeriodData W)
+    (shaData : ShaObstructionData W)
+    (tamagawaData : ∀ q : ℕ, [Fact q.Prime] → LocalTamagawaData W q)
+    (torsionFinite : Finite (ellipticTorsionSubgroup W))
+    (L : ℂ → ℂ) (leadingCoeff : ℂ)
+    (normalForm :
+      EllipticLeadingTermNormalForm W (Classical.choice (exists_globalMinimalModel W))
+        L r leadingCoeff)
+    (hLeading :
+      leadingCoeff =
+        Complex.ofReal
+          ({ minimal := Classical.choice (exists_globalMinimalModel W)
+             heightData :=
+               unconditionalNeronTateHeightData W freeBasis basis_generates_quotient gram_posDef
+             periodData := periodData
+             shaData := shaData
+             tamagawaData := tamagawaData
+             torsionFinite := torsionFinite
+             selmerData := T.toSelmerCorankBalance
+             sha_corank_zero := rfl } : EllipticCurveBSDInvariants W r).toBSDArithmeticFactors.arithmeticVolume) :
+    Resolution.BSDResolutionClosure W :=
+  T.toBSDResolutionClosure
+    (Classical.choice (exists_globalMinimalModel W))
+    (unconditionalNeronTateHeightData W freeBasis basis_generates_quotient gram_posDef)
+    periodData shaData tamagawaData torsionFinite L leadingCoeff normalForm hLeading
+
+/-- Northcott finiteness on `ℚ`: only finitely many rationals have `qNatHeight x ≤ B`. -/
+theorem qNatHeight_finite (B : ℕ) :
+    {x : ℚ | qNatHeight x ≤ B}.Finite := by
+  let S : Finset ℚ :=
+    (Finset.Icc (-(B : ℤ)) (B : ℤ) ×ˢ Finset.Icc 1 B).image
+      (fun p : ℤ × ℕ => (p.1 : ℚ) / (p.2 : ℚ))
+  refine S.finite_toSet.subset fun x hx => ?_
+  rw [Finset.mem_coe, Finset.mem_image]
+  have hx_num : x.num.natAbs ≤ B := le_trans (le_max_left _ _) hx
+  have hx_den : x.den ≤ B := le_trans (le_max_right _ _) hx
+  have hx_den_pos : 1 ≤ x.den := Nat.pos_of_ne_zero x.den_nz
+  have h1 : x.num ≤ (x.num.natAbs : ℤ) := Int.le_natAbs
+  have h2 : -x.num ≤ (x.num.natAbs : ℤ) := by
+    simpa only [Int.natAbs_neg] using Int.le_natAbs (a := -x.num)
+  have hx_num_lo : -(B : ℤ) ≤ x.num := by omega
+  have hx_num_hi : x.num ≤ (B : ℤ) := by omega
+  refine ⟨(x.num, x.den), Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hx_num_lo, hx_num_hi⟩,
+    Finset.mem_Icc.mpr ⟨hx_den_pos, hx_den⟩⟩, Rat.num_div_den x⟩
+
+/-- Each `x`-coordinate fiber on `W : WeierstrassCurve ℚ` has at most `2` affine points. -/
+theorem weierstrass_x_fiber_finite (W : WeierstrassCurve ℚ) (x : ℚ) :
+    {P : RationalPoints W | ∃ y, ∃ hns : W.toAffine.Nonsingular x y,
+      P = WeierstrassCurve.Affine.Point.some (x := x) (y := y) hns}.Finite := by
+  by_cases hne : ∃ y, W.toAffine.Nonsingular x y
+  · obtain ⟨y₀, h₀⟩ := hne
+    let P₀ : RationalPoints W := WeierstrassCurve.Affine.Point.some (x := x) (y := y₀) h₀
+    refine ((Set.finite_singleton (-P₀)).insert P₀).subset ?_
+    rintro P ⟨y₁, h₁, rfl⟩
+    have heq₀ : y₀ ^ 2 + W.a₁ * x * y₀ + W.a₃ * y₀ =
+        x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ :=
+      (W.toAffine.equation_iff x y₀).mp ((W.toAffine.nonsingular_iff x y₀).mp h₀).1
+    have heq₁ : y₁ ^ 2 + W.a₁ * x * y₁ + W.a₃ * y₁ =
+        x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ :=
+      (W.toAffine.equation_iff x y₁).mp ((W.toAffine.nonsingular_iff x y₁).mp h₁).1
+    have hdiff : (y₁ - y₀) * (y₁ + y₀ + W.a₁ * x + W.a₃) = 0 := by
+      calc
+        (y₁ - y₀) * (y₁ + y₀ + W.a₁ * x + W.a₃)
+            = (y₁ ^ 2 + W.a₁ * x * y₁ + W.a₃ * y₁) -
+                (y₀ ^ 2 + W.a₁ * x * y₀ + W.a₃ * y₀) := by ring
+        _ = 0 := by rw [heq₁, heq₀, sub_self]
+    rcases mul_eq_zero.mp hdiff with hy | hy
+    · left
+      have hy_eq : y₁ = y₀ := sub_eq_zero.mp hy
+      subst hy_eq; rfl
+    · right
+      have hy_neg : y₁ = W.toAffine.negY x y₀ := by
+        dsimp only [WeierstrassCurve.Affine.negY]; linarith
+      subst hy_neg; dsimp only [P₀]
+      rw [Set.mem_singleton_iff, WeierstrassCurve.Affine.Point.neg_some]
+  · push_neg at hne
+    convert Set.finite_empty
+    ext P
+    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+    rintro ⟨y, hns, _⟩
+    exact hne y hns
+
+/-- Northcott finiteness for `rawXHeight W` on every `W : WeierstrassCurve ℚ`. -/
+theorem rawXHeight_finite (W : WeierstrassCurve ℚ) (C : ℝ) :
+    {P : RationalPoints W | rawXHeight W P ≤ C}.Finite := by
+  let B : ℕ := Nat.ceil (Real.exp C)
+  have hQ : {x : ℚ | qNatHeight x ≤ B}.Finite := qNatHeight_finite B
+  have hFib : (⋃ x ∈ {x : ℚ | qNatHeight x ≤ B},
+      {P : RationalPoints W | ∃ y, ∃ hns : W.toAffine.Nonsingular x y,
+        P = WeierstrassCurve.Affine.Point.some (x := x) (y := y) hns}).Finite :=
+    hQ.biUnion fun x _ => weierstrass_x_fiber_finite W x
+  refine (hFib.insert (0 : RationalPoints W)).subset ?_
+  intro P hP
+  cases P with
+  | zero =>
+      left; rfl
+  | @some x y hns =>
+      right
+      rw [Set.mem_iUnion₂]
+      refine ⟨x, ?_, y, hns, rfl⟩
+      change rawXHeight W (WeierstrassCurve.Affine.Point.some hns) ≤ C at hP
+      change qNatHeight x ≤ B
+      rw [rawXHeight_some_eq_qLogHeight W hns] at hP
+      dsimp only [qLogHeight] at hP
+      have hM_pos : (0 : ℝ) < (qNatHeight x : ℝ) := by exact_mod_cast qNatHeight_pos x
+      have hexp : (qNatHeight x : ℝ) ≤ Real.exp C := by
+        calc (qNatHeight x : ℝ) = Real.exp (Real.log (qNatHeight x : ℝ)) :=
+              (Real.exp_log hM_pos).symm
+          _ ≤ Real.exp C := Real.exp_le_exp.mpr hP
+      exact Nat.cast_le.mp (hexp.trans (Nat.le_ceil (Real.exp C)))
+
+/-- Uniform discrepancy between `unconditionalCanonicalHeight` and `rawXHeight`. -/
+theorem unconditionalCanonicalHeight_abs_sub_le (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P : RationalPoints W) :
+    |unconditionalCanonicalHeight W P - rawXHeight W P| ≤ doubleBoundConst W / 3 := by
+  let E := unconditionalNaiveHeightEstimate W
+  have hEh : E.h P = rawXHeight W P := by
+    dsimp only [E, unconditionalNaiveHeightEstimate]
+    unfold symNaiveHeight
+    rw [rawXHeight_neg]
+    ring
+  have hdiff : unconditionalCanonicalHeight W P - rawXHeight W P =
+      ∑' k : ℕ, E.tateTerm P k := by
+    dsimp only [unconditionalCanonicalHeight]
+    change E.canonicalHeight P - rawXHeight W P = _
+    unfold NaiveHeightQuadEstimate.canonicalHeight
+    rw [hEh]
+    ring
+  rw [hdiff]
+  have hTend : Filter.Tendsto (fun N : ℕ => |∑ k ∈ Finset.range N, E.tateTerm P k|)
+      Filter.atTop (nhds |∑' k : ℕ, E.tateTerm P k|) :=
+    continuous_abs.continuousAt.tendsto.comp (E.tateTerm_summable P).hasSum.tendsto_sum_nat
+  refine le_of_tendsto hTend (Filter.Eventually.of_forall fun N => ?_)
+  have hgeom : ∑ k ∈ Finset.range N, (1 / 4 : ℝ) ^ k ≤ 4 / 3 := by
+    rw [geom_sum_eq (by norm_num : (1 / 4 : ℝ) ≠ 1)]
+    have hdiv : ((1 / 4 : ℝ) ^ N - 1) / (1 / 4 - 1) = (4 / 3) * (1 - (1 / 4 : ℝ) ^ N) := by ring
+    have hnonneg : (0 : ℝ) ≤ (1 / 4 : ℝ) ^ N := by positivity
+    rw [hdiv]
+    linarith
+  have hDB : 0 ≤ E.doublingBound := E.doublingBound_nonneg
+  calc
+    |∑ k ∈ Finset.range N, E.tateTerm P k|
+        ≤ ∑ k ∈ Finset.range N, |E.tateTerm P k| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ k ∈ Finset.range N, (E.doublingBound / 4) * (1 / 4 : ℝ) ^ k :=
+          Finset.sum_le_sum fun k _ => by
+            simpa [Real.norm_eq_abs] using E.tateTerm_norm_le P k
+    _ = (E.doublingBound / 4) * ∑ k ∈ Finset.range N, (1 / 4 : ℝ) ^ k := by
+          rw [Finset.mul_sum]
+    _ ≤ (E.doublingBound / 4) * (4 / 3) :=
+          mul_le_mul_of_nonneg_left hgeom (by linarith)
+    _ = doubleBoundConst W / 3 := by
+          dsimp only [E, unconditionalNaiveHeightEstimate]
+          ring
+
+/-- Northcott finiteness for `unconditionalCanonicalHeight W` on every `W : WeierstrassCurve ℚ`. -/
+theorem unconditionalCanonicalHeight_northcott (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (C : ℝ) :
+    {P : RationalPoints W | unconditionalCanonicalHeight W P ≤ C}.Finite := by
+  refine (rawXHeight_finite W (C + doubleBoundConst W / 3)).subset fun P hP => ?_
+  have habs := (abs_le.mp (unconditionalCanonicalHeight_abs_sub_le W P)).1
+  change rawXHeight W P ≤ C + doubleBoundConst W / 3
+  change unconditionalCanonicalHeight W P ≤ C at hP
+  linarith
+
+/-- Unconditional finiteness of `E(ℚ)_tors` for **every** elliptic curve `W : WeierstrassCurve ℚ`. -/
+theorem ellipticTorsionSubgroup_finite (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    Finite (ellipticTorsionSubgroup W) := by
+  have hfin : {P : RationalPoints W | unconditionalCanonicalHeight W P ≤ 0}.Finite :=
+    unconditionalCanonicalHeight_northcott W 0
+  letI : Finite {P : RationalPoints W | unconditionalCanonicalHeight W P ≤ 0} := hfin.to_subtype
+  refine Finite.of_injective
+    (fun P : ellipticTorsionSubgroup W =>
+      (⟨P.1, le_of_eq (unconditionalCanonicalHeight_torsion W P.1 P.2)⟩ :
+        {P : RationalPoints W | unconditionalCanonicalHeight W P ≤ 0})) ?_
+  intro a b h
+  exact Subtype.ext (Subtype.mk.inj h)
+
+instance instFiniteEllipticTorsionSubgroup (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    Finite (ellipticTorsionSubgroup W) :=
+  ellipticTorsionSubgroup_finite W
+
+/-- Strong Mordell–Weil Descent: finiteness of `E(ℚ) / 2 E(ℚ)` together with
+`unconditionalNaiveHeightEstimate W` forces `RationalPoints W` to be finitely generated. -/
+theorem mordellWeil_fg_of_weak (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (hWeak : Finite (E_mod_pn W 2 1)) :
+    AddGroup.FG (RationalPoints W) := by
+  letI : Fintype (E_mod_pn W 2 1) := Fintype.ofFinite _
+  let H := (mulByNatHom (RationalPoints W) (2 ^ 1)).range
+  let rep : E_mod_pn W 2 1 → RationalPoints W := fun q => Quotient.out q
+  let M : ℝ := ∑ q : E_mod_pn W 2 1, unconditionalCanonicalHeight W (rep q)
+  let S_gen : Set (RationalPoints W) :=
+    Set.range rep ∪ {R : RationalPoints W | unconditionalCanonicalHeight W R ≤ M + 1}
+  have hS_fin : S_gen.Finite :=
+    (Set.finite_range rep).union (unconditionalCanonicalHeight_northcott W (M + 1))
+  have hGen : ∀ n : ℕ, ∀ P : RationalPoints W,
+      Nat.floor (2 * unconditionalCanonicalHeight W P) ≤ n →
+      P ∈ AddSubgroup.closure S_gen := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro P hn
+      by_cases hle : unconditionalCanonicalHeight W P ≤ M + 1
+      · exact AddSubgroup.subset_closure (Or.inr hle)
+      · push_neg at hle
+        let q : E_mod_pn W 2 1 := QuotientAddGroup.mk P
+        have hq : (QuotientAddGroup.mk (rep q) : E_mod_pn W 2 1) = QuotientAddGroup.mk P :=
+          Quotient.out_eq q
+        have hmem : -rep q + P ∈ H := QuotientAddGroup.eq.mp hq
+        have hmem' : P - rep q ∈ H := by simpa only [neg_add_eq_sub] using hmem
+        obtain ⟨P₁, hP₁⟩ := hmem'
+        have h2P₁ : P - rep q = (2 : ℕ) • P₁ := by
+          change (mulByNatHom (RationalPoints W) (2 ^ 1)) P₁ = P - rep q at hP₁
+          simpa [mulByNatHom] using hP₁.symm
+        let E := unconditionalNaiveHeightEstimate W
+        have hPar := E.canonicalHeight_parallelogram P (rep q)
+        have h2eq : E.canonicalHeight ((2 : ℕ) • P₁) = 4 * E.canonicalHeight P₁ :=
+          E.canonicalHeight_two_smul P₁
+        have hPosSum : 0 ≤ E.canonicalHeight (P + rep q) :=
+          E.canonicalHeight_nonneg (P + rep q)
+        have hRep_le : E.canonicalHeight (rep q) ≤ M := by
+          dsimp only [M]
+          exact Finset.single_le_sum (fun r _ => E.canonicalHeight_nonneg (rep r)) (Finset.mem_univ q)
+        have h4 : 4 * E.canonicalHeight P₁ ≤ 2 * E.canonicalHeight P + 2 * M := by
+          rw [← h2eq, ← h2P₁]
+          linarith
+        have hP₁_nonneg : 0 ≤ E.canonicalHeight P₁ := E.canonicalHeight_nonneg P₁
+        have hStrict : 2 * unconditionalCanonicalHeight W P₁ + 1 <
+            2 * unconditionalCanonicalHeight W P := by
+          change 2 * E.canonicalHeight P₁ + 1 < 2 * E.canonicalHeight P
+          change M + 1 < E.canonicalHeight P at hle
+          linarith
+        have hP₁_nonneg' : 0 ≤ 2 * unconditionalCanonicalHeight W P₁ :=
+          mul_nonneg (by norm_num) hP₁_nonneg
+        have hFloor_lt : Nat.floor (2 * unconditionalCanonicalHeight W P₁) < n := by
+          have h1 : Nat.floor (2 * unconditionalCanonicalHeight W P₁) + 1 =
+              Nat.floor (2 * unconditionalCanonicalHeight W P₁ + 1) := by
+            rw [Nat.floor_add_one hP₁_nonneg']
+          have h2 : Nat.floor (2 * unconditionalCanonicalHeight W P₁ + 1) ≤
+              Nat.floor (2 * unconditionalCanonicalHeight W P) :=
+            Nat.floor_mono hStrict.le
+          omega
+        have hP₁_mem : P₁ ∈ AddSubgroup.closure S_gen := ih _ hFloor_lt P₁ le_rfl
+        have hRep_mem : rep q ∈ AddSubgroup.closure S_gen :=
+          AddSubgroup.subset_closure (Or.inl ⟨q, rfl⟩)
+        have hP_eq : P = rep q + (2 : ℕ) • P₁ := by
+          rw [← h2P₁]; abel
+        rw [hP_eq]
+        exact AddSubgroup.add_mem _ hRep_mem (AddSubgroup.nsmul_mem _ hP₁_mem 2)
+  exact AddGroup.fg_iff.mpr ⟨S_gen, eq_top_iff.mpr fun P _ => hGen _ P le_rfl, hS_fin⟩
+
+/-! ### Section 6B (Front A): Unconditional `ellipticTorsionOrder W11a1 = 5` & Wiring -/
+
+private lemma W11a1_den_cube_eq_sq {x y : ℚ}
+    (hns : W11a1.toAffine.Nonsingular x y) :
+    x.den ^ 3 = y.den ^ 2 := by
+  have heq : y ^ 2 + y = x ^ 3 - x ^ 2 := by
+    have h := (W11a1.toAffine.equation_iff x y).mp ((W11a1.toAffine.nonsingular_iff x y).mp hns).1
+    simp only [W11a1] at h
+    linear_combination h
+  let a := x.num; let b := x.den
+  let u := y.num; let v := y.den
+  have hb_ne : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.den_nz
+  have hv_ne : (v : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.den_nz
+  have hZ : (b : ℤ) ^ 3 * (u ^ 2 + u * (v : ℤ)) =
+      (v : ℤ) ^ 2 * (a ^ 3 - a ^ 2 * (b : ℤ)) := by
+    apply Int.cast_injective (α := ℚ)
+    push_cast
+    have hx : x = (a : ℚ) / (b : ℚ) := (Rat.num_div_den x).symm
+    have hy : y = (u : ℚ) / (v : ℚ) := (Rat.num_div_den y).symm
+    rw [hx, hy] at heq
+    calc
+      (b : ℚ) ^ 3 * ((u : ℚ) ^ 2 + (u : ℚ) * (v : ℚ))
+          = (((u : ℚ) / (v : ℚ)) ^ 2 + (u : ℚ) / (v : ℚ)) * (b : ℚ) ^ 3 * (v : ℚ) ^ 2 := by
+              first | (field_simp [hv_ne]; done) | (field_simp [hv_ne]; ring)
+      _ = (((a : ℚ) / (b : ℚ)) ^ 3 - ((a : ℚ) / (b : ℚ)) ^ 2) * (b : ℚ) ^ 3 * (v : ℚ) ^ 2 := by
+            rw [heq]
+      _ = (v : ℚ) ^ 2 * ((a : ℚ) ^ 3 - (a : ℚ) ^ 2 * (b : ℚ)) := by
+            first | (field_simp [hb_ne]; done) | (field_simp [hb_ne]; ring)
+  have hNat : b ^ 3 * (u ^ 2 + u * (v : ℤ)).natAbs =
+      v ^ 2 * (a ^ 3 - a ^ 2 * (b : ℤ)).natAbs := by
+    have := congrArg Int.natAbs hZ
+    simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using this
+  have hcop_y : Nat.Coprime (u ^ 2 + u * (v : ℤ)).natAbs (v ^ 2) := by
+    by_contra hc
+    obtain ⟨p, hp, hpd1, hpd2⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+    have hpv : p ∣ v := hp.dvd_of_dvd_pow hpd2
+    have hpuZ : (p : ℤ) ∣ u ^ 2 := by
+      have h1 : (p : ℤ) ∣ u ^ 2 + u * (v : ℤ) := Int.ofNat_dvd_left.mpr hpd1
+      have h2 : (p : ℤ) ∣ u * (v : ℤ) := dvd_mul_of_dvd_right (Int.ofNat_dvd_left.mpr hpv) u
+      exact (Int.dvd_add_left h2).mp h1
+    have hpu : p ∣ u.natAbs := by
+      have : p ∣ u.natAbs ^ 2 := by
+        simpa [Int.natAbs_pow] using Int.ofNat_dvd_left.mp hpuZ
+      exact hp.dvd_of_dvd_pow this
+    exact hp.not_dvd_one (y.reduced.gcd_eq_one ▸ Nat.dvd_gcd hpu hpv)
+  have hcop_x : Nat.Coprime (a ^ 3 - a ^ 2 * (b : ℤ)).natAbs (b ^ 3) := by
+    by_contra hc
+    obtain ⟨p, hp, hpd1, hpd2⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+    have hpb : p ∣ b := hp.dvd_of_dvd_pow hpd2
+    have hpaZ : (p : ℤ) ∣ a ^ 3 := by
+      have h1 : (p : ℤ) ∣ a ^ 3 - a ^ 2 * (b : ℤ) := Int.ofNat_dvd_left.mpr hpd1
+      have h2 : (p : ℤ) ∣ a ^ 2 * (b : ℤ) := dvd_mul_of_dvd_right (Int.ofNat_dvd_left.mpr hpb) _
+      obtain ⟨k1, hk1⟩ := h1
+      obtain ⟨k2, hk2⟩ := h2
+      exact ⟨k1 + k2, by linarith⟩
+    have hpa : p ∣ a.natAbs := by
+      have : p ∣ a.natAbs ^ 3 := by
+        simpa [Int.natAbs_pow] using Int.ofNat_dvd_left.mp hpaZ
+      exact hp.dvd_of_dvd_pow this
+    exact hp.not_dvd_one (x.reduced.gcd_eq_one ▸ Nat.dvd_gcd hpa hpb)
+  have hdvd1 : b ^ 3 ∣ v ^ 2 :=
+    hcop_x.symm.dvd_of_dvd_mul_left ⟨(u ^ 2 + u * (v : ℤ)).natAbs, by linarith⟩
+  have hdvd2 : v ^ 2 ∣ b ^ 3 :=
+    hcop_y.symm.dvd_of_dvd_mul_left ⟨(a ^ 3 - a ^ 2 * (b : ℤ)).natAbs, by linarith⟩
+  exact Nat.dvd_antisymm hdvd1 hdvd2
+
+private lemma four_dvd_of_two_dvd_cube_eq_sq {b v : ℕ}
+    (h2b : 2 ∣ b) (hEq : b ^ 3 = v ^ 2) : 4 ∣ b := by
+  by_contra h4
+  obtain ⟨m, rfl⟩ := h2b
+  have hm : ¬ 2 ∣ m := fun hm => h4 (by obtain ⟨k, rfl⟩ := hm; exact ⟨k, by ring⟩)
+  have h2v2 : 2 ∣ v ^ 2 := ⟨4 * m ^ 3, by linarith⟩
+  obtain ⟨w, rfl⟩ := Nat.prime_two.dvd_of_dvd_pow h2v2
+  have hw2 : w ^ 2 = 2 * m ^ 3 := by linarith
+  have h2w2 : 2 ∣ w ^ 2 := ⟨m ^ 3, hw2⟩
+  obtain ⟨z, rfl⟩ := Nat.prime_two.dvd_of_dvd_pow h2w2
+  have hm3 : m ^ 3 = 2 * z ^ 2 := by linarith
+  have h2m3 : 2 ∣ m ^ 3 := ⟨z ^ 2, hm3⟩
+  exact hm (Nat.prime_two.dvd_of_dvd_pow h2m3)
+
+private lemma W11a1_two_pow_double_step {x y : ℚ}
+    (hns : W11a1.toAffine.Nonsingular x y) {k : ℕ} (hk : 1 ≤ k) (h2k : 2 ^ k ∣ x.den) :
+    ∃ x₂ y₂, ∃ h₂ : W11a1.toAffine.Nonsingular x₂ y₂,
+      ((2 : ℕ) • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1)) =
+        WeierstrassCurve.Affine.Point.some h₂ ∧
+      2 ^ (k + 2) ∣ x₂.den := by
+  let a := x.num; let b := x.den
+  have hb_ne : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.den_nz
+  have h2b : 2 ∣ b := (by simpa using Nat.pow_dvd_pow 2 hk : 2 ∣ 2 ^ k).trans h2k
+  have h4b : 4 ∣ b := four_dvd_of_two_dvd_cube_eq_sq h2b (W11a1_den_cube_eq_sq hns)
+  have ha_odd : ¬ 2 ∣ a.natAbs := fun ha =>
+    Nat.prime_two.not_dvd_one (x.reduced.gcd_eq_one ▸ Nat.dvd_gcd ha h2b)
+  have ha_oddZ : ¬ (2 : ℤ) ∣ a := fun h => ha_odd (Int.ofNat_dvd_left.mp h)
+  have ha2 : (a : ZMod 2) = 1 := by
+    have hne : (a : ZMod 2) ≠ 0 := fun h0 => ha_oddZ ((ZMod.intCast_zmod_eq_zero_iff_dvd a 2).mp h0)
+    rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) (a : ZMod 2) with h | h
+    · exact absurd h hne
+    · exact h
+  have hb2 : (b : ZMod 2) = 0 := by
+    obtain ⟨m, hm⟩ := h2b
+    rw [hm]; push_cast
+    rw [show (2 : ZMod 2) = 0 from rfl, zero_mul]
+  let F : ℤ := a ^ 4 - 2 * a * (b : ℤ) ^ 3 + (b : ℤ) ^ 4
+  let Gs : ℤ := 4 * a ^ 3 - 4 * a ^ 2 * (b : ℤ) + (b : ℤ) ^ 3
+  obtain ⟨b', hb'⟩ := h4b
+  let m : ℤ := a ^ 3 - 4 * a ^ 2 * (b' : ℤ) + 16 * (b' : ℤ) ^ 3
+  have hGs_eq : Gs = 4 * m := by
+    dsimp only [Gs, m]
+    have hbZ : (b : ℤ) = 4 * (b' : ℤ) := by exact_mod_cast hb'
+    rw [hbZ]; ring
+  have hm2 : (m : ZMod 2) = 1 := by
+    dsimp only [m]; push_cast; rw [ha2]
+    rw [show (4 : ZMod 2) = 0 from rfl, show (16 : ZMod 2) = 0 from rfl]
+    ring
+  have hm_ne : m ≠ 0 := fun h0 => by
+    rw [h0, Int.cast_zero] at hm2; exact (by decide : (0 : ZMod 2) ≠ 1) hm2
+  have hGs_ne : Gs ≠ 0 := by rw [hGs_eq]; exact mul_ne_zero (by norm_num) hm_ne
+  have hF2 : (F : ZMod 2) = 1 := by
+    dsimp only [F]; push_cast; rw [ha2, hb2, show (2 : ZMod 2) = 0 from rfl]; ring
+  have hF_odd : ¬ 2 ∣ F.natAbs := by
+    intro h2F
+    have h0 : (F : ZMod 2) = 0 :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd F 2).mpr (Int.ofNat_dvd_left.mpr h2F)
+    rw [hF2] at h0; exact (by decide : (1 : ZMod 2) ≠ 0) h0
+  have hx_eq : x = (a : ℚ) / (b : ℚ) := (Rat.num_div_den x).symm
+  have hf_eval : (f2Poly W11a1).eval x = (F : ℚ) / (b : ℚ) ^ 4 := by
+    dsimp only [f2Poly, F, W11a1, WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+    rw [hx_eq]
+    simp only [eval_sub, eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
+    push_cast
+    first | (field_simp [hb_ne]; done) | (field_simp [hb_ne]; ring)
+  have hg_eval : (g2Poly W11a1).eval x = (Gs : ℚ) / (b : ℚ) ^ 3 := by
+    dsimp only [g2Poly, Gs, W11a1, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆]
+    rw [hx_eq]
+    simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
+    push_cast
+    first | (field_simp [hb_ne]; done) | (field_simp [hb_ne]; ring)
+  have hg_ne : (g2Poly W11a1).eval x ≠ 0 := by
+    rw [hg_eval]
+    exact div_ne_zero (Int.cast_ne_zero.mpr hGs_ne) (pow_ne_zero 3 hb_ne)
+  rcases double_x_coord_cases W11a1 hns with ⟨_, h0⟩ | ⟨x₂, y₂, h₂, h2P, _, hx2_eq⟩
+  · exact absurd h0 hg_ne
+  · refine ⟨x₂, y₂, h₂, h2P, ?_⟩
+    have hx2_frac : x₂ = (F : ℚ) / (((b : ℤ) * Gs : ℤ) : ℚ) := by
+      rw [hx2_eq, hf_eval, hg_eval]
+      push_cast
+      first | (field_simp [hb_ne, Int.cast_ne_zero.mpr hGs_ne]; done) |
+        (field_simp [hb_ne, Int.cast_ne_zero.mpr hGs_ne]; ring)
+    have hx2_num : (x₂.num : ℚ) / (x₂.den : ℚ) = (F : ℚ) / (((b : ℤ) * Gs : ℤ) : ℚ) := by
+      rw [Rat.num_div_den x₂, hx2_frac]
+    have hden_ne : (((b : ℤ) * Gs : ℤ) : ℚ) ≠ 0 :=
+      Int.cast_ne_zero.mpr (mul_ne_zero (Int.ofNat_ne_zero.mpr x.den_nz) hGs_ne)
+    have hcrossZ : x₂.num * ((b : ℤ) * Gs) = (x₂.den : ℤ) * F := by
+      have h1 := (div_eq_div_iff (Nat.cast_ne_zero.mpr x₂.den_nz) hden_ne).mp hx2_num
+      apply Int.cast_injective (α := ℚ)
+      push_cast at h1 ⊢
+      linarith
+    have hcrossNat : x₂.num.natAbs * (b * Gs.natAbs) = x₂.den * F.natAbs := by
+      have := congrArg Int.natAbs hcrossZ
+      simpa [Int.natAbs_mul, Int.natAbs_natCast] using this
+    have h4Gs : 4 ∣ Gs.natAbs :=
+      ⟨m.natAbs, by rw [hGs_eq, Int.natAbs_mul]; rfl⟩
+    have hdvd_lhs : 2 ^ (k + 2) ∣ b * Gs.natAbs := by
+      rw [pow_add, show (2 : ℕ) ^ 2 = 4 by norm_num]
+      exact Nat.mul_dvd_mul h2k h4Gs
+    have hdvd_prod : 2 ^ (k + 2) ∣ x₂.den * F.natAbs :=
+      hcrossNat ▸ dvd_mul_of_dvd_right hdvd_lhs _
+    have hcop : Nat.Coprime (2 ^ (k + 2)) F.natAbs :=
+      (Nat.prime_two.coprime_iff_not_dvd.mpr hF_odd).pow_left (k + 2)
+    exact hcop.dvd_of_dvd_mul_right hdvd_prod
+
+/-- Every torsion point on `W11a1` is `2`-adically integral (`2 ∤ x.den` and `2 ∤ y.den`). -/
+theorem W11a1_torsion_two_integral
+    {x y : ℚ} (hns : W11a1.toAffine.Nonsingular x y)
+    (htor : (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1) ∈
+      ellipticTorsionSubgroup W11a1) :
+    ¬ 2 ∣ x.den ∧ ¬ 2 ∣ y.den := by
+  have hnot_x : ¬ 2 ∣ x.den := by
+    intro h2x
+    have hfin : IsOfFinAddOrder (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1) :=
+      (AddCommGroup.mem_torsion _ _).mp htor
+    let m : ℕ := addOrderOf (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1)
+    have hm_pos : 0 < m := addOrderOf_pos_iff.mpr hfin
+    have hm_zero : m • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1) = 0 :=
+      addOrderOf_nsmul_eq_zero _
+    have hpow : ∀ j : ℕ, ∃ xj yj, ∃ hj : W11a1.toAffine.Nonsingular xj yj,
+        ((2 ^ j) • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1)) =
+          WeierstrassCurve.Affine.Point.some hj ∧
+        2 ^ (1 + 2 * j) ∣ xj.den := by
+      intro j
+      induction j with
+      | zero => exact ⟨x, y, hns, by simp, by simpa using h2x⟩
+      | succ j ih =>
+          obtain ⟨xj, yj, hj, heq_j, hdvd_j⟩ := ih
+          obtain ⟨xj1, yj1, hj1, heq_j1, hdvd_j1⟩ :=
+            W11a1_two_pow_double_step hj (by omega) hdvd_j
+          refine ⟨xj1, yj1, hj1, ?_, ?_⟩
+          · rw [show 2 ^ (j + 1) = 2 ^ j * 2 by ring, mul_nsmul, heq_j, heq_j1]
+          · simpa [Nat.add_assoc, Nat.mul_add] using hdvd_j1
+    let maxDen : ℕ := (Finset.range m).sup (fun r =>
+      match r • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1) with
+      | .zero => 0
+      | .some (x := xr) _ => xr.den)
+    obtain ⟨xj, yj, hj, heq_j, hdvd_j⟩ := hpow maxDen
+    let r := (2 ^ maxDen) % m
+    have hr_lt : r < m := Nat.mod_lt _ hm_pos
+    have hr_eq : r • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1) =
+        WeierstrassCurve.Affine.Point.some hj := by
+      have hdiv : 2 ^ maxDen = m * (2 ^ maxDen / m) + r := (Nat.div_add_mod _ _).symm
+      rw [← heq_j, hdiv, add_nsmul, mul_nsmul, hm_zero, nsmul_zero, zero_add]
+    have hle_sup : xj.den ≤ maxDen := by
+      have hmem := Finset.le_sup (f := fun r =>
+        match r • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W11a1) with
+        | .zero => 0
+        | .some (x := xr) _ => xr.den) (Finset.mem_range.mpr hr_lt)
+      dsimp only at hmem
+      rw [hr_eq] at hmem
+      exact hmem
+    have hle_pow : 2 ^ (1 + 2 * maxDen) ≤ xj.den :=
+      Nat.le_of_dvd (Nat.pos_of_ne_zero xj.den_nz) hdvd_j
+    have hlt_pow : 1 + 2 * maxDen < 2 ^ (1 + 2 * maxDen) := Nat.lt_two_pow_self
+    omega
+  refine ⟨hnot_x, fun h2y => hnot_x ?_⟩
+  have h2x3 : 2 ∣ x.den ^ 3 := by
+    rw [W11a1_den_cube_eq_sq hns]
+    exact dvd_pow h2y (by norm_num)
+  exact Nat.prime_two.dvd_of_dvd_pow h2x3
+
+private lemma W11a1_mod2_nonsingular (x y : ZMod 2)
+    (heq : y ^ 2 + y = x ^ 3 - x ^ 2) :
+    (W11a1_int.map (Int.castRingHom (ZMod 2))).toAffine.Nonsingular x y := by
+  rw [W11a1_nonsingular_mod_iff]
+  simp only [isW11a1PointMod, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨heq, Or.inr ((by decide : ∀ z : ZMod 2, 2 * z + 1 ≠ 0) y)⟩
+
+private noncomputable def W11a1_red2_pt (P : RationalPoints W11a1) :
+    P ∈ ellipticTorsionSubgroup W11a1 →
+    (W11a1_int.map (Int.castRingHom (ZMod 2))).toAffine.Point :=
+  match P with
+  | .zero => fun _ => .zero
+  | .some (x := x) (y := y) hns => fun htor =>
+      have h2int := W11a1_torsion_two_integral hns htor
+      have hx_odd : ¬ (2 : ℤ) ∣ (x.den : ℤ) := fun h => h2int.1 (Int.ofNat_dvd_left.mp h)
+      have hy_odd : ¬ (2 : ℤ) ∣ (y.den : ℤ) := fun h => h2int.2 (Int.ofNat_dvd_left.mp h)
+      have hdx2 : ((x.den : ℤ) : ZMod 2) = 1 := by
+        have hne : ((x.den : ℤ) : ZMod 2) ≠ 0 :=
+          fun h0 => hx_odd ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0)
+        rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) ((x.den : ℤ) : ZMod 2) with h | h
+        · exact absurd h hne
+        · exact h
+      have hdy2 : ((y.den : ℤ) : ZMod 2) = 1 := by
+        have hne : ((y.den : ℤ) : ZMod 2) ≠ 0 :=
+          fun h0 => hy_odd ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0)
+        rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) ((y.den : ℤ) : ZMod 2) with h | h
+        · exact absurd h hne
+        · exact h
+      have heq : y ^ 2 + y = x ^ 3 - x ^ 2 := by
+        have h := (W11a1.toAffine.equation_iff x y).mp ((W11a1.toAffine.nonsingular_iff x y).mp hns).1
+        simp only [W11a1] at h
+        linear_combination h
+      have hZ : (x.den : ℤ) ^ 3 * (y.num ^ 2 + y.num * (y.den : ℤ)) =
+          (y.den : ℤ) ^ 2 * (x.num ^ 3 - x.num ^ 2 * (x.den : ℤ)) := by
+        apply Int.cast_injective (α := ℚ)
+        push_cast
+        have hx : x = (x.num : ℚ) / (x.den : ℚ) := (Rat.num_div_den x).symm
+        have hy : y = (y.num : ℚ) / (y.den : ℚ) := (Rat.num_div_den y).symm
+        rw [hx, hy] at heq
+        have hxb : (x.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.den_nz
+        have hyb : (y.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.den_nz
+        calc
+          (x.den : ℚ) ^ 3 * ((y.num : ℚ) ^ 2 + (y.num : ℚ) * (y.den : ℚ))
+              = ((y.num / y.den) ^ 2 + y.num / y.den) * (x.den : ℚ) ^ 3 * (y.den : ℚ) ^ 2 := by
+                  first | (field_simp [hyb]; done) | (field_simp [hyb]; ring)
+          _ = ((x.num / x.den) ^ 3 - (x.num / x.den) ^ 2) * (x.den : ℚ) ^ 3 * (y.den : ℚ) ^ 2 := by
+                  rw [heq]
+          _ = (y.den : ℚ) ^ 2 * ((x.num : ℚ) ^ 3 - (x.num : ℚ) ^ 2 * (x.den : ℚ)) := by
+                  first | (field_simp [hxb]; done) | (field_simp [hxb]; ring)
+      have heq_mod2 : (y.num : ZMod 2) ^ 2 + (y.num : ZMod 2) =
+          (x.num : ZMod 2) ^ 3 - (x.num : ZMod 2) ^ 2 := by
+        have hM := congrArg (Int.castRingHom (ZMod 2)) hZ
+        simp only [map_mul, map_pow, map_add, map_sub, Int.coe_castRingHom] at hM
+        rw [hdx2, hdy2] at hM
+        simpa using hM
+      WeierstrassCurve.Affine.Point.some (W11a1_mod2_nonsingular _ _ heq_mod2)
+
+private noncomputable def W11a1_red2
+    (P : ellipticTorsionSubgroup W11a1) :
+    (W11a1_int.map (Int.castRingHom (ZMod 2))).toAffine.Point :=
+  W11a1_red2_pt P.1 P.2
+
+private lemma W11a1_red2_injective : Function.Injective W11a1_red2 := by
+  intro ⟨P₁, hP₁⟩ ⟨P₂, hP₂⟩ hEq
+  cases P₁ with
+  | zero =>
+      cases P₂ with
+      | zero => rfl
+      | @some x₂ y₂ h₂ =>
+          exfalso
+          dsimp only [W11a1_red2, W11a1_red2_pt] at hEq
+          cases hEq
+  | @some x₁ y₁ h₁ =>
+      cases P₂ with
+      | zero =>
+          exfalso
+          dsimp only [W11a1_red2, W11a1_red2_pt] at hEq
+          cases hEq
+      | @some x₂ y₂ h₂ =>
+          have hred_eq : (x₁.num : ZMod 2) = (x₂.num : ZMod 2) ∧
+              (y₁.num : ZMod 2) = (y₂.num : ZMod 2) := by
+            dsimp only [W11a1_red2, W11a1_red2_pt] at hEq
+            exact WeierstrassCurve.Affine.Point.some.inj hEq
+          by_cases h12 : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W11a1) =
+              WeierstrassCurve.Affine.Point.some h₂
+          · exact Subtype.ext h12
+          · exfalso
+            have h21 := W11a1_torsion_two_integral h₁ hP₁
+            have h22 := W11a1_torsion_two_integral h₂ hP₂
+            have hneg : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W11a1) ≠
+                -WeierstrassCurve.Affine.Point.some h₂ := by
+              intro hneg
+              rw [WeierstrassCurve.Affine.Point.neg_some] at hneg
+              obtain ⟨_, hy_eq⟩ := WeierstrassCurve.Affine.Point.some.inj hneg
+              dsimp only [WeierstrassCurve.Affine.negY, W11a1] at hy_eq
+              have hZ : y₁.num * (y₂.den : ℤ) + y₂.num * (y₁.den : ℤ) +
+                  (y₁.den : ℤ) * (y₂.den : ℤ) = 0 := by
+                apply Int.cast_injective (α := ℚ)
+                push_cast
+                have hy1 : (y₁.num : ℚ) = y₁ * (y₁.den : ℚ) := rat_num_eq_self_mul_den y₁
+                have hy2 : (y₂.num : ℚ) = y₂ * (y₂.den : ℚ) := rat_num_eq_self_mul_den y₂
+                rw [hy1, hy2, hy_eq]; ring
+              have hz2Z : ∀ d : ℕ, ¬ 2 ∣ d → ((d : ℤ) : ZMod 2) = 1 := by
+                intro d hd
+                have hdZ : ¬ (2 : ℤ) ∣ (d : ℤ) := fun h => hd (Int.ofNat_dvd_left.mp h)
+                have hne : ((d : ℤ) : ZMod 2) ≠ 0 :=
+                  fun h0 => hdZ ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0)
+                rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) ((d : ℤ) : ZMod 2) with h | h
+                · exact absurd h hne
+                · exact h
+              have hM := congrArg (Int.castRingHom (ZMod 2)) hZ
+              simp only [map_add, map_mul, map_zero, Int.coe_castRingHom] at hM
+              rw [hz2Z y₁.den h21.2, hz2Z y₂.den h22.2, hred_eq.2] at hM
+              have hM' : (2 : ZMod 2) * (y₂.num : ZMod 2) + 1 = 0 := by
+                calc (2 : ZMod 2) * (y₂.num : ZMod 2) + 1
+                    = (y₂.num : ZMod 2) * 1 + (y₂.num : ZMod 2) * 1 + 1 * 1 := by ring
+                  _ = 0 := hM
+              rw [show (2 : ZMod 2) = 0 from rfl, zero_mul, zero_add] at hM'
+              exact (by decide : (1 : ZMod 2) ≠ 0) hM'
+            have hxne : x₁ ≠ x₂ := (vieta_sum_prod_formulas W11a1 h₁ h₂ h12 hneg).1
+            cases hSub : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W11a1) -
+                WeierstrassCurve.Affine.Point.some h₂ with
+            | zero =>
+                exfalso
+                rw [sub_eq_add_neg, WeierstrassCurve.Affine.Point.neg_some,
+                  WeierstrassCurve.Affine.Point.add_of_X_ne hxne] at hSub
+                cases hSub
+            | @some x₄ y₄ h₄ =>
+                have hSub_tor : (WeierstrassCurve.Affine.Point.some h₄ : RationalPoints W11a1) ∈
+                    ellipticTorsionSubgroup W11a1 := by
+                  rw [← hSub]
+                  exact (ellipticTorsionSubgroup W11a1).sub_mem hP₁ hP₂
+                have h4_odd : ¬ 2 ∣ x₄.den := (W11a1_torsion_two_integral h₄ hSub_tor).1
+                have hSub_eq := hSub
+                rw [sub_eq_add_neg, WeierstrassCurve.Affine.Point.neg_some,
+                  WeierstrassCurve.Affine.Point.add_of_X_ne hxne] at hSub_eq
+                obtain ⟨hx4, -⟩ := WeierstrassCurve.Affine.Point.some.inj hSub_eq
+                have hx4_form : x₄ = ((y₁ + y₂ + 1) / (x₁ - x₂)) ^ 2 + 1 - x₁ - x₂ := by
+                  rw [← hx4]
+                  dsimp only [WeierstrassCurve.Affine.addX]
+                  rw [WeierstrassCurve.Affine.slope, if_neg hxne]
+                  dsimp only [WeierstrassCurve.Affine.negY, W11a1]
+                  ring
+                let n1 := x₁.num; let d1 := x₁.den
+                let u1 := y₁.num; let v1 := y₁.den
+                let n2 := x₂.num; let d2 := x₂.den
+                let u2 := y₂.num; let v2 := y₂.den
+                let N : ℤ := (u1 * (v2 : ℤ) + u2 * (v1 : ℤ) + (v1 : ℤ) * (v2 : ℤ)) *
+                  (d1 : ℤ) * (d2 : ℤ)
+                let D : ℤ := (v1 : ℤ) * (v2 : ℤ) * (n1 * (d2 : ℤ) - n2 * (d1 : ℤ))
+                have hz2 : ∀ d : ℕ, ¬ 2 ∣ d → (d : ZMod 2) = 1 := by
+                  intro d hd
+                  have hdZ : ¬ (2 : ℤ) ∣ (d : ℤ) := fun h => hd (Int.ofNat_dvd_left.mp h)
+                  have hne : ((d : ℤ) : ZMod 2) ≠ 0 :=
+                    fun h0 => hdZ ((ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0)
+                  rw [Int.cast_natCast] at hne
+                  rcases (by decide : ∀ z : ZMod 2, z = 0 ∨ z = 1) (d : ZMod 2) with h | h
+                  · exact absurd h hne
+                  · exact h
+                have hd12 : (d1 : ZMod 2) = 1 := hz2 d1 h21.1
+                have hv12 : (v1 : ZMod 2) = 1 := hz2 v1 h21.2
+                have hd22 : (d2 : ZMod 2) = 1 := hz2 d2 h22.1
+                have hv22 : (v2 : ZMod 2) = 1 := hz2 v2 h22.2
+                have hx1_m : x₁ * (d1 : ℚ) = (n1 : ℚ) := (rat_num_eq_self_mul_den x₁).symm
+                have hx2_m : x₂ * (d2 : ℚ) = (n2 : ℚ) := (rat_num_eq_self_mul_den x₂).symm
+                have hy1_m : y₁ * (v1 : ℚ) = (u1 : ℚ) := (rat_num_eq_self_mul_den y₁).symm
+                have hy2_m : y₂ * (v2 : ℚ) = (u2 : ℚ) := (rat_num_eq_self_mul_den y₂).symm
+                have hD_ne : D ≠ 0 := by
+                  intro h0
+                  have hQ : (D : ℚ) = 0 := by rw [h0, Int.cast_zero]
+                  dsimp only [D] at hQ
+                  push_cast at hQ
+                  have hv1Q : (v1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y₁.den_nz
+                  have hv2Q : (v2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y₂.den_nz
+                  have hd1Q : (d1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x₁.den_nz
+                  have hd2Q : (d2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x₂.den_nz
+                  have hnd0 : (n1 : ℚ) * (d2 : ℚ) - (n2 : ℚ) * (d1 : ℚ) = 0 :=
+                    (mul_eq_zero.mp hQ).resolve_left (mul_ne_zero hv1Q hv2Q)
+                  have hsub : (x₁ - x₂) * ((d1 : ℚ) * (d2 : ℚ)) = 0 := by
+                    calc (x₁ - x₂) * ((d1 : ℚ) * (d2 : ℚ))
+                        = x₁ * (d1 : ℚ) * (d2 : ℚ) - x₂ * (d2 : ℚ) * (d1 : ℚ) := by ring
+                      _ = (n1 : ℚ) * (d2 : ℚ) - (n2 : ℚ) * (d1 : ℚ) := by rw [hx1_m, hx2_m]
+                      _ = 0 := hnd0
+                  exact hxne (sub_eq_zero.mp ((mul_eq_zero.mp hsub).resolve_right (mul_ne_zero hd1Q hd2Q)))
+                have hD2 : (D : ZMod 2) = 0 := by
+                  dsimp only [D]; push_cast
+                  rw [hv12, hv22, hd12, hd22, hred_eq.1]
+                  ring
+                have h2D : 2 ∣ D.natAbs :=
+                  Int.ofNat_dvd_left.mp ((ZMod.intCast_zmod_eq_zero_iff_dvd D 2).mp hD2)
+                have hN2 : (N : ZMod 2) = 1 := by
+                  dsimp only [N]; push_cast
+                  rw [hv12, hv22, hd12, hd22, hred_eq.2]
+                  calc
+                    ((u2 : ZMod 2) * 1 + (u2 : ZMod 2) * 1 + 1 * 1) * 1 * 1
+                        = (2 : ZMod 2) * (u2 : ZMod 2) + 1 := by ring
+                    _ = 1 := by rw [show (2 : ZMod 2) = 0 from rfl, zero_mul, zero_add]
+                let N4 : ℤ := N ^ 2 * (d1 : ℤ) * (d2 : ℤ) +
+                  D ^ 2 * ((d1 : ℤ) * (d2 : ℤ) - n1 * (d2 : ℤ) - n2 * (d1 : ℤ))
+                let D4 : ℤ := D ^ 2 * (d1 : ℤ) * (d2 : ℤ)
+                have hN4_2 : (N4 : ZMod 2) = 1 := by
+                  dsimp only [N4]; push_cast
+                  rw [hN2, hD2, hd12, hd22]; ring
+                have hN4_odd : ¬ 2 ∣ N4.natAbs := by
+                  intro h2
+                  have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd N4 2).mpr (Int.ofNat_dvd_left.mpr h2)
+                  rw [hN4_2] at h0; exact (by decide : (1 : ZMod 2) ≠ 0) h0
+                have hD4_ne : D4 ≠ 0 := by
+                  dsimp only [D4]
+                  exact mul_ne_zero (mul_ne_zero (pow_ne_zero 2 hD_ne)
+                    (Int.ofNat_ne_zero.mpr x₁.den_nz)) (Int.ofNat_ne_zero.mpr x₂.den_nz)
+                have hDQ : (D : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hD_ne
+                have hdxQ : x₁ - x₂ ≠ 0 := sub_ne_zero.mpr hxne
+                have hs_eq : (y₁ + y₂ + 1) / (x₁ - x₂) = (N : ℚ) / (D : ℚ) := by
+                  rw [div_eq_div_iff hdxQ hDQ]
+                  dsimp only [N, D]
+                  push_cast
+                  calc
+                    (y₁ + y₂ + 1) * ((v1 : ℚ) * (v2 : ℚ) * ((n1 : ℚ) * (d2 : ℚ) - (n2 : ℚ) * (d1 : ℚ)))
+                        = (y₁ * (v1 : ℚ) * (v2 : ℚ) + y₂ * (v2 : ℚ) * (v1 : ℚ) + (v1 : ℚ) * (v2 : ℚ)) *
+                            ((n1 : ℚ) * (d2 : ℚ) - (n2 : ℚ) * (d1 : ℚ)) := by ring
+                    _ = ((u1 : ℚ) * (v2 : ℚ) + (u2 : ℚ) * (v1 : ℚ) + (v1 : ℚ) * (v2 : ℚ)) *
+                            (x₁ * (d1 : ℚ) * (d2 : ℚ) - x₂ * (d2 : ℚ) * (d1 : ℚ)) := by
+                          rw [hy1_m, hy2_m, hx1_m, hx2_m]
+                    _ = ((u1 : ℚ) * (v2 : ℚ) + (u2 : ℚ) * (v1 : ℚ) + (v1 : ℚ) * (v2 : ℚ)) *
+                            (d1 : ℚ) * (d2 : ℚ) * (x₁ - x₂) := by ring
+                have hDQ2 : (D : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 hDQ
+                have hD4Q : (D4 : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hD4_ne
+                have hx4_frac : x₄ = (N4 : ℚ) / (D4 : ℚ) := by
+                  rw [hx4_form, hs_eq, eq_div_iff hD4Q, div_pow]
+                  have hD4_val : (D4 : ℚ) = (D : ℚ) ^ 2 * (d1 : ℚ) * (d2 : ℚ) := by
+                    dsimp only [D4]; push_cast; rfl
+                  have hN4_val : (N4 : ℚ) = (N : ℚ) ^ 2 * (d1 : ℚ) * (d2 : ℚ) +
+                      (D : ℚ) ^ 2 * ((d1 : ℚ) * (d2 : ℚ) - (n1 : ℚ) * (d2 : ℚ) - (n2 : ℚ) * (d1 : ℚ)) := by
+                    dsimp only [N4]; push_cast; rfl
+                  rw [hD4_val, hN4_val]
+                  calc
+                    ((N : ℚ) ^ 2 / (D : ℚ) ^ 2 + 1 - x₁ - x₂) * ((D : ℚ) ^ 2 * (d1 : ℚ) * (d2 : ℚ))
+                        = ((N : ℚ) ^ 2 / (D : ℚ) ^ 2 * (D : ℚ) ^ 2) * (d1 : ℚ) * (d2 : ℚ) +
+                            (D : ℚ) ^ 2 * ((d1 : ℚ) * (d2 : ℚ) - (x₁ * (d1 : ℚ)) * (d2 : ℚ) -
+                              (x₂ * (d2 : ℚ)) * (d1 : ℚ)) := by ring
+                    _ = (N : ℚ) ^ 2 * (d1 : ℚ) * (d2 : ℚ) +
+                          (D : ℚ) ^ 2 * ((d1 : ℚ) * (d2 : ℚ) - (n1 : ℚ) * (d2 : ℚ) - (n2 : ℚ) * (d1 : ℚ)) := by
+                          rw [div_mul_cancel₀ _ hDQ2, hx1_m, hx2_m]
+                have hcrossZ : x₄.num * D4 = (x₄.den : ℤ) * N4 := by
+                  apply Int.cast_injective (α := ℚ)
+                  push_cast
+                  have hx4_num : (x₄.num : ℚ) / (x₄.den : ℚ) = (N4 : ℚ) / (D4 : ℚ) := by
+                    rw [Rat.num_div_den x₄, hx4_frac]
+                  rw [mul_comm (x₄.den : ℚ) (N4 : ℚ)]
+                  exact (div_eq_div_iff (Nat.cast_ne_zero.mpr x₄.den_nz) hD4Q).mp hx4_num
+                have hcrossNat : x₄.num.natAbs * D4.natAbs = x₄.den * N4.natAbs := by
+                  have := congrArg Int.natAbs hcrossZ
+                  simpa [Int.natAbs_mul, Int.natAbs_natCast] using this
+                have h2D4 : 2 ∣ D4.natAbs := by
+                  dsimp only [D4]
+                  rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow]
+                  exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_pow h2D (by norm_num)) _) _
+                have h2prod : 2 ∣ x₄.den * N4.natAbs :=
+                  hcrossNat ▸ dvd_mul_of_dvd_right h2D4 _
+                exact h4_odd ((Nat.prime_two.dvd_mul.mp h2prod).resolve_right hN4_odd)
+
+/-- Unconditional exact torsion order `|E_11a1(ℚ)_tors| = 5`, with **zero hypotheses**. -/
+theorem W11a1_torsionOrder_eq_five :
+    ellipticTorsionOrder W11a1 = 5 := by
+  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  haveI : Finite (W11a1_int.map (Int.castRingHom (ZMod 2))).toAffine.Point :=
+    Finite.of_equiv _ (W11a1ModPointsEquiv 2).symm
+  have hCard2 : Nat.card (W11a1_int.map (Int.castRingHom (ZMod 2))).toAffine.Point = 5 := by
+    have h := W11a1_a2
+    unfold frobeniusTraceAtPrime at h
+    omega
+  have hLe : ellipticTorsionOrder W11a1 ≤ 5 := by
+    unfold ellipticTorsionOrder
+    rw [← hCard2]
+    exact Nat.card_le_card_of_injective W11a1_red2 W11a1_red2_injective
+  have hGe : 5 ≤ ellipticTorsionOrder W11a1 := W11a1_five_le_torsionOrder
+  omega
+
+/-- Unconditional canonical height vanishing on all 5 torsion points of `11a1`. -/
+theorem W11a1_torsion_points_unconditional_height_zero :
+    unconditionalCanonicalHeight W11a1 0 = 0 ∧
+    unconditionalCanonicalHeight W11a1 P11a1_0_0 = 0 ∧
+    unconditionalCanonicalHeight W11a1 P11a1_0_neg1 = 0 ∧
+    unconditionalCanonicalHeight W11a1 P11a1_1_0 = 0 ∧
+    unconditionalCanonicalHeight W11a1 P11a1_1_neg1 = 0 :=
+  W11a1_torsion_points_height_zero (unconditionalNaiveHeightEstimate W11a1)
+
+/-- Construct `ModularCuspKernel11a1` directly from the concrete `K11` eta-product,
+requiring only the `LSeries` / Hasse–Weil coefficient identification. -/
+noncomputable def W11a1_mkModularCuspKernel
+    (dirichlet : HasseWeilDirichletData W11a1 W11a1_globalMinimal)
+    (mellin_matches_LSeries :
+      ∀ s : ℂ, (3 / 2 : ℝ) < s.re →
+        ((((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ^ s) / Complex.Gamma s) *
+            K11_lambda11 s =
+          LSeries dirichlet.coeff s) :
+    ModularCuspKernel11a1 where
+  minimal := W11a1_globalMinimal
+  K := K11
+  K_pos := fun _ ht => K11_pos ht
+  K_cont := K11_cont
+  K_fricke := fun _ ht => K11_fricke ht
+  decayRate := 2 * Real.pi / Real.sqrt 11
+  decayRate_pos := by positivity
+  K_exp_decay := K11_exp_decay
+  dirichlet := dirichlet
+  mellin_matches_LSeries := mellin_matches_LSeries
+
+/-- Reduced `BSDResolutionClosure W11a1` with `minimal`, `K11`, Tamagawa,
+and exact torsion order `5` all discharged unconditionally. -/
+noncomputable def W11a1_bsd_closure_reduced
+    (dirichlet : HasseWeilDirichletData W11a1 W11a1_globalMinimal)
+    (mellin_matches_LSeries :
+      ∀ s : ℂ, (3 / 2 : ℝ) < s.re →
+        ((((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ^ s) / Complex.Gamma s) *
+            K11_lambda11 s =
+          LSeries dirichlet.coeff s)
+    (periodData : RealPeriodData W11a1)
+    (hPeriod : periodData.realPeriod = 5 * (K11_L11 1).re)
+    (shaData : ShaObstructionData W11a1)
+    (hSha : Nat.card shaData.Sha = 1)
+    (hTors : ∀ P : RationalPoints W11a1, P ∈ ellipticTorsionSubgroup W11a1)
+    (selmerData : SelmerCorankBalance W11a1 0)
+    (hShaZero : selmerData.shaCorank = 0) :
+    Resolution.BSDResolutionClosure W11a1 :=
+  W11a1_bsd_closure_on_globalMinimal
+    (W11a1_mkModularCuspKernel dirichlet mellin_matches_LSeries)
+    rfl periodData hPeriod shaData hSha
+    W11a1_localTamagawa W11a1_tamagawa_11_eq_five
+    (ellipticTorsionSubgroup_finite W11a1) hTors W11a1_torsionOrder_eq_five
+    selmerData hShaZero
+
 end Imscribing.Millennium.TrilatticeBSD

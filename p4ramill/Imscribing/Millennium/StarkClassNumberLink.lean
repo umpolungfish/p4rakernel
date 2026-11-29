@@ -16,6 +16,8 @@ import Imscribing.Millennium.StarkClassNumberCertificate
 
 namespace Imscribing.Millennium.StarkClassNumberLink
 
+set_option maxHeartbeats 800000
+
 open scoped NumberField nonZeroDivisors
 open Imscribing.Millennium.StarkClassNumberField
 open Imscribing.Millennium.StarkClassNumberCertificate
@@ -349,6 +351,23 @@ lemma omega_mul_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
   | smul n x hx ih =>
       simpa [smul_eq_mul, mul_assoc, mul_comm, mul_left_comm] using
         (formSpan f).smul_mem n ih
+
+
+/-- The ℤ-span of a form ideal's two generators is itself an ideal. -/
+noncomputable def formSpanIdeal (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) : Ideal (𝓞 F) where
+  carrier := formSpan f
+  zero_mem' := (formSpan f).zero_mem
+  add_mem' := fun hx hy => (formSpan f).add_mem hx hy
+  smul_mem' := by
+    intro c x hx
+    obtain ⟨u, v, rfl⟩ := exists_omegaOCoords c
+    have hu : ((u : 𝓞 F) * x) ∈ formSpan f := by
+      simpa [smul_eq_mul] using (formSpan f).smul_mem u hx
+    have hv : (omegaO * x) ∈ formSpan f := omega_mul_formSpan f hf x hx
+    have huv : ((v : 𝓞 F) * (omegaO * x)) ∈ formSpan f := by
+      simpa [smul_eq_mul] using (formSpan f).smul_mem v hv
+    simpa [omegaOCoords, omegaOCoords_zero, add_mul, mul_add, mul_assoc] using
+      (formSpan f).add_mem hu huv
 
 /-- Integer coordinates in ℤ[ω] are unique. -/
 lemma omegaOCoords_eq_zero (a b : ℤ) (h : omegaOCoords a b = 0) : a = 0 ∧ b = 0 := by
