@@ -238,8 +238,9 @@ noncomputable def tateShafarevichFintype
     {Local : Place → Type w} [∀ v, AddCommGroup (Local v)]
     {Coeff : Type z} [AddCommGroup Coeff]
     (D : EllipticShaData W Place Global Local Coeff) :
-    Fintype (Millennium.BSD.TateShafarevich W) :=
-  Fintype.ofEquiv D.localization.shaSubgroup
+    Fintype (Millennium.BSD.TateShafarevich W) := by
+  letI := D.finite.fintype
+  exact Fintype.ofEquiv D.localization.shaSubgroup
     D.identifies_with_TateShafarevich
 
 /-- Consequently, the repository's Tate--Shafarevich type is finite. -/
