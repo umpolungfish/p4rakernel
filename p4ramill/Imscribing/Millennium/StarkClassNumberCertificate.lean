@@ -165,4 +165,25 @@ theorem bridge_comm {f g : ℕ × ℕ × ℤ}
 theorem wind_bridge : (reducedForms.map cycleMin).eraseDups.length = 64 :=
   formClassNumber_eq
 
+
+/-! ### CLINK atoms for reduced_binary_quadratic_forms
+
+MOAT_CROSS / MOAT_BRIDGE_TYPE: forms in the same cycle are separated from
+forms in other cycles by an integer reduction winding; PHI_C and TEMPD2 are
+already instantiated above, and BRIDGE_COMP/BRIDGE_COMM give transitivity and
+symmetry of the cycle equivalence.
+-/
+
+/-- MOAT_CROSS (𐑥): same cycle means a pure winding, with no transverse meet. -/
+theorem moat_cross : reducedForms.all (fun f =>
+    reducedForms.all (fun g => decide
+      (cycleMin f = cycleMin g → ∃ n : ℕ, n ≤ 120 ∧ (rho^[n]) f = g))) = true := by
+  native_decide
+
+/-- MOAT_BRIDGE_TYPE (𐑳): distinct cycles carry distinct type indices. -/
+theorem moat_bridge_type : reducedForms.all (fun f =>
+    reducedForms.all (fun g => decide
+      (cycleMin f ≠ cycleMin g → key (cycleMin f) ≠ key (cycleMin g)))) = true := by
+  native_decide
+
 end Imscribing.Millennium.StarkClassNumberCertificate
