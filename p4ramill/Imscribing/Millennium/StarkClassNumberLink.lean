@@ -514,4 +514,52 @@ lemma repClass_of_form (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
   unfold repClass
   simpa using (cycleMin_class f hf).symm
 
+
+/-- The cast bridge between integer and natural division by 2. -/
+lemma div2_cast (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    (((f.2.1 : ℤ) / 2 : ℤ) : 𝓞 F) = ((f.2.1 / 2 : ℕ) : 𝓞 F) := by
+  exact congrArg (fun z : ℤ => (z : 𝓞 F)) (k_ediv f hf)
+
+/-- A form ideal is exactly the ℤ-span of its two generators. -/
+theorem formIdeal_eq_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    (formIdeal f : Set (𝓞 F)) = formSpan f := by
+  let a0 : 𝓞 F := omegaOCoords (f.1 : ℤ) 0
+  let al : 𝓞 F := omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1
+  have hform : formIdeal f = Ideal.span ({a0, al} : Set (𝓞 F)) := by
+    simp [formIdeal, a0, al, omegaOCoords]
+  have ha_mem : a0 ∈ formIdeal f := by
+    rw [hform]
+    exact Ideal.subset_span (by simp)
+  have hal_mem : al ∈ formIdeal f := by
+    rw [hform]
+    have hal_eq : al = ((f.2.1 / 2 : ℕ) : 𝓞 F) + omegaO := by
+      simp [al, omegaOCoords, omegaOCoords_zero]
+      exact div2_cast f hf
+    rw [hal_eq]
+    exact Ideal.subset_span (by simp)
+  apply Set.Subset.antisymm
+  · intro z hz
+    have hle : formIdeal f ≤ formSpanIdeal f hf := by
+      rw [hform]
+      apply Ideal.span_le.mpr
+      intro y hy
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+      rcases hy with rfl | rfl
+      · exact Submodule.subset_span (by simp [formSpan, a0, al])
+      · exact Submodule.subset_span (by simp [formSpan, a0, al])
+    exact (hle hz : z ∈ formSpan f)
+  · intro z hz
+    have hz' : z ∈ Submodule.span ℤ ({a0, al} : Set (𝓞 F)) := by simpa [formSpan, a0, al] using hz
+    apply Submodule.span_induction (p := fun y _ => y ∈ formIdeal f) ?_ ?_ ?_ ?_ hz'
+    · intro y hy
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+      rcases hy with rfl | rfl
+      · exact ha_mem
+      · exact hal_mem
+    · exact (formIdeal f).zero_mem
+    · intro x y _ _ hx hy
+      exact (formIdeal f).add_mem hx hy
+    · intro a x _ hx
+      exact (formIdeal f).toAddSubgroup.zsmul_mem hx a
+
 end Imscribing.Millennium.StarkClassNumberLink
