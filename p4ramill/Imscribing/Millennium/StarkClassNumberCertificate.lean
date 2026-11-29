@@ -198,4 +198,33 @@ theorem moat_bridge_type : reducedForms.all (fun f =>
       (cycleMin f ≠ cycleMin g → key (cycleMin f) ≠ key (cycleMin g)))) = true := by
   native_decide
 
+
+/-! ### GL₂(ℤ) action on binary quadratic forms -/
+
+/-- A binary quadratic form with integer coefficients. -/
+abbrev QForm := ℤ × ℤ × ℤ
+
+/-- The action of a 2×2 integer matrix on a form a·X² + b·XY + c·Y². -/
+def qAct (p q r t : ℤ) (f : QForm) : QForm :=
+  let a := f.1
+  let b := f.2.1
+  let c := f.2.2
+  (a * p * p + b * p * r + c * r * r,
+    2 * a * p * q + b * (p * t + q * r) + 2 * c * r * t,
+    a * q * q + b * q * t + c * t * t)
+
+/-- The discriminant is preserved by a unimodular matrix. -/
+theorem qAct_disc (p q r t : ℤ) (f : QForm)
+    (hdet : p * t - q * r = 1 ∨ p * t - q * r = -1) :
+    (qAct p q r t f).2.1 ^ 2 - 4 * (qAct p q r t f).1 * (qAct p q r t f).2.2 =
+      f.2.1 ^ 2 - 4 * f.1 * f.2.2 := by
+  have hdet2 : (p * t - q * r) ^ 2 = 1 := by
+    rcases hdet with h | h <;> nlinarith
+  simp [qAct]
+  ring_nf at hdet2 ⊢
+  linear_combination (f.2.1 ^ 2 - 4 * f.1 * f.2.2) * hdet2
+
+/-- The reduction cycle of a reduced form, as an integer form. -/
+def toQForm (f : ℕ × ℕ × ℤ) : QForm := ((f.1 : ℤ), f.2.1, f.2.2)
+
 end Imscribing.Millennium.StarkClassNumberCertificate
