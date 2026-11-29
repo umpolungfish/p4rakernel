@@ -161,6 +161,82 @@ lemma principal_beta (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
   ring
 
 
+
+/-- The two principal relations together identify the ideals x·I(f) and y·I(ρ f). -/
+lemma principal_ideal_eq (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    Ideal.span ({omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2} : Set (𝓞 F)) * formIdeal f =
+      Ideal.span ({omegaOCoords (2 * (f.1 : ℤ)) 0} : Set (𝓞 F)) * formIdeal (rho f) := by
+  let x : 𝓞 F := omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2
+  let a0 : 𝓞 F := omegaOCoords (f.1 : ℤ) 0
+  let al : 𝓞 F := omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1
+  let m0 : 𝓞 F := omegaOCoords ((rho f).1 : ℤ) 0
+  let be : 𝓞 F := omegaOCoords (((rho f).2.1 / 2 : ℕ) : ℤ) 1
+  let y : 𝓞 F := omegaOCoords (2 * (f.1 : ℤ)) 0
+  let k : 𝓞 F := omegaOCoords (rhoK f : ℤ) 0
+  have hform : formIdeal f = Ideal.span ({a0, al} : Set (𝓞 F)) := by
+    simp [formIdeal, a0, al, omegaOCoords]
+  have hformR : formIdeal (rho f) = Ideal.span ({m0, be} : Set (𝓞 F)) := by
+    simp [formIdeal, m0, be, omegaOCoords]
+  -- (rho f).1 is definitionally f.2.2.natAbs, so y*m0 is the same integer
+  -- generator that principal_alpha produces. Normalise this cast once here.
+  have hm0 : y * m0 = algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) := by
+    dsimp [y, m0]
+    rw [omegaOCoords_mul]
+    simp [omegaOCoords, rho]
+  have hxal : x * al = y * m0 := by
+    rw [show x * al = algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) by
+      simpa [x, al] using principal_alpha f hf]
+    exact hm0.symm
+  have hybe : y * be = x * a0 + k * (y * m0) := by
+    have hpb : y * be = x * a0 + k *
+        algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) := by
+      simpa [x, a0, y, be, k] using principal_beta f hf
+    rw [hpb, ← hm0]
+  -- The two transfer identities, proved once in the exact shape needed by
+  -- Ideal.mem_span_singleton_mul (singleton generator on the left).
+  have hleft (u v : 𝓞 F) :
+      y * (u * be + (v - u * k) * m0) = x * (u * a0 + v * al) := by
+    calc
+      y * (u * be + (v - u * k) * m0)
+          = u * (y * be) + (v - u * k) * (y * m0) := by ring
+      _ = u * (x * a0 + k * (y * m0)) + (v - u * k) * (y * m0) := by rw [hybe]
+      _ = u * (x * a0) + v * (y * m0) := by ring
+      _ = u * (x * a0) + v * (x * al) := by rw [hxal]
+      _ = x * (u * a0 + v * al) := by ring
+  have hright (u v : 𝓞 F) :
+      x * (v * a0 + (u + v * k) * al) = y * (u * m0 + v * be) := by
+    calc
+      x * (v * a0 + (u + v * k) * al)
+          = v * (x * a0) + (u + v * k) * (x * al) := by ring
+      _ = v * (x * a0) + (u + v * k) * (y * m0) := by rw [hxal]
+      _ = v * (x * a0 + k * (y * m0)) + u * (y * m0) := by ring
+      _ = v * (y * be) + u * (y * m0) := by rw [← hybe]
+      _ = y * (u * m0 + v * be) := by ring
+  change Ideal.span ({x} : Set (𝓞 F)) * formIdeal f =
+    Ideal.span ({y} : Set (𝓞 F)) * formIdeal (rho f)
+  rw [hform, hformR]
+  apply le_antisymm
+  · intro z hz
+    rw [Ideal.mem_span_singleton_mul] at hz ⊢
+    rcases hz with ⟨w, hw, rfl⟩
+    have hw' : w ∈ Submodule.span (𝓞 F) ({a0, al} : Set (𝓞 F)) := hw
+    rw [Submodule.mem_span_pair] at hw'
+    rcases hw' with ⟨u, v, huv⟩
+    refine ⟨u * be + (v - u * k) * m0, ?_, ?_⟩
+    · exact Submodule.mem_span_pair.mpr ⟨v - u * k, u, by simp [smul_eq_mul]; ring⟩
+    · rw [← huv]
+      simpa [smul_eq_mul] using hleft u v
+  · intro z hz
+    rw [Ideal.mem_span_singleton_mul] at hz ⊢
+    rcases hz with ⟨w, hw, rfl⟩
+    have hw' : w ∈ Submodule.span (𝓞 F) ({m0, be} : Set (𝓞 F)) := hw
+    rw [Submodule.mem_span_pair] at hw'
+    rcases hw' with ⟨u, v, huv⟩
+    refine ⟨v * a0 + (u + v * k) * al, ?_, ?_⟩
+    · exact Submodule.mem_span_pair.mpr ⟨v, u + v * k, by simp [smul_eq_mul]⟩
+    · rw [← huv]
+      simpa [smul_eq_mul] using hright u v
+
 /-! ### Algebraic-number-theory carrier
 
 HOLOBOUND is now the actual Minkowski bound on integral ideals, not a Set
