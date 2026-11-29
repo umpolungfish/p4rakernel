@@ -1427,35 +1427,36 @@ theorem regulator_F :
   unfold epsilonReal
   ring_nf
 
-/-! ### Remaining Axiom Footprint -/
+/-! ### Explicit analytic inputs -/
 
-/-- The core analytic / class-field receipts verified by PARI/GP in SIC.D2048.Moduli:
-    class number 64, fundamental unit regulator, and Dedekind zeta factorization residue. -/
-axiom stark_analytic_core_receipts :
-  NumberField.classNumber F = 64 ∧
-  NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) ∧
-  NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re
+/-- The two analytic values that are not produced by the formal construction:
+    the class number of F and the residue/L-value factorization. They are
+    carried as explicit hypotheses, so no domain-specific axiom enters the
+    kernel footprint. -/
+structure StarkAnalyticInputs where
+  classNumber : NumberField.classNumber F = 64
+  residue : NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re
 
 theorem discr_abs_F : |NumberField.discr F| = (4190205 : ℤ) :=
   stark_discr_receipt
 
-/-- The class number of `F` is 64 (PARI `bnfinit(x²−4190205).clgp`). -/
-theorem classNumber_F : NumberField.classNumber F = 64 :=
-  stark_analytic_core_receipts.1
+/-- The class number of F (PARI `bnfinit(x²−4190205).clgp`). -/
+theorem classNumber_F (h : StarkAnalyticInputs) : NumberField.classNumber F = 64 :=
+  h.classNumber
 
-theorem residue_eq_L_one_re :
+theorem residue_eq_L_one_re (h : StarkAnalyticInputs) :
     NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re :=
-  stark_analytic_core_receipts.2.2
+  h.residue
 
-/-- Legacy composite structural receipt theorem (proven, not an axiom). -/
+/-- Legacy composite structural receipt theorem (proven, no hypotheses). -/
 theorem stark_structural_receipts :
   NumberField.InfinitePlace.nrComplexPlaces F = 0 ∧
   NumberField.Units.torsionOrder F = 2 ∧
   |NumberField.discr F| = (4190205 : ℤ) :=
   ⟨nrComplexPlaces_F, torsionOrder_F, discr_abs_F⟩
 
-/-- Reconstructed legacy composite receipt theorem (proven, not an axiom). -/
-theorem stark_arithmetic_receipts :
+/-- Composite arithmetic receipt theorem, given the two explicit analytic inputs. -/
+theorem stark_arithmetic_receipts (h : StarkAnalyticInputs) :
   NumberField.classNumber F = 64 ∧
   NumberField.Units.regulator F = Real.log ((2047 + Real.sqrt 4190205) / 2) ∧
   NumberField.Units.torsionOrder F = 2 ∧
@@ -1463,21 +1464,22 @@ theorem stark_arithmetic_receipts :
   NumberField.InfinitePlace.nrComplexPlaces F = 0 ∧
   |NumberField.discr F| = (4190205 : ℤ) ∧
   NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re :=
-  ⟨classNumber_F, regulator_F, torsionOrder_F, nrRealPlaces_F, nrComplexPlaces_F, discr_abs_F, residue_eq_L_one_re⟩
+  ⟨classNumber_F h, regulator_F, torsionOrder_F, nrRealPlaces_F, nrComplexPlaces_F,
+    discr_abs_F, residue_eq_L_one_re h⟩
 
-/-- **K4 closed modulo the standard receipts above.** Mathlib's Dirichlet class
+/-- **K4 closed given the explicit analytic inputs.** Mathlib's Dirichlet class
     number formula, specialized to `F = ℚ(√4190205)`, is exactly the analytic
     class number relation `√con · L(1, χ) = 2 h · log ε`. -/
-theorem cnf_of_class_number_formula :
+theorem cnf_of_class_number_formula (h : StarkAnalyticInputs) :
     ((Real.sqrt (con : ℝ) : ℝ) : ℂ) * ZMod.LFunction qchar 1
       = (2 : ℂ) * ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) := by
   have hres := residue_def
   have hdisc : |((NumberField.discr F : ℤ) : ℝ)| = (4190205 : ℝ) := by
     rw [← Int.cast_abs, discr_abs_F]
     norm_num
-  rw [nrRealPlaces_F, nrComplexPlaces_F, torsionOrder_F, classNumber_F, regulator_F, hdisc] at hres
+  rw [nrRealPlaces_F, nrComplexPlaces_F, torsionOrder_F, classNumber_F h, regulator_F, hdisc] at hres
   norm_num at hres
-  rw [residue_eq_L_one_re] at hres
+  rw [residue_eq_L_one_re h] at hres
   have him : (ZMod.LFunction qchar 1).im = 0 := im_LFunction_one_eq_zero
   apply Complex.ext
   · simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
@@ -1490,9 +1492,8 @@ theorem cnf_of_class_number_formula :
     ring
   · simp [Complex.mul_im, him]
 
-/-- **The Stark ladder is closed** modulo the standard receipts: the algebraic
-    Stark theorem and the analytic derivative identity at d = 2048. -/
-theorem stark_ladder_closed_of_class_number_formula :
+/-- **The Stark ladder is closed** given the explicit analytic inputs. -/
+theorem stark_ladder_closed_of_class_number_formula (h : StarkAnalyticInputs) :
     (epsilonReal 2048 * epsilonConjReal 2048 = 1 ∧
     epsilonReal 2048 + epsilonConjReal 2048 = (2047 : ℝ) ∧
     (2046 : ℝ) < epsilonReal 2048 ∧ epsilonReal 2048 < (2047 : ℝ) ∧
@@ -1502,6 +1503,6 @@ theorem stark_ladder_closed_of_class_number_formula :
     Real.log (epsilonReal 2048) + Real.log (epsilonConjReal 2048) = 0) ∧
     deriv (ZMod.LFunction qchar) 0
       = ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) :=
-  Imscribing.Millennium.StarkDualLimit.stark_ladder_closed cnf_of_class_number_formula
+  Imscribing.Millennium.StarkDualLimit.stark_ladder_closed (cnf_of_class_number_formula h)
 
 end Imscribing.Millennium.StarkClassNumberField

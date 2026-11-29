@@ -39,6 +39,7 @@ name = "Imscribing"
 root = "Imscribing"
 globs = [
   "Imscribing.NS_Reentry",
+  "Imscribing.PolymerTriHodgeSystemTheorem",
   "Imscribing.NS_InjectionField",
   "Imscribing.NS_DifferentialConvention",
   "Imscribing.NS_ResidualExtension",
