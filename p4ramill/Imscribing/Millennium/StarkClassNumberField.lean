@@ -1385,4 +1385,120 @@ theorem unit_mem_closure_epsilon (x : (𝓞 F)ˣ) :
       exact S.mul_mem hw_mem (S.pow_mem heps_mem n)
     exact S.inv_mem hxinv_mem
 
+
+/-- ε satisfies X² − 2047X + 1 = 0. -/
+theorem epsilonF_sq_sub : epsilonF ^ 2 - algebraMap ℚ F (2047 : ℚ) * epsilonF + 1 = 0 := by
+  unfold epsilonF
+  rw [show (omegaF + algebraMap ℚ F (1023 : ℚ)) ^ 2 -
+      algebraMap ℚ F (2047 : ℚ) * (omegaF + algebraMap ℚ F (1023 : ℚ)) + 1 =
+      omegaF ^ 2 - omegaF - algebraMap ℚ F (1047551 : ℚ) by
+    norm_num
+    ring]
+  exact sub_eq_zero.mpr omegaF_sq_sub_omegaF
+
+/-- Every infinite place sends the Stark unit to ε or to its conjugate. -/
+theorem infinitePlace_epsilonUnit_value (w : InfinitePlace F) :
+    w ((epsilonUnit : (𝓞 F)ˣ) : F) = epsilonReal 2048 ∨
+      w ((epsilonUnit : (𝓞 F)ˣ) : F) = epsilonConjReal 2048 := by
+  haveI : IsTotallyReal F := NumberField.nrComplexPlaces_eq_zero_iff.mp nrComplexPlaces_F
+  have hwreal : w.IsReal := IsTotallyReal.isReal w
+  let ψ : F →+* ℝ := InfinitePlace.embedding_of_isReal hwreal
+  have hcoe : ((epsilonUnit : (𝓞 F)ˣ) : F) = epsilonF := by
+    simp [epsilonUnit, coe_epsilonO]
+  have hroot : (ψ epsilonF) ^ 2 - 2047 * (ψ epsilonF) + 1 = 0 := by
+    have h := congrArg ψ epsilonF_sq_sub
+    norm_num at h ⊢
+    rw [show ψ (2047 : F) = (2047 : ℝ) by exact map_natCast ψ 2047] at h
+    simpa using h
+  have hs := epsilonReal_add_conj 2048
+  have hp := epsilonReal_mul_conj 2048 (by norm_num : 4 ≤ 2048)
+  norm_num at hs hp
+  have hfac : ((ψ epsilonF) - epsilonReal 2048) * ((ψ epsilonF) - epsilonConjReal 2048) = 0 := by
+    nlinarith [hroot, hs, hp]
+  have hroot' : ψ epsilonF = epsilonReal 2048 ∨ ψ epsilonF = epsilonConjReal 2048 := by
+    rcases mul_eq_zero.mp hfac with h1 | h2
+    · left; linarith
+    · right; linarith
+  have hwval : w ((epsilonUnit : (𝓞 F)ˣ) : F) = |ψ epsilonF| := by
+    rw [hcoe]
+    rw [← InfinitePlace.norm_embedding_of_isReal hwreal epsilonF]
+    simp [ψ, Real.norm_eq_abs]
+  rcases hroot' with h1 | h2
+  · left
+    rw [hwval, h1]
+    have hpos : 0 < epsilonReal 2048 := by
+      linarith [one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)]
+    exact abs_of_pos hpos
+  · right
+    rw [hwval, h2]
+    have hpos : 0 < epsilonReal 2048 := by
+      linarith [one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)]
+    have hcpos : 0 < epsilonConjReal 2048 := by nlinarith [hp, hpos]
+    exact abs_of_pos hcpos
+
+
+/-- The regulator of the one-unit family consisting of ε is log ε. -/
+theorem regOfFamily_epsilonUnit :
+    NumberField.Units.regOfFamily (K := F)
+      (fun _ : Fin (NumberField.Units.rank F) => epsilonUnit) =
+      Real.log (epsilonReal 2048) := by
+  classical
+  haveI : IsTotallyReal F := NumberField.nrComplexPlaces_eq_zero_iff.mp nrComplexPlaces_F
+  let wzero := NumberField.Units.dirichletUnitTheorem.w₀ (K := F)
+  let efr := NumberField.Units.equivFinRank F
+  let i0 : Fin (NumberField.Units.rank F) := ⟨0, by rw [rank_F]; norm_num⟩
+  have hsub : Subsingleton (Fin (NumberField.Units.rank F)) := by
+    rw [rank_F]
+    infer_instance
+  have huniq : ∀ w : {w : InfinitePlace F // w ≠ wzero}, w = efr i0 := by
+    intro w
+    have hfin : efr.symm w = i0 := @Subsingleton.elim _ hsub _ _
+    have h := congrArg efr hfin
+    simpa using h
+  letI : Unique {w : InfinitePlace F // w ≠ wzero} := ⟨⟨efr i0⟩, huniq⟩
+  rw [NumberField.Units.regOfFamily_eq_det']
+  rw [Matrix.det_unique]
+  change |(NumberField.Units.logEmbedding F (Additive.ofMul epsilonUnit))
+      (default : {w : InfinitePlace F // w ≠ wzero})| = Real.log (epsilonReal 2048)
+  rw [NumberField.Units.dirichletUnitTheorem.logEmbedding_component]
+  rw [show ((default : {w : InfinitePlace F // w ≠ wzero}) : InfinitePlace F).mult = 1 by
+    exact NumberField.IsTotallyReal.mult_eq _]
+  norm_num
+  rcases infinitePlace_epsilonUnit_value
+      ((default : {w : InfinitePlace F // w ≠ wzero}) : InfinitePlace F) with hval | hval
+  · rw [hval]
+    rw [abs_of_pos (Real.log_pos (by
+      linarith [one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)]))]
+  · rw [hval]
+    have hpos : 0 < epsilonReal 2048 := by
+      linarith [one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)]
+    have hp := epsilonReal_mul_conj 2048 (by norm_num : 4 ≤ 2048)
+    have hcpos : 0 < epsilonConjReal 2048 := by nlinarith [hp, hpos]
+    have hlogsum : Real.log (epsilonReal 2048) + Real.log (epsilonConjReal 2048) = 0 := by
+      rw [← Real.log_mul (ne_of_gt hpos) (ne_of_gt hcpos), hp, Real.log_one]
+    have hlogpos : 0 < Real.log (epsilonReal 2048) := Real.log_pos (by
+      linarith [one_lt_epsilonReal 2048 (by norm_num : 4 ≤ 2048)])
+    have hlogconjneg : Real.log (epsilonConjReal 2048) < 0 := by linarith
+    rw [abs_of_neg hlogconjneg]
+    linarith
+
+/-- The regulator of F is log ε: the ε-family generates all units modulo torsion. -/
+theorem regulator_epsilon :
+    NumberField.Units.regulator F = Real.log (epsilonReal 2048) := by
+  have hratio := NumberField.Units.regOfFamily_div_regulator (K := F)
+    (fun _ : Fin (NumberField.Units.rank F) => epsilonUnit)
+  have htop : Subgroup.closure (Set.range (fun _ : Fin (NumberField.Units.rank F) => epsilonUnit)) ⊔
+      NumberField.Units.torsion F = ⊤ := by
+    apply top_unique
+    intro x hx
+    rw [rank_F]
+    exact unit_mem_closure_epsilon x
+  rw [htop, Subgroup.index_top] at hratio
+  norm_num at hratio
+  have hfam : NumberField.Units.regOfFamily (K := F)
+      (fun _ : Fin (NumberField.Units.rank F) => epsilonUnit) = Real.log (epsilonReal 2048) := by
+    exact regOfFamily_epsilonUnit
+  rw [hfam] at hratio
+  exact ((div_eq_one_iff_eq (NumberField.Units.regulator_ne_zero F)).mp hratio).symm
+
 end Imscribing.Millennium.StarkClassNumberField
