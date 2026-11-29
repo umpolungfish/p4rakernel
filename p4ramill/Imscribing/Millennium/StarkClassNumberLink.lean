@@ -645,4 +645,98 @@ lemma mem_x_formIdeal (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (x z : �
         ((formSpan f).smul_mem q (Submodule.subset_span (by simp [formSpan])))
     · rw [← hpq, mul_add, mul_smul_comm, mul_smul_comm]
 
+
+/-- Class equality yields the two integer transfer matrices between the scaled bases. -/
+lemma class_eq_matrices (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
+    (hclass : classOfForm f hf = classOfForm g hg) :
+    ∃ x y : 𝓞 F, x ≠ 0 ∧ y ≠ 0 ∧
+      ∃ p q r s u v w t : ℤ,
+        p • (x * omegaOCoords (f.1 : ℤ) 0) +
+          q • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) =
+            y * omegaOCoords (g.1 : ℤ) 0 ∧
+        r • (x * omegaOCoords (f.1 : ℤ) 0) +
+          s • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) =
+            y * omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1 ∧
+        u • (y * omegaOCoords (g.1 : ℤ) 0) +
+          v • (y * omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1) =
+            x * omegaOCoords (f.1 : ℤ) 0 ∧
+        w • (y * omegaOCoords (g.1 : ℤ) 0) +
+          t • (y * omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1) =
+            x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 := by
+  rcases class_eq_exists f g hf hg hclass with ⟨x, y, hx, hy, hxy⟩
+  have hfg := formIdeal_generators_mem f hf
+  have hgg := formIdeal_generators_mem g hg
+  have hy1 : y * omegaOCoords (g.1 : ℤ) 0 ∈
+      Ideal.span ({y} : Set (𝓞 F)) * formIdeal g := by
+    rw [Ideal.mem_span_singleton_mul]
+    exact ⟨omegaOCoords (g.1 : ℤ) 0, hgg.1, rfl⟩
+  have hy2 : y * omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1 ∈
+      Ideal.span ({y} : Set (𝓞 F)) * formIdeal g := by
+    rw [Ideal.mem_span_singleton_mul]
+    exact ⟨omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1, hgg.2, rfl⟩
+  rw [← hxy] at hy1 hy2
+  rcases (mem_x_formIdeal f hf x _).mp hy1 with ⟨p, q, hpq⟩
+  rcases (mem_x_formIdeal f hf x _).mp hy2 with ⟨r, s, hrs⟩
+  have hx1 : x * omegaOCoords (f.1 : ℤ) 0 ∈
+      Ideal.span ({x} : Set (𝓞 F)) * formIdeal f := by
+    rw [Ideal.mem_span_singleton_mul]
+    exact ⟨omegaOCoords (f.1 : ℤ) 0, hfg.1, rfl⟩
+  have hx2 : x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈
+      Ideal.span ({x} : Set (𝓞 F)) * formIdeal f := by
+    rw [Ideal.mem_span_singleton_mul]
+    exact ⟨omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1, hfg.2, rfl⟩
+  rw [hxy] at hx1 hx2
+  rcases (mem_x_formIdeal g hg y _).mp hx1 with ⟨u, v, huv⟩
+  rcases (mem_x_formIdeal g hg y _).mp hx2 with ⟨w, t, hwt⟩
+  exact ⟨x, y, hx, hy, p, q, r, s, u, v, w, t, hpq, hrs, huv, hwt⟩
+
+
+/-- Integer linear independence of a form ideal's two generators. -/
+lemma int_form_li (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (c d : ℤ)
+    (h : (c : 𝓞 F) * omegaOCoords (f.1 : ℤ) 0 +
+        (d : 𝓞 F) * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 = 0) : c = 0 ∧ d = 0 := by
+  have hcoord : omegaOCoords (c * (f.1 : ℤ) + d * ((f.2.1 / 2 : ℕ) : ℤ)) d = 0 := by
+    rw [← h]
+    simp [omegaOCoords, omegaOCoords_mul, omegaOCoords_add, omegaOCoords_zero]
+    ring
+  rcases omegaOCoords_eq_zero _ _ hcoord with ⟨hfirst, hd⟩
+  subst d
+  have ha : (f.1 : ℤ) ≠ 0 := by
+    have hp := leading_pos f hf
+    omega
+  have hc : c = 0 := by
+    have hfirst' : c * (f.1 : ℤ) = 0 := by simpa using hfirst
+    exact (mul_eq_zero.mp hfirst').resolve_right ha
+  exact ⟨hc, rfl⟩
+
+/-- Scaling by a nonzero element preserves the integer linear independence. -/
+lemma int_scaled_form_li (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (x : 𝓞 F) (hx : x ≠ 0)
+    (c d : ℤ)
+    (h : (c : 𝓞 F) * (x * omegaOCoords (f.1 : ℤ) 0) +
+        (d : 𝓞 F) * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) = 0) : c = 0 ∧ d = 0 := by
+  apply int_form_li f hf c d
+  apply (mul_left_cancel₀ hx)
+  simpa [mul_add, mul_assoc, mul_comm, mul_left_comm] using h
+
+
+/-- The transfer matrix from class equality has determinant ±1. -/
+lemma class_eq_det (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
+    (hclass : classOfForm f hf = classOfForm g hg) :
+    ∃ p q r s : ℤ, p * s - q * r = 1 ∨ p * s - q * r = -1 := by
+  rcases class_eq_matrices f g hf hg hclass with
+    ⟨x, y, hx, hy, p, q, r, s, u, v, w, t, hpq, hrs, huv, hwt⟩
+  have h1 : (u * p + v * r - 1 : ℤ) = 0 ∧ (u * q + v * s : ℤ) = 0 := by
+    apply int_scaled_form_li f hf x hx
+    rw [hpq, hrs] at huv
+    linear_combination huv
+  have h2 : (w * p + t * r : ℤ) = 0 ∧ (w * q + t * s - 1 : ℤ) = 0 := by
+    apply int_scaled_form_li f hf x hx
+    rw [hpq, hrs] at hwt
+    linear_combination hwt
+  have hdet : (p * s - q * r) * (u * t - v * w) = 1 := by
+    nlinarith [h1.1, h1.2, h2.1, h2.2]
+  rcases Int.mul_eq_one.mp hdet with h | h
+  · exact ⟨p, q, r, s, Or.inl h.1⟩
+  · exact ⟨p, q, r, s, Or.inr h.1⟩
+
 end Imscribing.Millennium.StarkClassNumberLink

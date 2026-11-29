@@ -309,6 +309,7 @@ globs = [
   "Imscribing.Millennium.TrilatticeBSD",
   "Imscribing.Millennium.TrilatticeBSD11a1Global",
   "Imscribing.Millennium.TrilatticeBSDCoreProofs",
+  "Imscribing.Millennium.TrilatticeBSD11a1Fourier",
   "Imscribing.Millennium.TrilatticeBSDResolution",
   "Imscribing.Millennium.TrilatticeBSDUnconditional",
   "Imscribing.Millennium.TrilatticeBSD11a1Analytic",
