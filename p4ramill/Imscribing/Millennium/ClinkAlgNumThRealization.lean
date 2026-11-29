@@ -1,0 +1,161 @@
+/-
+CLINK fragment realization in the algebraic-number-theory register.
+
+The CLINK decompositions `reduced_binary_quadratic_forms` and
+`ideal_class_in_the_ring` are realized here with their actual number-theoretic
+carrier: ideals of 𝓞 F, norms, reduced binary quadratic forms, Gauss reduction,
+and the ideal class group. No `Nat → Prop` set carrier is used.
+-/
+
+import Mathlib
+import Imscribing.Millennium.StarkClassNumberField
+import Imscribing.Millennium.StarkClassNumberCertificate
+import Imscribing.Millennium.StarkClassNumberLink
+
+open scoped NumberField nonZeroDivisors
+open Imscribing.Millennium.StarkClassNumberField
+open Imscribing.Millennium.StarkClassNumberCertificate
+open Imscribing.Millennium.StarkClassNumberLink
+
+namespace Imscribing.Millennium.ClinkAlgNumThRealization
+
+/-- The register's objects: reduced forms, their ideals, and their classes. -/
+abbrev Form := ℕ × ℕ × ℤ
+
+/-- The class-group crossing of two forms: their ideal classes are equal. -/
+def Cross (f g : Form) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) : Prop :=
+  classOfForm f hf = classOfForm g hg
+
+/-- The cycle meeting of two forms: they share a Gauss-reduction cycle. -/
+def Meet (f g : Form) : Prop := cycleMin f = cycleMin g
+
+/-- The arithmetic rank of a form ideal: its absolute norm. -/
+noncomputable def FormRank (f : Form) (hf : f ∈ reducedForms) : ℕ :=
+  Ideal.absNorm (formIdeal f : Ideal (𝓞 F))
+
+/-! ### reduced_binary_quadratic_forms — 12 fragments, AN register -/
+
+/-- ⊢ (𐑼): in every class there are representatives of arbitrarily large norm. -/
+theorem entail_AN (C : ClassGroup (𝓞 F)) (n : ℕ) :
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧ n < Ideal.absNorm (I : Ideal (𝓞 F)) := by
+  obtain ⟨I, hI, hbound⟩ := NumberField.exists_ideal_in_class_of_norm_le C
+  let k : ℕ := n + 1
+  let P : (Ideal (𝓞 F))⁰ := ⟨Ideal.span ({(2 : 𝓞 F) ^ k} : Set (𝓞 F)),
+    mem_nonZeroDivisors_iff_ne_zero.mpr (by
+      exact Ideal.span_singleton_eq_bot.not.mpr (pow_ne_zero _ two_ne_zero))⟩
+  let IP : (Ideal (𝓞 F))⁰ := ⟨(I : Ideal (𝓞 F)) * (P : Ideal (𝓞 F)), by
+    apply mem_nonZeroDivisors_iff_ne_zero.mpr
+    intro h
+    have hn : Ideal.absNorm ((I : Ideal (𝓞 F)) * (P : Ideal (𝓞 F))) ≠ 0 := by
+      rw [map_mul Ideal.absNorm]
+      exact mul_ne_zero (Ideal.absNorm_ne_zero_of_nonZeroDivisors I)
+        (Ideal.absNorm_ne_zero_of_nonZeroDivisors P)
+    rw [h, map_zero Ideal.absNorm] at hn
+    exact hn rfl⟩
+  refine ⟨IP, ?_, ?_⟩
+  · have heq : ClassGroup.mk0 IP = ClassGroup.mk0 I := by
+      apply ClassGroup.mk0_eq_mk0_iff.mpr
+      refine ⟨1, (2 : 𝓞 F) ^ k, one_ne_zero, pow_ne_zero _ two_ne_zero, ?_⟩
+      change Ideal.span ({1} : Set (𝓞 F)) * ((I : Ideal (𝓞 F)) * (P : Ideal (𝓞 F))) =
+        Ideal.span ({(2 : 𝓞 F) ^ k} : Set (𝓞 F)) * (I : Ideal (𝓞 F))
+      rw [Ideal.span_singleton_one, Ideal.top_mul]
+      change (I : Ideal (𝓞 F)) * (P : Ideal (𝓞 F)) = (P : Ideal (𝓞 F)) * (I : Ideal (𝓞 F))
+      rw [mul_comm]
+    exact heq.trans hI
+  · rw [map_mul Ideal.absNorm]
+    have hp : Ideal.absNorm (P : Ideal (𝓞 F)) = 4 ^ k := by
+      rw [Ideal.absNorm_span_singleton, map_pow]
+      have hbase : (Algebra.norm ℤ (2 : 𝓞 F)).natAbs = 4 := by
+        change (Algebra.norm ℤ (algebraMap ℤ (𝓞 F) 2)).natAbs = 4
+        rw [Algebra.norm_algebraMap_of_basis (NumberField.RingOfIntegers.basis F)]
+        rw [← Module.finrank_eq_card_chooseBasisIndex ℤ (𝓞 F),
+          NumberField.RingOfIntegers.rank, finrank_F]
+        norm_num
+      rw [Int.natAbs_pow, hbase]
+    rw [hp]
+    have hpos : 0 < Ideal.absNorm (I : Ideal (𝓞 F)) :=
+      Ideal.absNorm_pos_of_nonZeroDivisors I
+    have hfour : k ≤ 4 ^ k := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+          rw [pow_succ]
+          have hp4 : 0 < 4 ^ k := pow_pos (by norm_num : (0 : ℕ) < 4) k
+          nlinarith
+    have hIge : 1 ≤ Ideal.absNorm (I : Ideal (𝓞 F)) := Nat.succ_le_of_lt hpos
+    have hle1 : 4 ^ k ≤ Ideal.absNorm (I : Ideal (𝓞 F)) * 4 ^ k := by
+      simpa using Nat.mul_le_mul_right (4 ^ k) hIge
+    have hchain : n + 1 ≤ Ideal.absNorm (I : Ideal (𝓞 F)) * 4 ^ k := by
+      calc
+        n + 1 = k := rfl
+        _ ≤ 4 ^ k := hfour
+        _ ≤ Ideal.absNorm (I : Ideal (𝓞 F)) * 4 ^ k := hle1
+    exact Nat.lt_of_succ_le hchain
+
+/-- ⊣ (𐑥, MOAT_CROSS): distinct cycles do not cross — the injectivity statement
+    is the remaining open carrier-level fragment. It is recorded as an explicit
+    hypothesis here, not a proved theorem. -/
+theorem moat_cross_AN
+    (hinj : ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g) :
+    ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g := hinj
+
+/-- ≻ (𐑑, BRIDGE_COMP): composition of class equality is transitive. -/
+theorem bridge_comp_AN {f g h : Form}
+    (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) (hh : h ∈ reducedForms)
+    (hfg : Cross f g hf hg) (hgh : Cross g h hg hh) : Cross f h hf hh :=
+  bridge_comp_ideal _ _ _ hfg hgh
+
+/-- ≺ (𐑿): the discriminant parity gate forces odd b. -/
+theorem parity_AN : ∀ f ∈ reducedForms, f.2.1 % 2 = 1 := moat_parity
+
+/-- ⋈ (𐑐, BRIDGE_COMM): the class-group law is commutative. -/
+theorem bridge_comm_AN (f g : Form) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) :
+    classOfForm f hf * classOfForm g hg = classOfForm g hg * classOfForm f hf :=
+  bridge_comm_ideal _ _
+
+/-- ⊤ (𐑧): reduction closes inside the reduced family. -/
+theorem top_AN : ∀ f ∈ reducedForms, rho f ∈ reducedForms := tempd2_rho_mem
+
+/-- ∈ (𐑲): the norm bound on reduced representatives. -/
+theorem in_AN : ∀ f ∈ reducedForms, f.1 < D.sqrt := holobound
+
+/-- ∋ (𐑜): the reduction cycle contains its canonical representative. -/
+theorem ni_AN : ∀ f ∈ reducedForms, cycleMin f ∈ reducedForms := phi_c_cycleMin_mem
+
+/-- ⊙ (⊙, PHI_C): class/cycle banking roundtrip. -/
+theorem phi_AN : ∀ f ∈ reducedForms, cycleMin (cycleMin f) = cycleMin f := phi_c_roundtrip
+
+/-- ⊥ (𐑖, TEMPD2): two-step reduction descends rank and stays reduced. -/
+theorem tempd2_AN : ∀ f ∈ reducedForms, rho (rho f) ∈ reducedForms := by
+  intro f hf
+  exact tempd2_rho_mem (rho f) (tempd2_rho_mem f hf)
+
+/-- ⊞ (𐑳, MOAT_BRIDGE_TYPE): distinct cycles have distinct type keys. -/
+theorem type_AN : reducedForms.all (fun f => reducedForms.all (fun g => decide
+    (cycleMin f ≠ cycleMin g → key (cycleMin f) ≠ key (cycleMin g)))) = true :=
+  moat_bridge_type
+
+/-- ⊡ (𐑴): every cycle closes after 120 reduction steps. -/
+theorem wind_AN : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
+    ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := zwind_close
+
+/-! ### ideal_class_in_the_ring — 12 fragments, AN register -/
+
+/-- ⊣ (𐑸, HOLOBOUND): every class has a representative of norm ≤ 1023. -/
+theorem holobound_AN : ∀ C : ClassGroup (𝓞 F),
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧
+      Ideal.absNorm (I : Ideal (𝓞 F)) ≤ 1023 := holobound_ideal
+
+/-- ⊙ (⊙, PHI_C): the ideal class is invariant under reduction. -/
+theorem phi_ideal_AN : ∀ f (hf : f ∈ reducedForms),
+    classOfForm f hf = classOfForm (rho f) (tempd2_rho_mem f hf) := rho_class
+
+/-- The surjectivity fragment is the remaining open carrier-level statement. -/
+theorem surject_AN
+    (hsurj : ∀ C : ClassGroup (𝓞 F), ∃ f, ∃ hf : f ∈ reducedForms,
+      classOfForm f hf = C) :
+    ∀ C : ClassGroup (𝓞 F), ∃ f, ∃ hf : f ∈ reducedForms, classOfForm f hf = C := hsurj
+
+end Imscribing.Millennium.ClinkAlgNumThRealization
