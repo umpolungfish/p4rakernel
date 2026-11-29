@@ -81,6 +81,9 @@ ZWIND (𐑭): each cycle closes after at most ten reduction steps; the winding
 number is an integer invariant of the traversal.
 -/
 
+/-- Every reduced form has negative c, hence positive m = |c|. -/
+theorem natAbs_pos : ∀ f ∈ reducedForms, 0 < f.2.2.natAbs := by native_decide
+
 /-- Every reduced form has positive leading coefficient. -/
 theorem leading_pos : ∀ f ∈ reducedForms, 0 < f.1 := by native_decide
 

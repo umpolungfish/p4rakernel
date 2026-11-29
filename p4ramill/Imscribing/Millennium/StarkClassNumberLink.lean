@@ -237,6 +237,38 @@ lemma principal_ideal_eq (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
     · rw [← huv]
       simpa [smul_eq_mul] using hright u v
 
+
+/-- PHI_C / TEMPD2 lifted to classes: the Gauss neighbour has the same class. -/
+theorem rho_class (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    classOfForm f hf = classOfForm (rho f) (tempd2_rho_mem f hf) := by
+  let x : 𝓞 F := omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2
+  let y : 𝓞 F := omegaOCoords (2 * (f.1 : ℤ)) 0
+  have hmpos : 0 < f.2.2.natAbs := natAbs_pos f hf
+  have hapos : 0 < f.1 := leading_pos f hf
+  have hy_ne : y ≠ 0 := by
+    dsimp [y]
+    rw [omegaOCoords_zero]
+    change ((2 * (f.1 : ℤ) : ℤ) : 𝓞 F) ≠ 0
+    exact_mod_cast (show (2 * (f.1 : ℤ) : ℤ) ≠ 0 by omega)
+  have hx_ne : x ≠ 0 := by
+    intro hx
+    have hpa := principal_alpha f hf
+    rw [show x = omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2 by rfl] at hx
+    have hzero : omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2 *
+        omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 = 0 := by rw [hx]; simp
+    rw [hzero] at hpa
+    have hne : algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) ≠ 0 := by
+      change ((2 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ) : ℤ) : 𝓞 F) ≠ 0
+      have haZ : (f.1 : ℤ) ≠ 0 := by exact_mod_cast (ne_of_gt hapos)
+      have hmZ : (f.2.2.natAbs : ℤ) ≠ 0 := by exact_mod_cast (ne_of_gt hmpos)
+      have h2 : (2 : ℤ) ≠ 0 := by norm_num
+      have hprod : (2 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ)) ≠ 0 :=
+        mul_ne_zero (mul_ne_zero h2 haZ) hmZ
+      exact_mod_cast hprod
+    exact hne hpa.symm
+  apply ClassGroup.mk0_eq_mk0_iff.mpr
+  exact ⟨x, y, hx_ne, hy_ne, principal_ideal_eq f hf⟩
+
 /-! ### Algebraic-number-theory carrier
 
 HOLOBOUND is now the actual Minkowski bound on integral ideals, not a Set
