@@ -269,6 +269,29 @@ theorem rho_class (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
   apply ClassGroup.mk0_eq_mk0_iff.mpr
   exact ⟨x, y, hx_ne, hy_ne, principal_ideal_eq f hf⟩
 
+
+
+/-- Integer coordinates in ℤ[ω] are unique. -/
+lemma omegaOCoords_eq_zero (a b : ℤ) (h : omegaOCoords a b = 0) : a = 0 ∧ b = 0 := by
+  have hF : omegaCoords a b = 0 := by
+    have := congrArg (algebraMap (𝓞 F) F) h
+    simpa [coe_omegaOCoords] using this
+  have h1 : (a : ℝ) + (b : ℝ) * (((1 : ℝ) + Real.sqrt 4190205) / 2) = 0 := by
+    have := congrArg real_embedding_F hF
+    simpa [omegaCoords, realEmbedding_omegaF] using this
+  have h2 : (a : ℝ) + (b : ℝ) * (((1 : ℝ) - Real.sqrt 4190205) / 2) = 0 := by
+    have := congrArg realEmbeddingConj hF
+    simpa [omegaCoords, realEmbeddingConj_omegaF] using this
+  have hdiff : (b : ℝ) * Real.sqrt 4190205 = 0 := by linarith
+  have hneq : Real.sqrt 4190205 ≠ 0 := by
+    exact (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 4190205)).ne' 
+  have hbR : (b : ℝ) = 0 := by exact mul_eq_zero.mp hdiff |>.resolve_right hneq
+  have hb : b = 0 := by exact_mod_cast hbR
+  subst b
+  have haR : (a : ℝ) = 0 := by simpa using h1
+  have ha : a = 0 := by exact_mod_cast haR
+  exact ⟨ha, rfl⟩
+
 /-! ### Algebraic-number-theory carrier
 
 HOLOBOUND is now the actual Minkowski bound on integral ideals, not a Set
