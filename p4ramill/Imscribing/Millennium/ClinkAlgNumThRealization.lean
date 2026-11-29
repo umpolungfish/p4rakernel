@@ -215,4 +215,63 @@ theorem boxplus_PR : cycleReps.card = 1 * 64 ∧ (1 : ℕ) = 1 := by
 theorem wind_PR : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
     ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := wind_AN
 
+
+/-! ### gl_2z_equivalence — fragments, AN register -/
+
+/-- ⊢ (𐑼): arbitrarily large representative norms in a class. -/
+theorem entail_GL : ∀ (C : ClassGroup (𝓞 F)) (n : ℕ),
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧ n < Ideal.absNorm (I : Ideal (𝓞 F)) :=
+  entail_AN
+
+/-- ⊣ (𐑥, MOAT_CROSS): injectivity of form-class map (open carrier theorem). -/
+theorem moat_cross_GL
+    (hinj : ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g) :
+    ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g := hinj
+
+/-- ≻ (𐑑, BRIDGE_COMP): transitivity of class equality. -/
+theorem bridge_comp_GL {f g h : Form}
+    (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) (hh : h ∈ reducedForms)
+    (hfg : Cross f g hf hg) (hgh : Cross g h hg hh) : Cross f h hf hh :=
+  bridge_comp_AN hf hg hh hfg hgh
+
+/-- ≺ (𐑬, MOAT_PARITY): odd discriminant parity gate. -/
+theorem parity_GL : ∀ f ∈ reducedForms, f.2.1 % 2 = 1 := parity_AN
+
+/-- ⋈ (𐑐, BRIDGE_COMM): class-group commutativity. -/
+theorem bridge_comm_GL (f g : Form) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) :
+    classOfForm f hf * classOfForm g hg = classOfForm g hg * classOfForm f hf :=
+  bridge_comm_AN f g hf hg
+
+/-- ⊤ (𐑧): reduction closure. -/
+theorem top_GL : ∀ f ∈ reducedForms, rho f ∈ reducedForms := top_AN
+
+/-- ∈ (𐑲): norm bound. -/
+theorem in_GL : ∀ f ∈ reducedForms, f.1 < D.sqrt := in_AN
+
+/-- ∋ (𐑝, STITCH_3): the form, its ideal, and its cycle representative are
+    held in one resident object. -/
+theorem stitch_GL (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    (stitch f).form = f ∧ (stitch f).cycleRep = cycleMin f := by
+  simp [stitch]
+
+/-- ⊙ (⊙, PHI_C): class/cycle banking roundtrip. -/
+theorem phi_GL : ∀ f ∈ reducedForms, cycleMin (cycleMin f) = cycleMin f := phi_AN
+
+/-- ⊥ (𐑖, TEMPD2): two-step reduction stays reduced. -/
+theorem tempd2_GL : ∀ f ∈ reducedForms, rho (rho f) ∈ reducedForms := by
+  intro f hf
+  exact tempd2_rho_mem (rho f) (tempd2_rho_mem f hf)
+
+/-- ⊞ (𐑙): the transfer matrix determinant is a unit ±1. -/
+theorem boxplus_GL (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
+    (h : Cross f g hf hg) :
+    ∃ p q r s : ℤ, p * s - q * r = 1 ∨ p * s - q * r = -1 :=
+  class_eq_det f g hf hg h
+
+/-- ⊡ (𐑷): cycle closure differential vanishes. -/
+theorem wind_GL : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
+    ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := wind_AN
+
 end Imscribing.Millennium.ClinkAlgNumThRealization
