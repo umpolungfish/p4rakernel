@@ -562,4 +562,16 @@ theorem formIdeal_eq_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) 
     · intro a x _ hx
       exact (formIdeal f).toAddSubgroup.zsmul_mem hx a
 
+
+
+/-- Class equality supplies the principal multipliers x, y with x·I(f) = y·I(g). -/
+lemma class_eq_exists (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
+    (h : classOfForm f hf = classOfForm g hg) :
+    ∃ x y : 𝓞 F, x ≠ 0 ∧ y ≠ 0 ∧
+      Ideal.span ({x} : Set (𝓞 F)) * formIdeal f =
+        Ideal.span ({y} : Set (𝓞 F)) * formIdeal g := by
+  rcases ClassGroup.mk0_eq_mk0_iff.mp h with ⟨x, y, hx, hy, hxy⟩
+  exact ⟨x, y, hx, hy, hxy⟩
+
+
 end Imscribing.Millennium.StarkClassNumberLink
