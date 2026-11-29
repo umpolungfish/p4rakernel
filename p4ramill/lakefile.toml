@@ -530,6 +530,7 @@ globs = [
   "Imscribing.Millennium.StarkRungFiveDualLimit",
   "Imscribing.Millennium.StarkClassNumberField",
   "Imscribing.Millennium.StarkClassNumberCertificate",
+  "Imscribing.Millennium.StarkClassNumberLink",
   "Imscribing.Millennium.Stark_Resolution",
   "Imscribing.Millennium.SIC_D16_Moduli",
   "Imscribing.Millennium.SIC_D20_Moduli",

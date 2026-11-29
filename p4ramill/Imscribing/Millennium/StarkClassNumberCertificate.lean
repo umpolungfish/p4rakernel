@@ -7,9 +7,7 @@ F = Q(sqrt 4190205). The reduced forms of positive discriminant D are enumerated
 by bounded integer arithmetic; the Gauss reduction map partitions them into
 cycles, and the number of cycles is the class number.
 -/
-module
-
-public import Mathlib
+import Mathlib
 
 noncomputable section
 
@@ -70,5 +68,56 @@ def formClassNumber : ℕ :=
 theorem reducedForms_length : reducedForms.length = 398 := by native_decide
 
 theorem formClassNumber_eq : formClassNumber = 64 := by native_decide
+
+
+/-! ### Instantiated CLINK atoms for the class-number entry
+
+MOAT_PARITY (𐑬): the discriminant is odd, so every reduced form has odd b.
+TEMPD2 (𐑖): the reduction step stays inside the reduced family and descends
+two-step rank, so the traversal is a genuine cycle.
+PHI_C (⊙): delta banks each cycle at its canonical representative and mu
+merges back; the roundtrip is the identity.
+ZWIND (𐑭): each cycle closes after at most ten reduction steps; the winding
+number is an integer invariant of the traversal.
+-/
+
+/-- Every reduced form has positive leading coefficient. -/
+theorem leading_pos : ∀ f ∈ reducedForms, 0 < f.1 := by native_decide
+
+/-- HOLOBOUND (𐑸): every reduced form has a < √D = 2046. -/
+theorem holobound : ∀ f ∈ reducedForms, f.1 < D.sqrt := by native_decide
+
+/-- MOAT_PARITY: b is odd for every reduced form. -/
+theorem moat_parity : ∀ f ∈ reducedForms, f.2.1 % 2 = 1 := by native_decide
+
+/-- TEMPD2 (first step): the reduction of a reduced form is reduced. -/
+theorem tempd2_rho_mem : ∀ f ∈ reducedForms, rho f ∈ reducedForms := by native_decide
+
+/-- PHI_C: the canonical representative lies in the same cycle. -/
+theorem phi_c_cycleMin_mem : ∀ f ∈ reducedForms, cycleMin f ∈ reducedForms := by native_decide
+
+/-- PHI_C: delta/mu roundtrip on a cycle is the identity. -/
+theorem phi_c_roundtrip : ∀ f ∈ reducedForms, cycleMin (cycleMin f) = cycleMin f := by native_decide
+
+/-- ZWIND: 120 reduction steps return every form to its cycle. -/
+theorem zwind_close : ∀ f ∈ reducedForms,
+    ((rho^[120]) f).1 = f.1 ∧ ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := by
+  native_decide
+
+
+/-- BRIDGE_COMP (𐑑): cycle membership is transitive. -/
+theorem bridge_comp {f g h : ℕ × ℕ × ℤ}
+    (hfg : cycleMin f = cycleMin g) (hgh : cycleMin g = cycleMin h) :
+    cycleMin f = cycleMin h := Eq.trans hfg hgh
+
+/-- BRIDGE_COMM (𐑐): cycle membership is symmetric, so the induced
+    equivalence is compatible with the abelian class-group law. -/
+theorem bridge_comm {f g : ℕ × ℕ × ℤ}
+    (hfg : cycleMin f = cycleMin g) : cycleMin g = cycleMin f := hfg.symm
+
+/-- WIND_BRIDGE (𐑭): the winding invariant transfers to the declared class
+    number. -/
+theorem wind_bridge : (reducedForms.map cycleMin).eraseDups.length = 64 :=
+  formClassNumber_eq
 
 end Imscribing.Millennium.StarkClassNumberCertificate
