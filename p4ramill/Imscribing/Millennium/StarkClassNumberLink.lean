@@ -30,7 +30,7 @@ structure Stitch3 where
     ⟨a, ((b-1)/2) + ω⟩ in ℤ[ω]. -/
 noncomputable def formIdeal (f : ℕ × ℕ × ℤ) : Ideal (𝓞 F) :=
   Ideal.span ({ algebraMap ℤ (𝓞 F) (f.1 : ℤ),
-    algebraMap ℤ (𝓞 F) (f.2.1 / 2 : ℕ) * omegaO } : Set (𝓞 F))
+    algebraMap ℤ (𝓞 F) (f.2.1 / 2 : ℕ) + omegaO } : Set (𝓞 F))
 
 /-- STITCH_3 assembly at a reduced form. -/
 noncomputable def stitch (f : ℕ × ℕ × ℤ) : Stitch3 :=
@@ -65,6 +65,60 @@ theorem formIdeal_ne_bot (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
 noncomputable def classOfForm (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
     ClassGroup (𝓞 F) :=
   ClassGroup.mk0 ⟨formIdeal f, mem_nonZeroDivisors_iff_ne_zero.mpr (formIdeal_ne_bot f hf)⟩
+
+
+/-- Integer coordinates in the integral basis 1, ω, lifted to 𝓞 F. -/
+noncomputable def omegaOCoords (a b : ℤ) : 𝓞 F :=
+  algebraMap ℤ (𝓞 F) a + algebraMap ℤ (𝓞 F) b * omegaO
+
+lemma coe_omegaOCoords (a b : ℤ) :
+    algebraMap (𝓞 F) F (omegaOCoords a b) = omegaCoords a b := by
+  simp [omegaOCoords, omegaCoords, omegaO]
+
+lemma omegaOCoords_mul (a b c d : ℤ) :
+    omegaOCoords a b * omegaOCoords c d =
+      omegaOCoords (a * c + 1047551 * b * d) (a * d + b * c + b * d) := by
+  apply Subtype.ext
+  change (algebraMap (𝓞 F) F (omegaOCoords a b)) *
+      (algebraMap (𝓞 F) F (omegaOCoords c d)) =
+      algebraMap (𝓞 F) F (omegaOCoords (a * c + 1047551 * b * d) (a * d + b * c + b * d))
+  rw [coe_omegaOCoords, coe_omegaOCoords, coe_omegaOCoords]
+  have hw : omegaF * omegaF = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
+    have h0 := omegaF_sq_sub_omegaF
+    rw [sub_eq_iff_eq_add] at h0
+    simpa [pow_two, add_comm] using h0
+  simp [omegaCoords]
+  rw [show (↑a + ↑b * omegaF) * (↑c + ↑d * omegaF) =
+      ↑a * ↑c + (↑a * ↑d + ↑b * ↑c) * omegaF + ↑b * ↑d * (omegaF * omegaF) by ring]
+  rw [hw]
+  norm_num
+  push_cast
+  ring
+
+
+/-- The principal relation (√D − b)·α = 2am, where α = (b−1)/2 + ω. -/
+lemma principal_alpha (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2 *
+        omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 =
+      algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) := by
+  rw [omegaOCoords_mul]
+  have hv := alpha_coord_zero f hf
+  have hu := alpha_coord_one f hf
+  ext
+  norm_num [omegaOCoords, omegaCoords] at *
+  norm_num at hv hu ⊢
+  ring_nf at hv hu ⊢
+  have hvZ := alpha_coord_zero_int f hf
+  have huZ := alpha_coord_one_int f hf
+  have hvF : ((1 : ℤ) - (f.2.1 : ℤ) + ((f.2.1 / 2 : ℕ) : ℤ) * 2 : F) = 0 := by
+    exact_mod_cast hvZ
+  have huF : ((2095102 : ℤ) + (-(f.2.1 : ℤ) * ((f.2.1 / 2 : ℕ) : ℤ) -
+      ((f.2.1 / 2 : ℕ) : ℤ)) - (f.1 : ℤ) * (f.2.2.natAbs : ℤ) * 2 : F) = 0 := by
+    exact_mod_cast huZ
+  norm_num at hvF huF
+  simp only [map_ofNat, Nat.cast_ofNat]
+  linear_combination huF + hvF * (algebraMap (𝓞 F) F omegaO)
+
 
 /-! ### Algebraic-number-theory carrier
 

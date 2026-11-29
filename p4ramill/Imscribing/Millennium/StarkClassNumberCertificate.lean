@@ -105,6 +105,37 @@ theorem zwind_close : ∀ f ∈ reducedForms,
   native_decide
 
 
+/-- The two integer coordinates of (√D − b)·((b−1)/2 + ω). -/
+theorem alpha_coord_zero : ∀ f ∈ reducedForms,
+    (-(f.2.1 + 1 : ℕ) : ℤ) + ((f.2.1 / 2 : ℕ) : ℤ) * 2 + 2 = 0 := by
+  native_decide
+
+theorem alpha_coord_one : ∀ f ∈ reducedForms,
+    (-(f.2.1 + 1 : ℕ) : ℤ) * ((f.2.1 / 2 : ℕ) : ℤ) + 1047551 * 2 =
+      2 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ) := by
+  native_decide
+
+/-- Cast-normalised coordinate facts for the principal relation. -/
+theorem alpha_coord_zero_int : ∀ f ∈ reducedForms,
+    (1 : ℤ) - (f.2.1 : ℤ) + ((f.2.1 / 2 : ℕ) : ℤ) * 2 = 0 := by
+  native_decide
+
+theorem alpha_coord_one_int : ∀ f ∈ reducedForms,
+    (2095102 : ℤ) + (-(f.2.1 : ℤ) * ((f.2.1 / 2 : ℕ) : ℤ) -
+      ((f.2.1 / 2 : ℕ) : ℤ)) - (f.1 : ℤ) * (f.2.2.natAbs : ℤ) * 2 = 0 := by
+  native_decide
+
+/-- The defining discriminant relation b² − D = −4 a m. -/
+theorem disc_rel : ∀ f ∈ reducedForms,
+    (f.2.1 : ℤ) ^ 2 - (D : ℤ) = -4 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ) := by
+  native_decide
+
+/-- The Gauss neighbour satisfies b + b' ≡ 0 (mod 2m), so the quotient
+    k = (b + b') / (2m) is an integer. This is the congruence used by the
+    principal relation (√D − b)·I(f) = (2a)·I(ρ f). -/
+theorem rho_mod : ∀ f ∈ reducedForms,
+    (f.2.1 + (rho f).2.1) % (2 * f.2.2.natAbs) = 0 := by native_decide
+
 /-- BRIDGE_COMP (𐑑): cycle membership is transitive. -/
 theorem bridge_comp {f g h : ℕ × ℕ × ℤ}
     (hfg : cycleMin f = cycleMin g) (hgh : cycleMin g = cycleMin h) :
