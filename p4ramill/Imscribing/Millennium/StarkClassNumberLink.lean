@@ -271,6 +271,80 @@ theorem rho_class (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
 
 
 
+
+/-- Every algebraic integer has integer coordinates in 1, ω. -/
+lemma exists_omegaOCoords (z : 𝓞 F) : ∃ a b : ℤ, omegaOCoords a b = z := by
+  obtain ⟨a, b, hab⟩ := exists_omegaCoords z
+  refine ⟨a, b, ?_⟩
+  apply Subtype.ext
+  change algebraMap (𝓞 F) F (omegaOCoords a b) = algebraMap (𝓞 F) F z
+  rw [coe_omegaOCoords, hab.symm]
+
+/-- The ℤ-span of the two generators of a form ideal. -/
+noncomputable def formSpan (f : ℕ × ℕ × ℤ) : Submodule ℤ (𝓞 F) :=
+  Submodule.span ℤ ({omegaOCoords (f.1 : ℤ) 0,
+    omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1} : Set (𝓞 F))
+
+lemma omega_mul_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    ∀ y ∈ formSpan f, omegaO * y ∈ formSpan f := by
+  intro y hy
+  let a0 : 𝓞 F := omegaOCoords (f.1 : ℤ) 0
+  let al : 𝓞 F := omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1
+  have ha0 : a0 ∈ formSpan f := by
+    apply Submodule.subset_span
+    simp [formSpan, a0, al]
+  have hal : al ∈ formSpan f := by
+    apply Submodule.subset_span
+    simp [formSpan, a0, al]
+  have homega_a0 : omegaO * a0 ∈ formSpan f := by
+    have heq : omegaO * a0 = a0 * al - a0 * (((f.2.1 / 2 : ℕ) : ℤ) : 𝓞 F) := by
+      apply Subtype.ext
+      simp [a0, al, omegaOCoords, omegaCoords, omegaOCoords_mul]
+      ring
+    rw [heq]
+    exact (formSpan f).sub_mem
+      (by simpa [a0, omegaOCoords_zero, smul_eq_mul, mul_comm] using
+        (formSpan f).smul_mem (f.1 : ℤ) hal)
+      (by simpa [smul_eq_mul, mul_comm] using (formSpan f).smul_mem ((f.2.1 / 2 : ℕ) : ℤ) ha0)
+  have homega_al : omegaO * al ∈ formSpan f := by
+    have hkc := k_const f hf
+    have heqF : (algebraMap (𝓞 F) F) (omegaO * al) =
+        (algebraMap (𝓞 F) F) (omegaOCoords (f.2.2 : ℤ) 0 * (f.1 : 𝓞 F) +
+          al * ((((f.2.1 / 2 : ℕ) : ℤ) + 1 : ℤ) : 𝓞 F)) := by
+      simp [al, omegaOCoords, omegaCoords, omegaOCoords_mul]
+      have hw : omegaF ^ 2 = omegaF + algebraMap ℚ F (1047551 : ℚ) := by
+        have h0 := omegaF_sq_sub_omegaF
+        rw [sub_eq_iff_eq_add] at h0
+        simpa [add_comm] using h0
+      rw [show (algebraMap (𝓞 F) F) omegaO = omegaF by rfl]
+      have hkcF : ((1047551 : ℤ) - ((f.2.1 / 2 : ℕ) : ℤ) *
+          (((f.2.1 / 2 : ℕ) : ℤ) + 1) : F) =
+          (-(f.1 : ℤ) * (f.2.2 : ℤ) : F) := by exact_mod_cast hkc
+      ring_nf at hw hkcF ⊢
+      nlinarith [hw, hkcF]
+    have heq : omegaO * al =
+        omegaOCoords (f.2.2 : ℤ) 0 * (f.1 : 𝓞 F) +
+          al * ((((f.2.1 / 2 : ℕ) : ℤ) + 1 : ℤ) : 𝓞 F) :=
+      Subtype.ext heqF
+    rw [heq]
+    exact (formSpan f).add_mem
+      (by simpa [a0, omegaOCoords_zero, smul_eq_mul, mul_comm] using
+        (formSpan f).smul_mem (f.2.2 : ℤ) ha0)
+      (by simpa [smul_eq_mul, mul_comm] using
+        (formSpan f).smul_mem (((f.2.1 / 2 : ℕ) : ℤ) + 1) hal)
+  induction hy using Submodule.span_induction with
+  | mem z hz =>
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+      rcases hz with rfl | rfl
+      · exact homega_a0
+      · exact homega_al
+  | zero => simp
+  | add x y hx hy ihx ihy =>
+      simpa [mul_add] using (formSpan f).add_mem ihx ihy
+  | smul n x hx ih =>
+      simpa [smul_eq_mul, mul_assoc, mul_comm, mul_left_comm] using
+        (formSpan f).smul_mem n ih
+
 /-- Integer coordinates in ℤ[ω] are unique. -/
 lemma omegaOCoords_eq_zero (a b : ℤ) (h : omegaOCoords a b = 0) : a = 0 ∧ b = 0 := by
   have hF : omegaCoords a b = 0 := by

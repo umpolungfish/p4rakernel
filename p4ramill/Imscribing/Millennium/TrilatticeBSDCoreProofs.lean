@@ -1496,4 +1496,1287 @@ theorem K11_L11_at_one_ne_zero : K11_L11 1 ≠ 0 := by
   rw [h0, Complex.zero_re] at hre
   exact lt_irrefl 0 hre
 
+
+/-! ## Section 5 (Front B): Universal `NaiveHeightQuadEstimate W` for ALL `W / ℚ` -/
+
+/-- Point negation preserves the `x`-coordinate height on every `W : WeierstrassCurve ℚ`. -/
+theorem rawXHeight_neg (W : WeierstrassCurve ℚ) (P : RationalPoints W) :
+    rawXHeight W (-P) = rawXHeight W P := by
+  cases P with
+  | zero =>
+      rw [show (WeierstrassCurve.Affine.Point.zero : RationalPoints W) = 0 from rfl, neg_zero]
+  | @some x y hns =>
+      dsimp only [rawXHeight]
+      rw [WeierstrassCurve.Affine.Point.neg_some]
+
+theorem rawXHeight_zero_eq (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    rawXHeight W (0 : RationalPoints W) = 0 := by
+  have hz := symNaiveHeight_zero W
+  unfold symNaiveHeight at hz
+  rw [neg_zero] at hz
+  linarith
+
+def qNatHeight (x : ℚ) : ℕ := max x.num.natAbs x.den
+
+noncomputable def qLogHeight (x : ℚ) : ℝ := Real.log (qNatHeight x : ℝ)
+
+lemma qNatHeight_pos (x : ℚ) : 0 < qNatHeight x := by
+  dsimp only [qNatHeight]
+  exact lt_of_lt_of_le (Nat.pos_of_ne_zero x.den_nz) (le_max_right _ _)
+
+lemma qLogHeight_zero : qLogHeight 0 = 0 := by
+  simp [qLogHeight, qNatHeight]
+
+lemma qLogHeight_nonneg (x : ℚ) : 0 ≤ qLogHeight x := by
+  dsimp only [qLogHeight]
+  apply Real.log_nonneg
+  exact_mod_cast Nat.succ_le_of_lt (qNatHeight_pos x)
+
+lemma rat_num_eq_self_mul_den (q : ℚ) : (q.num : ℚ) = q * (q.den : ℚ) := by
+  have hd : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
+  conv_rhs => lhs; rw [← Rat.num_div_den q]
+  exact (div_mul_cancel₀ _ hd).symm
+
+theorem rawXHeight_some_eq_qLogHeight (W : WeierstrassCurve ℚ) {x y : ℚ}
+    (hns : W.toAffine.Nonsingular x y) :
+    rawXHeight W (WeierstrassCurve.Affine.Point.some hns : RationalPoints W) = qLogHeight x := by
+  dsimp only [rawXHeight, qLogHeight, qNatHeight]
+
+open Polynomial
+
+/-- Doubling numerator polynomial `f₂(X) = X⁴ - b₄ X² - 2 b₆ X - b₈`. -/
+noncomputable def f2Poly (W : WeierstrassCurve ℚ) : Polynomial ℚ :=
+  X ^ 4 - C W.b₄ * X ^ 2 - 2 * C W.b₆ * X - C W.b₈
+
+/-- Doubling denominator polynomial `g₂(X) = 4 X³ + b₂ X² + 2 b₄ X + b₆`. -/
+noncomputable def g2Poly (W : WeierstrassCurve ℚ) : Polynomial ℚ :=
+  4 * X ^ 3 + C W.b₂ * X ^ 2 + 2 * C W.b₄ * X + C W.b₆
+
+/-- First explicit Bézout cofactor `P₀(X)` in `P₀ · f₂ + Q₀ · g₂ = 62208 · Δ_W`. -/
+noncomputable def f2BezoutP0 (W : WeierstrassCurve ℚ) : Polynomial ℚ :=
+  let u : Polynomial ℚ := 12 * X + C W.b₂
+  12 * 1728 * (-(u ^ 2) + 4 * C W.c₄)
+
+/-- Second explicit Bézout cofactor `Q₀(X)` in `P₀ · f₂ + Q₀ · g₂ = 62208 · Δ_W`. -/
+noncomputable def f2BezoutQ0 (W : WeierstrassCurve ℚ) : Polynomial ℚ :=
+  let u : Polynomial ℚ := 12 * X + C W.b₂
+  1728 * C W.b₂ * (-(u ^ 2) + 4 * C W.c₄) +
+    432 * (u ^ 3 + 5 * C W.c₄ * u + 18 * C W.c₆)
+
+/-- Exact universal resultant identity `P₀ · f₂ + Q₀ · g₂ = 62208 · Δ_W` in `ℚ[X]`
+for **every** `W : WeierstrassCurve ℚ`. -/
+theorem f2_g2_bezout_const (W : WeierstrassCurve ℚ) :
+    f2BezoutP0 W * f2Poly W + f2BezoutQ0 W * g2Poly W = C (62208 * W.Δ) ∧
+      (f2BezoutP0 W).natDegree ≤ 2 ∧ (f2BezoutQ0 W).natDegree ≤ 3 := by
+  refine ⟨?_, ?_, ?_⟩
+  · dsimp only [f2BezoutP0, f2BezoutQ0, f2Poly, g2Poly,
+      WeierstrassCurve.c₄, WeierstrassCurve.c₆, WeierstrassCurve.Δ,
+      WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
+      WeierstrassCurve.b₈]
+    simp only [map_add, map_sub, map_neg, map_mul, map_pow, map_ofNat]
+    ring
+  · dsimp only [f2BezoutP0]
+    compute_degree!
+  · dsimp only [f2BezoutQ0]
+    compute_degree!
+
+/-- Degree-3 Bézout pairs `(A, B)` and `(C_p, D_p)` for `f₂` and `g₂` over `ℚ[X]`:
+`A * f₂ + B * g₂ = 1` and `C_p * f₂ + D_p * g₂ = X⁷`. -/
+theorem f2_g2_bezout_one_and_pow (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    ∃ A B C_p D_p : Polynomial ℚ,
+      A * f2Poly W + B * g2Poly W = 1 ∧
+      C_p * f2Poly W + D_p * g2Poly W = X ^ 7 ∧
+      A.natDegree ≤ 3 ∧ B.natDegree ≤ 3 ∧ C_p.natDegree ≤ 3 ∧ D_p.natDegree ≤ 3 := by
+  obtain ⟨hId, hP0_deg, hQ0_deg⟩ := f2_g2_bezout_const W
+  have hΔ_ne : W.Δ ≠ 0 := (WeierstrassCurve.isUnit_Δ W).ne_zero
+  have hScale_ne : (62208 * W.Δ : ℚ) ≠ 0 := mul_ne_zero (by norm_num) hΔ_ne
+  let invS : Polynomial ℚ := C (62208 * W.Δ)⁻¹
+  let A : Polynomial ℚ := invS * f2BezoutP0 W
+  let B : Polynomial ℚ := invS * f2BezoutQ0 W
+  have hAB : A * f2Poly W + B * g2Poly W = 1 := by
+    dsimp only [A, B, invS]
+    calc
+      C (62208 * W.Δ)⁻¹ * f2BezoutP0 W * f2Poly W +
+          C (62208 * W.Δ)⁻¹ * f2BezoutQ0 W * g2Poly W
+          = C (62208 * W.Δ)⁻¹ * (f2BezoutP0 W * f2Poly W + f2BezoutQ0 W * g2Poly W) := by ring
+      _ = C (62208 * W.Δ)⁻¹ * C (62208 * W.Δ) := by rw [hId]
+      _ = C ((62208 * W.Δ)⁻¹ * (62208 * W.Δ)) := by rw [← map_mul]
+      _ = 1 := by rw [inv_mul_cancel₀ hScale_ne, map_one]
+  have hA_deg : A.natDegree ≤ 3 := (natDegree_C_mul_le _ _).trans (by omega)
+  have hB_deg : B.natDegree ≤ 3 := (natDegree_C_mul_le _ _).trans hQ0_deg
+  have hf2_deg : (f2Poly W).natDegree = 4 := by
+    have hlow : (C W.b₄ * X ^ 2 + 2 * C W.b₆ * X + C W.b₈).natDegree <
+        (X ^ 4 : Polynomial ℚ).natDegree := by
+      rw [natDegree_X_pow]
+      have hle : (C W.b₄ * X ^ 2 + 2 * C W.b₆ * X + C W.b₈).natDegree ≤ 2 := by compute_degree!
+      omega
+    have heq : f2Poly W = X ^ 4 - (C W.b₄ * X ^ 2 + 2 * C W.b₆ * X + C W.b₈) := by
+      dsimp only [f2Poly]; ring
+    rw [heq, natDegree_sub_eq_left_of_natDegree_lt hlow, natDegree_X_pow]
+  have hg2_deg : (g2Poly W).natDegree = 3 := by
+    have h4 : (4 * X ^ 3 : Polynomial ℚ).natDegree = 3 := by
+      apply natDegree_eq_of_le_of_coeff_ne_zero
+      · compute_degree!
+      · rw [← C_ofNat, coeff_C_mul, coeff_X_pow]; norm_num
+    have hlow : (C W.b₂ * X ^ 2 + 2 * C W.b₄ * X + C W.b₆).natDegree <
+        (4 * X ^ 3 : Polynomial ℚ).natDegree := by
+      rw [h4]
+      have hle : (C W.b₂ * X ^ 2 + 2 * C W.b₄ * X + C W.b₆).natDegree ≤ 2 := by compute_degree!
+      omega
+    have heq : g2Poly W = 4 * X ^ 3 + (C W.b₂ * X ^ 2 + 2 * C W.b₄ * X + C W.b₆) := by
+      dsimp only [g2Poly]; ring
+    rw [heq, natDegree_add_eq_left_of_natDegree_lt hlow, h4]
+  have hf2_ne : f2Poly W ≠ 0 := fun h0 => by rw [h0, natDegree_zero] at hf2_deg; omega
+  have hg2_ne : g2Poly W ≠ 0 := fun h0 => by rw [h0, natDegree_zero] at hg2_deg; omega
+  let Q_div : Polynomial ℚ := X ^ 7 / f2Poly W
+  let R_rem : Polynomial ℚ := X ^ 7 % f2Poly W
+  have hDivMod1 : f2Poly W * Q_div + R_rem = X ^ 7 := EuclideanDomain.div_add_mod _ _
+  have hR_lt : R_rem.natDegree < 4 := by
+    rw [← hf2_deg]
+    exact natDegree_mod_lt _ (by rw [hf2_deg]; omega)
+  have hQ_div_deg : Q_div.natDegree ≤ 3 := by
+    by_cases hQ0 : Q_div = 0
+    · simp [hQ0]
+    · have hMulDeg : (f2Poly W * Q_div).natDegree = 7 := by
+        have hSub : f2Poly W * Q_div = X ^ 7 - R_rem := eq_sub_of_add_eq hDivMod1
+        rw [hSub, natDegree_sub_eq_left_of_natDegree_lt (by rw [natDegree_X_pow]; omega),
+          natDegree_X_pow]
+      rw [natDegree_mul hf2_ne hQ0, hf2_deg] at hMulDeg
+      omega
+  let A1 : Polynomial ℚ := (R_rem * A) % g2Poly W
+  let q1 : Polynomial ℚ := (R_rem * A) / g2Poly W
+  let B1 : Polynomial ℚ := R_rem * B + q1 * f2Poly W
+  have hA1_lt : A1.natDegree < 3 := by
+    rw [← hg2_deg]
+    exact natDegree_mod_lt _ (by rw [hg2_deg]; omega)
+  have hDivMod2 : g2Poly W * q1 + A1 = R_rem * A := EuclideanDomain.div_add_mod _ _
+  have hA1B1 : A1 * f2Poly W + B1 * g2Poly W = R_rem := by
+    dsimp only [B1]
+    calc
+      A1 * f2Poly W + (R_rem * B + q1 * f2Poly W) * g2Poly W
+          = (g2Poly W * q1 + A1) * f2Poly W + R_rem * (B * g2Poly W) := by ring
+      _ = (R_rem * A) * f2Poly W + R_rem * (B * g2Poly W) := by rw [hDivMod2]
+      _ = R_rem * (A * f2Poly W + B * g2Poly W) := by ring
+      _ = R_rem := by rw [hAB, mul_one]
+  have hB1_deg : B1.natDegree ≤ 3 := by
+    by_cases hB0 : B1 = 0
+    · simp [hB0]
+    · have hMulDeg : (B1 * g2Poly W).natDegree ≤ 6 := by
+        have hEq : B1 * g2Poly W = R_rem - A1 * f2Poly W := eq_sub_of_add_eq' hA1B1
+        rw [hEq]
+        refine (natDegree_sub_le _ _).trans (max_le (by omega) ?_)
+        exact (natDegree_mul_le).trans (by omega)
+      rw [natDegree_mul hB0 hg2_ne, hg2_deg] at hMulDeg
+      omega
+  let C_p : Polynomial ℚ := Q_div + A1
+  refine ⟨A, B, C_p, B1, hAB, ?_, hA_deg, hB_deg, ?_, hB1_deg⟩
+  · dsimp only [C_p]
+    calc
+      (Q_div + A1) * f2Poly W + B1 * g2Poly W
+          = f2Poly W * Q_div + (A1 * f2Poly W + B1 * g2Poly W) := by ring
+      _ = f2Poly W * Q_div + R_rem := by rw [hA1B1]
+      _ = X ^ 7 := hDivMod1
+  · exact (natDegree_add_le _ _).trans (max_le hQ_div_deg (by omega))
+
+/-! ### Explicit Doubling & Vieta Addition Formulas on `WeierstrassCurve ℚ` -/
+
+lemma g2Poly_eval_eq_sq (W : WeierstrassCurve ℚ) {x y : ℚ}
+    (hns : W.toAffine.Nonsingular x y) :
+    (g2Poly W).eval x = (2 * y + W.a₁ * x + W.a₃) ^ 2 := by
+  have heq : y ^ 2 + W.a₁ * x * y + W.a₃ * y =
+      x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ :=
+    (W.toAffine.equation_iff x y).mp ((W.toAffine.nonsingular_iff x y).mp hns).1
+  have hpoly : (g2Poly W).eval x =
+      4 * (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆) + (W.a₁ * x + W.a₃) ^ 2 := by
+    dsimp only [g2Poly, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆]
+    simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
+    ring
+  rw [hpoly, ← heq]
+  ring
+
+theorem double_x_coord_cases (W : WeierstrassCurve ℚ) {x y : ℚ}
+    (hns : W.toAffine.Nonsingular x y) :
+    (((2 : ℕ) • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W)) = 0 ∧
+      (g2Poly W).eval x = 0) ∨
+    (∃ x₂ y₂, ∃ h₂ : W.toAffine.Nonsingular x₂ y₂,
+      ((2 : ℕ) • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W)) =
+        WeierstrassCurve.Affine.Point.some h₂ ∧
+      (g2Poly W).eval x ≠ 0 ∧
+      x₂ = (f2Poly W).eval x / (g2Poly W).eval x) := by
+  by_cases hy : y = W.toAffine.negY x y
+  · left
+    refine ⟨?_, ?_⟩
+    · rw [two_nsmul]; exact WeierstrassCurve.Affine.Point.add_self_of_Y_eq hy
+    · rw [g2Poly_eval_eq_sq W hns]
+      dsimp only [WeierstrassCurve.Affine.negY] at hy
+      have hψ : 2 * y + W.a₁ * x + W.a₃ = 0 := by linarith
+      rw [hψ, zero_pow (by norm_num)]
+  · right
+    have heq : y ^ 2 + W.a₁ * x * y + W.a₃ * y =
+        x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆ :=
+      (W.toAffine.equation_iff x y).mp ((W.toAffine.nonsingular_iff x y).mp hns).1
+    have hψ : 2 * y + W.a₁ * x + W.a₃ ≠ 0 := by
+      intro h0; apply hy; dsimp only [WeierstrassCurve.Affine.negY]; linarith
+    have hg2_sq := g2Poly_eval_eq_sq W hns
+    have hg2_ne : (g2Poly W).eval x ≠ 0 := by rw [hg2_sq]; exact pow_ne_zero 2 hψ
+    cases h2P : ((2 : ℕ) • (WeierstrassCurve.Affine.Point.some hns : RationalPoints W)) with
+    | zero =>
+        exfalso
+        rw [two_nsmul, WeierstrassCurve.Affine.Point.add_self_of_Y_ne hy] at h2P
+        cases h2P
+    | @some x₂ y₂ h₂ =>
+        have h2P_eq := h2P
+        rw [two_nsmul, WeierstrassCurve.Affine.Point.add_self_of_Y_ne hy] at h2P_eq
+        obtain ⟨hx2, -⟩ := WeierstrassCurve.Affine.Point.some.inj h2P_eq
+        refine ⟨x₂, y₂, h₂, rfl, hg2_ne, ?_⟩
+        rw [← hx2, hg2_sq, eq_div_iff (pow_ne_zero 2 hψ)]
+        have hsl : W.toAffine.slope x x y y =
+            (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ - W.a₁ * y) / (2 * y + W.a₁ * x + W.a₃) := by
+          rw [WeierstrassCurve.Affine.slope, if_pos rfl, if_neg hy]
+          dsimp only [WeierstrassCurve.Affine.negY]; ring_nf
+        dsimp only [WeierstrassCurve.Affine.addX]
+        rw [hsl]
+        let num := 3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ - W.a₁ * y
+        let den := 2 * y + W.a₁ * x + W.a₃
+        have hcancel : (num / den) * den = num := div_mul_cancel₀ _ hψ
+        have hid :
+            ((num / den) ^ 2 + W.a₁ * (num / den) - W.a₂ - x - x) * den ^ 2 =
+            (f2Poly W).eval x - (W.a₁ ^ 2 + 4 * W.a₂ + 8 * x) *
+              ((y ^ 2 + W.a₁ * x * y + W.a₃ * y) - (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) := by
+          calc
+            ((num / den) ^ 2 + W.a₁ * (num / den) - W.a₂ - x - x) * den ^ 2
+                = ((num / den) * den) ^ 2 + W.a₁ * ((num / den) * den) * den -
+                    (W.a₂ + x + x) * den ^ 2 := by ring
+            _ = num ^ 2 + W.a₁ * num * den - (W.a₂ + x + x) * den ^ 2 := by rw [hcancel]
+            _ = _ := by
+                  dsimp only [num, den, f2Poly, WeierstrassCurve.b₄,
+                    WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+                  simp only [eval_sub, eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
+                  ring
+        rw [hid, heq, sub_self, mul_zero, sub_zero]
+
+theorem vieta_sum_prod_formulas (W : WeierstrassCurve ℚ)
+    {x₁ y₁ x₂ y₂ : ℚ}
+    (h₁ : W.toAffine.Nonsingular x₁ y₁)
+    (h₂ : W.toAffine.Nonsingular x₂ y₂)
+    (hPQ : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) ≠
+      WeierstrassCurve.Affine.Point.some h₂)
+    (hPnegQ : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) ≠
+      -WeierstrassCurve.Affine.Point.some h₂) :
+    x₁ ≠ x₂ ∧
+    ∃ x₃ y₃, ∃ h₃ : W.toAffine.Nonsingular x₃ y₃,
+    ∃ x₄ y₄, ∃ h₄ : W.toAffine.Nonsingular x₄ y₄,
+      (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) +
+        WeierstrassCurve.Affine.Point.some h₂ =
+          WeierstrassCurve.Affine.Point.some h₃ ∧
+      (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) -
+        WeierstrassCurve.Affine.Point.some h₂ =
+          WeierstrassCurve.Affine.Point.some h₄ ∧
+      (x₁ - x₂) ^ 2 * (x₃ + x₄) =
+        2 * (x₁ + x₂) * (x₁ * x₂) + W.b₂ * x₁ * x₂ + W.b₄ * (x₁ + x₂) + W.b₆ ∧
+      (x₁ - x₂) ^ 2 * (x₃ * x₄) =
+        x₁ ^ 2 * x₂ ^ 2 - W.b₄ * x₁ * x₂ - W.b₆ * (x₁ + x₂) - W.b₈ := by
+  have heq₁ : y₁ ^ 2 + W.a₁ * x₁ * y₁ + W.a₃ * y₁ =
+      x₁ ^ 3 + W.a₂ * x₁ ^ 2 + W.a₄ * x₁ + W.a₆ :=
+    (W.toAffine.equation_iff x₁ y₁).mp ((W.toAffine.nonsingular_iff x₁ y₁).mp h₁).1
+  have heq₂ : y₂ ^ 2 + W.a₁ * x₂ * y₂ + W.a₃ * y₂ =
+      x₂ ^ 3 + W.a₂ * x₂ ^ 2 + W.a₄ * x₂ + W.a₆ :=
+    (W.toAffine.equation_iff x₂ y₂).mp ((W.toAffine.nonsingular_iff x₂ y₂).mp h₂).1
+  have hxne : x₁ ≠ x₂ := by
+    intro hx; subst hx
+    have hdiff : (y₁ - y₂) * (y₁ + y₂ + W.a₁ * x₁ + W.a₃) = 0 := by
+      calc
+        (y₁ - y₂) * (y₁ + y₂ + W.a₁ * x₁ + W.a₃)
+            = (y₁ ^ 2 + W.a₁ * x₁ * y₁ + W.a₃ * y₁) -
+                (y₂ ^ 2 + W.a₁ * x₁ * y₂ + W.a₃ * y₂) := by ring
+        _ = 0 := by rw [heq₁, heq₂, sub_self]
+    rcases mul_eq_zero.mp hdiff with hy | hy
+    · have hy_eq : y₁ = y₂ := sub_eq_zero.mp hy
+      subst hy_eq; exact hPQ rfl
+    · have hy_neg : y₂ = W.toAffine.negY x₁ y₁ := by
+        dsimp only [WeierstrassCurve.Affine.negY]; linarith
+      subst hy_neg; apply hPnegQ
+      have hQnegP : (WeierstrassCurve.Affine.Point.some h₂ : RationalPoints W) =
+          -(WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) := by
+        rw [WeierstrassCurve.Affine.Point.neg_some]
+      rw [hQnegP, neg_neg]
+  have hdx_ne : x₁ - x₂ ≠ 0 := sub_ne_zero.mpr hxne
+  cases hPQ_eq : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) +
+      WeierstrassCurve.Affine.Point.some h₂ with
+  | zero =>
+      exfalso
+      rw [WeierstrassCurve.Affine.Point.add_of_X_ne hxne] at hPQ_eq
+      cases hPQ_eq
+  | @some x₃ y₃ h₃ =>
+      cases hPmQ_eq : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) -
+          WeierstrassCurve.Affine.Point.some h₂ with
+      | zero =>
+          exfalso
+          rw [sub_eq_add_neg, WeierstrassCurve.Affine.Point.neg_some,
+            WeierstrassCurve.Affine.Point.add_of_X_ne hxne] at hPmQ_eq
+          cases hPmQ_eq
+      | @some x₄ y₄ h₄ =>
+          rw [WeierstrassCurve.Affine.Point.add_of_X_ne hxne] at hPQ_eq
+          rw [sub_eq_add_neg, WeierstrassCurve.Affine.Point.neg_some,
+            WeierstrassCurve.Affine.Point.add_of_X_ne hxne] at hPmQ_eq
+          obtain ⟨hx3, -⟩ := WeierstrassCurve.Affine.Point.some.inj hPQ_eq
+          obtain ⟨hx4, -⟩ := WeierstrassCurve.Affine.Point.some.inj hPmQ_eq
+          have hsl1 : W.toAffine.slope x₁ x₂ y₁ y₂ = (y₁ - y₂) / (x₁ - x₂) := by
+            rw [WeierstrassCurve.Affine.slope, if_neg hxne]
+          have hsl2 : W.toAffine.slope x₁ x₂ y₁ (W.toAffine.negY x₂ y₂) =
+              (y₁ + y₂ + W.a₁ * x₂ + W.a₃) / (x₁ - x₂) := by
+            rw [WeierstrassCurve.Affine.slope, if_neg hxne]
+            dsimp only [WeierstrassCurve.Affine.negY]; ring
+          have hSum : (x₁ - x₂) ^ 2 * (x₃ + x₄) =
+              2 * (x₁ + x₂) * (x₁ * x₂) + W.b₂ * x₁ * x₂ + W.b₄ * (x₁ + x₂) + W.b₆ := by
+            rw [← hx3, ← hx4]
+            dsimp only [WeierstrassCurve.Affine.addX]
+            rw [hsl1, hsl2]
+            have hid :
+                (x₁ - x₂) ^ 2 *
+                    ((((y₁ - y₂) / (x₁ - x₂)) ^ 2 + W.a₁ * ((y₁ - y₂) / (x₁ - x₂)) - W.a₂ - x₁ - x₂) +
+                      (((y₁ + y₂ + W.a₁ * x₂ + W.a₃) / (x₁ - x₂)) ^ 2 +
+                        W.a₁ * ((y₁ + y₂ + W.a₁ * x₂ + W.a₃) / (x₁ - x₂)) - W.a₂ - x₁ - x₂)) -
+                  (2 * (x₁ + x₂) * (x₁ * x₂) + W.b₂ * x₁ * x₂ + W.b₄ * (x₁ + x₂) + W.b₆) =
+                2 * ((y₁ ^ 2 + W.a₁ * x₁ * y₁ + W.a₃ * y₁) -
+                    (x₁ ^ 3 + W.a₂ * x₁ ^ 2 + W.a₄ * x₁ + W.a₆)) +
+                  2 * ((y₂ ^ 2 + W.a₁ * x₂ * y₂ + W.a₃ * y₂) -
+                    (x₂ ^ 3 + W.a₂ * x₂ ^ 2 + W.a₄ * x₂ + W.a₆)) := by
+              dsimp only [WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆]
+              field_simp [hdx_ne]; ring
+            rw [heq₁, heq₂, sub_self, sub_self, mul_zero, add_zero] at hid
+            exact sub_eq_zero.mp hid
+          refine ⟨hxne, x₃, y₃, h₃, x₄, y₄, h₄, rfl, rfl, hSum, ?_⟩
+          have hDiff : (x₁ - x₂) ^ 2 * (x₃ - x₄) =
+              -(2 * y₁ + W.a₁ * x₁ + W.a₃) * (2 * y₂ + W.a₁ * x₂ + W.a₃) := by
+            rw [← hx3, ← hx4]
+            dsimp only [WeierstrassCurve.Affine.addX]
+            rw [hsl1, hsl2]; field_simp [hdx_ne]; ring
+          have hg1 : (2 * y₁ + W.a₁ * x₁ + W.a₃) ^ 2 = (g2Poly W).eval x₁ :=
+            (g2Poly_eval_eq_sq W h₁).symm
+          have hg2 : (2 * y₂ + W.a₁ * x₂ + W.a₃) ^ 2 = (g2Poly W).eval x₂ :=
+            (g2Poly_eval_eq_sq W h₂).symm
+          have h4Prod : 4 * (x₁ - x₂) ^ 4 * (x₃ * x₄) =
+              4 * (x₁ - x₂) ^ 2 * (x₁ ^ 2 * x₂ ^ 2 - W.b₄ * x₁ * x₂ - W.b₆ * (x₁ + x₂) - W.b₈) := by
+            calc
+              4 * (x₁ - x₂) ^ 4 * (x₃ * x₄)
+                  = ((x₁ - x₂) ^ 2 * (x₃ + x₄)) ^ 2 - ((x₁ - x₂) ^ 2 * (x₃ - x₄)) ^ 2 := by ring
+              _ = (2 * (x₁ + x₂) * (x₁ * x₂) + W.b₂ * x₁ * x₂ + W.b₄ * (x₁ + x₂) + W.b₆) ^ 2 -
+                    ((2 * y₁ + W.a₁ * x₁ + W.a₃) ^ 2 * (2 * y₂ + W.a₁ * x₂ + W.a₃) ^ 2) := by
+                      rw [hSum, hDiff]; ring
+              _ = (2 * (x₁ + x₂) * (x₁ * x₂) + W.b₂ * x₁ * x₂ + W.b₄ * (x₁ + x₂) + W.b₆) ^ 2 -
+                    ((g2Poly W).eval x₁ * (g2Poly W).eval x₂) := by rw [hg1, hg2]
+              _ = 4 * (x₁ - x₂) ^ 2 * (x₁ ^ 2 * x₂ ^ 2 - W.b₄ * x₁ * x₂ - W.b₆ * (x₁ + x₂) - W.b₈) := by
+                    have hbr : 4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2 := by
+                      dsimp only [WeierstrassCurve.b₂, WeierstrassCurve.b₄,
+                        WeierstrassCurve.b₆, WeierstrassCurve.b₈]
+                      ring
+                    dsimp only [g2Poly]
+                    simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
+                    linear_combination (x₁ - x₂) ^ 2 * hbr
+          have h4dx_ne : 4 * (x₁ - x₂) ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hdx_ne)
+          exact mul_left_cancel₀ h4dx_ne (by linear_combination h4Prod)
+
+/-! ### Integer Homogenization & Unconditional Height Estimates -/
+
+def polyDenom (p : Polynomial ℚ) (d : ℕ) : ℕ :=
+  ∏ j ∈ Finset.range (d + 1), (p.coeff j).den
+
+lemma polyDenom_pos (p : Polynomial ℚ) (d : ℕ) : 0 < polyDenom p d := by
+  dsimp only [polyDenom]
+  exact Finset.prod_pos fun j _ => Nat.pos_of_ne_zero (p.coeff j).den_nz
+
+lemma coeff_den_dvd_polyDenom (p : Polynomial ℚ) (d j : ℕ) (hj : j ≤ d) :
+    (p.coeff j).den ∣ polyDenom p d :=
+  Finset.dvd_prod_of_mem _ (Finset.mem_range.mpr (Nat.lt_succ_of_le hj))
+
+def scaledInt (D : ℕ) (q : ℚ) : ℤ :=
+  ((D / q.den : ℕ) : ℤ) * q.num
+
+lemma scaledInt_cast_eq (D : ℕ) (q : ℚ) (hdvd : q.den ∣ D) :
+    ((scaledInt D q : ℤ) : ℚ) = (D : ℚ) * q := by
+  dsimp only [scaledInt]
+  have hD : D = q.den * (D / q.den) := (Nat.mul_div_cancel' hdvd).symm
+  push_cast
+  calc
+    ((D / q.den : ℕ) : ℚ) * (q.num : ℚ)
+        = ((D / q.den : ℕ) : ℚ) * (q * (q.den : ℚ)) := by rw [rat_num_eq_self_mul_den q]
+    _ = (((q.den * (D / q.den) : ℕ) : ℚ)) * q := by push_cast; ring
+    _ = (D : ℚ) * q := by rw [← hD]
+
+def polyHomogInt (D : ℕ) (p : Polynomial ℚ) (d : ℕ) (a : ℤ) (b : ℕ) : ℤ :=
+  ∑ j ∈ Finset.range (d + 1), scaledInt D (p.coeff j) * a ^ j * (b : ℤ) ^ (d - j)
+
+def polyCoefL1 (D : ℕ) (p : Polynomial ℚ) (d : ℕ) : ℕ :=
+  ∑ j ∈ Finset.range (d + 1), (scaledInt D (p.coeff j)).natAbs
+
+lemma polyHomogInt_eq (D : ℕ) (p : Polynomial ℚ) (d : ℕ)
+    (hp : p.natDegree ≤ d) (hD : ∀ j ≤ d, (p.coeff j).den ∣ D)
+    (a : ℤ) {b : ℕ} (hb : b ≠ 0) :
+    ((polyHomogInt D p d a b : ℤ) : ℚ) =
+      (D : ℚ) * (b : ℚ) ^ d * p.eval ((a : ℚ) / (b : ℚ)) := by
+  have hbQ : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hb
+  have heval : p.eval ((a : ℚ) / (b : ℚ)) =
+      ∑ j ∈ Finset.range (d + 1), p.coeff j * ((a : ℚ) / (b : ℚ)) ^ j := by
+    change p.eval₂ (RingHom.id ℚ) ((a : ℚ) / (b : ℚ)) = _
+    rw [Polynomial.eval₂_eq_sum_range' (RingHom.id ℚ) (Nat.lt_succ_of_le hp) _]
+    simp only [RingHom.id_apply]
+  rw [heval]
+  dsimp only [polyHomogInt]
+  push_cast
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hj_le : j ≤ d := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+  rw [scaledInt_cast_eq D (p.coeff j) (hD j hj_le)]
+  have hpow : (b : ℚ) ^ d = (b : ℚ) ^ j * (b : ℚ) ^ (d - j) := by
+    rw [← pow_add, Nat.add_sub_cancel' hj_le]
+  rw [hpow, div_pow]
+  field_simp [hbQ]
+
+lemma int_natAbs_sum_le {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
+    (∑ i ∈ s, f i).natAbs ≤ ∑ i ∈ s, (f i).natAbs := by
+  classical
+  induction s using Finset.induction with
+  | empty => simp
+  | @insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha]
+      exact (Int.natAbs_add_le _ _).trans (Nat.add_le_add_left ih _)
+
+lemma polyHomogInt_natAbs_le (D : ℕ) (p : Polynomial ℚ) (d : ℕ)
+    (a : ℤ) (b : ℕ) :
+    (polyHomogInt D p d a b).natAbs ≤ polyCoefL1 D p d * (max a.natAbs b) ^ d := by
+  dsimp only [polyHomogInt, polyCoefL1]
+  refine (int_natAbs_sum_le _ _).trans ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun j hj => ?_
+  have hj_le : j ≤ d := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+  rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_pow, Int.natAbs_natCast]
+  have h1 : a.natAbs ^ j ≤ (max a.natAbs b) ^ j := Nat.pow_le_pow_left (le_max_left _ _) j
+  have h2 : b ^ (d - j) ≤ (max a.natAbs b) ^ (d - j) :=
+    Nat.pow_le_pow_left (le_max_right _ _) (d - j)
+  calc
+    (scaledInt D (p.coeff j)).natAbs * a.natAbs ^ j * b ^ (d - j)
+        ≤ (scaledInt D (p.coeff j)).natAbs * (max a.natAbs b) ^ j * (max a.natAbs b) ^ (d - j) :=
+          Nat.mul_le_mul (Nat.mul_le_mul_left _ h1) h2
+    _ = (scaledInt D (p.coeff j)).natAbs * ((max a.natAbs b) ^ j * (max a.natAbs b) ^ (d - j)) := by
+          ring
+    _ = (scaledInt D (p.coeff j)).natAbs * (max a.natAbs b) ^ d := by
+          rw [← pow_add, Nat.add_sub_cancel' hj_le]
+
+noncomputable def doubleLowConstNat (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℕ :=
+  let h := f2_g2_bezout_one_and_pow W
+  let A := h.choose
+  let B := h.choose_spec.choose
+  let C_p := h.choose_spec.choose_spec.choose
+  let D_p := h.choose_spec.choose_spec.choose_spec.choose
+  let D2 := polyDenom A 3 * polyDenom B 3 * polyDenom C_p 3 * polyDenom D_p 3
+  max (polyCoefL1 D2 A 3 + polyCoefL1 D2 B 3) (polyCoefL1 D2 C_p 3 + polyCoefL1 D2 D_p 3) + 1
+
+lemma doubleLowConstNat_pos (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    0 < doubleLowConstNat W := by
+  dsimp only [doubleLowConstNat]; omega
+
+theorem rawXHeight_double_lower_bound (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P : RationalPoints W) :
+    4 * rawXHeight W P - Real.log (doubleLowConstNat W : ℝ) ≤
+      rawXHeight W ((2 : ℕ) • P) := by
+  cases P with
+  | zero =>
+      rw [show (WeierstrassCurve.Affine.Point.zero : RationalPoints W) = 0 from rfl,
+        smul_zero, rawXHeight_zero_eq W]
+      have hC_ge : (1 : ℝ) ≤ (doubleLowConstNat W : ℝ) := by
+        exact_mod_cast doubleLowConstNat_pos W
+      linarith [Real.log_nonneg hC_ge]
+  | @some x y hns =>
+      rw [rawXHeight_some_eq_qLogHeight W hns]
+      let hEx := f2_g2_bezout_one_and_pow W
+      let A := hEx.choose
+      let B := hEx.choose_spec.choose
+      let C_p := hEx.choose_spec.choose_spec.choose
+      let D_p := hEx.choose_spec.choose_spec.choose_spec.choose
+      have hSpec := hEx.choose_spec.choose_spec.choose_spec.choose_spec
+      rcases hSpec with ⟨hAB, hCpDp, hA_deg, hB_deg, hCp_deg, hDp_deg⟩
+      let D1 := polyDenom (f2Poly W) 4 * polyDenom (g2Poly W) 4
+      let D2 := polyDenom A 3 * polyDenom B 3 * polyDenom C_p 3 * polyDenom D_p 3
+      have hD1_pos : 0 < D1 := mul_pos (polyDenom_pos _ _) (polyDenom_pos _ _)
+      have hD2_pos : 0 < D2 :=
+        mul_pos (mul_pos (mul_pos (polyDenom_pos _ _) (polyDenom_pos _ _)) (polyDenom_pos _ _))
+          (polyDenom_pos _ _)
+      have hD1D2_pos : 0 < D1 * D2 := mul_pos hD1_pos hD2_pos
+      have hf2_deg : (f2Poly W).natDegree ≤ 4 := by dsimp only [f2Poly]; compute_degree!
+      have hg2_deg : (g2Poly W).natDegree ≤ 4 := by dsimp only [g2Poly]; compute_degree!
+      have hDf2 : ∀ j ≤ 4, ((f2Poly W).coeff j).den ∣ D1 := fun j hj =>
+        dvd_mul_of_dvd_left (coeff_den_dvd_polyDenom _ 4 j hj) _
+      have hDg2 : ∀ j ≤ 4, ((g2Poly W).coeff j).den ∣ D1 := fun j hj =>
+        dvd_mul_of_dvd_right (coeff_den_dvd_polyDenom _ 4 j hj) _
+      have hDA : ∀ j ≤ 3, (A.coeff j).den ∣ D2 := fun j hj =>
+        dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
+          (coeff_den_dvd_polyDenom _ 3 j hj) _) _) _
+      have hDB : ∀ j ≤ 3, (B.coeff j).den ∣ D2 := fun j hj =>
+        dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right
+          (coeff_den_dvd_polyDenom _ 3 j hj) _) _) _
+      have hDCp : ∀ j ≤ 3, (C_p.coeff j).den ∣ D2 := fun j hj =>
+        dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (coeff_den_dvd_polyDenom _ 3 j hj) _) _
+      have hDDp : ∀ j ≤ 3, (D_p.coeff j).den ∣ D2 := fun j hj =>
+        dvd_mul_of_dvd_right (coeff_den_dvd_polyDenom _ 3 j hj) _
+      let a := x.num
+      let b := x.den
+      have hb_nz : b ≠ 0 := x.den_nz
+      have hbQ : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hb_nz
+      have hcop : a.natAbs.Coprime b := x.reduced
+      have hx_eq : x = (a : ℚ) / (b : ℚ) := (Rat.num_div_den x).symm
+      let F2 := polyHomogInt D1 (f2Poly W) 4 a b
+      let G2 := polyHomogInt D1 (g2Poly W) 4 a b
+      let A_int := polyHomogInt D2 A 3 a b
+      let B_int := polyHomogInt D2 B 3 a b
+      let C_int := polyHomogInt D2 C_p 3 a b
+      let D_int := polyHomogInt D2 D_p 3 a b
+      have hF2_eq : (F2 : ℚ) = (D1 : ℚ) * (b : ℚ) ^ 4 * (f2Poly W).eval x := by
+        rw [hx_eq]; exact polyHomogInt_eq D1 (f2Poly W) 4 hf2_deg hDf2 a hb_nz
+      have hG2_eq : (G2 : ℚ) = (D1 : ℚ) * (b : ℚ) ^ 4 * (g2Poly W).eval x := by
+        rw [hx_eq]; exact polyHomogInt_eq D1 (g2Poly W) 4 hg2_deg hDg2 a hb_nz
+      have hA_eq : (A_int : ℚ) = (D2 : ℚ) * (b : ℚ) ^ 3 * A.eval x := by
+        rw [hx_eq]; exact polyHomogInt_eq D2 A 3 hA_deg hDA a hb_nz
+      have hB_eq : (B_int : ℚ) = (D2 : ℚ) * (b : ℚ) ^ 3 * B.eval x := by
+        rw [hx_eq]; exact polyHomogInt_eq D2 B 3 hB_deg hDB a hb_nz
+      have hC_eq : (C_int : ℚ) = (D2 : ℚ) * (b : ℚ) ^ 3 * C_p.eval x := by
+        rw [hx_eq]; exact polyHomogInt_eq D2 C_p 3 hCp_deg hDCp a hb_nz
+      have hD_eq : (D_int : ℚ) = (D2 : ℚ) * (b : ℚ) ^ 3 * D_p.eval x := by
+        rw [hx_eq]; exact polyHomogInt_eq D2 D_p 3 hDp_deg hDDp a hb_nz
+      have hBez1 : A_int * F2 + B_int * G2 = (D1 * D2 : ℤ) * (b : ℤ) ^ 7 := by
+        have hAB_eval : A.eval x * (f2Poly W).eval x + B.eval x * (g2Poly W).eval x = 1 := by
+          dsimp only [A, B]; simpa using congrArg (eval x) hAB
+        have hQ : ((A_int * F2 + B_int * G2 : ℤ) : ℚ) = (((D1 * D2 : ℤ) * (b : ℤ) ^ 7 : ℤ) : ℚ) := by
+          push_cast; rw [hA_eq, hB_eq, hF2_eq, hG2_eq]
+          calc
+            (D2 : ℚ) * (b : ℚ) ^ 3 * A.eval x * ((D1 : ℚ) * (b : ℚ) ^ 4 * (f2Poly W).eval x) +
+                (D2 : ℚ) * (b : ℚ) ^ 3 * B.eval x * ((D1 : ℚ) * (b : ℚ) ^ 4 * (g2Poly W).eval x)
+                = (D1 : ℚ) * (D2 : ℚ) * (b : ℚ) ^ 7 *
+                    (A.eval x * (f2Poly W).eval x + B.eval x * (g2Poly W).eval x) := by ring
+            _ = (D1 : ℚ) * (D2 : ℚ) * (b : ℚ) ^ 7 := by rw [hAB_eval, mul_one]
+        exact Int.cast_injective hQ
+      have hBez2 : C_int * F2 + D_int * G2 = (D1 * D2 : ℤ) * a ^ 7 := by
+        have hCpDp_eval : C_p.eval x * (f2Poly W).eval x + D_p.eval x * (g2Poly W).eval x = x ^ 7 := by
+          dsimp only [C_p, D_p]; simpa using congrArg (eval x) hCpDp
+        have hQ : ((C_int * F2 + D_int * G2 : ℤ) : ℚ) = (((D1 * D2 : ℤ) * a ^ 7 : ℤ) : ℚ) := by
+          push_cast; rw [hC_eq, hD_eq, hF2_eq, hG2_eq]
+          calc
+            (D2 : ℚ) * (b : ℚ) ^ 3 * C_p.eval x * ((D1 : ℚ) * (b : ℚ) ^ 4 * (f2Poly W).eval x) +
+                (D2 : ℚ) * (b : ℚ) ^ 3 * D_p.eval x * ((D1 : ℚ) * (b : ℚ) ^ 4 * (g2Poly W).eval x)
+                = (D1 : ℚ) * (D2 : ℚ) * (b : ℚ) ^ 7 *
+                    (C_p.eval x * (f2Poly W).eval x + D_p.eval x * (g2Poly W).eval x) := by ring
+            _ = (D1 : ℚ) * (D2 : ℚ) * (b : ℚ) ^ 7 * (((a : ℚ) / (b : ℚ)) ^ 7) := by
+                rw [hCpDp_eval, ← hx_eq]
+            _ = (D1 : ℚ) * (D2 : ℚ) * (a : ℚ) ^ 7 := by rw [div_pow]; field_simp [hbQ]
+        exact Int.cast_injective hQ
+      let M := qNatHeight x
+      have hM_pos : 0 < M := qNatHeight_pos x
+      have hCA : A_int.natAbs ≤ polyCoefL1 D2 A 3 * M ^ 3 := polyHomogInt_natAbs_le D2 A 3 a b
+      have hCB : B_int.natAbs ≤ polyCoefL1 D2 B 3 * M ^ 3 := polyHomogInt_natAbs_le D2 B 3 a b
+      have hCC : C_int.natAbs ≤ polyCoefL1 D2 C_p 3 * M ^ 3 := polyHomogInt_natAbs_le D2 C_p 3 a b
+      have hCD : D_int.natAbs ≤ polyCoefL1 D2 D_p 3 * M ^ 3 := polyHomogInt_natAbs_le D2 D_p 3 a b
+      let C_coef := doubleLowConstNat W
+      have hCA_le : polyCoefL1 D2 A 3 + polyCoefL1 D2 B 3 ≤ C_coef := by
+        dsimp only [C_coef, doubleLowConstNat]; exact Nat.le_trans (le_max_left _ _) (Nat.le_succ _)
+      have hCC_le : polyCoefL1 D2 C_p 3 + polyCoefL1 D2 D_p 3 ≤ C_coef := by
+        dsimp only [C_coef, doubleLowConstNat]; exact Nat.le_trans (le_max_right _ _) (Nat.le_succ _)
+      have hcop7 : (a.natAbs ^ 7).Coprime (b ^ 7) := hcop.pow 7 7
+      rcases double_x_coord_cases W hns with ⟨h2P_zero, hg2_zero⟩ | ⟨x₂, y₂, h₂, h2P_some, hg2_ne, hx2_eq⟩
+      · rw [h2P_zero, rawXHeight_zero_eq W]
+        have hG2_zero : G2 = 0 := Int.cast_injective (by rw [hG2_eq, hg2_zero, mul_zero]; rfl)
+        rw [hG2_zero, mul_zero, add_zero] at hBez1 hBez2
+        have hF2_dvd1 : F2.natAbs ∣ D1 * D2 * b ^ 7 := by
+          have : F2.natAbs ∣ (A_int * F2).natAbs := by rw [Int.natAbs_mul]; exact dvd_mul_left _ _
+          rw [hBez1] at this
+          simp only [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at this
+          exact this
+        have hF2_dvd2 : F2.natAbs ∣ D1 * D2 * a.natAbs ^ 7 := by
+          have : F2.natAbs ∣ (C_int * F2).natAbs := by rw [Int.natAbs_mul]; exact dvd_mul_left _ _
+          rw [hBez2] at this
+          simp only [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at this
+          exact this
+        have hF2_dvd : F2.natAbs ∣ D1 * D2 := by
+          have hgcd : Nat.gcd (D1 * D2 * a.natAbs ^ 7) (D1 * D2 * b ^ 7) = D1 * D2 := by
+            rw [Nat.gcd_mul_left, hcop7.gcd_eq_one, mul_one]
+          rw [← hgcd]; exact Nat.dvd_gcd hF2_dvd2 hF2_dvd1
+        have hF2_le : F2.natAbs ≤ D1 * D2 := Nat.le_of_dvd hD1D2_pos hF2_dvd
+        have hbd_b : D1 * D2 * b ^ 7 ≤ C_coef * M ^ 3 * (D1 * D2) := by
+          have hEq : D1 * D2 * b ^ 7 = A_int.natAbs * F2.natAbs := by
+            have := congrArg Int.natAbs hBez1.symm
+            simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using this
+          rw [hEq]
+          exact (Nat.mul_le_mul hCA hF2_le).trans
+            (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (le_trans (Nat.le_add_right _ _) hCA_le)))
+        have hbd_a : D1 * D2 * a.natAbs ^ 7 ≤ C_coef * M ^ 3 * (D1 * D2) := by
+          have hEq : D1 * D2 * a.natAbs ^ 7 = C_int.natAbs * F2.natAbs := by
+            have := congrArg Int.natAbs hBez2.symm
+            simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using this
+          rw [hEq]
+          exact (Nat.mul_le_mul hCC hF2_le).trans
+            (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (le_trans (Nat.le_add_right _ _) hCC_le)))
+        have hbd_M : D1 * D2 * M ^ 7 ≤ C_coef * M ^ 3 * (D1 * D2) := by
+          rcases le_total a.natAbs b with hab | hba
+          · have hM_eq : M = b := max_eq_right hab
+            conv_lhs => rw [hM_eq]
+            exact hbd_b
+          · have hM_eq : M = a.natAbs := max_eq_left hba
+            conv_lhs => rw [hM_eq]
+            exact hbd_a
+        have hM4_le : M ^ 4 ≤ C_coef := by
+          have hM7 : D1 * D2 * M ^ 3 * M ^ 4 ≤ D1 * D2 * M ^ 3 * C_coef := by
+            calc D1 * D2 * M ^ 3 * M ^ 4 = D1 * D2 * M ^ 7 := by ring
+              _ ≤ C_coef * M ^ 3 * (D1 * D2) := hbd_M
+              _ = D1 * D2 * M ^ 3 * C_coef := by ring
+          exact Nat.le_of_mul_le_mul_left hM7 (mul_pos hD1D2_pos (pow_pos hM_pos 3))
+        have hM_posR : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM_pos
+        have hleR : ((M : ℝ) ^ 4) ≤ (C_coef : ℝ) := by exact_mod_cast hM4_le
+        have hlog := Real.log_le_log (pow_pos hM_posR 4) hleR
+        rw [Real.log_pow] at hlog; norm_num at hlog
+        change 4 * qLogHeight x ≤ Real.log (doubleLowConstNat W : ℝ) at hlog
+        linarith
+      · rw [h2P_some, rawXHeight_some_eq_qLogHeight W h₂]
+        have hG2_ne : G2 ≠ 0 := by
+          intro h0
+          have hQ : (G2 : ℚ) = 0 := by rw [h0, Int.cast_zero]
+          rw [hG2_eq] at hQ
+          rcases mul_eq_zero.mp hQ with hzero | hzero
+          · rcases mul_eq_zero.mp hzero with hD | hb4
+            · exact (Nat.cast_ne_zero.mpr hD1_pos.ne') hD
+            · exact (pow_ne_zero 4 hbQ) hb4
+          · exact hg2_ne hzero
+        let u := x₂.num
+        let v := x₂.den
+        have hv_pos : 0 < v := Nat.pos_of_ne_zero x₂.den_nz
+        have hcop2 : u.natAbs.Coprime v := x₂.reduced
+        let M2 := qNatHeight x₂
+        have hM2_pos : 0 < M2 := qNatHeight_pos x₂
+        have hcross : u * G2 = (v : ℤ) * F2 := by
+          have hQ : (u : ℚ) * (G2 : ℚ) = (v : ℚ) * (F2 : ℚ) := by
+            have hx2_num : (u : ℚ) = x₂ * (v : ℚ) := rat_num_eq_self_mul_den x₂
+            have hFG : x₂ * (G2 : ℚ) = (F2 : ℚ) := by
+              rw [hx2_eq, hF2_eq, hG2_eq]
+              field_simp [hg2_ne, Nat.cast_ne_zero.mpr hD1_pos.ne', hbQ]
+            calc (u : ℚ) * (G2 : ℚ) = x₂ * (v : ℚ) * (G2 : ℚ) := by rw [hx2_num]
+              _ = (v : ℚ) * (x₂ * (G2 : ℚ)) := by ring
+              _ = (v : ℚ) * (F2 : ℚ) := by rw [hFG]
+          have hZ : ((u * G2 : ℤ) : ℚ) = (((v : ℤ) * F2 : ℤ) : ℚ) := by
+            push_cast; exact hQ
+          exact Int.cast_injective hZ
+        have hcross_nat : u.natAbs * G2.natAbs = v * F2.natAbs := by
+          have := congrArg Int.natAbs hcross
+          simpa [Int.natAbs_mul, Int.natAbs_natCast] using this
+        have hv_dvd_G2 : v ∣ G2.natAbs := by
+          have h1 : v ∣ v * G2.natAbs := dvd_mul_right _ _
+          have h2 : v ∣ u.natAbs * G2.natAbs := ⟨F2.natAbs, hcross_nat⟩
+          have hgcd : Nat.gcd (v * G2.natAbs) (u.natAbs * G2.natAbs) = G2.natAbs := by
+            rw [Nat.gcd_mul_right, hcop2.symm.gcd_eq_one, one_mul]
+          rw [← hgcd]; exact Nat.dvd_gcd h1 h2
+        let k := G2.natAbs / v
+        have hG2_fac : G2.natAbs = k * v := by
+          rw [Nat.mul_comm]; exact (Nat.mul_div_cancel' hv_dvd_G2).symm
+        have hF2_fac : F2.natAbs = k * u.natAbs := by
+          have hmul : v * F2.natAbs = v * (k * u.natAbs) := by
+            calc v * F2.natAbs = u.natAbs * G2.natAbs := hcross_nat.symm
+              _ = u.natAbs * (k * v) := by rw [hG2_fac]
+              _ = v * (k * u.natAbs) := by ring
+          exact mul_left_cancel₀ hv_pos.ne' hmul
+        have hk_dvd_F2 : (k : ℤ) ∣ F2 := Int.ofNat_dvd_left.mpr ⟨u.natAbs, hF2_fac⟩
+        have hk_dvd_G2 : (k : ℤ) ∣ G2 := Int.ofNat_dvd_left.mpr ⟨v, hG2_fac⟩
+        have hk_dvd1 : k ∣ D1 * D2 * b ^ 7 := by
+          have hdvdZ : (k : ℤ) ∣ A_int * F2 + B_int * G2 :=
+            dvd_add (dvd_mul_of_dvd_right hk_dvd_F2 _) (dvd_mul_of_dvd_right hk_dvd_G2 _)
+          rw [hBez1] at hdvdZ
+          simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using
+            Int.ofNat_dvd_left.mp hdvdZ
+        have hk_dvd2 : k ∣ D1 * D2 * a.natAbs ^ 7 := by
+          have hdvdZ : (k : ℤ) ∣ C_int * F2 + D_int * G2 :=
+            dvd_add (dvd_mul_of_dvd_right hk_dvd_F2 _) (dvd_mul_of_dvd_right hk_dvd_G2 _)
+          rw [hBez2] at hdvdZ
+          simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using
+            Int.ofNat_dvd_left.mp hdvdZ
+        have hk_dvd : k ∣ D1 * D2 := by
+          have hgcd : Nat.gcd (D1 * D2 * a.natAbs ^ 7) (D1 * D2 * b ^ 7) = D1 * D2 := by
+            rw [Nat.gcd_mul_left, hcop7.gcd_eq_one, mul_one]
+          rw [← hgcd]; exact Nat.dvd_gcd hk_dvd2 hk_dvd1
+        have hk_le : k ≤ D1 * D2 := Nat.le_of_dvd hD1D2_pos hk_dvd
+        have hF2_le : F2.natAbs ≤ (D1 * D2) * M2 :=
+          hF2_fac ▸ Nat.mul_le_mul hk_le (le_max_left _ _)
+        have hG2_le : G2.natAbs ≤ (D1 * D2) * M2 :=
+          hG2_fac ▸ Nat.mul_le_mul hk_le (le_max_right _ _)
+        have hbd_b : D1 * D2 * b ^ 7 ≤ C_coef * M ^ 3 * (D1 * D2) * M2 := by
+          have h1 : D1 * D2 * b ^ 7 ≤ A_int.natAbs * F2.natAbs + B_int.natAbs * G2.natAbs := by
+            have hEq : D1 * D2 * b ^ 7 = (A_int * F2 + B_int * G2).natAbs := by
+              have := congrArg Int.natAbs hBez1.symm
+              simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using this
+            rw [hEq]; refine (Int.natAbs_add_le _ _).trans ?_
+            rw [Int.natAbs_mul, Int.natAbs_mul]
+          calc
+            D1 * D2 * b ^ 7
+                ≤ A_int.natAbs * F2.natAbs + B_int.natAbs * G2.natAbs := h1
+            _ ≤ (polyCoefL1 D2 A 3 * M ^ 3) * ((D1 * D2) * M2) +
+                    (polyCoefL1 D2 B 3 * M ^ 3) * ((D1 * D2) * M2) :=
+                  Nat.add_le_add (Nat.mul_le_mul hCA hF2_le) (Nat.mul_le_mul hCB hG2_le)
+            _ = (polyCoefL1 D2 A 3 + polyCoefL1 D2 B 3) * M ^ 3 * (D1 * D2) * M2 := by ring
+            _ ≤ C_coef * M ^ 3 * (D1 * D2) * M2 :=
+                  Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hCA_le))
+        have hbd_a : D1 * D2 * a.natAbs ^ 7 ≤ C_coef * M ^ 3 * (D1 * D2) * M2 := by
+          have h1 : D1 * D2 * a.natAbs ^ 7 ≤ C_int.natAbs * F2.natAbs + D_int.natAbs * G2.natAbs := by
+            have hEq : D1 * D2 * a.natAbs ^ 7 = (C_int * F2 + D_int * G2).natAbs := by
+              have := congrArg Int.natAbs hBez2.symm
+              simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] using this
+            rw [hEq]; refine (Int.natAbs_add_le _ _).trans ?_
+            rw [Int.natAbs_mul, Int.natAbs_mul]
+          calc
+            D1 * D2 * a.natAbs ^ 7
+                ≤ C_int.natAbs * F2.natAbs + D_int.natAbs * G2.natAbs := h1
+            _ ≤ (polyCoefL1 D2 C_p 3 * M ^ 3) * ((D1 * D2) * M2) +
+                    (polyCoefL1 D2 D_p 3 * M ^ 3) * ((D1 * D2) * M2) :=
+                  Nat.add_le_add (Nat.mul_le_mul hCC hF2_le) (Nat.mul_le_mul hCD hG2_le)
+            _ = (polyCoefL1 D2 C_p 3 + polyCoefL1 D2 D_p 3) * M ^ 3 * (D1 * D2) * M2 := by ring
+            _ ≤ C_coef * M ^ 3 * (D1 * D2) * M2 :=
+                  Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hCC_le))
+        have hbd_M : D1 * D2 * M ^ 7 ≤ C_coef * M ^ 3 * (D1 * D2) * M2 := by
+          rcases le_total a.natAbs b with hab | hba
+          · have hM_eq : M = b := max_eq_right hab
+            conv_lhs => rw [hM_eq]
+            exact hbd_b
+          · have hM_eq : M = a.natAbs := max_eq_left hba
+            conv_lhs => rw [hM_eq]
+            exact hbd_a
+        have hM4_le : M ^ 4 ≤ C_coef * M2 := by
+          have hM7 : D1 * D2 * M ^ 3 * M ^ 4 ≤ D1 * D2 * M ^ 3 * (C_coef * M2) := by
+            calc D1 * D2 * M ^ 3 * M ^ 4 = D1 * D2 * M ^ 7 := by ring
+              _ ≤ C_coef * M ^ 3 * (D1 * D2) * M2 := hbd_M
+              _ = D1 * D2 * M ^ 3 * (C_coef * M2) := by ring
+          exact Nat.le_of_mul_le_mul_left hM7 (mul_pos hD1D2_pos (pow_pos hM_pos 3))
+        have hM_posR : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM_pos
+        have hC_posR : (0 : ℝ) < (C_coef : ℝ) := by exact_mod_cast doubleLowConstNat_pos W
+        have hM2_posR : (0 : ℝ) < (M2 : ℝ) := by exact_mod_cast hM2_pos
+        have hleR : ((M : ℝ) ^ 4) ≤ (C_coef : ℝ) * (M2 : ℝ) := by exact_mod_cast hM4_le
+        have hlog := Real.log_le_log (pow_pos hM_posR 4) hleR
+        rw [Real.log_pow, Real.log_mul hC_posR.ne' hM2_posR.ne'] at hlog
+        norm_num at hlog
+        change 4 * qLogHeight x ≤ Real.log (doubleLowConstNat W : ℝ) + qLogHeight x₂ at hlog
+        linarith
+
+/-- Quadratic roots height bound from cleared Vieta sum/product equations. -/
+lemma vieta_quad_roots_bound (x₃ x₄ : ℚ) (U2 U1 U0 : ℤ) (hU2 : U2 ≠ 0)
+    (hSum : x₃ + x₄ = (U1 : ℚ) / (U2 : ℚ))
+    (hProd : x₃ * x₄ = (U0 : ℚ) / (U2 : ℚ)) :
+    qNatHeight x₃ * qNatHeight x₄ ≤ 2 * max U2.natAbs (max U1.natAbs U0.natAbs) := by
+  let n3 := x₃.num; let d3 := x₃.den
+  let n4 := x₄.num; let d4 := x₄.den
+  have hd3_pos : 0 < d3 := Nat.pos_of_ne_zero x₃.den_nz
+  have hd4_pos : 0 < d4 := Nat.pos_of_ne_zero x₄.den_nz
+  have hd34_pos : 0 < d3 * d4 := mul_pos hd3_pos hd4_pos
+  have hcop3 : n3.natAbs.Coprime d3 := x₃.reduced
+  have hcop4 : n4.natAbs.Coprime d4 := x₄.reduced
+  have hU2Q : (U2 : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hU2
+  have hEqSum : U2 * (n3 * (d4 : ℤ) + n4 * (d3 : ℤ)) = (d3 : ℤ) * (d4 : ℤ) * U1 := by
+    have hQ : ((U2 * (n3 * (d4 : ℤ) + n4 * (d3 : ℤ)) : ℤ) : ℚ) =
+        (((d3 : ℤ) * (d4 : ℤ) * U1 : ℤ) : ℚ) := by
+      push_cast
+      rw [rat_num_eq_self_mul_den x₃, rat_num_eq_self_mul_den x₄]
+      have hSU : (x₃ + x₄) * (U2 : ℚ) = (U1 : ℚ) := by rw [hSum]; field_simp [hU2Q]
+      calc
+        (U2 : ℚ) * (x₃ * (d3 : ℚ) * (d4 : ℚ) + x₄ * (d4 : ℚ) * (d3 : ℚ))
+            = (d3 : ℚ) * (d4 : ℚ) * ((x₃ + x₄) * (U2 : ℚ)) := by ring
+        _ = (d3 : ℚ) * (d4 : ℚ) * (U1 : ℚ) := by rw [hSU]
+    exact Int.cast_injective hQ
+  have hEqProd : U2 * (n3 * n4) = (d3 : ℤ) * (d4 : ℤ) * U0 := by
+    have hQ : ((U2 * (n3 * n4) : ℤ) : ℚ) = (((d3 : ℤ) * (d4 : ℤ) * U0 : ℤ) : ℚ) := by
+      push_cast
+      rw [rat_num_eq_self_mul_den x₃, rat_num_eq_self_mul_den x₄]
+      have hPU : (x₃ * x₄) * (U2 : ℚ) = (U0 : ℚ) := by rw [hProd]; field_simp [hU2Q]
+      calc
+        (U2 : ℚ) * (x₃ * (d3 : ℚ) * (x₄ * (d4 : ℚ)))
+            = (d3 : ℚ) * (d4 : ℚ) * ((x₃ * x₄) * (U2 : ℚ)) := by ring
+        _ = (d3 : ℚ) * (d4 : ℚ) * (U0 : ℚ) := by rw [hPU]
+    exact Int.cast_injective hQ
+  let s1 := (n3 * (d4 : ℤ) + n4 * (d3 : ℤ)).natAbs
+  let p1 := (n3 * n4).natAbs
+  have hPrim : Nat.gcd (d3 * d4) (Nat.gcd s1 p1) = 1 := by
+    by_contra hg_ne
+    obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd hg_ne
+    have hp1 : p ∣ d3 * d4 := dvd_trans hpg (Nat.gcd_dvd_left _ _)
+    have hp2 : p ∣ s1 := dvd_trans hpg (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
+    have hp3 : p ∣ n3.natAbs * n4.natAbs := by
+      have := dvd_trans hpg (dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_right _ _))
+      simpa [p1, Int.natAbs_mul] using this
+    have hp2Z : (p : ℤ) ∣ n3 * (d4 : ℤ) + n4 * (d3 : ℤ) := Int.ofNat_dvd_left.mpr hp2
+    rcases hp.dvd_mul.mp hp3 with hpn3 | hpn4
+    · have hnd3 : ¬ p ∣ d3 := fun hpd3 => hp.not_dvd_one (hcop3.gcd_eq_one ▸ Nat.dvd_gcd hpn3 hpd3)
+      have hpd4 : p ∣ d4 := (hp.dvd_mul.mp hp1).resolve_left hnd3
+      have hpn3Z : (p : ℤ) ∣ n3 * (d4 : ℤ) := dvd_mul_of_dvd_left (Int.ofNat_dvd_left.mpr hpn3) _
+      have hpn4d3Z : (p : ℤ) ∣ n4 * (d3 : ℤ) := (Int.dvd_add_right hpn3Z).mp hp2Z
+      have hpn4d3 : p ∣ n4.natAbs * d3 := by
+        simpa [Int.natAbs_mul, Int.natAbs_natCast] using Int.ofNat_dvd_left.mp hpn4d3Z
+      exact hp.not_dvd_one (hcop4.gcd_eq_one ▸
+        Nat.dvd_gcd ((hp.dvd_mul.mp hpn4d3).resolve_right hnd3) hpd4)
+    · have hnd4 : ¬ p ∣ d4 := fun hpd4 => hp.not_dvd_one (hcop4.gcd_eq_one ▸ Nat.dvd_gcd hpn4 hpd4)
+      have hpd3 : p ∣ d3 := (hp.dvd_mul.mp hp1).resolve_right hnd4
+      have hpn4Z : (p : ℤ) ∣ n4 * (d3 : ℤ) := dvd_mul_of_dvd_left (Int.ofNat_dvd_left.mpr hpn4) _
+      have hpn3d4Z : (p : ℤ) ∣ n3 * (d4 : ℤ) := (Int.dvd_add_left hpn4Z).mp hp2Z
+      have hpn3d4 : p ∣ n3.natAbs * d4 := by
+        simpa [Int.natAbs_mul, Int.natAbs_natCast] using Int.ofNat_dvd_left.mp hpn3d4Z
+      exact hp.not_dvd_one (hcop3.gcd_eq_one ▸
+        Nat.dvd_gcd ((hp.dvd_mul.mp hpn3d4).resolve_right hnd4) hpd3)
+  have hdvd_U2 : d3 * d4 ∣ U2.natAbs := by
+    have hd1 : d3 * d4 ∣ U2.natAbs * (d3 * d4) := dvd_mul_left _ _
+    have hd2 : d3 * d4 ∣ U2.natAbs * s1 := by
+      have hnat : U2.natAbs * s1 = d3 * d4 * U1.natAbs := by
+        have := congrArg Int.natAbs hEqSum
+        simpa [s1, Int.natAbs_mul, Int.natAbs_natCast] using this
+      rw [hnat]; exact dvd_mul_right _ _
+    have hd3 : d3 * d4 ∣ U2.natAbs * p1 := by
+      have hnat : U2.natAbs * p1 = d3 * d4 * U0.natAbs := by
+        have := congrArg Int.natAbs hEqProd
+        simpa [p1, Int.natAbs_mul, Int.natAbs_natCast] using this
+      rw [hnat]; exact dvd_mul_right _ _
+    have hgcd : Nat.gcd (U2.natAbs * (d3 * d4)) (Nat.gcd (U2.natAbs * s1) (U2.natAbs * p1)) =
+        U2.natAbs := by
+      rw [Nat.gcd_mul_left, Nat.gcd_mul_left, hPrim, mul_one]
+    rw [← hgcd]; exact Nat.dvd_gcd hd1 (Nat.dvd_gcd hd2 hd3)
+  obtain ⟨g, hg_eq⟩ := hdvd_U2
+  have hU2_pos : 0 < U2.natAbs := Int.natAbs_pos.mpr hU2
+  have hg_pos : 0 < g := by
+    rcases Nat.eq_zero_or_pos g with rfl | hg
+    · simp at hg_eq; omega
+    · exact hg
+  have hs1_eq : g * s1 = U1.natAbs := by
+    have hnat : U2.natAbs * s1 = d3 * d4 * U1.natAbs := by
+      have := congrArg Int.natAbs hEqSum
+      simpa [s1, Int.natAbs_mul, Int.natAbs_natCast] using this
+    rw [hg_eq] at hnat
+    exact mul_left_cancel₀ hd34_pos.ne' (by calc d3 * d4 * (g * s1) = d3 * d4 * g * s1 := by ring
+      _ = d3 * d4 * U1.natAbs := hnat)
+  have hp1_eq : g * p1 = U0.natAbs := by
+    have hnat : U2.natAbs * p1 = d3 * d4 * U0.natAbs := by
+      have := congrArg Int.natAbs hEqProd
+      simpa [p1, Int.natAbs_mul, Int.natAbs_natCast] using this
+    rw [hg_eq] at hnat
+    exact mul_left_cancel₀ hd34_pos.ne' (by calc d3 * d4 * (g * p1) = d3 * d4 * g * p1 := by ring
+      _ = d3 * d4 * U0.natAbs := hnat)
+  let MU := max U2.natAbs (max U1.natAbs U0.natAbs)
+  have hMU_pos : 0 < MU := lt_of_lt_of_le hU2_pos (le_max_left _ _)
+  have hd34_le : d3 * d4 ≤ MU :=
+    (Nat.le_mul_of_pos_right _ hg_pos).trans (hg_eq ▸ le_max_left _ _)
+  have hs1_le : s1 ≤ MU :=
+    (Nat.le_mul_of_pos_left _ hg_pos).trans (hs1_eq ▸ le_trans (le_max_left _ _) (le_max_right _ _))
+  have hp1_le : p1 ≤ MU :=
+    (Nat.le_mul_of_pos_left _ hg_pos).trans (hp1_eq ▸ le_trans (le_max_right _ _) (le_max_right _ _))
+  let α := n3.natAbs * d4
+  let β := n4.natAbs * d3
+  have hαβ_le : α * β ≤ MU * MU := by
+    have hαβ_eq : α * β = p1 * (d3 * d4) := by dsimp only [α, β, p1]; rw [Int.natAbs_mul]; ring
+    rw [hαβ_eq]; exact Nat.mul_le_mul hp1_le hd34_le
+  have hdiffZ : ((α : ℤ) - (β : ℤ)) ≤ (s1 : ℤ) ∧ ((β : ℤ) - (α : ℤ)) ≤ (s1 : ℤ) := by
+    have hα_eq : (α : ℤ) = |n3 * (d4 : ℤ)| := by
+      dsimp only [α]; rw [← Int.natCast_natAbs, Int.natAbs_mul, Int.natAbs_natCast]
+    have hβ_eq : (β : ℤ) = |n4 * (d3 : ℤ)| := by
+      dsimp only [β]; rw [← Int.natCast_natAbs, Int.natAbs_mul, Int.natAbs_natCast]
+    have hs_eq : (s1 : ℤ) = |n3 * (d4 : ℤ) + n4 * (d3 : ℤ)| := Int.natCast_natAbs _
+    have ha : |n3 * (d4 : ℤ)| ≤ |n3 * (d4 : ℤ) + n4 * (d3 : ℤ)| + |n4 * (d3 : ℤ)| := by
+      simpa [abs_neg] using abs_add_le (n3 * (d4 : ℤ) + n4 * (d3 : ℤ)) (-(n4 * (d3 : ℤ)))
+    have hb : |n4 * (d3 : ℤ)| ≤ |n3 * (d4 : ℤ) + n4 * (d3 : ℤ)| + |n3 * (d4 : ℤ)| := by
+      simpa [abs_neg] using abs_add_le (n3 * (d4 : ℤ) + n4 * (d3 : ℤ)) (-(n3 * (d4 : ℤ)))
+    rw [hα_eq, hβ_eq, hs_eq]; exact ⟨by linarith, by linarith⟩
+  have hαβ_diff : ((α : ℤ) - (β : ℤ)) ≤ (MU : ℤ) ∧ ((β : ℤ) - (α : ℤ)) ≤ (MU : ℤ) := by
+    have hs1Z : (s1 : ℤ) ≤ (MU : ℤ) := by exact_mod_cast hs1_le
+    exact ⟨hdiffZ.1.trans hs1Z, hdiffZ.2.trans hs1Z⟩
+  have hα_le : α ≤ 2 * MU := by
+    by_contra hlt; push_neg at hlt
+    have hαZ : 2 * (MU : ℤ) < (α : ℤ) := by exact_mod_cast hlt
+    have hβZ : (MU : ℤ) < (β : ℤ) := by linarith [hαβ_diff.1]
+    have hMUZ : (0 : ℤ) < (MU : ℤ) := by exact_mod_cast hMU_pos
+    have hprodZ : (α : ℤ) * (β : ℤ) ≤ (MU : ℤ) * (MU : ℤ) := by exact_mod_cast hαβ_le
+    nlinarith
+  have hβ_le : β ≤ 2 * MU := by
+    by_contra hlt; push_neg at hlt
+    have hβZ : 2 * (MU : ℤ) < (β : ℤ) := by exact_mod_cast hlt
+    have hαZ : (MU : ℤ) < (α : ℤ) := by linarith [hαβ_diff.2]
+    have hMUZ : (0 : ℤ) < (MU : ℤ) := by exact_mod_cast hMU_pos
+    have hprodZ : (α : ℤ) * (β : ℤ) ≤ (MU : ℤ) * (MU : ℤ) := by exact_mod_cast hαβ_le
+    nlinarith
+  dsimp only [qNatHeight]
+  rcases le_total n3.natAbs d3 with hn3 | hn3 <;> rcases le_total n4.natAbs d4 with hn4 | hn4
+  · rw [max_eq_right hn3, max_eq_right hn4]; exact hd34_le.trans (by omega)
+  · rw [max_eq_right hn3, max_eq_left hn4, mul_comm]; exact hβ_le
+  · rw [max_eq_left hn3, max_eq_right hn4]; exact hα_le
+  · rw [max_eq_left hn3, max_eq_left hn4, ← Int.natAbs_mul]; exact hp1_le.trans (by omega)
+
+def vietaDenom (W : WeierstrassCurve ℚ) : ℕ :=
+  W.b₂.den * W.b₄.den * W.b₆.den * W.b₈.den
+
+lemma vietaDenom_pos (W : WeierstrassCurve ℚ) : 0 < vietaDenom W := by
+  dsimp only [vietaDenom]
+  exact mul_pos (mul_pos (mul_pos (Nat.pos_of_ne_zero W.b₂.den_nz)
+    (Nat.pos_of_ne_zero W.b₄.den_nz)) (Nat.pos_of_ne_zero W.b₆.den_nz))
+    (Nat.pos_of_ne_zero W.b₈.den_nz)
+
+def vietaConstNat (W : WeierstrassCurve ℚ) : ℕ :=
+  let D := vietaDenom W
+  let b2z := scaledInt D W.b₂
+  let b4z := scaledInt D W.b₄
+  let b6z := scaledInt D W.b₆
+  let b8z := scaledInt D W.b₈
+  2 * (4 * D + b2z.natAbs + 2 * b4z.natAbs + 2 * b6z.natAbs + b8z.natAbs + 1)
+
+lemma vietaConstNat_pos (W : WeierstrassCurve ℚ) : 0 < vietaConstNat W := by
+  dsimp only [vietaConstNat]; omega
+
+/-- Universal positive bound on the doubling height defect `|h(2P) - 4h(P)| ≤ C_double(W)`. -/
+noncomputable def doubleBoundConst (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℝ :=
+  max (Real.log (doubleHeightConst W : ℝ)) (Real.log (doubleLowConstNat W : ℝ)) + 1
+
+theorem doubleBoundConst_pos (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    0 ≤ doubleBoundConst W := by
+  dsimp only [doubleBoundConst]
+  have h1 : (1 : ℝ) ≤ (doubleHeightConst W : ℝ) := by
+    exact_mod_cast (show 1 ≤ doubleHeightConst W by dsimp [doubleHeightConst]; omega)
+  linarith [Real.log_nonneg h1, le_max_left (Real.log (doubleHeightConst W : ℝ))
+    (Real.log (doubleLowConstNat W : ℝ))]
+
+noncomputable def parallelogramUpperConst (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℝ :=
+  max (Real.log (vietaConstNat W : ℝ)) (doubleBoundConst W) + 1
+
+lemma parallelogramUpperConst_nonneg (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    0 ≤ parallelogramUpperConst W := by
+  dsimp only [parallelogramUpperConst]
+  linarith [doubleBoundConst_pos W,
+    le_max_right (Real.log (vietaConstNat W : ℝ)) (doubleBoundConst W)]
+
+theorem rawXHeight_double_abs (W : WeierstrassCurve ℚ) [W.IsElliptic] (P : RationalPoints W) :
+    |rawXHeight W ((2 : ℕ) • P) - 4 * rawXHeight W P| ≤ doubleBoundConst W := by
+  have hUp := rawXHeight_double_upper_bound W P
+  have hLow := rawXHeight_double_lower_bound W P
+  rw [abs_le]; dsimp only [doubleBoundConst]
+  constructor
+  · linarith [le_max_right (Real.log (doubleHeightConst W : ℝ)) (Real.log (doubleLowConstNat W : ℝ))]
+  · linarith [le_max_left (Real.log (doubleHeightConst W : ℝ)) (Real.log (doubleLowConstNat W : ℝ))]
+
+theorem rawXHeight_parallelogram_upper (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P Q : RationalPoints W) :
+    rawXHeight W (P + Q) + rawXHeight W (P - Q) ≤
+      2 * rawXHeight W P + 2 * rawXHeight W Q + parallelogramUpperConst W := by
+  have hC_ge : doubleBoundConst W ≤ parallelogramUpperConst W := by
+    dsimp only [parallelogramUpperConst]
+    linarith [le_max_right (Real.log (vietaConstNat W : ℝ)) (doubleBoundConst W)]
+  have hV_ge : Real.log (vietaConstNat W : ℝ) ≤ parallelogramUpperConst W := by
+    dsimp only [parallelogramUpperConst]
+    linarith [le_max_left (Real.log (vietaConstNat W : ℝ)) (doubleBoundConst W)]
+  have hPU := parallelogramUpperConst_nonneg W
+  cases P with
+  | zero =>
+      rw [show (WeierstrassCurve.Affine.Point.zero : RationalPoints W) = 0 from rfl,
+        zero_add, zero_sub, rawXHeight_neg, rawXHeight_zero_eq W]
+      linarith
+  | @some x₁ y₁ h₁ =>
+      cases Q with
+      | zero =>
+          rw [show (WeierstrassCurve.Affine.Point.zero : RationalPoints W) = 0 from rfl,
+            add_zero, sub_zero, rawXHeight_zero_eq W]
+          linarith
+      | @some x₂ y₂ h₂ =>
+          by_cases hPQ : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) =
+              WeierstrassCurve.Affine.Point.some h₂
+          · rw [← hPQ, ← two_nsmul, sub_self, rawXHeight_zero_eq W]
+            have hUp := (abs_le.mp (rawXHeight_double_abs W
+              (WeierstrassCurve.Affine.Point.some h₁))).2
+            linarith
+          · by_cases hPnegQ : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) =
+                -WeierstrassCurve.Affine.Point.some h₂
+            · have hQ : (WeierstrassCurve.Affine.Point.some h₂ : RationalPoints W) =
+                  -(WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) := by
+                rw [hPnegQ, neg_neg]
+              have h1 : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) +
+                  WeierstrassCurve.Affine.Point.some h₂ = 0 := by rw [hPnegQ, neg_add_cancel]
+              have h2 : (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) -
+                  WeierstrassCurve.Affine.Point.some h₂ =
+                  (2 : ℕ) • (WeierstrassCurve.Affine.Point.some h₁ : RationalPoints W) := by
+                rw [hQ, sub_neg_eq_add, two_nsmul]
+              rw [h1, h2, rawXHeight_zero_eq W]
+              have hNegQ : rawXHeight W (WeierstrassCurve.Affine.Point.some h₂) =
+                  rawXHeight W (WeierstrassCurve.Affine.Point.some h₁) := by
+                rw [hQ, rawXHeight_neg]
+              have hUp := (abs_le.mp (rawXHeight_double_abs W
+                (WeierstrassCurve.Affine.Point.some h₁))).2
+              linarith
+            · obtain ⟨hxne, x₃, y₃, h₃, x₄, y₄, h₄, hAdd, hSub, hSum, hProd⟩ :=
+                vieta_sum_prod_formulas W h₁ h₂ hPQ hPnegQ
+              rw [hAdd, hSub, rawXHeight_some_eq_qLogHeight W h₃,
+                rawXHeight_some_eq_qLogHeight W h₄,
+                rawXHeight_some_eq_qLogHeight W h₁,
+                rawXHeight_some_eq_qLogHeight W h₂]
+              let D := vietaDenom W
+              have hD_pos : 0 < D := vietaDenom_pos W
+              have hD_neQ : (D : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hD_pos.ne'
+              have hd2 : W.b₂.den ∣ D := ⟨W.b₄.den * W.b₆.den * W.b₈.den, by dsimp [D, vietaDenom]; ring⟩
+              have hd4 : W.b₄.den ∣ D := ⟨W.b₂.den * W.b₆.den * W.b₈.den, by dsimp [D, vietaDenom]; ring⟩
+              have hd6 : W.b₆.den ∣ D := ⟨W.b₂.den * W.b₄.den * W.b₈.den, by dsimp [D, vietaDenom]; ring⟩
+              have hd8 : W.b₈.den ∣ D := ⟨W.b₂.den * W.b₄.den * W.b₆.den, by dsimp [D, vietaDenom]; ring⟩
+              let b2z := scaledInt D W.b₂; let b4z := scaledInt D W.b₄
+              let b6z := scaledInt D W.b₆; let b8z := scaledInt D W.b₈
+              have hb2 : (b2z : ℚ) = (D : ℚ) * W.b₂ := scaledInt_cast_eq D W.b₂ hd2
+              have hb4 : (b4z : ℚ) = (D : ℚ) * W.b₄ := scaledInt_cast_eq D W.b₄ hd4
+              have hb6 : (b6z : ℚ) = (D : ℚ) * W.b₆ := scaledInt_cast_eq D W.b₆ hd6
+              have hb8 : (b8z : ℚ) = (D : ℚ) * W.b₈ := scaledInt_cast_eq D W.b₈ hd8
+              let n1 := x₁.num; let d1 := x₁.den
+              let n2 := x₂.num; let d2 := x₂.den
+              have hd1_neQ : (d1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x₁.den_nz
+              have hd2_neQ : (d2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x₂.den_nz
+              have hx1_div : x₁ = (n1 : ℚ) / (d1 : ℚ) := (Rat.num_div_den x₁).symm
+              have hx2_div : x₂ = (n2 : ℚ) / (d2 : ℚ) := (Rat.num_div_den x₂).symm
+              let U2 : ℤ := (D : ℤ) * (n1 * (d2 : ℤ) - n2 * (d1 : ℤ)) ^ 2
+              let U1 : ℤ := 2 * (D : ℤ) * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * n1 * n2 +
+                b2z * n1 * (d1 : ℤ) * n2 * (d2 : ℤ) +
+                b4z * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * (d1 : ℤ) * (d2 : ℤ) +
+                b6z * (d1 : ℤ) ^ 2 * (d2 : ℤ) ^ 2
+              let U0 : ℤ := (D : ℤ) * n1 ^ 2 * n2 ^ 2 -
+                b4z * n1 * (d1 : ℤ) * n2 * (d2 : ℤ) -
+                b6z * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * (d1 : ℤ) * (d2 : ℤ) -
+                b8z * (d1 : ℤ) ^ 2 * (d2 : ℤ) ^ 2
+              have hU2_cast : (U2 : ℚ) = (D : ℚ) * (d1 : ℚ) ^ 2 * (d2 : ℚ) ^ 2 * (x₁ - x₂) ^ 2 := by
+                dsimp only [U2]; rw [hx1_div, hx2_div]; push_cast
+                field_simp [hd1_neQ, hd2_neQ]
+              have hU1_cast : (U1 : ℚ) = (D : ℚ) * (d1 : ℚ) ^ 2 * (d2 : ℚ) ^ 2 *
+                  (2 * (x₁ + x₂) * (x₁ * x₂) + W.b₂ * x₁ * x₂ + W.b₄ * (x₁ + x₂) + W.b₆) := by
+                dsimp only [U1]; push_cast; rw [hb2, hb4, hb6, hx1_div, hx2_div]
+                field_simp [hd1_neQ, hd2_neQ]
+              have hU0_cast : (U0 : ℚ) = (D : ℚ) * (d1 : ℚ) ^ 2 * (d2 : ℚ) ^ 2 *
+                  (x₁ ^ 2 * x₂ ^ 2 - W.b₄ * x₁ * x₂ - W.b₆ * (x₁ + x₂) - W.b₈) := by
+                dsimp only [U0]; push_cast; rw [hb4, hb6, hb8, hx1_div, hx2_div]
+                field_simp [hd1_neQ, hd2_neQ]
+              have hU2_ne : U2 ≠ 0 := by
+                intro h0
+                have hQ : (U2 : ℚ) = 0 := by rw [h0, Int.cast_zero]
+                rw [hU2_cast] at hQ
+                exact mul_ne_zero (mul_ne_zero (mul_ne_zero hD_neQ (pow_ne_zero 2 hd1_neQ))
+                  (pow_ne_zero 2 hd2_neQ)) (pow_ne_zero 2 (sub_ne_zero.mpr hxne)) hQ
+              have hU2Q_ne : (U2 : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hU2_ne
+              have hSum_div : x₃ + x₄ = (U1 : ℚ) / (U2 : ℚ) := by
+                rw [eq_div_iff hU2Q_ne, hU2_cast, hU1_cast]
+                linear_combination (D : ℚ) * (d1 : ℚ) ^ 2 * (d2 : ℚ) ^ 2 * hSum
+              have hProd_div : x₃ * x₄ = (U0 : ℚ) / (U2 : ℚ) := by
+                rw [eq_div_iff hU2Q_ne, hU2_cast, hU0_cast]
+                linear_combination (D : ℚ) * (d1 : ℚ) ^ 2 * (d2 : ℚ) ^ 2 * hProd
+              have hVieta := vieta_quad_roots_bound x₃ x₄ U2 U1 U0 hU2_ne hSum_div hProd_div
+              let H1 := qNatHeight x₁; let H2 := qNatHeight x₂
+              have hn1 : n1.natAbs ≤ H1 := le_max_left _ _
+              have hd1_le : d1 ≤ H1 := le_max_right _ _
+              have hn2 : n2.natAbs ≤ H2 := le_max_left _ _
+              have hd2_le : d2 ≤ H2 := le_max_right _ _
+              have hcross_le : (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)).natAbs ≤ 2 * H1 * H2 := by
+                refine (Int.natAbs_add_le _ _).trans ?_
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
+                calc n1.natAbs * d2 + n2.natAbs * d1 ≤ H1 * H2 + H2 * H1 :=
+                      Nat.add_le_add (Nat.mul_le_mul hn1 hd2_le) (Nat.mul_le_mul hn2 hd1_le)
+                  _ = 2 * H1 * H2 := by ring
+              have hcross_sub_le : (n1 * (d2 : ℤ) - n2 * (d1 : ℤ)).natAbs ≤ 2 * H1 * H2 := by
+                refine (Int.natAbs_sub_le _ _).trans ?_
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
+                calc n1.natAbs * d2 + n2.natAbs * d1 ≤ H1 * H2 + H2 * H1 :=
+                      Nat.add_le_add (Nat.mul_le_mul hn1 hd2_le) (Nat.mul_le_mul hn2 hd1_le)
+                  _ = 2 * H1 * H2 := by ring
+              have hU2_le : U2.natAbs ≤ 4 * D * H1 ^ 2 * H2 ^ 2 := by
+                dsimp only [U2]; rw [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
+                calc D * (n1 * (d2 : ℤ) - n2 * (d1 : ℤ)).natAbs ^ 2 ≤ D * (2 * H1 * H2) ^ 2 :=
+                      Nat.mul_le_mul_left D (Nat.pow_le_pow_left hcross_sub_le 2)
+                  _ = 4 * D * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht1_U1 : (2 * (D : ℤ) * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * n1 * n2).natAbs ≤
+                  4 * D * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast]
+                have h2 : (2 : ℤ).natAbs = 2 := rfl; rw [h2]
+                calc 2 * D * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)).natAbs * n1.natAbs * n2.natAbs
+                      ≤ 2 * D * (2 * H1 * H2) * H1 * H2 :=
+                        Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hcross_le) hn1) hn2
+                  _ = 4 * D * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht2_U1 : (b2z * n1 * (d1 : ℤ) * n2 * (d2 : ℤ)).natAbs ≤
+                  b2z.natAbs * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul,
+                  Int.natAbs_natCast, Int.natAbs_natCast]
+                calc b2z.natAbs * n1.natAbs * d1 * n2.natAbs * d2 ≤ b2z.natAbs * H1 * H1 * H2 * H2 :=
+                      Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul
+                        (Nat.mul_le_mul_left _ hn1) hd1_le) hn2) hd2_le
+                  _ = b2z.natAbs * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht3_U1 : (b4z * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * (d1 : ℤ) * (d2 : ℤ)).natAbs ≤
+                  2 * b4z.natAbs * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
+                calc b4z.natAbs * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)).natAbs * d1 * d2
+                      ≤ b4z.natAbs * (2 * H1 * H2) * H1 * H2 :=
+                        Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hcross_le) hd1_le) hd2_le
+                  _ = 2 * b4z.natAbs * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht4_U1 : (b6z * (d1 : ℤ) ^ 2 * (d2 : ℤ) ^ 2).natAbs ≤
+                  b6z.natAbs * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_pow,
+                  Int.natAbs_natCast, Int.natAbs_natCast]
+                exact Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hd1_le 2))
+                  (Nat.pow_le_pow_left hd2_le 2)
+              have hU1_le : U1.natAbs ≤ (4 * D + b2z.natAbs + 2 * b4z.natAbs + b6z.natAbs) *
+                  H1 ^ 2 * H2 ^ 2 := by
+                have hsum : U1.natAbs ≤
+                    (2 * (D : ℤ) * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * n1 * n2).natAbs +
+                    (b2z * n1 * (d1 : ℤ) * n2 * (d2 : ℤ)).natAbs +
+                    (b4z * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * (d1 : ℤ) * (d2 : ℤ)).natAbs +
+                    (b6z * (d1 : ℤ) ^ 2 * (d2 : ℤ) ^ 2).natAbs := by
+                  dsimp only [U1]
+                  exact (Int.natAbs_add_le _ _).trans (Nat.add_le_add_right
+                    ((Int.natAbs_add_le _ _).trans (Nat.add_le_add_right
+                      (Int.natAbs_add_le _ _) _)) _)
+                calc U1.natAbs ≤ _ := hsum
+                  _ ≤ 4 * D * H1 ^ 2 * H2 ^ 2 + b2z.natAbs * H1 ^ 2 * H2 ^ 2 +
+                        2 * b4z.natAbs * H1 ^ 2 * H2 ^ 2 + b6z.natAbs * H1 ^ 2 * H2 ^ 2 :=
+                      Nat.add_le_add (Nat.add_le_add (Nat.add_le_add ht1_U1 ht2_U1) ht3_U1) ht4_U1
+                  _ = (4 * D + b2z.natAbs + 2 * b4z.natAbs + b6z.natAbs) * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht1_U0 : ((D : ℤ) * n1 ^ 2 * n2 ^ 2).natAbs ≤ D * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_pow, Int.natAbs_natCast]
+                exact Nat.mul_le_mul (Nat.mul_le_mul_left D (Nat.pow_le_pow_left hn1 2))
+                  (Nat.pow_le_pow_left hn2 2)
+              have ht2_U0 : (b4z * n1 * (d1 : ℤ) * n2 * (d2 : ℤ)).natAbs ≤
+                  b4z.natAbs * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul,
+                  Int.natAbs_natCast, Int.natAbs_natCast]
+                calc b4z.natAbs * n1.natAbs * d1 * n2.natAbs * d2 ≤ b4z.natAbs * H1 * H1 * H2 * H2 :=
+                      Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul
+                        (Nat.mul_le_mul_left _ hn1) hd1_le) hn2) hd2_le
+                  _ = b4z.natAbs * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht3_U0 : (b6z * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * (d1 : ℤ) * (d2 : ℤ)).natAbs ≤
+                  2 * b6z.natAbs * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
+                calc b6z.natAbs * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)).natAbs * d1 * d2
+                      ≤ b6z.natAbs * (2 * H1 * H2) * H1 * H2 :=
+                        Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul_left _ hcross_le) hd1_le) hd2_le
+                  _ = 2 * b6z.natAbs * H1 ^ 2 * H2 ^ 2 := by ring
+              have ht4_U0 : (b8z * (d1 : ℤ) ^ 2 * (d2 : ℤ) ^ 2).natAbs ≤
+                  b8z.natAbs * H1 ^ 2 * H2 ^ 2 := by
+                rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_pow,
+                  Int.natAbs_natCast, Int.natAbs_natCast]
+                exact Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hd1_le 2))
+                  (Nat.pow_le_pow_left hd2_le 2)
+              have hU0_le : U0.natAbs ≤ (D + b4z.natAbs + 2 * b6z.natAbs + b8z.natAbs) *
+                  H1 ^ 2 * H2 ^ 2 := by
+                have hsum : U0.natAbs ≤
+                    ((D : ℤ) * n1 ^ 2 * n2 ^ 2).natAbs +
+                    (b4z * n1 * (d1 : ℤ) * n2 * (d2 : ℤ)).natAbs +
+                    (b6z * (n1 * (d2 : ℤ) + n2 * (d1 : ℤ)) * (d1 : ℤ) * (d2 : ℤ)).natAbs +
+                    (b8z * (d1 : ℤ) ^ 2 * (d2 : ℤ) ^ 2).natAbs := by
+                  dsimp only [U0]
+                  exact (Int.natAbs_sub_le _ _).trans (Nat.add_le_add_right
+                    ((Int.natAbs_sub_le _ _).trans (Nat.add_le_add_right
+                      (Int.natAbs_sub_le _ _) _)) _)
+                calc U0.natAbs ≤ _ := hsum
+                  _ ≤ D * H1 ^ 2 * H2 ^ 2 + b4z.natAbs * H1 ^ 2 * H2 ^ 2 +
+                        2 * b6z.natAbs * H1 ^ 2 * H2 ^ 2 + b8z.natAbs * H1 ^ 2 * H2 ^ 2 :=
+                      Nat.add_le_add (Nat.add_le_add (Nat.add_le_add ht1_U0 ht2_U0) ht3_U0) ht4_U0
+                  _ = (D + b4z.natAbs + 2 * b6z.natAbs + b8z.natAbs) * H1 ^ 2 * H2 ^ 2 := by ring
+              let Scoef := 4 * D + b2z.natAbs + 2 * b4z.natAbs + 2 * b6z.natAbs + b8z.natAbs + 1
+              have hU2_le' : U2.natAbs ≤ Scoef * H1 ^ 2 * H2 ^ 2 :=
+                hU2_le.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by dsimp [Scoef]; omega)))
+              have hU1_le' : U1.natAbs ≤ Scoef * H1 ^ 2 * H2 ^ 2 :=
+                hU1_le.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by dsimp [Scoef]; omega)))
+              have hU0_le' : U0.natAbs ≤ Scoef * H1 ^ 2 * H2 ^ 2 :=
+                hU0_le.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by dsimp [Scoef]; omega)))
+              have hNat : qNatHeight x₃ * qNatHeight x₄ ≤ vietaConstNat W * H1 ^ 2 * H2 ^ 2 := by
+                have hmax : max U2.natAbs (max U1.natAbs U0.natAbs) ≤ Scoef * H1 ^ 2 * H2 ^ 2 :=
+                  max_le hU2_le' (max_le hU1_le' hU0_le')
+                calc qNatHeight x₃ * qNatHeight x₄
+                      ≤ 2 * max U2.natAbs (max U1.natAbs U0.natAbs) := hVieta
+                  _ ≤ 2 * (Scoef * H1 ^ 2 * H2 ^ 2) := Nat.mul_le_mul_left 2 hmax
+                  _ = vietaConstNat W * H1 ^ 2 * H2 ^ 2 := by
+                        dsimp only [vietaConstNat, Scoef, D, b2z, b4z, b6z, b8z]; ring
+              have h3_pos : (0 : ℝ) < (qNatHeight x₃ : ℝ) := by exact_mod_cast qNatHeight_pos x₃
+              have h4_pos : (0 : ℝ) < (qNatHeight x₄ : ℝ) := by exact_mod_cast qNatHeight_pos x₄
+              have h1_pos : (0 : ℝ) < (H1 : ℝ) := by exact_mod_cast qNatHeight_pos x₁
+              have h2_pos : (0 : ℝ) < (H2 : ℝ) := by exact_mod_cast qNatHeight_pos x₂
+              have hK_pos : (0 : ℝ) < (vietaConstNat W : ℝ) := by exact_mod_cast vietaConstNat_pos W
+              have hleR : (qNatHeight x₃ : ℝ) * (qNatHeight x₄ : ℝ) ≤
+                  (vietaConstNat W : ℝ) * (H1 : ℝ) ^ 2 * (H2 : ℝ) ^ 2 := by exact_mod_cast hNat
+              have hlog := Real.log_le_log (mul_pos h3_pos h4_pos) hleR
+              rw [Real.log_mul h3_pos.ne' h4_pos.ne',
+                Real.log_mul (mul_pos hK_pos (pow_pos h1_pos 2)).ne' (pow_pos h2_pos 2).ne',
+                Real.log_mul hK_pos.ne' (pow_pos h1_pos 2).ne',
+                Real.log_pow, Real.log_pow] at hlog
+              norm_num at hlog
+              dsimp only [qLogHeight, H1, H2] at hlog ⊢
+              linarith
+
+/-- Universal positive bound on the parallelogram height defect on `W`. -/
+noncomputable def parallelogramBoundConst (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℝ :=
+  parallelogramUpperConst W + 2 * doubleBoundConst W
+
+theorem parallelogramBoundConst_pos (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    0 ≤ parallelogramBoundConst W := by
+  dsimp only [parallelogramBoundConst]
+  linarith [parallelogramUpperConst_nonneg W, doubleBoundConst_pos W]
+
+/-- Symmetrized naive height quadratic estimate constructed unconditionally for **every** `W / ℚ`. -/
+noncomputable def unconditionalNaiveHeightEstimate (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    NaiveHeightQuadEstimate W where
+  h := symNaiveHeight W
+  h_zero := symNaiveHeight_zero W
+  h_neg := symNaiveHeight_neg W
+  h_nonneg := symNaiveHeight_nonneg W
+  doublingBound := doubleBoundConst W
+  doublingBound_nonneg := doubleBoundConst_pos W
+  doubling_diff P := by
+    have hneg_eq : ∀ X : RationalPoints W,
+        symNaiveHeight W X = rawXHeight W X := fun X => by
+      unfold symNaiveHeight; rw [rawXHeight_neg]; ring
+    rw [hneg_eq ((2 : ℕ) • P), hneg_eq P]
+    exact rawXHeight_double_abs W P
+  parallelogramBound := parallelogramBoundConst W
+  parallelogramBound_nonneg := parallelogramBoundConst_pos W
+  parallelogram_diff P Q := by
+    have hneg_eq : ∀ X : RationalPoints W,
+        symNaiveHeight W X = rawXHeight W X := fun X => by
+      unfold symNaiveHeight; rw [rawXHeight_neg]; ring
+    rw [hneg_eq (P + Q), hneg_eq (P - Q), hneg_eq P, hneg_eq Q]
+    have hUp := rawXHeight_parallelogram_upper W P Q
+    have hCov := rawXHeight_parallelogram_upper W (P + Q) (P - Q)
+    have hSumEq : (P + Q) + (P - Q) = (2 : ℕ) • P := by rw [two_nsmul]; abel
+    have hDiffEq : (P + Q) - (P - Q) = (2 : ℕ) • Q := by rw [two_nsmul]; abel
+    rw [hSumEq, hDiffEq] at hCov
+    have h2P := (abs_le.mp (rawXHeight_double_abs W P)).1
+    have h2Q := (abs_le.mp (rawXHeight_double_abs W Q)).1
+    have hPU := parallelogramUpperConst_nonneg W
+    have hDB := doubleBoundConst_pos W
+    dsimp only [parallelogramBoundConst]
+    rw [abs_le]; constructor <;> linarith
+
+/-- Unconditional Néron–Tate canonical height on **every** elliptic curve `W : WeierstrassCurve ℚ`. -/
+noncomputable def unconditionalCanonicalHeight (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P : RationalPoints W) : ℝ :=
+  (unconditionalNaiveHeightEstimate W).canonicalHeight P
+
+/-- Unconditional bilinear Néron–Tate height pairing on **every** elliptic curve `W : WeierstrassCurve ℚ`. -/
+noncomputable def unconditionalNTPairing (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P Q : RationalPoints W) : ℝ :=
+  (unconditionalNaiveHeightEstimate W).ntPairing P Q
+
+theorem unconditionalNTPairing_symm (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P Q : RationalPoints W) :
+    unconditionalNTPairing W P Q = unconditionalNTPairing W Q P :=
+  (unconditionalNaiveHeightEstimate W).ntPairing_symm P Q
+
+theorem unconditionalNTPairing_add_left (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P Q R : RationalPoints W) :
+    unconditionalNTPairing W (P + Q) R =
+      unconditionalNTPairing W P R + unconditionalNTPairing W Q R :=
+  (unconditionalNaiveHeightEstimate W).ntPairing_add_left P Q R
+
+theorem unconditionalNTPairing_neg_left (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P Q : RationalPoints W) :
+    unconditionalNTPairing W (-P) Q = -unconditionalNTPairing W P Q :=
+  (unconditionalNaiveHeightEstimate W).ntPairing_neg_left P Q
+
+theorem unconditionalNTPairing_torsion_left (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P : RationalPoints W) (hP : P ∈ ellipticTorsionSubgroup W) (Q : RationalPoints W) :
+    unconditionalNTPairing W P Q = 0 :=
+  (unconditionalNaiveHeightEstimate W).ntPairing_torsion_left P hP Q
+
+theorem unconditionalCanonicalHeight_torsion (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (P : RationalPoints W) (hP : P ∈ ellipticTorsionSubgroup W) :
+    unconditionalCanonicalHeight W P = 0 :=
+  (unconditionalNaiveHeightEstimate W).canonicalHeight_torsion P hP
+
 end Imscribing.Millennium.TrilatticeBSD

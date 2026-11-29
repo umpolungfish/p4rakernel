@@ -139,6 +139,15 @@ theorem alpha_coord_one_int : ∀ f ∈ reducedForms,
       ((f.2.1 / 2 : ℕ) : ℤ)) - (f.1 : ℤ) * (f.2.2.natAbs : ℤ) * 2 = 0 := by
   native_decide
 
+/-- Integer identities for k = (b-1)/2 used by the form-ideal ℤ-basis. -/
+theorem k_twice : ∀ f ∈ reducedForms,
+    ((f.2.1 / 2 : ℕ) : ℤ) * 2 = (f.2.1 : ℤ) - 1 := by native_decide
+
+theorem k_const : ∀ f ∈ reducedForms,
+    (1047551 : ℤ) - ((f.2.1 / 2 : ℕ) : ℤ) *
+      (((f.2.1 / 2 : ℕ) : ℤ) + 1) = -(f.1 : ℤ) * (f.2.2 : ℤ) := by
+  native_decide
+
 /-- The defining discriminant relation b² − D = −4 a m. -/
 theorem disc_rel : ∀ f ∈ reducedForms,
     (f.2.1 : ℤ) ^ 2 - (D : ℤ) = -4 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ) := by
