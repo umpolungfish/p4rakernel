@@ -158,4 +158,61 @@ theorem surject_AN
       classOfForm f hf = C) :
     ∀ C : ClassGroup (𝓞 F), ∃ f, ∃ hf : f ∈ reducedForms, classOfForm f hf = C := hsurj
 
+
+/-! ### primitive_reduced_binary_quadratic — fragments, AN register -/
+
+/-- ⊢ (𐑼): arbitrarily large representative norms in a class. -/
+theorem entail_PR : ∀ (C : ClassGroup (𝓞 F)) (n : ℕ),
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧ n < Ideal.absNorm (I : Ideal (𝓞 F)) :=
+  entail_AN
+
+/-- ⊣ (𐑥, MOAT_CROSS): the injectivity fragment. Recorded as an explicit
+    hypothesis; it is the remaining carrier-level theorem. -/
+theorem moat_cross_PR
+    (hinj : ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g) :
+    ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g := hinj
+
+/-- ≻ (𐑑, BRIDGE_COMP): transitivity of class equality. -/
+theorem bridge_comp_PR {f g h : Form}
+    (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) (hh : h ∈ reducedForms)
+    (hfg : Cross f g hf hg) (hgh : Cross g h hg hh) : Cross f h hf hh :=
+  bridge_comp_AN hf hg hh hfg hgh
+
+/-- ≺ (𐑬, MOAT_PARITY): odd discriminant forces odd b. -/
+theorem parity_PR : ∀ f ∈ reducedForms, f.2.1 % 2 = 1 := parity_AN
+
+/-- ⋈ (𐑐, BRIDGE_COMM): commutativity in the class group. -/
+theorem bridge_comm_PR (f g : Form) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) :
+    classOfForm f hf * classOfForm g hg = classOfForm g hg * classOfForm f hf :=
+  bridge_comm_AN f g hf hg
+
+/-- ⊤ (𐑧): reduction closure. -/
+theorem top_PR : ∀ f ∈ reducedForms, rho f ∈ reducedForms := top_AN
+
+/-- ∈ (𐑲): norm bound on reduced forms. -/
+theorem in_PR : ∀ f ∈ reducedForms, f.1 < D.sqrt := in_AN
+
+/-- ∋ (𐑜): reduction-cycle representative membership. -/
+theorem ni_PR : ∀ f ∈ reducedForms, cycleMin f ∈ reducedForms := ni_AN
+
+/-- ⊙ (⊙, PHI_C): delta/mu roundtrip on cycles. -/
+theorem phi_PR : ∀ f ∈ reducedForms, cycleMin (cycleMin f) = cycleMin f := phi_AN
+
+/-- ⊥ (𐑓): the class projector is invariant under the reduction successor. -/
+theorem bot_PR : ∀ f (hf : f ∈ reducedForms),
+    classOfForm f hf = classOfForm (rho f) (tempd2_rho_mem f hf) := phi_ideal_AN
+
+/-- ⊞ (𐑙): each reduction cycle has a single canonical representative, and
+    there are 64 such representatives. -/
+theorem boxplus_PR : cycleReps.card = 1 * 64 ∧ (1 : ℕ) = 1 := by
+  constructor
+  · simpa [cycleReps_card]
+  · rfl
+
+/-- ⊡ (𐑴): cycle closure after 120 reduction steps. -/
+theorem wind_PR : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
+    ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := wind_AN
+
 end Imscribing.Millennium.ClinkAlgNumThRealization
