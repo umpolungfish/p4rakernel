@@ -574,4 +574,75 @@ lemma class_eq_exists (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : 
   exact ⟨x, y, hx, hy, hxy⟩
 
 
+
+/-- The two generators of a form ideal lie in it. -/
+lemma formIdeal_generators_mem (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    omegaOCoords (f.1 : ℤ) 0 ∈ formIdeal f ∧
+      omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ formIdeal f := by
+  constructor
+  · have hw : omegaOCoords (f.1 : ℤ) 0 ∈ formSpan f :=
+      Submodule.subset_span (by simp [formSpan])
+    change omegaOCoords (f.1 : ℤ) 0 ∈ (formIdeal f : Set (𝓞 F))
+    rw [formIdeal_eq_formSpan f hf]
+    exact hw
+  · have hw : omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ formSpan f :=
+      Submodule.subset_span (by simp [formSpan])
+    change omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ (formIdeal f : Set (𝓞 F))
+    rw [formIdeal_eq_formSpan f hf]
+    exact hw
+
+/-- Elements of x·I(f) are ℤ-combinations of x·a and x·α. -/
+lemma mem_x_formIdeal (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (x z : 𝓞 F) :
+    z ∈ Ideal.span ({x} : Set (𝓞 F)) * formIdeal f ↔
+      ∃ p q : ℤ, p • (x * omegaOCoords (f.1 : ℤ) 0) +
+        q • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) = z := by
+  rw [Ideal.mem_span_singleton_mul]
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    have hw0 : w ∈ (formIdeal f : Set (𝓞 F)) := hw
+    rw [formIdeal_eq_formSpan f hf] at hw0
+    have hw' : w ∈ Submodule.span ℤ ({omegaOCoords (f.1 : ℤ) 0,
+        omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1} : Set (𝓞 F)) := by simpa [formSpan] using hw0
+    apply Submodule.span_induction (p := fun w _ => ∃ p q : ℤ,
+        p • (x * omegaOCoords (f.1 : ℤ) 0) +
+          q • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) = x * w) ?_ ?_ ?_ ?_ hw'
+    · intro y hy
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+      rcases hy with rfl | rfl
+      · exact ⟨1, 0, by simp⟩
+      · exact ⟨0, 1, by simp⟩
+    · exact ⟨0, 0, by simp⟩
+    · rintro y1 y2 _ _ ⟨p1, q1, h1⟩ ⟨p2, q2, h2⟩
+      refine ⟨p1 + p2, q1 + q2, ?_⟩
+      calc
+        (p1 + p2) • (x * omegaOCoords (f.1 : ℤ) 0) +
+            (q1 + q2) • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) =
+            (p1 • (x * omegaOCoords (f.1 : ℤ) 0) +
+              q1 • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) +
+            (p2 • (x * omegaOCoords (f.1 : ℤ) 0) +
+              q2 • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) := by
+                rw [add_smul, add_smul]
+                abel
+        _ = x * y1 + x * y2 := by rw [h1, h2]
+        _ = x * (y1 + y2) := by rw [mul_add]
+    · intro a y _ ⟨p, q, h⟩
+      refine ⟨a * p, a * q, ?_⟩
+      calc
+        (a * p) • (x * omegaOCoords (f.1 : ℤ) 0) +
+            (a * q) • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) =
+            a • (p • (x * omegaOCoords (f.1 : ℤ) 0) +
+              q • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) := by
+                rw [smul_add, smul_smul, smul_smul]
+        _ = a • (x * y) := by rw [h]
+        _ = x * (a • y) := by rw [mul_smul_comm]
+  · rintro ⟨p, q, hpq⟩
+    refine ⟨p • omegaOCoords (f.1 : ℤ) 0 + q • omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1, ?_, ?_⟩
+    · change p • omegaOCoords (f.1 : ℤ) 0 + q • omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈
+        (formIdeal f : Set (𝓞 F))
+      rw [formIdeal_eq_formSpan f hf]
+      exact (formSpan f).add_mem
+        ((formSpan f).smul_mem p (Submodule.subset_span (by simp [formSpan])))
+        ((formSpan f).smul_mem q (Submodule.subset_span (by simp [formSpan])))
+    · rw [← hpq, mul_add, mul_smul_comm, mul_smul_comm]
+
 end Imscribing.Millennium.StarkClassNumberLink
