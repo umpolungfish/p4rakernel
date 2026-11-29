@@ -254,6 +254,24 @@ theorem tateShafarevich_finite
   letI := D.tateShafarevichFintype
   infer_instance
 
+/-- The cardinality of the repository's Sha type is exactly the kernel order. -/
+theorem tateShafarevich_card_eq_order
+    {W : WeierstrassCurve ℚ} [W.IsElliptic]
+    {Place : Type u} {Global : Type v} [AddCommGroup Global]
+    {Local : Place → Type w} [∀ v, AddCommGroup (Local v)]
+    {Coeff : Type z} [AddCommGroup Coeff]
+    (D : EllipticShaData W Place Global Local Coeff) :
+    @Fintype.card (Millennium.BSD.TateShafarevich W)
+      D.tateShafarevichFintype = D.order := by
+  letI := D.finite.fintype
+  letI := D.tateShafarevichFintype
+  calc
+    Fintype.card (Millennium.BSD.TateShafarevich W) =
+        Fintype.card D.localization.shaSubgroup :=
+      Fintype.card_congr D.identifies_with_TateShafarevich.symm
+    _ = D.finite.order := rfl
+    _ = D.order := rfl
+
 end EllipticShaData
 
 /--
