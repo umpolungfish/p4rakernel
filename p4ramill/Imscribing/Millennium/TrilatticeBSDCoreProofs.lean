@@ -1002,4 +1002,498 @@ theorem W11a1_tamagawa_good_eq_one {p : ℕ} [Fact p.Prime] (hp11 : p ≠ 11) :
     simpa using hp11
   exact tamagawaValue_eq_one_of_good W11a1_localTamagawa (W11a1_hasGoodReductionAt p hpNotBad)
 
+
+/-! ## Section 4 (Front A): Concrete `K11` Fricke Involution & Entire Analytic Nonvanishing -/
+
+open scoped ModularForm in
+/-- Dedekind eta inversion identity on the imaginary axis:
+`η(i / y)² = y · η(i · y)²` for every `y > 0`, proved unconditionally via
+`ModularForm.logDeriv_eta_eq_E2`, `EisensteinSeries.E2_slash_action`, and `is_const_of_deriv_eq_zero`. -/
+theorem eta_sq_inv_pure_imag {y : ℝ} (hy : 0 < y) :
+    (ModularForm.eta (Complex.I / (y : ℂ))) ^ 2 =
+      (y : ℂ) * (ModularForm.eta (Complex.I * (y : ℂ))) ^ 2 := by
+  let iy : ℝ → UpperHalfPlane := fun u =>
+    ⟨Complex.I * Complex.ofReal (Real.exp u), by
+      rw [Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+      simpa using Real.exp_pos u⟩
+  let iyInv : ℝ → UpperHalfPlane := fun u =>
+    ⟨Complex.I * Complex.ofReal (Real.exp (-u)), by
+      rw [Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+      simpa using Real.exp_pos (-u)⟩
+  have hS_smul : ∀ u : ℝ, ModularGroup.S • iy u = iyInv u := by
+    intro u
+    rw [UpperHalfPlane.modular_S_smul]
+    ext
+    dsimp [iy, iyInv]
+    rw [Real.exp_neg]
+    push_cast
+    rw [← neg_inv, ← one_div]
+    field_simp [Complex.I_ne_zero, Real.exp_ne_zero u]
+    exact Complex.I_sq.symm
+  have hE2_rel : ∀ u : ℝ,
+      -(Complex.ofReal (Real.exp u) ^ 2)⁻¹ * EisensteinSeries.E2 (iyInv u) =
+        EisensteinSeries.E2 (iy u) - 6 / (↑Real.pi * Complex.ofReal (Real.exp u)) := by
+    intro u
+    have hcoe_iy : (iy u : ℂ) = Complex.I * Complex.ofReal (Real.exp u) := rfl
+    have hzpow : (iy u : ℂ) ^ (-(2 : ℤ)) = -(Complex.ofReal (Real.exp u) ^ 2)⁻¹ := by
+      rw [hcoe_iy, zpow_neg, zpow_two]
+      have hI : (Complex.I * Complex.ofReal (Real.exp u)) *
+          (Complex.I * Complex.ofReal (Real.exp u)) = -(Complex.ofReal (Real.exp u) ^ 2) := by
+        calc
+          (Complex.I * Complex.ofReal (Real.exp u)) *
+              (Complex.I * Complex.ofReal (Real.exp u))
+              = (Complex.I * Complex.I) * Complex.ofReal (Real.exp u) ^ 2 := by ring
+          _ = (-1) * Complex.ofReal (Real.exp u) ^ 2 := by rw [Complex.I_mul_I]
+          _ = -(Complex.ofReal (Real.exp u) ^ 2) := by ring
+      rw [hI, inv_neg]
+    have hD2 :
+        (1 / (2 * riemannZeta 2)) *
+            (2 * ↑Real.pi * Complex.I / (iy u : ℂ)) =
+          6 / (↑Real.pi * Complex.ofReal (Real.exp u)) := by
+      rw [riemannZeta_two, hcoe_iy]
+      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+      have hexp : Complex.ofReal (Real.exp u) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.exp_ne_zero u)
+      field_simp [hpi, hexp, Complex.I_ne_zero]
+    have hSlash :
+        EisensteinSeries.E2 (iyInv u) * (iy u : ℂ) ^ (-(2 : ℤ)) =
+          -(Complex.ofReal (Real.exp u) ^ 2)⁻¹ * EisensteinSeries.E2 (iyInv u) := by
+      rw [hzpow, mul_comm]
+    have hLHS :
+        (EisensteinSeries.E2 ∣[(2 : ℤ)] ModularGroup.S) (iy u) =
+          -(Complex.ofReal (Real.exp u) ^ 2)⁻¹ * EisensteinSeries.E2 (iyInv u) := by
+      rw [ModularForm.SL_slash_apply, hS_smul u]
+      simpa using hSlash
+    have hAction' := congrFun (EisensteinSeries.E2_slash_action ModularGroup.S) (iy u)
+    rw [hLHS] at hAction'
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, EisensteinSeries.D2] at hAction'
+    have hS10' : ((ModularGroup.S 1 0 : ℤ) : ℂ) = 1 := by
+      simp [ModularGroup.S]
+    have hDenS : (iy u : ℂ) = UpperHalfPlane.denom ModularGroup.S (iy u) := by
+      simp
+    rw [← hDenS] at hAction'
+    rw [hS10', mul_one, hD2] at hAction'
+    exact hAction'
+  let uFn : ℝ → ℂ := fun t => ModularForm.eta (iy t)
+  let vFn : ℝ → ℂ := fun t => ModularForm.eta (iyInv t)
+  let g : ℝ → ℂ := fun t => vFn t ^ 2 / (Complex.ofReal (Real.exp t) * uFn t ^ 2)
+  have hEtaDeriv : ∀ z : UpperHalfPlane,
+      HasDerivAt ModularForm.eta
+        ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 z * ModularForm.eta (z : ℂ)) (z : ℂ) := by
+    intro z
+    have hDiff := ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet z.2
+    have hLog := ModularForm.logDeriv_eta_eq_E2 z
+    rw [logDeriv_apply] at hLog
+    have hne := ModularForm.eta_ne_zero z.2
+    have hd : deriv ModularForm.eta (z : ℂ) =
+        (↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 z * ModularForm.eta (z : ℂ) :=
+      (div_eq_iff hne).mp hLog
+    rw [← hd]
+    exact hDiff.hasDerivAt
+  have hg_deriv : ∀ u : ℝ, HasDerivAt g 0 u := by
+    intro u
+    have hExp_u : HasDerivAt (fun t : ℝ => Complex.ofReal (Real.exp t))
+        (Complex.ofReal (Real.exp u)) u :=
+      Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt u (Real.hasDerivAt_exp u)
+    have hExp_neg : HasDerivAt (fun t : ℝ => Complex.ofReal (Real.exp (-t)))
+        (-Complex.ofReal (Real.exp (-u))) u := by
+      have h1 : HasDerivAt (fun t : ℝ => Real.exp (-t)) (-Real.exp (-u)) u := by
+        simpa using (Real.hasDerivAt_exp (-u)).comp u (hasDerivAt_neg u)
+      have h2 := Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt u h1
+      simpa only [Function.comp_def, Complex.ofRealCLM_apply, Complex.ofReal_neg] using h2
+    have hIy_d : HasDerivAt (fun t : ℝ => (iy t : ℂ))
+        (Complex.I * Complex.ofReal (Real.exp u)) u := by
+      simpa [iy] using hExp_u.const_mul Complex.I
+    have hIyInv_d : HasDerivAt (fun t : ℝ => (iyInv t : ℂ))
+        (-Complex.I * Complex.ofReal (Real.exp (-u))) u := by
+      have h := hExp_neg.const_mul Complex.I
+      simpa [iyInv, mul_neg, neg_mul] using h
+    have hu_d : HasDerivAt uFn
+        ((Complex.I * Complex.ofReal (Real.exp u)) *
+          ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iy u) * uFn u)) u := by
+      simpa [uFn, smul_eq_mul] using HasDerivAt.scomp u (hEtaDeriv (iy u)) hIy_d
+    have hv_d : HasDerivAt vFn
+        ((-Complex.I * Complex.ofReal (Real.exp (-u))) *
+          ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iyInv u) * vFn u)) u := by
+      simpa [vFn, smul_eq_mul] using HasDerivAt.scomp u (hEtaDeriv (iyInv u)) hIyInv_d
+    have hu_ne : uFn u ≠ 0 := ModularForm.eta_ne_zero (iy u).2
+    have hexp_ne : Complex.ofReal (Real.exp u) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.exp_ne_zero u)
+    have hden_ne : Complex.ofReal (Real.exp u) * uFn u ^ 2 ≠ 0 :=
+      mul_ne_zero hexp_ne (pow_ne_zero 2 hu_ne)
+    have hu2_d : HasDerivAt (fun t : ℝ => uFn t ^ 2)
+        (2 * uFn u ^ 1 * ((Complex.I * Complex.ofReal (Real.exp u)) *
+          ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iy u) * uFn u))) u :=
+      hu_d.pow 2
+    have hv2_d : HasDerivAt (fun t : ℝ => vFn t ^ 2)
+        (2 * vFn u ^ 1 * ((-Complex.I * Complex.ofReal (Real.exp (-u))) *
+          ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iyInv u) * vFn u))) u :=
+      hv_d.pow 2
+    have hden_d : HasDerivAt (fun t : ℝ => Complex.ofReal (Real.exp t) * uFn t ^ 2)
+        (Complex.ofReal (Real.exp u) * uFn u ^ 2 +
+          Complex.ofReal (Real.exp u) *
+            (2 * uFn u ^ 1 * ((Complex.I * Complex.ofReal (Real.exp u)) *
+              ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iy u) * uFn u)))) u :=
+      hExp_u.mul hu2_d
+    have hDiv := hv2_d.div hden_d hden_ne
+    have hNum0 :
+        (2 * vFn u ^ 1 * ((-Complex.I * Complex.ofReal (Real.exp (-u))) *
+            ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iyInv u) * vFn u))) *
+          (Complex.ofReal (Real.exp u) * uFn u ^ 2) -
+        vFn u ^ 2 * (Complex.ofReal (Real.exp u) * uFn u ^ 2 +
+          Complex.ofReal (Real.exp u) *
+            (2 * uFn u ^ 1 * ((Complex.I * Complex.ofReal (Real.exp u)) *
+              ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iy u) * uFn u)))) = 0 := by
+      have hRel := hE2_rel u
+      have hE2_inv :
+          Complex.ofReal (Real.exp (-u)) * EisensteinSeries.E2 (iyInv u) =
+            -(Complex.ofReal (Real.exp u)) * EisensteinSeries.E2 (iy u) + 6 / ↑Real.pi := by
+        have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+        have hexpNeg : Complex.ofReal (Real.exp (-u)) = (Complex.ofReal (Real.exp u))⁻¹ := by
+          rw [Real.exp_neg, Complex.ofReal_inv]
+        rw [hexpNeg]
+        have hMul := congrArg (fun w => -(Complex.ofReal (Real.exp u)) * w) hRel
+        dsimp only at hMul
+        calc
+          (Complex.ofReal (Real.exp u))⁻¹ * EisensteinSeries.E2 (iyInv u)
+              = -(Complex.ofReal (Real.exp u)) *
+                  (-(Complex.ofReal (Real.exp u) ^ 2)⁻¹ * EisensteinSeries.E2 (iyInv u)) := by
+                    field_simp [hexp_ne]
+          _ = -(Complex.ofReal (Real.exp u)) *
+                (EisensteinSeries.E2 (iy u) - 6 / (↑Real.pi * Complex.ofReal (Real.exp u))) := hMul
+          _ = -(Complex.ofReal (Real.exp u)) * EisensteinSeries.E2 (iy u) + 6 / ↑Real.pi := by
+                field_simp [hpi, hexp_ne]
+                ring
+      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+      have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
+      calc
+        (2 * vFn u ^ 1 * ((-Complex.I * Complex.ofReal (Real.exp (-u))) *
+            ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iyInv u) * vFn u))) *
+          (Complex.ofReal (Real.exp u) * uFn u ^ 2) -
+        vFn u ^ 2 * (Complex.ofReal (Real.exp u) * uFn u ^ 2 +
+          Complex.ofReal (Real.exp u) *
+            (2 * uFn u ^ 1 * ((Complex.I * Complex.ofReal (Real.exp u)) *
+              ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iy u) * uFn u))))
+            = Complex.ofReal (Real.exp u) * uFn u ^ 2 * vFn u ^ 2 *
+                ((↑Real.pi / 6) *
+                  (Complex.ofReal (Real.exp (-u)) * EisensteinSeries.E2 (iyInv u) +
+                    Complex.ofReal (Real.exp u) * EisensteinSeries.E2 (iy u)) - 1) := by
+                  simp only [pow_one]
+                  have hI2 : Complex.I ^ 2 = -1 := Complex.I_sq
+                  calc
+                    2 * vFn u * ((-Complex.I * Complex.ofReal (Real.exp (-u))) *
+                        ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iyInv u) * vFn u)) *
+                      (Complex.ofReal (Real.exp u) * uFn u ^ 2) -
+                    vFn u ^ 2 * (Complex.ofReal (Real.exp u) * uFn u ^ 2 +
+                      Complex.ofReal (Real.exp u) *
+                        (2 * uFn u * ((Complex.I * Complex.ofReal (Real.exp u)) *
+                          ((↑Real.pi * Complex.I / 12) * EisensteinSeries.E2 (iy u) * uFn u))))
+                        = Complex.ofReal (Real.exp u) * uFn u ^ 2 * vFn u ^ 2 *
+                            (-(Complex.I * Complex.I) * ↑Real.pi / 6 *
+                              (Complex.ofReal (Real.exp (-u)) * EisensteinSeries.E2 (iyInv u) +
+                                Complex.ofReal (Real.exp u) * EisensteinSeries.E2 (iy u)) - 1) := by
+                              ring
+                    _ = Complex.ofReal (Real.exp u) * uFn u ^ 2 * vFn u ^ 2 *
+                            ((↑Real.pi / 6) *
+                              (Complex.ofReal (Real.exp (-u)) * EisensteinSeries.E2 (iyInv u) +
+                                Complex.ofReal (Real.exp u) * EisensteinSeries.E2 (iy u)) - 1) := by
+                              rw [hI]; ring
+        _ = Complex.ofReal (Real.exp u) * uFn u ^ 2 * vFn u ^ 2 *
+              ((↑Real.pi / 6) * (6 / ↑Real.pi) - 1) := by
+                rw [hE2_inv]; ring_nf
+        _ = 0 := by
+                field_simp [hpi]
+                ring
+    rw [hNum0, zero_div] at hDiv
+    exact hDiv
+  have hg_diff : Differentiable ℝ g := fun u => (hg_deriv u).differentiableAt
+  have hg_deriv_zero : ∀ u : ℝ, deriv g u = 0 := fun u => (hg_deriv u).deriv
+  have hg_const : g (Real.log y) = g 0 :=
+    is_const_of_deriv_eq_zero hg_diff hg_deriv_zero (Real.log y) 0
+  have hg0 : g 0 = 1 := by
+    dsimp [g, uFn, vFn, iy, iyInv]
+    simp only [neg_zero, Real.exp_zero, Complex.ofReal_one, mul_one, one_mul]
+    have hne : ModularForm.eta ((⟨Complex.I, by simp⟩ : UpperHalfPlane) : ℂ) ≠ 0 :=
+      ModularForm.eta_ne_zero (by change 0 < Complex.I.im; simp)
+    exact div_self (pow_ne_zero 2 hne)
+  have hgy : g (Real.log y) = 1 := hg_const.trans hg0
+  have hden_ne : Complex.ofReal (Real.exp (Real.log y)) * uFn (Real.log y) ^ 2 ≠ 0 :=
+    mul_ne_zero (Complex.ofReal_ne_zero.mpr (Real.exp_ne_zero _))
+      (pow_ne_zero 2 (ModularForm.eta_ne_zero (iy (Real.log y)).2))
+  have hEq := (div_eq_one_iff_eq hden_ne).mp hgy
+  have hExpLog : Real.exp (Real.log y) = y := Real.exp_log hy
+  have hExpNegLog : Real.exp (-Real.log y) = y⁻¹ := by
+    rw [Real.exp_neg, hExpLog]
+  have hLHS_eq : vFn (Real.log y) = ModularForm.eta (Complex.I / (y : ℂ)) := by
+    dsimp [vFn, iyInv]
+    rw [hExpNegLog, Complex.ofReal_inv, div_eq_mul_inv]
+  have hRHS_eq : uFn (Real.log y) = ModularForm.eta (Complex.I * (y : ℂ)) := by
+    dsimp [uFn, iy]
+    rw [hExpLog]
+  rw [← hLHS_eq, ← hRHS_eq]
+  simpa [hExpLog] using hEq
+
+/-- Exact Fricke functional equation `K₁₁(t⁻¹) = t² K₁₁(t)` proved unconditionally
+from `eta_sq_inv_pure_imag` applied at `y₁ = √11 · t` and `y₂ = t / √11`. -/
+theorem K11_fricke {t : ℝ} (ht : 0 < t) :
+    K11 t⁻¹ = t ^ 2 * K11 t := by
+  have hs_pos : 0 < Real.sqrt 11 := Real.sqrt_pos.mpr (by norm_num)
+  have hs_ne : (Real.sqrt 11 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs_pos.ne'
+  have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+  have h11 : ((Real.sqrt 11 : ℝ) : ℂ) ^ 2 = 11 := by
+    exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 11)
+  have hy1 : 0 < Real.sqrt 11 * t := mul_pos hs_pos ht
+  have hy2 : 0 < t / Real.sqrt 11 := div_pos ht hs_pos
+  have hInv1 := eta_sq_inv_pure_imag hy1
+  have hInv2 := eta_sq_inv_pure_imag hy2
+  have hTau1_inv : tau11 t⁻¹ = Complex.I / ((Real.sqrt 11 * t : ℝ) : ℂ) := by
+    unfold tau11
+    rw [Complex.ofReal_inv, Complex.ofReal_mul]
+    field_simp [hs_ne, ht_ne]
+  have hTau11_inv : 11 * tau11 t⁻¹ = Complex.I / ((t / Real.sqrt 11 : ℝ) : ℂ) := by
+    unfold tau11
+    rw [Complex.ofReal_inv, Complex.ofReal_div, show (11 : ℂ) = ((Real.sqrt 11 : ℝ) : ℂ) ^ 2 from h11.symm]
+    field_simp [hs_ne, ht_ne]
+  have hTau11_pos : 11 * tau11 t = Complex.I * ((Real.sqrt 11 * t : ℝ) : ℂ) := by
+    unfold tau11
+    rw [Complex.ofReal_mul, show (11 : ℂ) = ((Real.sqrt 11 : ℝ) : ℂ) ^ 2 from h11.symm]
+    field_simp [hs_ne]
+  have hTau1_pos : tau11 t = Complex.I * ((t / Real.sqrt 11 : ℝ) : ℂ) := by
+    unfold tau11
+    rw [Complex.ofReal_div]
+    ring
+  have hC :
+      (ModularForm.eta (tau11 t⁻¹)) ^ 2 * (ModularForm.eta (11 * tau11 t⁻¹)) ^ 2 =
+        Complex.ofReal (t ^ 2) *
+          ((ModularForm.eta (tau11 t)) ^ 2 * (ModularForm.eta (11 * tau11 t)) ^ 2) := by
+    rw [hTau11_inv, hTau1_inv, hInv1, hInv2, ← hTau11_pos, ← hTau1_pos]
+    push_cast
+    have hProd : (Real.sqrt 11 * t) * (t / Real.sqrt 11) = t ^ 2 := by
+      field_simp [hs_pos.ne']
+    have hProdC :
+        ((Real.sqrt 11 : ℂ) * (t : ℂ)) * ((t : ℂ) / (Real.sqrt 11 : ℂ)) =
+          Complex.ofReal (t ^ 2) := by
+      exact_mod_cast hProd
+    calc
+      ((Real.sqrt 11 : ℂ) * (t : ℂ) * ModularForm.eta (11 * tau11 t) ^ 2) *
+          ((t : ℂ) / (Real.sqrt 11 : ℂ) * ModularForm.eta (tau11 t) ^ 2)
+          = (((Real.sqrt 11 : ℂ) * (t : ℂ)) * ((t : ℂ) / (Real.sqrt 11 : ℂ))) *
+              (ModularForm.eta (tau11 t) ^ 2 * ModularForm.eta (11 * tau11 t) ^ 2) := by ring
+      _ = (t : ℂ) ^ 2 *
+            (ModularForm.eta (tau11 t) ^ 2 * ModularForm.eta (11 * tau11 t) ^ 2) := by
+              rw [hProdC, Complex.ofReal_pow]
+  unfold K11
+  rw [hC, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+theorem K11_complex_cont :
+    ContinuousOn (fun t : ℝ => (K11 t : ℂ)) (Set.Ioi 0) :=
+  Complex.continuous_ofReal.comp_continuousOn K11_cont
+
+theorem K11_complex_locInt :
+    MeasureTheory.LocallyIntegrableOn (fun t : ℝ => (K11 t : ℂ)) (Set.Ioi 0) MeasureTheory.volume :=
+  K11_complex_cont.locallyIntegrableOn measurableSet_Ioi
+
+/-- Concrete super-polynomial decay `K₁₁(t) = O(t^(-b))` as `t → 0⁺` for every `b : ℝ`. -/
+theorem K11_isBigO_rpow_zero (b : ℝ) :
+    (fun t : ℝ => (K11 t : ℂ)) =O[nhdsWithin 0 (Set.Ioi 0)] fun t : ℝ => t ^ (-b) := by
+  let α : ℝ := 2 * Real.pi / Real.sqrt 11
+  have hα_pos : 0 < α := by positivity
+  obtain ⟨C₀, hC₀⟩ := Asymptotics.isBigO_iff.mp K11_exp_decay
+  obtain ⟨R, hR⟩ := Filter.eventually_atTop.mp hC₀
+  let C : ℝ := max C₀ 1
+  have hC_pos : 0 < C := lt_max_of_lt_right one_pos
+  let N : ℕ := Nat.ceil (max (2 - b) 0)
+  have hN_ge : 2 - b ≤ (N : ℝ) :=
+    le_trans (le_max_left (2 - b) 0) (Nat.le_ceil (max (2 - b) 0))
+  have hN_ge_negb : -b ≤ (N : ℝ) := by linarith
+  have hFac_pos : (0 : ℝ) < ((N + 2).factorial : ℝ) :=
+    Nat.cast_pos.mpr (Nat.factorial_pos _)
+  let δ : ℝ := min 1 (1 / max R 1)
+  have hmax_pos : 0 < max R 1 := lt_max_of_lt_right one_pos
+  have hδ_pos : 0 < δ := lt_min one_pos (one_div_pos.mpr hmax_pos)
+  let C' : ℝ := C * ((N + 2).factorial : ℝ) / α ^ (N + 2)
+  have hC'_pos : 0 < C' :=
+    div_pos (mul_pos hC_pos hFac_pos) (pow_pos hα_pos (N + 2))
+  rw [Asymptotics.isBigO_iff]
+  refine ⟨C', ?_⟩
+  rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff]
+  refine ⟨δ, hδ_pos, fun t ht_dist ht_mem => ?_⟩
+  have ht_pos : 0 < t := ht_mem
+  have ht_lt : t < δ := by
+    simpa [Real.dist_eq, abs_of_pos ht_pos] using ht_dist
+  have ht_le1 : t ≤ 1 := le_trans ht_lt.le (min_le_left _ _)
+  have ht_lt_inv : t < 1 / max R 1 := lt_of_lt_of_le ht_lt (min_le_right _ _)
+  have hR_le_inv : R ≤ t⁻¹ := by
+    have h1 : max R 1 ≤ t⁻¹ :=
+      (le_inv_comm₀ hmax_pos ht_pos).mpr (by simpa [one_div] using ht_lt_inv.le)
+    exact le_trans (le_max_left R 1) h1
+  have hK_inv : K11 t = (t⁻¹) ^ 2 * K11 t⁻¹ := by
+    have hfr := K11_fricke (inv_pos.mpr ht_pos)
+    simpa [inv_inv] using hfr
+  have hExp_bound : |K11 t⁻¹| ≤ C * Real.exp (-α * t⁻¹) := by
+    have h := hR t⁻¹ hR_le_inv
+    have h1 : |K11 t⁻¹| ≤ C₀ * Real.exp (-α * t⁻¹) := by
+      simpa [α, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using h
+    exact le_trans h1
+      (mul_le_mul_of_nonneg_right (le_max_left C₀ 1) (Real.exp_pos _).le)
+  have hFact :
+      (α * t⁻¹) ^ (N + 2) / ((N + 2).factorial : ℝ) ≤ Real.exp (α * t⁻¹) :=
+    Real.pow_div_factorial_le_exp (α * t⁻¹)
+      (mul_nonneg hα_pos.le (inv_pos.mpr ht_pos).le) (N + 2)
+  have hExp_le :
+      Real.exp (-α * t⁻¹) ≤ ((N + 2).factorial : ℝ) / (α * t⁻¹) ^ (N + 2) := by
+    rw [show -α * t⁻¹ = -(α * t⁻¹) by ring, Real.exp_neg]
+    have hpos_lhs : 0 < (α * t⁻¹) ^ (N + 2) / ((N + 2).factorial : ℝ) :=
+      div_pos (pow_pos (mul_pos hα_pos (inv_pos.mpr ht_pos)) (N + 2)) hFac_pos
+    have hinv := (inv_le_inv₀ (Real.exp_pos _) hpos_lhs).mpr hFact
+    simpa [inv_div] using hinv
+  have hPow_le : t ^ N ≤ t ^ (-b) := by
+    rw [← Real.rpow_natCast t N]
+    exact Real.rpow_le_rpow_of_exponent_ge ht_pos ht_le1 hN_ge_negb
+  have ht_ne : t ≠ 0 := ht_pos.ne'
+  have ht2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht_ne
+  calc
+    ‖(K11 t : ℂ)‖ = K11 t := by
+        rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (K11_pos ht_pos)]
+    _ = (t⁻¹) ^ 2 * |K11 t⁻¹| := by
+        rw [hK_inv, abs_of_pos (K11_pos (inv_pos.mpr ht_pos))]
+    _ ≤ (t⁻¹) ^ 2 * (C * Real.exp (-α * t⁻¹)) :=
+        mul_le_mul_of_nonneg_left hExp_bound (by positivity)
+    _ ≤ (t⁻¹) ^ 2 * (C * (((N + 2).factorial : ℝ) / (α * t⁻¹) ^ (N + 2))) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left hExp_le hC_pos.le) (by positivity)
+    _ = C' * t ^ N := by
+        dsimp only [C']
+        rw [mul_pow, div_eq_mul_inv, mul_inv, inv_pow, inv_pow, inv_inv, pow_add t N 2]
+        calc
+          (t ^ 2)⁻¹ * (C * (↑(N + 2).factorial * ((α ^ (N + 2))⁻¹ * (t ^ N * t ^ 2))))
+              = (C * ↑(N + 2).factorial * (α ^ (N + 2))⁻¹) * t ^ N * ((t ^ 2)⁻¹ * t ^ 2) := by
+                  ring
+          _ = (C * ↑(N + 2).factorial / α ^ (N + 2)) * t ^ N := by
+                  rw [inv_mul_cancel₀ ht2, mul_one, ← div_eq_mul_inv]
+    _ ≤ C' * t ^ (-b) := mul_le_mul_of_nonneg_left hPow_le hC'_pos.le
+    _ = C' * ‖t ^ (-b)‖ := by
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg ht_pos.le _)]
+
+/-- Unconditional completed L-function `Λ₁₁(s)` of the actual eta-product `K₁₁`. -/
+noncomputable def K11_lambda11 (s : ℂ) : ℂ :=
+  mellin (fun t : ℝ => (K11 t : ℂ)) s
+
+/-- Unconditional entirety of `Λ₁₁` on `ℂ`. -/
+theorem K11_lambda11_entire : Differentiable ℂ K11_lambda11 := by
+  intro s
+  have hα : 0 < 2 * Real.pi / Real.sqrt 11 := by positivity
+  exact mellin_differentiableAt_of_isBigO_rpow_exp hα
+    K11_complex_locInt K11_exp_decay (K11_isBigO_rpow_zero (s.re - 1)) (by linarith)
+
+/-- Unconditional functional equation `Λ₁₁(s) = Λ₁₁(2 - s)` on the actual eta-product `K₁₁`. -/
+theorem K11_lambda11_functional_equation (s : ℂ) :
+    K11_lambda11 s = K11_lambda11 (2 - s) := by
+  unfold K11_lambda11
+  have hEq :
+      mellin (fun t : ℝ => (K11 t : ℂ)) s =
+        mellin (fun t : ℝ => (t : ℂ) ^ (-2 : ℂ) • (K11 t⁻¹ : ℂ)) s := by
+    unfold mellin
+    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+    congr 1
+    have ht_pos : 0 < t := ht
+    have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht_pos.ne'
+    have hfrC : (K11 t⁻¹ : ℂ) = (t : ℂ) ^ (2 : ℕ) * (K11 t : ℂ) := by
+      exact_mod_cast K11_fricke ht_pos
+    have hcpow : (t : ℂ) ^ (-2 : ℂ) = ((t : ℂ) ^ (2 : ℕ))⁻¹ := by
+      rw [show (-2 : ℂ) = ((-2 : ℤ) : ℂ) by norm_num, Complex.cpow_intCast, zpow_neg]
+      norm_cast
+    dsimp only
+    rw [smul_eq_mul, hcpow, hfrC]
+    field_simp [pow_ne_zero 2 ht_ne]
+  rw [hEq, mellin_cpow_smul, mellin_comp_inv (fun t : ℝ => (K11 t : ℂ))]
+  congr 1
+  ring
+
+/-- Unconditional analytic continuation `L₁₁(s)` of the actual eta-product `K₁₁`. -/
+noncomputable def K11_L11 (s : ℂ) : ℂ :=
+  ((((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ^ s) / Complex.Gamma s) * K11_lambda11 s
+
+/-- Unconditional entirety of `K11_L11` on `ℂ`. -/
+theorem K11_L11_entire : Differentiable ℂ K11_L11 := by
+  have hc_pos : 0 < 2 * Real.pi / Real.sqrt 11 := by positivity
+  have hc_slit : ((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ∈ Complex.slitPlane :=
+    Complex.ofReal_mem_slitPlane.mpr hc_pos
+  have h1 : Differentiable ℂ (fun s : ℂ => ((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ^ s) :=
+    Differentiable.cpow (differentiable_const _) differentiable_id (fun _ => hc_slit)
+  have h2 : Differentiable ℂ (fun s : ℂ => (Complex.Gamma s)⁻¹) := by
+    simpa [one_div] using Complex.differentiable_one_div_Gamma
+  have hdiv :
+      K11_L11 =
+        fun s : ℂ =>
+          (((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ^ s * (Complex.Gamma s)⁻¹) * K11_lambda11 s := by
+    funext s
+    simp [K11_L11, div_eq_mul_inv]
+  rw [hdiv]
+  exact (h1.mul h2).mul K11_lambda11_entire
+
+theorem K11_integrableOn :
+    MeasureTheory.IntegrableOn K11 (Set.Ioi 0) MeasureTheory.volume := by
+  have hα : 0 < 2 * Real.pi / Real.sqrt 11 := by positivity
+  have hMellinConv : MellinConvergent (fun t : ℝ => (K11 t : ℂ)) 1 :=
+    mellinConvergent_of_isBigO_rpow_exp hα
+      K11_complex_locInt K11_exp_decay (K11_isBigO_rpow_zero 0) (by norm_num)
+  unfold MellinConvergent at hMellinConv
+  have hEqOn :
+      Set.EqOn (fun t : ℝ => (t : ℂ) ^ ((1 : ℂ) - 1) • (K11 t : ℂ))
+        (fun t : ℝ => (K11 t : ℂ)) (Set.Ioi 0) := fun t _ => by simp
+  have hIntC : MeasureTheory.IntegrableOn (fun t : ℝ => (K11 t : ℂ)) (Set.Ioi 0) MeasureTheory.volume :=
+    hMellinConv.congr_fun hEqOn measurableSet_Ioi
+  exact (Complex.reCLM.integrable_comp hIntC).congr
+    (Filter.Eventually.of_forall fun t => Complex.ofReal_re (K11 t))
+
+theorem K11_integral_pos : 0 < ∫ t in Set.Ioi (0 : ℝ), K11 t := by
+  have hIntR := K11_integrableOn
+  have hNonneg : 0 ≤ ∫ t in Set.Ioi (0 : ℝ), K11 t :=
+    MeasureTheory.setIntegral_nonneg measurableSet_Ioi fun t ht => (K11_pos ht).le
+  refine lt_of_le_of_ne hNonneg fun hZero => ?_
+  have hae : K11 =ᵐ[MeasureTheory.volume.restrict (Set.Ioi 0)] 0 :=
+    (MeasureTheory.setIntegral_eq_zero_iff_of_nonneg_ae
+      (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => (K11_pos ht).le)
+      hIntR).mp hZero.symm
+  change (∀ᵐ t ∂MeasureTheory.volume.restrict (Set.Ioi 0), K11 t = 0) at hae
+  rw [MeasureTheory.ae_restrict_iff' measurableSet_Ioi, MeasureTheory.ae_iff] at hae
+  have hsub : Set.Ioc (0 : ℝ) 1 ⊆ {t : ℝ | ¬ (t ∈ Set.Ioi 0 → K11 t = 0)} := by
+    intro t ht
+    simp only [Set.mem_setOf_eq, not_forall]
+    exact ⟨ht.1, (K11_pos ht.1).ne'⟩
+  have hle : MeasureTheory.volume (Set.Ioc (0 : ℝ) 1) ≤ 0 := by
+    calc
+      MeasureTheory.volume (Set.Ioc (0 : ℝ) 1)
+          ≤ MeasureTheory.volume {t : ℝ | ¬ (t ∈ Set.Ioi 0 → K11 t = 0)} :=
+            MeasureTheory.measure_mono hsub
+      _ = 0 := hae
+  rw [Real.volume_Ioc] at hle
+  norm_num at hle
+
+/-- Unconditional central nonvanishing (`r_an = 0`) on the actual eta-product `K₁₁`:
+`K11_L11 1` is real and strictly positive. -/
+theorem K11_L11_at_one_pos :
+    0 < (K11_L11 1).re ∧ (K11_L11 1).im = 0 := by
+  have h1 : K11_lambda11 1 = ∫ t in Set.Ioi (0 : ℝ), (K11 t : ℂ) := by
+    unfold K11_lambda11 mellin
+    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ioi fun t _ => by simp
+  have hcomm :
+      ∫ t in Set.Ioi (0 : ℝ), (K11 t : ℂ) = ↑(∫ t in Set.Ioi (0 : ℝ), K11 t) := by
+    simpa using Complex.ofRealCLM.integral_comp_comm K11_integrableOn
+  have hL :
+      K11_L11 1 =
+        Complex.ofReal ((2 * Real.pi / Real.sqrt 11) * ∫ t in Set.Ioi (0 : ℝ), K11 t) := by
+    unfold K11_L11
+    rw [h1, hcomm, Complex.cpow_one, Complex.Gamma_one, div_one]
+    push_cast
+    rfl
+  rw [hL, Complex.ofReal_re, Complex.ofReal_im]
+  exact ⟨mul_pos (by positivity) K11_integral_pos, rfl⟩
+
+theorem K11_L11_at_one_ne_zero : K11_L11 1 ≠ 0 := by
+  intro h0
+  have hre := K11_L11_at_one_pos.1
+  rw [h0, Complex.zero_re] at hre
+  exact lt_irrefl 0 hre
+
 end Imscribing.Millennium.TrilatticeBSD

@@ -308,4 +308,89 @@ theorem bridge_comm_ideal (I J : (Ideal (𝓞 F))⁰) :
     ClassGroup.mk0 I * ClassGroup.mk0 J = ClassGroup.mk0 J * ClassGroup.mk0 I :=
   mul_comm _ _
 
+/-! ### Well-definedness of the cycle-to-class map
+
+The Gauss neighbour stays inside `reducedForms`, so every iterate of `rho`
+is again a reduced form; iterating `rho_class` therefore transports the class
+along the whole cycle.  Combined with `moat_cross` this proves the easy half
+of the class/cycle identification: forms in one cycle carry one class.
+-/
+
+lemma rho_iter_mem (n : ℕ) (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    (rho^[n]) f ∈ reducedForms := by
+  induction n generalizing f with
+  | zero => simpa using hf
+  | succ n ih =>
+      simpa [Function.iterate_succ_apply] using ih (rho f) (tempd2_rho_mem f hf)
+
+lemma rho_iter_class (n : ℕ) (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    classOfForm f hf = classOfForm ((rho^[n]) f) (rho_iter_mem n f hf) := by
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+      calc
+        classOfForm f hf = classOfForm (rho f) (tempd2_rho_mem f hf) := rho_class f hf
+        _ = classOfForm ((rho^[n]) (rho f)) (rho_iter_mem n (rho f) (tempd2_rho_mem f hf)) :=
+          ih (rho f) (tempd2_rho_mem f hf)
+        _ = classOfForm ((rho^[n + 1]) f) (rho_iter_mem (n + 1) f hf) := by
+          simp [Function.iterate_succ_apply]
+
+/-- Extract the winding between a reduced form and its canonical representative. -/
+lemma exists_rho_iter_cycleMin (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    ∃ n : ℕ, n ≤ 120 ∧ (rho^[n]) f = cycleMin f := by
+  have hcross : ∀ f ∈ reducedForms, ∀ g ∈ reducedForms,
+      cycleMin f = cycleMin g → ∃ n : ℕ, n ≤ 120 ∧ (rho^[n]) f = g := by
+    simpa only [List.all_eq_true, decide_eq_true_eq] using moat_cross
+  exact hcross f hf (cycleMin f) (phi_c_cycleMin_mem f hf) (phi_c_roundtrip f hf).symm
+
+/-- Forms in one reduction cycle carry the same ideal class. -/
+theorem cycleMin_class (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    classOfForm f hf =
+      classOfForm (cycleMin f) (phi_c_cycleMin_mem f hf) := by
+  rcases exists_rho_iter_cycleMin f hf with ⟨n, hn, hnf⟩
+  calc
+    classOfForm f hf = classOfForm ((rho^[n]) f) (rho_iter_mem n f hf) :=
+      rho_iter_class n f hf
+    _ = classOfForm (cycleMin f) (phi_c_cycleMin_mem f hf) := by simpa [hnf]
+
+/-- A shared canonical representative forces a shared ideal class. -/
+theorem same_cycle_class (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
+    (hfg : cycleMin f = cycleMin g) :
+    classOfForm f hf = classOfForm g hg := by
+  calc
+    classOfForm f hf = classOfForm (cycleMin f) (phi_c_cycleMin_mem f hf) := cycleMin_class f hf
+    _ = classOfForm (cycleMin g) (phi_c_cycleMin_mem g hg) := by simpa [hfg]
+    _ = classOfForm g hg := (cycleMin_class g hg).symm
+
+/-! ### The cycle-to-class map and its finite cardinalities -/
+
+/-- The 64 canonical representatives of the reduction cycles. -/
+def cycleReps : Finset (ℕ × ℕ × ℤ) :=
+  (reducedForms.map cycleMin).toFinset
+
+lemma cycleReps_card : cycleReps.card = 64 := by
+  native_decide
+
+lemma cycleReps_mem (r : {f : ℕ × ℕ × ℤ // f ∈ cycleReps}) : r.1 ∈ reducedForms := by
+  have hm0 : r.1 ∈ (reducedForms.map cycleMin).toFinset := by
+    simpa only [cycleReps] using r.2
+  have hm : r.1 ∈ reducedForms.map cycleMin := by
+    simpa only [List.mem_toFinset] using hm0
+  rcases List.mem_map.mp hm with ⟨f, hf, hfm⟩
+  rw [← hfm]
+  exact phi_c_cycleMin_mem f hf
+
+/-- The class carried by a cycle representative. -/
+noncomputable def repClass (r : {f : ℕ × ℕ × ℤ // f ∈ cycleReps}) : ClassGroup (𝓞 F) :=
+  classOfForm r.1 (cycleReps_mem r)
+
+/-- Every reduced form is sent to the same class as its cycle representative. -/
+lemma repClass_of_form (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    repClass ⟨cycleMin f, by
+      rw [cycleReps]
+      simp only [List.mem_toFinset, List.mem_map]
+      exact ⟨f, hf, rfl⟩⟩ = classOfForm f hf := by
+  unfold repClass
+  simpa using (cycleMin_class f hf).symm
+
 end Imscribing.Millennium.StarkClassNumberLink
