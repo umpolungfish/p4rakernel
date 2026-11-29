@@ -116,8 +116,49 @@ lemma principal_alpha (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
       ((f.2.1 / 2 : ℕ) : ℤ)) - (f.1 : ℤ) * (f.2.2.natAbs : ℤ) * 2 : F) = 0 := by
     exact_mod_cast huZ
   norm_num at hvF huF
-  simp only [map_ofNat, Nat.cast_ofNat]
+  simp only [map_ofNat, Nat.cast_ofNat, Nat.cast_natAbs]
   linear_combination huF + hvF * (algebraMap (𝓞 F) F omegaO)
+
+
+
+lemma omegaOCoords_zero (n : ℤ) : omegaOCoords n 0 = algebraMap ℤ (𝓞 F) n := by
+  simp [omegaOCoords]
+
+lemma omegaOCoords_add (a b c d : ℤ) :
+    omegaOCoords a b + omegaOCoords c d = omegaOCoords (a + c) (b + d) := by
+  ext
+  simp [omegaOCoords, omegaCoords]
+  ring
+
+/-- The second-generator relation: y·β = x·a + k·(x·α). -/
+lemma principal_beta (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    omegaOCoords (2 * (f.1 : ℤ)) 0 *
+        omegaOCoords (((rho f).2.1 / 2 : ℕ) : ℤ) 1 =
+      omegaOCoords (-(f.2.1 + 1 : ℕ) : ℤ) 2 * omegaOCoords (f.1 : ℤ) 0 +
+        omegaOCoords (rhoK f : ℤ) 0 *
+          algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) := by
+  rw [show algebraMap ℤ (𝓞 F) (2 * f.1 * f.2.2.natAbs) =
+      omegaOCoords (2 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ)) 0 by
+    simp [omegaOCoords]]
+  rw [omegaOCoords_mul, omegaOCoords_mul, omegaOCoords_mul]
+  rw [← omegaOCoords_add]
+  ext
+  simp [omegaOCoords, omegaCoords, map_add, map_mul]
+  norm_num
+  have hZ : 2 * (f.1 : ℤ) * (((rho f).2.1 : ℤ) / 2) =
+      -(f.2.1 + 1 : ℤ) * (f.1 : ℤ) + 2 * (f.1 : ℤ) * |f.2.2| * (rhoK f : ℤ) := by
+    have h := beta_coord f hf
+    norm_num at h ⊢
+    ring_nf at h ⊢
+    exact h
+  have h := congrArg (fun z : ℤ => (z : F)) hZ
+  norm_num at h
+  rw [show (algebraMap (𝓞 F) F) (2 : 𝓞 F) = (2 : F) by
+    change (algebraMap (𝓞 F) F) (algebraMap ℤ (𝓞 F) 2) = (2 : F)
+    rw [← IsScalarTower.algebraMap_apply ℤ (𝓞 F) F 2]
+    norm_num]
+  rw [h]
+  ring
 
 
 /-! ### Algebraic-number-theory carrier

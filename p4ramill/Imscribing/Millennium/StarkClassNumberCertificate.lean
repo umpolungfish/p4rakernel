@@ -105,6 +105,17 @@ theorem zwind_close : ∀ f ∈ reducedForms,
   native_decide
 
 
+/-- The integer k with b + b' = 2 m k. -/
+def rhoK (f : ℕ × ℕ × ℤ) : ℕ :=
+  (f.2.1 + (rho f).2.1) / (2 * f.2.2.natAbs)
+
+/-- Coordinate identity for the second generator of ρ f. -/
+theorem beta_coord : ∀ f ∈ reducedForms,
+    2 * (f.1 : ℤ) * (((rho f).2.1 / 2 : ℕ) : ℤ) =
+      (-(f.2.1 + 1 : ℕ) : ℤ) * (f.1 : ℤ) +
+        2 * (f.1 : ℤ) * (f.2.2.natAbs : ℤ) * (rhoK f : ℤ) := by
+  native_decide
+
 /-- The two integer coordinates of (√D − b)·((b−1)/2 + ω). -/
 theorem alpha_coord_zero : ∀ f ∈ reducedForms,
     (-(f.2.1 + 1 : ℕ) : ℤ) + ((f.2.1 / 2 : ℕ) : ℤ) * 2 + 2 = 0 := by
