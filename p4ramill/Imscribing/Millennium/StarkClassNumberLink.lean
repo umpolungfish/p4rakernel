@@ -727,15 +727,33 @@ lemma class_eq_det (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g �
     ⟨x, y, hx, hy, p, q, r, s, u, v, w, t, hpq, hrs, huv, hwt⟩
   have h1 : (u * p + v * r - 1 : ℤ) = 0 ∧ (u * q + v * s : ℤ) = 0 := by
     apply int_scaled_form_li f hf x hx
-    rw [hpq, hrs] at huv
-    linear_combination huv
+    rw [← hpq, ← hrs] at huv
+    simp only [zsmul_eq_mul] at huv
+    calc
+      ((u * p + v * r - 1 : ℤ) : 𝓞 F) * (x * omegaOCoords (f.1 : ℤ) 0) +
+          ((u * q + v * s : ℤ) : 𝓞 F) * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)
+          = u * (p * (x * omegaOCoords (f.1 : ℤ) 0) +
+              q * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) +
+            v * (r * (x * omegaOCoords (f.1 : ℤ) 0) +
+              s * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) -
+            x * omegaOCoords (f.1 : ℤ) 0 := by push_cast; ring
+      _ = 0 := by rw [huv]; ring
   have h2 : (w * p + t * r : ℤ) = 0 ∧ (w * q + t * s - 1 : ℤ) = 0 := by
     apply int_scaled_form_li f hf x hx
-    rw [hpq, hrs] at hwt
-    linear_combination hwt
+    rw [← hpq, ← hrs] at hwt
+    simp only [zsmul_eq_mul] at hwt
+    calc
+      ((w * p + t * r : ℤ) : 𝓞 F) * (x * omegaOCoords (f.1 : ℤ) 0) +
+          ((w * q + t * s - 1 : ℤ) : 𝓞 F) * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)
+          = w * (p * (x * omegaOCoords (f.1 : ℤ) 0) +
+              q * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) +
+            t * (r * (x * omegaOCoords (f.1 : ℤ) 0) +
+              s * (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1)) -
+            x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 := by push_cast; ring
+      _ = 0 := by rw [hwt]; ring
   have hdet : (p * s - q * r) * (u * t - v * w) = 1 := by
     nlinarith [h1.1, h1.2, h2.1, h2.2]
-  rcases Int.mul_eq_one.mp hdet with h | h
+  rcases (Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet) with h | h
   · exact ⟨p, q, r, s, Or.inl h.1⟩
   · exact ⟨p, q, r, s, Or.inr h.1⟩
 
