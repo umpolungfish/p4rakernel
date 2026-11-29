@@ -1429,13 +1429,15 @@ theorem regulator_F :
 
 /-! ### Explicit analytic inputs -/
 
-/-- The two analytic values that are not produced by the formal construction:
-    the class number of F and the residue/L-value factorization. They are
-    carried as explicit hypotheses, so no domain-specific axiom enters the
-    kernel footprint. -/
+/-- The two inputs that are not produced by the formal construction: the class
+    number of F and the Kronecker class-number relation (the single deep
+    analytic input). They are carried as explicit hypotheses, so no
+    domain-specific axiom enters the kernel footprint. -/
 structure StarkAnalyticInputs where
   classNumber : NumberField.classNumber F = 64
-  residue : NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re
+  knr : (∑ j : ZMod con, qcharR j *
+      -(Real.log (2 * Real.sin (Real.pi * (j.val : ℝ) / (con : ℝ)))))
+      = 2 * (((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048))
 
 theorem discr_abs_F : |NumberField.discr F| = (4190205 : ℤ) :=
   stark_discr_receipt
@@ -1443,10 +1445,6 @@ theorem discr_abs_F : |NumberField.discr F| = (4190205 : ℤ) :=
 /-- The class number of F (PARI `bnfinit(x²−4190205).clgp`). -/
 theorem classNumber_F (h : StarkAnalyticInputs) : NumberField.classNumber F = 64 :=
   h.classNumber
-
-theorem residue_eq_L_one_re (h : StarkAnalyticInputs) :
-    NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re :=
-  h.residue
 
 /-- Legacy composite structural receipt theorem (proven, no hypotheses). -/
 theorem stark_structural_receipts :
@@ -1472,25 +1470,28 @@ theorem stark_arithmetic_receipts (h : StarkAnalyticInputs) :
     class number relation `√con · L(1, χ) = 2 h · log ε`. -/
 theorem cnf_of_class_number_formula (h : StarkAnalyticInputs) :
     ((Real.sqrt (con : ℝ) : ℝ) : ℂ) * ZMod.LFunction qchar 1
-      = (2 : ℂ) * ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) := by
+      = (2 : ℂ) * ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) :=
+  Imscribing.Millennium.StarkDualLimit.cnf_iff_kronecker.mpr h.knr
+
+theorem residue_eq_L_one_re (h : StarkAnalyticInputs) :
+    NumberField.dedekindZeta_residue F = (ZMod.LFunction qchar 1).re := by
+  have hcnf := cnf_of_class_number_formula h
   have hres := residue_def
   have hdisc : |((NumberField.discr F : ℤ) : ℝ)| = (4190205 : ℝ) := by
     rw [← Int.cast_abs, discr_abs_F]
     norm_num
   rw [nrRealPlaces_F, nrComplexPlaces_F, torsionOrder_F, classNumber_F h, regulator_F, hdisc] at hres
   norm_num at hres
-  rw [residue_eq_L_one_re h] at hres
-  have him : (ZMod.LFunction qchar 1).im = 0 := im_LFunction_one_eq_zero
-  apply Complex.ext
-  · simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-    have hcon : (con : ℝ) = 4190205 := by norm_num [con]
-    rw [hcon]
-    have hsqrt_pos : 0 < Real.sqrt (4190205 : ℝ) := Real.sqrt_pos.2 (by norm_num)
-    rw [hres]
-    field_simp [ne_of_gt hsqrt_pos]
-    norm_num [SIC.D2048.Moduli.hilbert_class_degree, epsilonReal]
-    ring
-  · simp [Complex.mul_im, him]
+  have hcnfre := congrArg Complex.re hcnf
+  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero] at hcnfre
+  have hcon : (con : ℝ) = 4190205 := by norm_num [con]
+  rw [hcon] at hcnfre
+  have hsqrt_pos : 0 < Real.sqrt (4190205 : ℝ) := Real.sqrt_pos.2 (by norm_num)
+  have hfieldval : ((hField : ℕ) : ℝ) = 64 := by
+    norm_num [SIC.D2048.Moduli.hilbert_class_degree, hField]
+  rw [hfieldval] at hcnfre
+  field_simp [ne_of_gt hsqrt_pos] at hcnfre ⊢
+  linarith
 
 /-- **The Stark ladder is closed** given the explicit analytic inputs. -/
 theorem stark_ladder_closed_of_class_number_formula (h : StarkAnalyticInputs) :
