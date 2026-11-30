@@ -757,4 +757,69 @@ lemma class_eq_det (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g �
   · exact ⟨p, q, r, s, Or.inl h.1⟩
   · exact ⟨p, q, r, s, Or.inr h.1⟩
 
+
+/-- Coordinates of an algebraic integer in the basis 1, ω. -/
+noncomputable def coords (z : 𝓞 F) : ℤ × ℤ :=
+  let a := Classical.choose (exists_omegaOCoords z)
+  (a, Classical.choose (Classical.choose_spec (exists_omegaOCoords z)))
+
+lemma coords_spec (z : 𝓞 F) : omegaOCoords (coords z).1 (coords z).2 = z := by
+  dsimp [coords]
+  exact Classical.choose_spec (Classical.choose_spec (exists_omegaOCoords z))
+
+lemma omegaCoordsF_sub (a b c d : ℤ) :
+    (algebraMap (𝓞 F) F) (omegaOCoords (a - c) (b - d)) =
+      (algebraMap (𝓞 F) F) (omegaOCoords a b) -
+        (algebraMap (𝓞 F) F) (omegaOCoords c d) := by
+  simp [omegaOCoords, omegaCoords]
+  ring
+
+lemma coords_unique (a b : ℤ) (z : 𝓞 F) (h : omegaOCoords a b = z) : coords z = (a, b) := by
+  have h0 : omegaOCoords ((coords z).1 - a) ((coords z).2 - b) = 0 := by
+    apply Subtype.ext
+    change (algebraMap (𝓞 F) F) (omegaOCoords ((coords z).1 - a) ((coords z).2 - b)) =
+      (algebraMap (𝓞 F) F) (0 : 𝓞 F)
+    rw [omegaCoordsF_sub]
+    have h1 := congrArg (algebraMap (𝓞 F) F) (coords_spec z)
+    have h2 := congrArg (algebraMap (𝓞 F) F) h
+    rw [h1, h2]
+    simp
+  rcases omegaOCoords_eq_zero _ _ h0 with ⟨h1, h2⟩
+  ext <;> omega
+
+lemma omegaCoordsF_add (a b c d : ℤ) :
+    (algebraMap (𝓞 F) F) (omegaOCoords (a + c) (b + d)) =
+      (algebraMap (𝓞 F) F) (omegaOCoords a b) +
+        (algebraMap (𝓞 F) F) (omegaOCoords c d) := by
+  simp [omegaOCoords, omegaCoords]
+  ring
+
+lemma coords_add (x y : 𝓞 F) :
+    coords (x + y) = ((coords x).1 + (coords y).1, (coords x).2 + (coords y).2) := by
+  apply coords_unique
+  apply Subtype.ext
+  change (algebraMap (𝓞 F) F) (omegaOCoords ((coords x).1 + (coords y).1) ((coords x).2 + (coords y).2)) =
+    (algebraMap (𝓞 F) F) (x + y)
+  rw [omegaCoordsF_add]
+  have h1 := congrArg (algebraMap (𝓞 F) F) (coords_spec x)
+  have h2 := congrArg (algebraMap (𝓞 F) F) (coords_spec y)
+  rw [h1, h2]
+  rfl
+
+lemma omegaCoordsF_smul (n a b : ℤ) :
+    (algebraMap (𝓞 F) F) (omegaOCoords (n * a) (n * b)) = (n : F) *
+      (algebraMap (𝓞 F) F) (omegaOCoords a b) := by
+  simp [omegaOCoords, omegaCoords]
+  ring
+
+lemma coords_smul (n : ℤ) (x : 𝓞 F) : coords (n • x) = (n * (coords x).1, n * (coords x).2) := by
+  apply coords_unique
+  apply Subtype.ext
+  change (algebraMap (𝓞 F) F) (omegaOCoords (n * (coords x).1) (n * (coords x).2)) =
+    (algebraMap (𝓞 F) F) (n • x)
+  rw [omegaCoordsF_smul]
+  have h1 := congrArg (algebraMap (𝓞 F) F) (coords_spec x)
+  rw [h1]
+  simpa [zsmul_eq_mul] using (map_zsmul (algebraMap (𝓞 F) F) n x).symm
+
 end Imscribing.Millennium.StarkClassNumberLink
