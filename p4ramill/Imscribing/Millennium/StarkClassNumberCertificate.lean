@@ -241,4 +241,20 @@ def qRho (f : ℕ × ℕ × ℤ) : QForm :=
 theorem qRho_eq_rho : ∀ f ∈ reducedForms, qRho f = toQForm (rho f) := by
   native_decide
 
+
+/-- The GL₂ action composes as matrix multiplication. -/
+lemma qAct_comp (p q r t p' q' r' t' : ℤ) (f : QForm) :
+    qAct p q r t (qAct p' q' r' t' f) =
+      qAct (p' * p + q' * r) (p' * q + q' * t)
+        (r' * p + t' * r) (r' * q + t' * t) f := by
+  ext <;> simp [qAct] <;> ring_nf
+
+/-- The identity matrix acts trivially. -/
+lemma qAct_one (f : QForm) : qAct 1 0 0 1 f = f := by
+  ext <;> simp [qAct]
+
+/-- qSign is an involution. -/
+lemma qSign_involutive (f : QForm) : qSign (qSign f) = f := by
+  ext <;> simp [qSign]
+
 end Imscribing.Millennium.StarkClassNumberCertificate
