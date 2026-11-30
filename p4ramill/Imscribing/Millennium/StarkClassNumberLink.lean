@@ -11,6 +11,8 @@ CLINK atoms instantiated here:
 -/
 
 import Mathlib
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Imscribing.Millennium.StarkClassNumberField
 import Imscribing.Millennium.StarkClassNumberCertificate
 
@@ -19,6 +21,7 @@ namespace Imscribing.Millennium.StarkClassNumberLink
 set_option maxHeartbeats 800000
 
 open scoped NumberField nonZeroDivisors
+open Module
 open Imscribing.Millennium.StarkClassNumberField
 open Imscribing.Millennium.StarkClassNumberCertificate
 
@@ -894,5 +897,13 @@ lemma finrank_idealCoords (I : (Ideal (𝓞 F))⁰) :
       _ ≤ Module.finrank ℤ (ℤ × ℤ) := Submodule.finrank_le _
       _ = 2 := by simp
   omega
+
+
+/-- A Smith-normal-form basis of the coordinate image of an ideal. -/
+noncomputable def smithBasis (I : (Ideal (𝓞 F))⁰) :
+    Basis (Module.Free.ChooseBasisIndex ℤ (ℤ × ℤ)) ℤ (idealCoords (I : Ideal (𝓞 F))) :=
+  Submodule.smithNormalFormBotBasis (Module.Free.chooseBasis ℤ (ℤ × ℤ)) (by
+    rw [finrank_idealCoords I]
+    simp)
 
 end Imscribing.Millennium.StarkClassNumberLink
