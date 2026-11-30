@@ -1238,7 +1238,7 @@ theorem primitive_aggregate_grid_card (n : ℕ) :
 
 /-- The source's entropy stationarity factor for the multiplicity
     `Ωₙ(k) = choose(2n,k) * 3^k`. -/
-def supportEntropyStationarityFactor (p : ℝ) : ℝ :=
+noncomputable def supportEntropyStationarityFactor (p : ℝ) : ℝ :=
   Real.log (3 * (1 - p) / p)
 
 theorem support_entropy_stationary_at_three_quarters :
@@ -1391,7 +1391,7 @@ theorem macrostate_fiber_card_binomial_product {n : ℕ} (k : Fin 4 → ℕ) :
   exact single_coordinate_occupation_count_is_binomial (n := n) (k a)
 
 /-- Binary Shannon entropy, on the open probability interval. -/
-def binaryEntropy (p : ℝ) : ℝ :=
+noncomputable def binaryEntropy (p : ℝ) : ℝ :=
   -(p * Real.log p) - ((1 - p) * Real.log (1 - p))
 
 /-- The limiting four-coordinate entropy in filtration-independent primitive
@@ -1526,7 +1526,7 @@ end TensorThermodynamics
 namespace Lorentzian
 
 /-- The linear operator associated with `ηq = (1/2)J₄ - I₄`. -/
-def filtrationMetricOperator (q : Coord4) : Coord4 :=
+noncomputable def filtrationMetricOperator (q : Coord4) : Coord4 :=
   let s := coordinateSum4 q / 2
   ⟨s - q.x0, s - q.x1, s - q.x2, s - q.x3⟩
 
@@ -2340,7 +2340,7 @@ theorem imaginaryUnit_central (x : Module.End ℂ State) :
 
 /-- The concrete five-mode Fock representation supplies the CAR structure used
     by the Clifford derivation above. -/
-def carSystem : Fermions.CARSystem (Module.End ℂ State) where
+noncomputable def carSystem : Fermions.CARSystem (Module.End ℂ State) where
   creation := createEnd
   annihilation := annihilateEnd
   imaginary := imaginaryUnit
@@ -2614,10 +2614,12 @@ theorem majorana_clifford_relation (a b : Fin 10) :
       by_cases hab : a = b
       · subst hab
         rw [hA, fock_majorana_X_clifford ⟨a.val, ha⟩ ⟨a.val, ha⟩]
-        simp [Fermions.operatorDelta, cliffordDelta, natCast_two_eq_smul]
+        simp [Fermions.operatorDelta, cliffordDelta]
+        exact natCast_two_eq_smul
       · have hne : (⟨a.val, ha⟩ : Fin 5) ≠ ⟨b.val, hb⟩ := by
           intro h
-          exact hab (Fin.ext (congrArg Fin.val h))
+          injection h with hval
+          exact hab (Fin.ext hval)
         rw [hA, hB, fock_majorana_X_clifford ⟨a.val, ha⟩ ⟨b.val, hb⟩]
         simp [Fermions.operatorDelta, cliffordDelta, hab, hne]
     · have hA : majorana a = Fermions.majoranaX carSystem ⟨a.val, ha⟩ := by
@@ -2628,7 +2630,7 @@ theorem majorana_clifford_relation (a b : Fin 10) :
         intro h
         have hv := congrArg Fin.val h
         omega
-      rw [hA, hB, show cliffordDelta a b = 0 from by simp only [cliffordDelta, if_neg hne]]
+      rw [hA, hB, show cliffordDelta a b = 0 from if_neg hne]
       simp only [zero_mul, zero_smul]
       exact fock_mixed_majorana_clifford ⟨a.val, ha⟩ ⟨b.val - 5, by omega⟩
   · by_cases hb : b.val < 5
@@ -2641,7 +2643,7 @@ theorem majorana_clifford_relation (a b : Fin 10) :
         have hv := congrArg Fin.val h
         omega
       have h := fock_mixed_majorana_clifford ⟨b.val, hb⟩ ⟨a.val - 5, by omega⟩
-      rw [hA, hB, show cliffordDelta a b = 0 from by simp only [cliffordDelta, if_neg hne]]
+      rw [hA, hB, show cliffordDelta a b = 0 from if_neg hne]
       simp only [zero_mul, zero_smul]
       linear_combination h
     · have hA : majorana a = Fermions.majoranaY carSystem ⟨a.val - 5, by omega⟩ := by
@@ -2651,7 +2653,8 @@ theorem majorana_clifford_relation (a b : Fin 10) :
       by_cases hab : a = b
       · subst hab
         rw [hA, fock_majorana_Y_clifford ⟨a.val - 5, by omega⟩ ⟨a.val - 5, by omega⟩]
-        simp [Fermions.operatorDelta, cliffordDelta, natCast_two_eq_smul]
+        simp [Fermions.operatorDelta, cliffordDelta]
+        exact natCast_two_eq_smul
       · have hne : (⟨a.val - 5, by omega⟩ : Fin 5) ≠ ⟨b.val - 5, by omega⟩ := by
           intro h
           have hv : a.val - 5 = b.val - 5 := congrArg Fin.val h
