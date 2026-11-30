@@ -1337,4 +1337,28 @@ lemma class_eq_formZ (I : (Ideal (𝓞 F))⁰) :
   · rw [hIeq]
     simp
 
+
+/-- If m·J is an ideal with m nonzero, J is closed under multiplication by ω. -/
+lemma formIdealZ_closed_of_eq (I : (Ideal (𝓞 F))⁰) (m a b : ℤ) (hm : 0 < m)
+    (hIeq : (I : Ideal (𝓞 F)) =
+      Ideal.span ({omegaOCoords m 0} : Set (𝓞 F)) * formIdealZ a b) :
+    omegaO * omegaOCoords b 1 ∈ formIdealZ a b := by
+  have hm0 : omegaOCoords m 0 ≠ 0 := by
+    intro hz
+    exact (ne_of_gt hm) (omegaOCoords_eq_zero m 0 hz).1
+  have hbmem : omegaOCoords b 1 ∈ formIdealZ a b :=
+    Ideal.subset_span (by simp [formIdealZ])
+  have hprod : omegaOCoords m 0 * omegaOCoords b 1 ∈ (I : Ideal (𝓞 F)) := by
+    rw [hIeq, Ideal.mem_span_singleton_mul]
+    exact ⟨omegaOCoords b 1, hbmem, rfl⟩
+  have hmul : omegaO * (omegaOCoords m 0 * omegaOCoords b 1) ∈ (I : Ideal (𝓞 F)) :=
+    (I : Ideal (𝓞 F)).mul_mem_left _ hprod
+  rw [hIeq, Ideal.mem_span_singleton_mul] at hmul
+  rcases hmul with ⟨w, hw, hw_eq⟩
+  have heq : omegaOCoords m 0 * w = omegaOCoords m 0 * (omegaO * omegaOCoords b 1) := by
+    rw [hw_eq]
+    ring
+  have hw_eq' : w = omegaO * omegaOCoords b 1 := mul_left_cancel₀ hm0 heq
+  simpa [hw_eq'] using hw
+
 end Imscribing.Millennium.StarkClassNumberLink
