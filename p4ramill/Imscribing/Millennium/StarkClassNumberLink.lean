@@ -1370,4 +1370,88 @@ noncomputable def idealQuotEquiv (I : (Ideal (𝓞 F))⁰) :
   apply Submodule.Quotient.equiv p q coordEquiv
   rfl
 
+
+/-- The standard basis of ℤ × ℤ. -/
+noncomputable def z2Basis : Basis (Fin 2) ℤ (ℤ × ℤ) := Basis.finTwoProd ℤ
+
+lemma z2Basis_det (f : Fin 2 → ℤ × ℤ) :
+    z2Basis.det f = (Matrix.of (fun i j : Fin 2 => (![(f j).1, (f j).2] : Fin 2 → ℤ) i)).det := by
+  rw [Basis.det_apply]
+  apply congrArg Matrix.det
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [z2Basis, Basis.toMatrix_apply, Basis.finTwoProd, LinearEquiv.finTwoArrow]
+
+/-- The norm of I in terms of the HNF generators. -/
+lemma absNorm_eq_hnf_det (I : (Ideal (𝓞 F))⁰) (n k m : ℤ)
+    (hn : 0 < n) (hm : 0 < m)
+    (hspan : idealCoords (I : Ideal (𝓞 F)) =
+      Submodule.span ℤ ({((n, 0) : ℤ × ℤ), ((k, m) : ℤ × ℤ)} : Set (ℤ × ℤ))) :
+    Ideal.absNorm (I : Ideal (𝓞 F)) = (n * m).natAbs := by
+  classical
+  let L := idealCoords (I : Ideal (𝓞 F))
+  let v : Fin 2 → ℤ × ℤ := ![(n, 0), (k, m)]
+  have hrange : Set.range v = ({((n, 0) : ℤ × ℤ), ((k, m) : ℤ × ℤ)} : Set (ℤ × ℤ)) := by
+    ext y
+    constructor
+    · rintro ⟨i, rfl⟩
+      fin_cases i <;> simp [v]
+    · intro hy
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+      rcases hy with rfl | rfl
+      · exact ⟨0, rfl⟩
+      · exact ⟨1, rfl⟩
+  have hind : LinearIndependent ℤ v := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg i
+    have h2 := congrArg Prod.snd hg
+    simp [v] at h2
+    fin_cases i
+    · have h1 := congrArg Prod.fst hg
+      simp [v, h2.resolve_right (ne_of_gt hm)] at h1
+      exact h1.resolve_right (ne_of_gt hn)
+    · exact h2.resolve_right (ne_of_gt hm)
+  have hspanRange : Submodule.span ℤ (Set.range v) = L := by
+    rw [hrange, ← hspan]
+  let bL : Basis (Fin 2) ℤ L := Basis.mk (v := fun i => ⟨v i, by
+      rw [← hspanRange]
+      exact Submodule.subset_span ⟨i, rfl⟩⟩)
+    (by
+      rw [Fintype.linearIndependent_iff]
+      intro g hg i
+      have hg' : ∑ i, g i • v i = (0 : ℤ × ℤ) := by
+        simpa [smul_eq_mul] using congrArg Subtype.val hg
+      exact Fintype.linearIndependent_iff.mp hind g hg' i)
+    (by
+      intro z hz
+      have hzL : (z : ℤ × ℤ) ∈ Submodule.span ℤ (Set.range v) := by
+        rw [hspanRange]
+        exact z.property
+      rcases (Submodule.mem_span_range_iff_exists_fun ℤ).mp hzL with ⟨c, hc⟩
+      apply (Submodule.mem_span_range_iff_exists_fun ℤ).mpr
+      refine ⟨c, ?_⟩
+      have hcv : (∑ i, c i • v i : ℤ × ℤ) = (z : ℤ × ℤ) := by
+        simpa [smul_eq_mul] using hc
+      ext
+      · simpa [smul_eq_mul] using congrArg Prod.fst hcv
+      · simpa [smul_eq_mul] using congrArg Prod.snd hcv)
+  have hdetbL : (z2Basis.det (fun i => (bL i : ℤ × ℤ))).natAbs = (n * m).natAbs := by
+    rw [z2Basis_det]
+    rw [show (Matrix.of (fun i j : Fin 2 =>
+      (![((bL j : L) : ℤ × ℤ).1, ((bL j : L) : ℤ × ℤ).2] : Fin 2 → ℤ) i)).det = n * m by
+      rw [Matrix.det_fin_two]
+      simp [bL, v]]
+  have hindex : L.toAddSubgroup.index = (z2Basis.det (fun i => (bL i : ℤ × ℤ))).natAbs :=
+    AddSubgroup.index_eq_natAbs_det z2Basis L.toAddSubgroup bL
+  have hcard : Ideal.absNorm (I : Ideal (𝓞 F)) = L.toAddSubgroup.index := by
+    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply]
+    change Nat.card (𝓞 F ⧸ (I : Ideal (𝓞 F)).restrictScalars ℤ) =
+      (idealCoords (I : Ideal (𝓞 F))).toAddSubgroup.index
+    have hq := Nat.card_congr (idealQuotEquiv I).toEquiv
+    rw [hq]
+    change Nat.card ((ℤ × ℤ) ⧸ (idealCoords (I : Ideal (𝓞 F))).toAddSubgroup) =
+      (idealCoords (I : Ideal (𝓞 F))).toAddSubgroup.index
+    rw [AddSubgroup.index_eq_card]
+  rw [hcard, hindex, hdetbL]
+
 end Imscribing.Millennium.StarkClassNumberLink
