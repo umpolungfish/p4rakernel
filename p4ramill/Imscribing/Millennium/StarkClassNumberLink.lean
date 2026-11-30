@@ -906,4 +906,231 @@ noncomputable def smithBasis (I : (Ideal (𝓞 F))⁰) :
     rw [finrank_idealCoords I]
     simp)
 
+
+/-- The predicate that m occurs as a positive absolute second coordinate. -/
+def HasSecond (I : (Ideal (𝓞 F))⁰) (m : ℕ) : Prop :=
+  ∃ v ∈ idealCoords (I : Ideal (𝓞 F)), 0 < v.2.natAbs ∧ v.2.natAbs = m
+
+lemma exists_hasSecond (I : (Ideal (𝓞 F))⁰) : ∃ m, HasSecond I m := by
+  let a : ℕ := Ideal.absNorm (I : Ideal (𝓞 F))
+  have ha : a ≠ 0 := Ideal.absNorm_ne_zero_of_nonZeroDivisors I
+  refine ⟨a, ?_⟩
+  have hz0 : ((a : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F)) := by
+    change ((Ideal.absNorm (I : Ideal (𝓞 F)) : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F))
+    exact (Ideal.span_singleton_absNorm_le (I : Ideal (𝓞 F))) (Ideal.subset_span (by simp))
+  have hzmul : omegaO * ((a : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F)) := I.1.mul_mem_left _ hz0
+  refine ⟨((0 : ℤ), (a : ℤ)), ?_, by omega, ?_⟩
+  · rw [idealCoords, Submodule.mem_map]
+    refine ⟨omegaOCoords 0 (a : ℤ), ?_, ?_⟩
+    · simpa [omegaOCoords, omegaOCoords_mul, mul_comm] using hzmul
+    · apply coords_unique
+      rfl
+  · simp
+
+/-- The minimal positive absolute second coordinate in the coordinate image. -/
+noncomputable def minSecond (I : (Ideal (𝓞 F))⁰) : ℕ := by
+  classical
+  exact Nat.find (exists_hasSecond I)
+
+lemma minSecond_spec (I : (Ideal (𝓞 F))⁰) : HasSecond I (minSecond I) := by
+  classical
+  exact Nat.find_spec (exists_hasSecond I)
+
+lemma minSecond_min (I : (Ideal (𝓞 F))⁰) {v : ℤ × ℤ} (hv : v ∈ idealCoords (I : Ideal (𝓞 F)))
+    (hv0 : v.2 ≠ 0) : minSecond I ≤ v.2.natAbs := by
+  classical
+  exact Nat.find_min' (exists_hasSecond I) ⟨v, hv, Int.natAbs_pos.mpr hv0, rfl⟩
+
+
+/-- A vector in the image whose second coordinate is exactly minSecond. -/
+lemma exists_minSecond_vec (I : (Ideal (𝓞 F))⁰) :
+    ∃ v ∈ idealCoords (I : Ideal (𝓞 F)), v.2 = (minSecond I : ℤ) := by
+  rcases minSecond_spec I with ⟨v, hv, hpos, hnat⟩
+  by_cases hsign : 0 ≤ v.2
+  · refine ⟨v, hv, ?_⟩
+    have : v.2 = (v.2.natAbs : ℤ) := by exact (Int.natAbs_of_nonneg hsign).symm
+    rw [this, hnat]
+  · refine ⟨-v, (idealCoords (I : Ideal (𝓞 F))).neg_mem hv, ?_⟩
+    have hs : v.2 ≤ 0 := le_of_not_ge hsign
+    have hneg : (-v).2 = (v.2.natAbs : ℤ) := by
+      change -v.2 = (v.2.natAbs : ℤ)
+      have hnn : 0 ≤ -v.2 := by linarith
+      have hnatneg : ((-v.2).natAbs : ℤ) = -v.2 := by exact Int.natAbs_of_nonneg hnn
+      have habs : (-v.2).natAbs = v.2.natAbs := by rw [Int.natAbs_neg]
+      rw [← habs, hnatneg]
+    rw [hneg, hnat]
+
+lemma minSecond_dvd_snd (I : (Ideal (𝓞 F))⁰) {v : ℤ × ℤ}
+    (hv : v ∈ idealCoords (I : Ideal (𝓞 F))) : (minSecond I : ℤ) ∣ v.2 := by
+  rcases exists_minSecond_vec I with ⟨w, hw, hw2⟩
+  let m : ℤ := minSecond I
+  have hmpos : 0 < m := by
+    rcases minSecond_spec I with ⟨_, _, h, hnat⟩
+    have : 0 < minSecond I := by omega
+    change 0 < (minSecond I : ℤ)
+    exact_mod_cast this
+  let q : ℤ := v.2 / m
+  let r : ℤ := v.2 % m
+  have hdecomp : v.2 = q * m + r := by
+    dsimp [q, r]
+    rw [Int.ediv_mul_add_emod]
+  have hwmem := (idealCoords (I : Ideal (𝓞 F))).sub_mem hv ((idealCoords (I : Ideal (𝓞 F))).smul_mem q hw)
+  have hr2 : (v - q • w).2 = r := by
+    simp [hw2]
+    linarith
+  have hr0 : r = 0 := by
+    by_contra hrne
+    have hrlt : r.natAbs < m := by
+      have hnonneg : 0 ≤ r := Int.emod_nonneg _ (ne_of_gt hmpos)
+      have hlt : r < m := Int.emod_lt_of_pos _ hmpos
+      have hrnat : (r.natAbs : ℤ) = r := by
+        exact Int.natAbs_of_nonneg hnonneg
+      have hlt' : (r.natAbs : ℤ) < m := by rw [hrnat]; exact hlt
+      exact_mod_cast hlt' 
+    have hne2 : (v - q • w).2 ≠ 0 := by
+      intro h
+      apply hrne
+      rw [← hr2]
+      exact h
+    have hmin := minSecond_min I hwmem hne2
+    have hnat_eq : (v - q • w).2.natAbs = r.natAbs := by rw [hr2]
+    rw [hnat_eq] at hmin
+    omega
+  rw [hdecomp, hr0, add_zero]
+  exact ⟨q, by ring⟩
+
+
+/-- Predicate: n occurs as a positive absolute first coordinate with zero second coordinate. -/
+def HasFirstZero (I : (Ideal (𝓞 F))⁰) (n : ℕ) : Prop :=
+  ∃ v ∈ idealCoords (I : Ideal (𝓞 F)), v.2 = 0 ∧ 0 < v.1.natAbs ∧ v.1.natAbs = n
+
+lemma exists_hasFirstZero (I : (Ideal (𝓞 F))⁰) : ∃ n, HasFirstZero I n := by
+  let a : ℕ := Ideal.absNorm (I : Ideal (𝓞 F))
+  have ha : a ≠ 0 := Ideal.absNorm_ne_zero_of_nonZeroDivisors I
+  refine ⟨a, ?_⟩
+  have hz : ((a : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F)) := by
+    change ((Ideal.absNorm (I : Ideal (𝓞 F)) : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F))
+    exact (Ideal.span_singleton_absNorm_le (I : Ideal (𝓞 F))) (Ideal.subset_span (by simp))
+  have hmem : ((a : ℤ), (0 : ℤ)) ∈ idealCoords (I : Ideal (𝓞 F)) := by
+    rw [idealCoords, Submodule.mem_map]
+    exact ⟨(a : 𝓞 F), hz, by apply coords_unique; simp [omegaOCoords, omegaOCoords_zero]⟩
+  exact ⟨((a : ℤ), (0 : ℤ)), hmem, rfl, by omega, by simp⟩
+
+noncomputable def minFirst (I : (Ideal (𝓞 F))⁰) : ℕ := by
+  classical
+  exact Nat.find (exists_hasFirstZero I)
+
+lemma minFirst_spec (I : (Ideal (𝓞 F))⁰) : HasFirstZero I (minFirst I) := by
+  classical
+  exact Nat.find_spec (exists_hasFirstZero I)
+
+lemma minFirst_min (I : (Ideal (𝓞 F))⁰) {v : ℤ × ℤ}
+    (hv : v ∈ idealCoords (I : Ideal (𝓞 F))) (hv2 : v.2 = 0) (hv1 : v.1 ≠ 0) :
+    minFirst I ≤ v.1.natAbs := by
+  classical
+  exact Nat.find_min' (exists_hasFirstZero I) ⟨v, hv, hv2, Int.natAbs_pos.mpr hv1, rfl⟩
+
+lemma exists_minFirst_vec (I : (Ideal (𝓞 F))⁰) :
+    ∃ v ∈ idealCoords (I : Ideal (𝓞 F)), v.2 = 0 ∧ v.1 = (minFirst I : ℤ) := by
+  rcases minFirst_spec I with ⟨v, hv, hv2, hpos, hnat⟩
+  by_cases hsign : 0 ≤ v.1
+  · refine ⟨v, hv, hv2, ?_⟩
+    have : v.1 = (v.1.natAbs : ℤ) := (Int.natAbs_of_nonneg hsign).symm
+    rw [this, hnat]
+  · refine ⟨-v, (idealCoords (I : Ideal (𝓞 F))).neg_mem hv, by simp [hv2], ?_⟩
+    have hs : v.1 ≤ 0 := le_of_not_ge hsign
+    have hnn : 0 ≤ -v.1 := by linarith
+    have hnatneg : ((-v.1).natAbs : ℤ) = -v.1 := Int.natAbs_of_nonneg hnn
+    have habs : (-v.1).natAbs = v.1.natAbs := by rw [Int.natAbs_neg]
+    change -v.1 = (minFirst I : ℤ)
+    rw [← hnatneg, habs, hnat]
+
+lemma minFirst_dvd_fst (I : (Ideal (𝓞 F))⁰) {v : ℤ × ℤ}
+    (hv : v ∈ idealCoords (I : Ideal (𝓞 F))) (hv2 : v.2 = 0) : (minFirst I : ℤ) ∣ v.1 := by
+  rcases exists_minFirst_vec I with ⟨w, hw, hw2, hw1⟩
+  let m : ℤ := minFirst I
+  have hmpos : 0 < m := by
+    rcases minFirst_spec I with ⟨_, _, _, h, hnat⟩
+    have : 0 < minFirst I := by omega
+    change 0 < (minFirst I : ℤ)
+    exact_mod_cast this
+  let q : ℤ := v.1 / m
+  let r : ℤ := v.1 % m
+  have hdecomp : v.1 = q * m + r := by
+    dsimp [q, r]
+    rw [Int.ediv_mul_add_emod]
+  have hwmem := (idealCoords (I : Ideal (𝓞 F))).sub_mem hv ((idealCoords (I : Ideal (𝓞 F))).smul_mem q hw)
+  have hw2' : (v - q • w).2 = 0 := by simp [hv2, hw2]
+  have hr2 : (v - q • w).1 = r := by simp [hw1]; linarith
+  have hr0 : r = 0 := by
+    by_contra hrne
+    have hnonneg : 0 ≤ r := Int.emod_nonneg _ (ne_of_gt hmpos)
+    have hlt : r < m := Int.emod_lt_of_pos _ hmpos
+    have hrnat : (r.natAbs : ℤ) = r := Int.natAbs_of_nonneg hnonneg
+    have hlt' : (r.natAbs : ℤ) < m := by rw [hrnat]; exact hlt
+    have hlt'' : (r.natAbs : ℤ) < (minFirst I : ℤ) := by simpa [m] using hlt'
+    have hltNat : r.natAbs < minFirst I := by exact_mod_cast hlt''
+    have hne1 : (v - q • w).1 ≠ 0 := by
+      intro h
+      apply hrne
+      rw [← hr2]
+      exact h
+    have hmin := minFirst_min I hwmem hw2' hne1
+    have heq : (v - q • w).1.natAbs = r.natAbs := by rw [hr2]
+    rw [heq] at hmin
+    omega
+  rw [hdecomp, hr0, add_zero]
+  exact ⟨q, by ring⟩
+
+
+/-- Hermite normal form of the coordinate image of an ideal. -/
+theorem idealCoords_hnf (I : (Ideal (𝓞 F))⁰) :
+    ∃ n k m : ℤ, 0 < n ∧ 0 < m ∧
+      idealCoords (I : Ideal (𝓞 F)) =
+        Submodule.span ℤ ({((n, 0) : ℤ × ℤ), ((k, m) : ℤ × ℤ)} : Set (ℤ × ℤ)) := by
+  rcases exists_minSecond_vec I with ⟨w, hw, hw2⟩
+  rcases exists_minFirst_vec I with ⟨u, hu, hu2, hu1⟩
+  let n : ℤ := minFirst I
+  let m : ℤ := minSecond I
+  let k : ℤ := w.1
+  refine ⟨n, k, m, ?_, ?_, ?_⟩
+  · change 0 < (minFirst I : ℤ)
+    rcases minFirst_spec I with ⟨_, _, _, h, hnat⟩
+    have : 0 < minFirst I := by omega
+    exact_mod_cast this
+  · change 0 < (minSecond I : ℤ)
+    rcases minSecond_spec I with ⟨_, _, h, hnat⟩
+    have : 0 < minSecond I := by omega
+    exact_mod_cast this
+  · change w.2 = m at hw2
+    apply le_antisymm
+    · intro v hv
+      rcases minSecond_dvd_snd I hv with ⟨q, hq⟩
+      change v.2 = m * q at hq
+      have hwmem := (idealCoords (I : Ideal (𝓞 F))).sub_mem hv
+        ((idealCoords (I : Ideal (𝓞 F))).smul_mem q hw)
+      have hwzero : (v - q • w).2 = 0 := by
+        simp [hw2, hq]
+        ring
+      rcases minFirst_dvd_fst I hwmem hwzero with ⟨p, hp⟩
+      apply Submodule.mem_span_pair.mpr
+      refine ⟨p, q, ?_⟩
+      ext
+      · simp [hu1, k, n]
+        have hp' : v.1 - q * w.1 = n * p := by
+          simpa [n, mul_comm] using hp
+        change p * n + q * w.1 = v.1
+        rw [mul_comm p n]
+        linarith
+      · simp [hu2, hw2, hq, m]
+        exact mul_comm q (minSecond I : ℤ)
+    · apply Submodule.span_le.mpr
+      intro z hz
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+      rcases hz with rfl | rfl
+      · have hnu : u = ((n, 0) : ℤ × ℤ) := by ext <;> simp [hu1, hu2, n]
+        simpa [← hnu] using hu
+      · have hkw : w = ((k, m) : ℤ × ℤ) := by ext <;> simp [hw2, k, m]
+        simpa [← hkw] using hw
+
 end Imscribing.Millennium.StarkClassNumberLink
