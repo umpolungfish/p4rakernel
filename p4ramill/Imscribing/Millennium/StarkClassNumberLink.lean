@@ -1361,4 +1361,13 @@ lemma formIdealZ_closed_of_eq (I : (Ideal (𝓞 F))⁰) (m a b : ℤ) (hm : 0 < 
   have hw_eq' : w = omegaO * omegaOCoords b 1 := mul_left_cancel₀ hm0 heq
   simpa [hw_eq'] using hw
 
+/-- The quotient of 𝓞 F by I is additively equivalent to ℤ² modulo the HNF lattice. -/
+noncomputable def idealQuotEquiv (I : (Ideal (𝓞 F))⁰) :
+    (𝓞 F ⧸ (I : Ideal (𝓞 F)).restrictScalars ℤ) ≃ₗ[ℤ]
+      ((ℤ × ℤ) ⧸ idealCoords (I : Ideal (𝓞 F))) := by
+  let p := (I : Ideal (𝓞 F)).restrictScalars ℤ
+  let q := idealCoords (I : Ideal (𝓞 F))
+  apply Submodule.Quotient.equiv p q coordEquiv
+  rfl
+
 end Imscribing.Millennium.StarkClassNumberLink
