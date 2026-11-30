@@ -1456,8 +1456,8 @@ lemma absNorm_eq_hnf_det (I : (Ideal (𝓞 F))⁰) (n k m : ℤ)
 
 
 /-- The divisibility needed for the third quadratic-form coefficient. -/
-lemma hnf_coeff_dvd (I : (Ideal (𝓞 F))⁰) :
-    ∃ a b : ℤ, ∃ hJ : formIdealZ a b ≠ ⊥, 0 < a ∧
+lemma hnf_coeff_dvd (I : (Ideal (𝓞 F))⁰) (hbound : Ideal.absNorm (I : Ideal (𝓞 F)) ≤ 1023) :
+    ∃ a b : ℤ, ∃ hJ : formIdealZ a b ≠ ⊥, 0 < a ∧ a ≤ 1023 ∧
       a ∣ b ^ 2 + b - 1047551 ∧
       ClassGroup.mk0 I = ClassGroup.mk0 ⟨formIdealZ a b,
         mem_nonZeroDivisors_iff_ne_zero.mpr hJ⟩ := by
@@ -1495,8 +1495,13 @@ lemma hnf_coeff_dvd (I : (Ideal (𝓞 F))⁰) :
     apply mul_left_cancel₀ hm2ne
     ring_nf at hz ⊢
     exact hz
+  have hale : a ≤ 1023 := by
+    have hboundZ : (Ideal.absNorm (I : Ideal (𝓞 F)) : ℤ) ≤ 1023 := by exact_mod_cast hbound
+    rw [hnorm] at hboundZ
+    have hm1 : 1 ≤ m := by omega
+    nlinarith
   have hJne : formIdealZ a b ≠ ⊥ := formIdealZ_ne_bot a b (ne_of_gt hapos)
-  refine ⟨a, b, hJne, hapos, ha_dvd, ?_⟩
+  refine ⟨a, b, hJne, hapos, hale, ha_dvd, ?_⟩
   have hma : omegaOCoords m 0 * omegaOCoords a 0 = omegaOCoords n 0 := by
     apply Subtype.ext
     simp [omegaOCoords, omegaOCoords_mul, omegaOCoords_zero, ha]
@@ -1530,5 +1535,149 @@ lemma hnf_coeff_dvd (I : (Ideal (𝓞 F))⁰) :
     exact (ne_of_gt hm) (omegaOCoords_eq_zero m 0 hzero).1
   · rw [hIeq]
     simp
+
+
+
+/-- Shifting the second generator by a multiple of the first does not change
+    the coordinate form ideal. -/
+lemma formIdealZ_shift (a b k : ℤ) : formIdealZ a b = formIdealZ a (b + a * k) := by
+  unfold formIdealZ
+  apply le_antisymm
+  · apply Ideal.span_le.mpr
+    intro z hz
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+    rcases hz with rfl | rfl
+    · exact Ideal.subset_span (by simp)
+    · let J := Ideal.span ({omegaOCoords a 0, omegaOCoords (b + a * k) 1} : Set (𝓞 F))
+      have ha : omegaOCoords a 0 ∈ J := Ideal.subset_span (by simp)
+      have hak_eq : omegaOCoords (a * (-k)) 0 = algebraMap ℤ (𝓞 F) (-k) * omegaOCoords a 0 := by
+        ext
+        simp [omegaOCoords]
+        ring
+      have hnegmem : omegaOCoords (a * (-k)) 0 ∈ J := by
+        rw [hak_eq]
+        exact J.mul_mem_left _ ha
+      have hsum : omegaOCoords b 1 = omegaOCoords (b + a * k) 1 + omegaOCoords (a * (-k)) 0 := by
+        ext
+        simp [omegaOCoords]
+        ring
+      rw [hsum]
+      exact J.add_mem (Ideal.subset_span (by simp)) hnegmem
+  · apply Ideal.span_le.mpr
+    intro z hz
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+    rcases hz with rfl | rfl
+    · exact Ideal.subset_span (by simp)
+    · let J := Ideal.span ({omegaOCoords a 0, omegaOCoords b 1} : Set (𝓞 F))
+      have ha : omegaOCoords a 0 ∈ J := Ideal.subset_span (by simp)
+      have hak_eq : omegaOCoords (a * k) 0 = algebraMap ℤ (𝓞 F) k * omegaOCoords a 0 := by
+        ext
+        simp [omegaOCoords]
+        ring
+      have hkmem : omegaOCoords (a * k) 0 ∈ J := by
+        rw [hak_eq]
+        exact J.mul_mem_left _ ha
+      have hsum : omegaOCoords (b + a * k) 1 = omegaOCoords b 1 + omegaOCoords (a * k) 0 := by
+        ext
+        simp [omegaOCoords]
+        ring
+      rw [hsum]
+      exact J.add_mem (Ideal.subset_span (by simp)) hkmem
+
+/-- The coordinate form ideal agrees with the reduced-form ideal at a form. -/
+lemma formIdealZ_eq_formIdeal (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    formIdealZ (f.1 : ℤ) (((f.2.1 / 2 : ℕ) : ℤ)) = formIdeal f := by
+  unfold formIdealZ formIdeal
+  apply congrArg Ideal.span
+  ext z
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro (rfl | rfl)
+    · simp [omegaOCoords_zero]
+    · simp [omegaOCoords]
+  · rintro (rfl | rfl)
+    · simp [omegaOCoords_zero]
+    · simp [omegaOCoords]
+
+/-- The reduced form attached to a small coordinate form ideal. -/
+lemma small_form_represented (a b : ℤ) (ha : 0 < a) (hale : a ≤ 1023)
+    (hdvd : a ∣ b ^ 2 + b - 1047551) :
+    ∃ f : ℕ × ℕ × ℤ, f ∈ reducedForms ∧ formIdealZ a b = formIdeal f := by
+  have hbmod_nonneg : 0 ≤ b % a := Int.emod_nonneg b (ne_of_gt ha)
+  have hbmod_lt : b % a < a := Int.emod_lt_of_pos b ha
+  have hbmod_eq : ((b % a).toNat : ℤ) = b % a := Int.toNat_of_nonneg hbmod_nonneg
+  have hcong : b ≡ b % a [ZMOD a] := (Int.mod_modEq b a).symm
+  have hsub : b ^ 2 + b - 1047551 ≡ (b % a) ^ 2 + (b % a) - 1047551 [ZMOD a] :=
+    (hcong.pow 2).add hcong |>.sub (Int.ModEq.refl 1047551)
+  have hdiff : a ∣ ((b % a) ^ 2 + (b % a) - 1047551) - (b ^ 2 + b - 1047551) :=
+    Int.modEq_iff_dvd.mp hsub
+  have hbmod_dvd : a ∣ (b % a) ^ 2 + (b % a) - 1047551 := by
+    have hs := dvd_add hdvd hdiff
+    convert hs using 1 <;> ring
+  let A : Fin 1024 := ⟨a.toNat, by omega⟩
+  let B : Fin 1024 := ⟨(b % a).toNat, by omega⟩
+  have hA0 : A.val ≠ 0 := by
+    dsimp [A]
+    omega
+  have hBA : B.val < A.val := by
+    dsimp [A, B]
+    omega
+  have hAval : (A.val : ℤ) = a := by simp [A, Int.toNat_of_nonneg (le_of_lt ha)]
+  have hBval : (B.val : ℤ) = b % a := by simp [B, hbmod_eq]
+  have hAdvd : (A.val : ℤ) ∣ (B.val : ℤ) ^ 2 + B.val - 1047551 := by
+    rw [hAval, hBval]
+    exact hbmod_dvd
+  let f := formShift A.val B.val
+  have hfmem : f ∈ reducedForms := shift_mem_reduced A B hA0 hBA hAdvd
+  have hfshift : ((f.2.1 / 2 : ℕ) : ℤ) = (B.val : ℤ) + (A.val : ℤ) * shiftK A.val B.val :=
+    shift_eq A B hA0 hBA hAdvd
+  refine ⟨f, hfmem, ?_⟩
+  calc
+    formIdealZ a b = formIdealZ a ((b % a) + a * (b / a)) := by rw [Int.emod_add_mul_ediv]
+    _ = formIdealZ a (b % a) := (formIdealZ_shift a (b % a) (b / a)).symm
+    _ = formIdealZ a ((b % a) + a * shiftK A.val B.val) := formIdealZ_shift a (b % a) (shiftK A.val B.val)
+    _ = formIdealZ (f.1 : ℤ) (((f.2.1 / 2 : ℕ) : ℤ)) := by
+      have hf1 : f.1 = A.val := by simp [f, formShift]
+      rw [hf1, hAval, hfshift, hAval, hBval]
+    _ = formIdeal f := formIdealZ_eq_formIdeal f hfmem
+
+
+
+/-- Equal ideals carry equal classes, independently of the nonzero proofs. -/
+lemma mk0_eq_of_eq {J K : Ideal (𝓞 F)} (hJ : J ≠ ⊥) (hK : K ≠ ⊥) (hJK : J = K) :
+    ClassGroup.mk0 ⟨J, mem_nonZeroDivisors_iff_ne_zero.mpr hJ⟩ =
+      ClassGroup.mk0 ⟨K, mem_nonZeroDivisors_iff_ne_zero.mpr hK⟩ := by
+  apply ClassGroup.mk0_eq_mk0_iff.mpr
+  refine ⟨1, 1, one_ne_zero, one_ne_zero, ?_⟩
+  simpa [hJK]
+
+/-- Every ideal class is represented by one of the 64 cycle representatives. -/
+lemma repClass_surjective : Function.Surjective repClass := by
+  intro C
+  obtain ⟨I, hI, hbound⟩ := holobound_ideal C
+  obtain ⟨a, b, hJ, hapos, hale, hdvd, hclass⟩ := hnf_coeff_dvd I hbound
+  obtain ⟨f, hf, hform⟩ := small_form_represented a b hapos hale hdvd
+  let r : {f : ℕ × ℕ × ℤ // f ∈ cycleReps} := ⟨cycleMin f, by
+    rw [cycleReps]
+    simp only [List.mem_toFinset, List.mem_map]
+    exact ⟨f, hf, rfl⟩⟩
+  refine ⟨r, ?_⟩
+  calc
+    repClass r = classOfForm f hf := repClass_of_form f hf
+    _ = ClassGroup.mk0 ⟨formIdeal f, mem_nonZeroDivisors_iff_ne_zero.mpr
+        (formIdeal_ne_bot f hf)⟩ := rfl
+    _ = ClassGroup.mk0 ⟨formIdealZ a b, mem_nonZeroDivisors_iff_ne_zero.mpr hJ⟩ :=
+      (mk0_eq_of_eq (formIdealZ_ne_bot a b (ne_of_gt hapos)) (formIdeal_ne_bot f hf) hform).symm
+    _ = ClassGroup.mk0 I := hclass.symm
+    _ = C := hI
+
+/-- The class number is at most the number of reduction cycles. -/
+lemma classNumber_le_64 : NumberField.classNumber F ≤ 64 := by
+  rw [NumberField.classNumber]
+  calc
+    Fintype.card (ClassGroup (𝓞 F)) ≤ Fintype.card {f : ℕ × ℕ × ℤ // f ∈ cycleReps} :=
+      Fintype.card_le_of_surjective repClass repClass_surjective
+    _ = cycleReps.card := by rw [Fintype.card_coe]
+    _ = 64 := cycleReps_card
 
 end Imscribing.Millennium.StarkClassNumberLink
