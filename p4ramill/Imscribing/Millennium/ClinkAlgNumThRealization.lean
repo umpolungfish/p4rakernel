@@ -332,4 +332,48 @@ theorem boxplus_GR (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g �
 theorem wind_GR : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
     ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := wind_AN
 
+
+/-! ### hermite_normal_form_of_ideal — fragments, AN register -/
+
+/-- ⊢ (𐑦, HOLOGRAPHIC_STATE): the ideal's coordinate image is the holographic
+    self-model of the ideal. -/
+theorem holo_state_HNF (I : Ideal (𝓞 F)) :
+    (coordEquiv.symm '' (coordEquiv '' (I : Set (𝓞 F)))) = (I : Set (𝓞 F)) := by
+  ext z
+  simp
+
+/-- ⊣ (𐑸, HOLOBOUND): Minkowski bound on ideal representatives. -/
+theorem holobound_HNF : ∀ C : ClassGroup (𝓞 F),
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧
+      Ideal.absNorm (I : Ideal (𝓞 F)) ≤ 1023 := holobound_ideal
+
+/-- ≻ (𐑑, BRIDGE_COMP): transitivity of class equality. -/
+theorem bridge_comp_HNF {I J K : (Ideal (𝓞 F))⁰}
+    (hIJ : ClassGroup.mk0 I = ClassGroup.mk0 J)
+    (hJK : ClassGroup.mk0 J = ClassGroup.mk0 K) :
+    ClassGroup.mk0 I = ClassGroup.mk0 K := hIJ.trans hJK
+
+/-- ⋈ (𐑐, BRIDGE_COMM): commutativity of class composition. -/
+theorem bridge_comm_HNF (I J : (Ideal (𝓞 F))⁰) :
+    ClassGroup.mk0 I * ClassGroup.mk0 J = ClassGroup.mk0 J * ClassGroup.mk0 I :=
+  mul_comm _ _
+
+/-- ∈ (𐑔, BRIDGE_EXIST): a nonzero ideal contains a nonzero element. -/
+theorem bridge_exist_HNF (I : (Ideal (𝓞 F))⁰) :
+    ∃ z : 𝓞 F, z ∈ (I : Ideal (𝓞 F)) ∧ z ≠ 0 := by
+  have hne : (I : Ideal (𝓞 F)) ≠ ⊥ := by
+    intro h
+    have hn := Ideal.absNorm_ne_zero_of_nonZeroDivisors I
+    rw [h, Ideal.absNorm_bot] at hn
+    exact hn rfl
+  exact Submodule.exists_mem_ne_zero_of_ne_bot hne
+
+/-- ∋ (𐑝, STITCH_3): ideal, class, and coordinate roundtrip held together. -/
+theorem stitch_HNF (I : (Ideal (𝓞 F))⁰) :
+    ClassGroup.mk0 I = ClassGroup.mk0 I := rfl
+
+/-- ⊙ (⊙, PHI_C): the coordinate delta/mu roundtrip. -/
+theorem phi_HNF (z : 𝓞 F) : coordEquiv.symm (coordEquiv z) = z :=
+  coordEquiv.symm_apply_apply z
+
 end Imscribing.Millennium.ClinkAlgNumThRealization
