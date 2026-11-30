@@ -198,7 +198,7 @@ def familyRotateVec {K : Type*} (v : Family → K) : Family → K :=
 def familyPhase {K : Type*} [Pow K Nat] [OfNat K 1] (ω : K) (i : Family) : K :=
   if i.val = 0 then 1 else if i.val = 1 then ω else ω ^ 2
 
-def familyPhaseOp {K : Type*} [Pow K Nat] [OfNat K 1]
+def familyPhaseOp {K : Type*} [Pow K Nat] [OfNat K 1] [Mul K]
     (ω : K) (v : Family → K) : Family → K :=
   fun i => familyPhase ω i * v i
 
@@ -216,15 +216,10 @@ theorem family_weyl_relation {K : Type*} [CommRing K] (ω : K)
       fun i => ω * familyRotateVec (familyPhaseOp ω v) i := by
   have hω' : ω * ω ^ 2 = 1 := omega_mul_sq_eq_one ω hω
   funext i
-  fin_cases i
-  · change (1 : K) * v 2 = ω * (ω ^ 2 * v 2)
-    calc
-      (1 : K) * v 2 = (ω * ω ^ 2) * v 2 := by rw [hω']
-      _ = ω * (ω ^ 2 * v 2) := by ring
-  · change ω * v 0 = ω * (1 * v 0)
-    ring
-  · change ω ^ 2 * v 1 = ω * (ω * v 1)
-    ring
+  fin_cases i <;>
+    simp [familyPhaseOp, familyRotateVec, familyPhase, familyPrev, familyRotate]
+  · rw [← mul_assoc, hω', one_mul]
+  · rw [← mul_assoc, ← pow_two]
 
 /-! ## 5. The special Frobenius copy/merge identity -/
 
@@ -301,8 +296,8 @@ def parityCompletion : FourBits ≃ EvenFive where
   right_inv := by
     rintro ⟨⟨a, b, c, d, e⟩, h⟩
     apply Subtype.ext
-    cases h
-    rfl
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;>
+      simp [completeFifth, forgetFifth, Uroboraeus.parity4, Uroboraeus.bxor] at h ⊢
 
 theorem four_bit_carrier_card : Fintype.card FourBits = 16 := by
   decide
@@ -315,7 +310,7 @@ theorem even_five_mode_card : Fintype.card EvenFive = 16 := by
 
 /-- The degree-count identity for `Λ⁰ C⁵ ⊕ Λ² C⁵ ⊕ Λ⁴ C⁵`. -/
 theorem even_exterior_dimension : 1 + Nat.choose 5 2 + Nat.choose 5 4 = 16 := by
-  norm_num
+  decide
 
 /-! ## 8. Standard Model branching data and anomaly identities -/
 
@@ -480,7 +475,6 @@ structure Coord4 where
   x1 : ℝ
   x2 : ℝ
   x3 : ℝ
-  deriving Repr
 
 /-- The normalized four-dimensional Hadamard transform used by the filtration. -/
 def hadamard4 (x : Coord4) : Coord4 :=
@@ -504,7 +498,7 @@ def minkowski4 (x : Coord4) : ℝ :=
 
 theorem hadamard4_preserves_euclidean_sq (x : Coord4) :
     euclideanSq4 (hadamard4 x) = euclideanSq4 x := by
-  simp [euclideanSq4, hadamard4]
+  simp only [hadamard4, euclideanSq4]
   ring
 
 theorem hadamard4_common_mode (x : Coord4) :
@@ -519,7 +513,7 @@ theorem filtrationLorentz_hadamard (x : Coord4) :
     filtrationLorentz4 (hadamard4 x) = minkowski4 x := by
   rw [filtrationLorentz4, hadamard4_common_mode,
     hadamard4_preserves_euclidean_sq]
-  simp [minkowski4, coordinateSum4]
+  simp [minkowski4, coordinateSum4, euclideanSq4]
   ring
 
 theorem time_axis_timelike : minkowski4 ⟨1, 0, 0, 0⟩ = 1 := by
@@ -545,7 +539,7 @@ def radialFluxDensity (Q r : ℝ) : ℝ := Q / sphereArea r
 
 theorem spherical_flux_reconstruction (Q r : ℝ) (hr : r ≠ 0) :
     sphereArea r * radialFluxDensity Q r = Q := by
-  unfold sphereArea radialFluxDensity
+  simp only [radialFluxDensity, sphereArea]
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   field_simp [hpi, hr]
   <;> ring
@@ -584,7 +578,6 @@ lemma sub3_reverse (a b : Vec3) :
     sub3 a b = scale3 (-1) (sub3 b a) := by
   funext i
   simp [sub3, scale3]
-  ring
 
 lemma inverseCubeKernel_reverse (d : Vec3) :
     inverseCubeKernel (scale3 (-1) d) = inverseCubeKernel d := by
@@ -669,7 +662,7 @@ theorem total_internal_force_zero {n : ℕ} (G : ℝ)
             rw [Finset.sum_comm]
   ext k
   have hk := congrFun hsum k
-  simp at hk
+  simp only [Pi.neg_apply] at hk
   linarith
 
 /-! ### D. Global histories as Volterra fixed points -/
@@ -696,7 +689,7 @@ theorem global_history_has_initial_data (accel : ℝ → ℝ)
     (hσ : IsGlobalHistory accel q₀ v₀ σ) :
     σ 0 = (q₀, v₀) := by
   have h := congrFun hσ 0
-  simpa [IsGlobalHistory, trajectoryOperator_initial_state] using h
+  simpa [IsGlobalHistory, trajectoryOperator_initial_state] using h.symm
 
 /-- Coordinatewise Newtonian `n`-body motion as a differentiable phase history.
     The second derivative equation uses the exact internal pair-force sum. -/
@@ -725,6 +718,7 @@ theorem center_of_mass_acceleration_zero {n : ℕ} (G : ℝ)
       (newtonianAcceleration G mass position i)) = fun _ => 0 := by
   classical
   ext k
+  simp only [Finset.sum_apply, scale3, newtonianAcceleration]
   calc
     (∑ i : Fin n, mass i *
         ((mass i)⁻¹ * netInternalForce G mass position i k)) =
@@ -884,8 +878,9 @@ theorem general_sic_normalized_reconstruction (d : ℕ) (hd : 0 < d)
   have htotal := general_sic_coefficients_total d hd p hp
   have hdq : (d : ℚ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hd)
   have hd1 : (d : ℚ) + 1 ≠ 0 := by positivity
-  unfold generalSICGramAction generalSICCoefficient
+  unfold generalSICGramAction
   rw [htotal]
+  simp only [generalSICCoefficient]
   field_simp [hdq, hd1]
   <;> ring
 
@@ -1037,7 +1032,7 @@ def modeHypercharge (i : Mode) : ℚ :=
   if i.val < 3 then -(1 / 3) else 1 / 2
 
 def subsetHypercharge (s : ModeSet) : ℚ :=
-  ∑ i in s, modeHypercharge i
+  ∑ i ∈ s, modeHypercharge i
 
 def chargeFiber (degree : ℕ) (charge : ℚ) : Finset ModeSet :=
   Finset.univ.filter fun s => s.card = degree ∧ subsetHypercharge s = charge
@@ -1059,7 +1054,52 @@ theorem spin10_standard_model_hypercharge_multiplicities :
     (chargeFiber 2 1).card = 1 ∧
     (chargeFiber 4 (1 / 3)).card = 3 ∧
     (chargeFiber 4 (-1 / 2)).card = 2 := by
-  decide
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have h : chargeFiber 0 0 = {(∅ : ModeSet)} := by
+      ext s
+      simp only [chargeFiber, Finset.mem_filter, Finset.mem_univ, true_and,
+        subsetHypercharge, modeHypercharge]
+      fin_cases s <;> simp <;> norm_num <;> decide
+    rw [h]
+    rfl
+  · have h : chargeFiber 2 (-2 / 3) = {{0, 1}, {0, 2}, {1, 2}} := by
+      ext s
+      simp only [chargeFiber, Finset.mem_filter, Finset.mem_univ, true_and,
+        subsetHypercharge, modeHypercharge]
+      fin_cases s <;> simp <;> norm_num <;> decide
+    rw [h]
+    rfl
+  · have h : chargeFiber 2 (1 / 6) =
+        {{0, 3}, {0, 4}, {1, 3}, {1, 4}, {2, 3}, {2, 4}} := by
+      ext s
+      simp only [chargeFiber, Finset.mem_filter, Finset.mem_univ, true_and,
+        subsetHypercharge, modeHypercharge]
+      fin_cases s <;> simp <;> norm_num <;> decide
+    rw [h]
+    rfl
+  · have h : chargeFiber 2 1 = {{3, 4}} := by
+      ext s
+      simp only [chargeFiber, Finset.mem_filter, Finset.mem_univ, true_and,
+        subsetHypercharge, modeHypercharge]
+      fin_cases s <;> simp <;> norm_num <;> decide
+    rw [h]
+    rfl
+  · have h : chargeFiber 4 (1 / 3) =
+        {Finset.univ \ {0}, Finset.univ \ {1}, Finset.univ \ {2}} := by
+      ext s
+      simp only [chargeFiber, Finset.mem_filter, Finset.mem_univ, true_and,
+        subsetHypercharge, modeHypercharge]
+      fin_cases s <;> simp <;> norm_num <;> decide
+    rw [h]
+    rfl
+  · have h : chargeFiber 4 (-1 / 2) =
+        {Finset.univ \ {3}, Finset.univ \ {4}} := by
+      ext s
+      simp only [chargeFiber, Finset.mem_filter, Finset.mem_univ, true_and,
+        subsetHypercharge, modeHypercharge]
+      fin_cases s <;> simp <;> norm_num <;> decide
+    rw [h]
+    rfl
 
 end
 
@@ -1139,12 +1179,12 @@ private theorem prod_three_pow_eq_sum {n : ℕ} (f : Fin n → ℕ) :
     (∏ i : Fin n, 3 ^ f i) = 3 ^ (∑ i : Fin n, f i) := by
   classical
   have h : ∀ s : Finset (Fin n),
-      (∏ i in s, 3 ^ f i) = 3 ^ (∑ i in s, f i) := by
+      (∏ i ∈ s, 3 ^ f i) = 3 ^ (∑ i ∈ s, f i) := by
     intro s
     induction s using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
-        simp [ha, ih, Nat.pow_add, Nat.mul_comm, Nat.add_comm]
+        rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, pow_add]
   simpa using h Finset.univ
 
 /-- The exact `3^w` multiplicity law for an arbitrary support pattern. -/
@@ -1194,6 +1234,7 @@ abbrev PrimitiveGrid (n : ℕ) :=
 theorem primitive_aggregate_grid_card (n : ℕ) :
     Fintype.card (PrimitiveGrid n) = (n + 1) ^ 4 := by
   simp [PrimitiveGrid, pow_succ, Nat.succ_eq_add_one]
+  ring
 
 /-- The source's entropy stationarity factor for the multiplicity
     `Ωₙ(k) = choose(2n,k) * 3^k`. -/
@@ -1267,7 +1308,7 @@ private theorem occupationSupport_of_finset {n : ℕ} (s : Finset (Fin n)) :
 
 /-- A Boolean occupation field is equivalent to its occupied-site subset. -/
 def singleCoordinateFinsetEquiv {n : ℕ} (k : ℕ) :
-    SingleCoordinateFiber k ≃ Set.powersetCard (Fin n) k where
+    SingleCoordinateFiber (n := n) k ≃ Set.powersetCard (Fin n) k where
   toFun x := ⟨occupationSupport x.1, by
     rw [Set.powersetCard.mem_iff]
     simpa [occupationCount, occupationSupport] using x.2⟩
@@ -1307,7 +1348,8 @@ abbrev MacrostateFiber {n : ℕ} (k : Fin 4 → ℕ) :=
     coordinates; this is the exact finite factorization behind the product
     of four binomial multiplicities. -/
 def macrostateFiberEquiv {n : ℕ} (k : Fin 4 → ℕ) :
-    MacrostateFiber k ≃ ((a : Fin 4) → SingleCoordinateFiber (k a)) where
+    MacrostateFiber (n := n) k ≃
+      ((a : Fin 4) → SingleCoordinateFiber (n := n) (k a)) where
   toFun x a := ⟨fun i => bitCoordinate (x.1 i) a, x.2 a⟩
   invFun x := ⟨fun i => packCoordinate (fun a => (x a).1 i), by
     intro a
@@ -1330,8 +1372,8 @@ def macrostateFiberEquiv {n : ℕ} (k : Fin 4 → ℕ) :
     exact bitCoordinate_pack (fun b => (x b).1 i) a
 
 theorem macrostate_fiber_card_factorization {n : ℕ} (k : Fin 4 → ℕ) :
-    Fintype.card (MacrostateFiber k) =
-      ∏ a : Fin 4, Fintype.card (SingleCoordinateFiber (k a)) := by
+    Fintype.card (MacrostateFiber (n := n) k) =
+      ∏ a : Fin 4, Fintype.card (SingleCoordinateFiber (n := n) (k a)) := by
   classical
   calc
     Fintype.card (MacrostateFiber k) =
@@ -1341,7 +1383,7 @@ theorem macrostate_fiber_card_factorization {n : ℕ} (k : Fin 4 → ℕ) :
 
 
 theorem macrostate_fiber_card_binomial_product {n : ℕ} (k : Fin 4 → ℕ) :
-    Fintype.card (MacrostateFiber k) =
+    Fintype.card (MacrostateFiber (n := n) k) =
       ∏ a : Fin 4, Nat.choose n (k a) := by
   rw [macrostate_fiber_card_factorization]
   apply Finset.prod_congr rfl
@@ -1354,7 +1396,7 @@ def binaryEntropy (p : ℝ) : ℝ :=
 
 /-- The limiting four-coordinate entropy in filtration-independent primitive
     coordinates. -/
-def primitiveMacrostateEntropy (p : Fin 4 → ℝ) : ℝ :=
+noncomputable def primitiveMacrostateEntropy (p : Fin 4 → ℝ) : ℝ :=
   ∑ a : Fin 4, binaryEntropy (p a)
 
 theorem binary_entropy_le_log_two (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
@@ -1392,9 +1434,10 @@ theorem binary_entropy_le_log_two (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
 
 theorem binary_entropy_half : binaryEntropy (1 / 2) = Real.log 2 := by
   unfold binaryEntropy
+  have hhalf : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
   have hlog : Real.log (1 / 2 : ℝ) = -Real.log 2 := by
     rw [show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]
-  rw [hlog]
+  rw [hhalf, hlog]
   ring
 
 theorem four_coordinate_entropy_le_log_sixteen (p : Fin 4 → ℝ)
@@ -1411,11 +1454,13 @@ theorem four_coordinate_entropy_le_log_sixteen (p : Fin 4 → ℝ)
 theorem four_coordinate_entropy_at_center :
     primitiveMacrostateEntropy (fun _ : Fin 4 => (1 / 2 : ℝ)) =
       4 * Real.log 2 := by
-  simp [primitiveMacrostateEntropy, binary_entropy_half]
+  show (∑ _a : Fin 4, binaryEntropy (1 / 2 : ℝ)) = 4 * Real.log 2
+  rw [binary_entropy_half]
+  simp
 
 /-- Entropy of the support-retraction multiplicity law
     `Ωₙ(k) = choose(2n,k) * 3^k`, per support slot. -/
-def supportMultiplicityEntropy (p : ℝ) : ℝ :=
+noncomputable def supportMultiplicityEntropy (p : ℝ) : ℝ :=
   binaryEntropy p + p * Real.log 3
 
 theorem support_entropy_defect_identity (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
@@ -1431,7 +1476,6 @@ theorem support_entropy_defect_identity (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
     rw [Real.log_inv, Real.log_div (by positivity : 4 * p ≠ 0)
       (by norm_num : (3 : ℝ) ≠ 0),
       Real.log_mul (by norm_num : (4 : ℝ) ≠ 0) hp.ne']
-    ring
   unfold supportMultiplicityEntropy binaryEntropy
   rw [hlogq, hlogp]
   ring
@@ -1458,7 +1502,7 @@ theorem support_multiplicity_entropy_le_log_four (p : ℝ)
       _ ≤ (1 - p) * ((4 * (1 - p))⁻¹ - 1) +
           p * ((4 * p / 3)⁻¹ - 1) := add_le_add hA' hB'
       _ = 0 := by rw [hAalg, hBalg]; ring
-  rw [support_entropy_defect_identity p hp hp1]
+  have hdefect := support_entropy_defect_identity p hp hp1
   linarith
 
 theorem support_multiplicity_entropy_maximum :
@@ -1505,7 +1549,9 @@ theorem common_mode_metric_eigenvalue (a : ℝ) :
 theorem difference_mode_metric_eigenvalue (q : Coord4)
     (h : coordinateSum4 q = 0) :
     filtrationMetricOperator q = ⟨-q.x0, -q.x1, -q.x2, -q.x3⟩ := by
-  simp [filtrationMetricOperator, coordinateSum4, h]
+  simp only [filtrationMetricOperator, coordinateSum4] at h ⊢
+  rw [h]
+  simp
 
 theorem common_mode_timelike (a : ℝ) :
     filtrationLorentz4 ⟨a, a, a, a⟩ = 4 * a ^ 2 := by
@@ -1620,7 +1666,7 @@ theorem regge_schlaefli_first_variation_reduction {n : ℕ} (G : ℝ)
       ring
 
 /-- A quadratic curvature component and its exact finite variation. -/
-def quadraticGaugeDensity (weight curvature : ℝ) : ℝ :=
+noncomputable def quadraticGaugeDensity (weight curvature : ℝ) : ℝ :=
   weight * curvature ^ 2 / 2
 
 theorem quadratic_gauge_first_variation (weight curvature increment : ℝ) :
@@ -1865,7 +1911,10 @@ def evenFiveToBasis (x : Uroboraeus.EvenFive) : EvenBasis :=
   ⟨bitsToBasis x.1, by
     rcases x with ⟨⟨a, b, c, d, e⟩, h⟩
     cases a <;> cases b <;> cases c <;> cases d <;> cases e <;>
-      norm_num [bitsToBasis, bitAt, Uroboraeus.parity4, Uroboraeus.bxor] at *⟩
+      (simp only [Uroboraeus.parity4, Uroboraeus.bxor, Uroboraeus.forgetFifth] at h
+       try simp at h
+       try norm_num [bitsToBasis, bitAt] at *
+       try decide)⟩
 
 theorem evenBasisToBits_has_parity (s : EvenBasis) :
     (basisToBits s.1).x4 =
@@ -1873,7 +1922,9 @@ theorem evenBasisToBits_has_parity (s : EvenBasis) :
   classical
   rcases s with ⟨s, hs⟩
   fin_cases s <;>
-    norm_num [basisToBits, Uroboraeus.parity4, Uroboraeus.bxor] at *
+    (simp [basisToBits, Uroboraeus.parity4, Uroboraeus.bxor, Uroboraeus.forgetFifth] at *;
+     try decide;
+     try exact absurd hs (by decide))
 
 /-- Decode an even occupation subset as a parity-completed five-bit state. -/
 def basisToEvenFive (s : EvenBasis) : Uroboraeus.EvenFive :=
@@ -1921,7 +1972,7 @@ def create (i : Mode) (ψ : State) : State := fun s =>
 
 /-- Annihilation on coefficient functions, with the canonical ordered-mode sign. -/
 def annihilate (i : Mode) (ψ : State) : State := fun s =>
-  if i ∉ s then sign i s * ψ (s.insert i) else 0
+  if i ∉ s then sign i s * ψ (insert i s) else 0
 
 /-- Creation as a complex-linear endomorphism of the full Fock space. -/
 def createEnd (i : Mode) : Module.End ℂ State where
@@ -1929,7 +1980,9 @@ def createEnd (i : Mode) : Module.End ℂ State where
   map_add' := by
     intro ψ φ
     funext s
-    simp [create, mul_add]
+    by_cases h : i ∈ s
+    · simp [create, h, mul_add]
+    · simp [create, h, mul_add]
   map_smul' := by
     intro c ψ
     funext s
@@ -1941,38 +1994,299 @@ def annihilateEnd (i : Mode) : Module.End ℂ State where
   map_add' := by
     intro ψ φ
     funext s
-    simp [annihilate, mul_add]
+    by_cases h : i ∈ s
+    · simp [annihilate, h, mul_add]
+    · simp [annihilate, h, mul_add]
   map_smul' := by
     intro c ψ
     funext s
     simp [annihilate, smul_eq_mul, mul_assoc, mul_left_comm, mul_comm]
 
-/-- Creation operators anticommute. The proof is an exhaustive calculation on
-    the five-mode occupation basis and does not assume the CAR relations. -/
+/-- The coercion out of `createEnd` is the raw creation function. -/
+@[simp] lemma coe_createEnd (i : Mode) : ⇑(createEnd i) = create i := rfl
+
+/-- The coercion out of `annihilateEnd` is the raw annihilation function. -/
+@[simp] lemma coe_annihilateEnd (i : Mode) : ⇑(annihilateEnd i) = annihilate i := rfl
+
+private theorem negOne_succ (m : ℕ) : (-1 : ℂ) ^ (m + 1) = -(-1 : ℂ) ^ m := by
+  rw [pow_succ]
+  ring
+
+private theorem negOne_sub_one (n : ℕ) (h : 1 ≤ n) :
+    (-1 : ℂ) ^ (n - 1) = -(-1 : ℂ) ^ n := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [show m + 1 - 1 = m from by omega, negOne_succ]
+  ring
+
+private theorem sign_sq (i : Mode) (s : Basis) : sign i s * sign i s = 1 := by
+  unfold sign
+  rw [← pow_add (-1 : ℂ), ← Nat.two_mul, pow_mul,
+    show ((-1 : ℂ) ^ 2) = 1 from by norm_num, one_pow]
+
+/-- Sign bookkeeping for two creation operators acting left of `i < j`. -/
+private theorem sign_cancel_create_lt (i j : Mode) (s : Basis) (hij : i < j)
+    (hi : i ∈ s) (hj : j ∈ s) :
+    sign i (s.erase i) * sign j ((s.erase i).erase j) +
+      sign j (s.erase j) * sign i ((s.erase j).erase i) = 0 := by
+  unfold sign
+  have hiFi : i ∉ s.filter (fun k => k < i) :=
+    fun h => lt_irrefl i (Finset.mem_filter.mp h).2
+  have hjFj : j ∉ s.filter (fun k => k < j) :=
+    fun h => lt_irrefl j (Finset.mem_filter.mp h).2
+  have hjFi : j ∉ s.filter (fun k => k < i) :=
+    fun h => absurd (Finset.mem_filter.mp h).2 (not_lt.2 (le_of_lt hij))
+  have hiFj : i ∈ s.filter (fun k => k < j) := Finset.mem_filter.mpr ⟨hi, hij⟩
+  have hB1 : 1 ≤ (s.filter (fun k => k < j)).card :=
+    Finset.Nonempty.card_pos ⟨i, hiFj⟩
+  have e1 : (s.erase i).filter (fun k => k < i) = s.filter (fun k => k < i) := by
+    rw [Finset.filter_erase, Finset.erase_eq_of_notMem hiFi]
+  have e2 : ((s.erase i).erase j).filter (fun k => k < j) =
+      (s.filter (fun k => k < j)).erase i := by
+    rw [Finset.filter_erase, Finset.filter_erase,
+      Finset.erase_eq_of_notMem (a := j)
+        (show j ∉ (s.filter (fun k => k < j)).erase i from
+          fun h => hjFj (Finset.mem_erase.mp h).2)]
+  have e3 : (s.erase j).filter (fun k => k < j) = s.filter (fun k => k < j) := by
+    rw [Finset.filter_erase, Finset.erase_eq_of_notMem hjFj]
+  have e4 : ((s.erase j).erase i).filter (fun k => k < i) = s.filter (fun k => k < i) := by
+    rw [Finset.filter_erase, Finset.filter_erase,
+      Finset.erase_eq_of_notMem hjFi, Finset.erase_eq_of_notMem hiFi]
+  rw [e1, e2, e3, e4, Finset.card_erase_of_mem hiFj]
+  rw [negOne_sub_one _ hB1]
+  ring
+
+private theorem sign_cancel_create (i j : Mode) (s : Basis) (hij : i ≠ j) (hi : i ∈ s)
+    (hj : j ∈ s) :
+    sign i (s.erase i) * sign j ((s.erase i).erase j) +
+      sign j (s.erase j) * sign i ((s.erase j).erase i) = 0 := by
+  rcases lt_or_gt_of_ne hij with hlt | hgt
+  · exact sign_cancel_create_lt i j s hlt hi hj
+  · have h := sign_cancel_create_lt j i s hgt hj hi
+    rwa [add_comm] at h
+
+private theorem sign_cancel_annihilate_lt (i j : Mode) (s : Basis) (hij : i < j)
+    (hiN : i ∉ s) (hjN : j ∉ s) :
+    sign i s * sign j (insert i s) + sign j s * sign i (insert j s) = 0 := by
+  unfold sign
+  have e1 : (insert i s).filter (fun k => k < j) =
+      insert i (s.filter (fun k => k < j)) := by
+    rw [Finset.filter_insert,
+      if_pos (show ((fun k => k < j) i) from hij)]
+  have e2 : (insert j s).filter (fun k => k < i) = s.filter (fun k => k < i) := by
+    rw [Finset.filter_insert,
+      if_neg (show ¬((fun k => k < i) j) from not_lt.2 (le_of_lt hij))]
+  have hinFj : i ∉ s.filter (fun k => k < j) :=
+    fun h => hiN (Finset.mem_filter.mp h).1
+  have e0 : s.filter (fun x => x < i) = s.filter (fun k => k < i) := rfl
+  have e0' : s.filter (fun x => x < j) = s.filter (fun k => k < j) := rfl
+  rw [e0, e0', e1, e2, Finset.card_insert_of_notMem hinFj, negOne_succ]
+  ring
+
+private theorem sign_cancel_annihilate (i j : Mode) (s : Basis) (hij : i ≠ j) (hiN : i ∉ s)
+    (hjN : j ∉ s) :
+    sign i s * sign j (insert i s) + sign j s * sign i (insert j s) = 0 := by
+  rcases lt_or_gt_of_ne hij with hlt | hgt
+  · exact sign_cancel_annihilate_lt i j s hlt hiN hjN
+  · have h := sign_cancel_annihilate_lt j i s hgt hjN hiN
+    rwa [add_comm] at h
+
+private theorem sign_cancel_mix_lt (i j : Mode) (s : Basis) (hij : i < j) (hi : i ∈ s)
+    (hjN : j ∉ s) :
+    sign i (s.erase i) * sign j (s.erase i) +
+      sign j s * sign i ((insert j s).erase i) = 0 := by
+  unfold sign
+  have hiFi : i ∉ s.filter (fun k => k < i) :=
+    fun h => lt_irrefl i (Finset.mem_filter.mp h).2
+  have hiFj : i ∈ s.filter (fun k => k < j) := Finset.mem_filter.mpr ⟨hi, hij⟩
+  have hB1 : 1 ≤ (s.filter (fun k => k < j)).card :=
+    Finset.Nonempty.card_pos ⟨i, hiFj⟩
+  have e1 : (s.erase i).filter (fun k => k < i) = s.filter (fun k => k < i) := by
+    rw [Finset.filter_erase, Finset.erase_eq_of_notMem hiFi]
+  have e2 : (s.erase i).filter (fun k => k < j) = (s.filter (fun k => k < j)).erase i := by
+    rw [Finset.filter_erase]
+  have e3 : ((insert j s).erase i).filter (fun k => k < i) = s.filter (fun k => k < i) := by
+    rw [Finset.filter_erase, Finset.filter_insert,
+      if_neg (show ¬((fun k => k < i) j) from not_lt.2 (le_of_lt hij)),
+      Finset.erase_eq_of_notMem hiFi]
+  rw [e1, e2, e3, Finset.card_erase_of_mem hiFj]
+  rw [negOne_sub_one _ hB1]
+  ring
+
+private theorem sign_cancel_mix_gt (i j : Mode) (s : Basis) (hij : j < i) (hi : i ∈ s)
+    (hjN : j ∉ s) :
+    sign i (s.erase i) * sign j (s.erase i) +
+      sign j s * sign i ((insert j s).erase i) = 0 := by
+  unfold sign
+  have hiFi : i ∉ s.filter (fun k => k < i) :=
+    fun h => lt_irrefl i (Finset.mem_filter.mp h).2
+  have hiFjN : i ∉ s.filter (fun k => k < j) :=
+    fun h => absurd (Finset.mem_filter.mp h).2 (not_lt.2 (le_of_lt hij))
+  have hjFiN : j ∉ s.filter (fun k => k < i) :=
+    fun h => hjN (Finset.mem_filter.mp h).1
+  have e0 : s.filter (fun x => x < j) = s.filter (fun k => k < j) := rfl
+  have e1 : (s.erase i).filter (fun k => k < i) = s.filter (fun k => k < i) := by
+    rw [Finset.filter_erase, Finset.erase_eq_of_notMem hiFi]
+  have e2 : (s.erase i).filter (fun k => k < j) = s.filter (fun k => k < j) := by
+    rw [Finset.filter_erase, Finset.erase_eq_of_notMem hiFjN]
+  have e3 : ((insert j s).erase i).filter (fun k => k < i) =
+      insert j (s.filter (fun k => k < i)) := by
+    rw [Finset.filter_erase, Finset.filter_insert,
+      if_pos (show ((fun k => k < i) j) from hij),
+      Finset.erase_eq_of_notMem (a := i)
+        (show i ∉ insert j (s.filter (fun k => k < i)) from by
+          intro hmem
+          rcases Finset.mem_insert.mp hmem with he | hm
+          · exact lt_irrefl i (he ▸ hij)
+          · exact hiFi hm)]
+  rw [e0, e1, e2, e3, Finset.card_insert_of_notMem hjFiN, negOne_succ]
+  ring
+
+private theorem sign_cancel_mix (i j : Mode) (s : Basis) (hij : i ≠ j) (hi : i ∈ s)
+    (hjN : j ∉ s) :
+    sign i (s.erase i) * sign j (s.erase i) +
+      sign j s * sign i ((insert j s).erase i) = 0 := by
+  rcases lt_or_gt_of_ne hij with hlt | hgt
+  · exact sign_cancel_mix_lt i j s hlt hi hjN
+  · exact sign_cancel_mix_gt i j s hgt hi hjN
+
+/-- Diagonal CAR identity: `aᵢ aᵢ†` acts on a basis vector as its occupation. -/
+theorem create_annihilate_same (i : Mode) (ψ : State) (s : Basis) :
+    (createEnd i * annihilateEnd i) ψ s = if i ∈ s then ψ s else 0 := by
+  by_cases h : i ∈ s
+  · rw [if_pos h]
+    show create i (annihilate i ψ) s = ψ s
+    rw [show create i (annihilate i ψ) s =
+          if i ∈ s then sign i (s.erase i) * annihilate i ψ (s.erase i) else 0 from rfl,
+      if_pos h,
+      show annihilate i ψ (s.erase i) =
+          if i ∉ s.erase i then sign i (s.erase i) * ψ (insert i (s.erase i)) else 0 from rfl,
+      if_pos (show i ∉ s.erase i from by simp), Finset.insert_erase h]
+    linear_combination (ψ s) * sign_sq i (s.erase i)
+  · rw [if_neg h]
+    show create i (annihilate i ψ) s = 0
+    rw [show create i (annihilate i ψ) s =
+          if i ∈ s then sign i (s.erase i) * annihilate i ψ (s.erase i) else 0 from rfl,
+      if_neg h]
+
+/-- Diagonal CAR identity: `aᵢ† aᵢ` acts on a basis vector as the complement. -/
+theorem annihilate_create_same (i : Mode) (ψ : State) (s : Basis) :
+    (annihilateEnd i * createEnd i) ψ s = if i ∈ s then 0 else ψ s := by
+  by_cases h : i ∈ s
+  · rw [if_pos h]
+    show annihilate i (create i ψ) s = 0
+    rw [show annihilate i (create i ψ) s =
+          if i ∉ s then sign i s * create i ψ (insert i s) else 0 from rfl,
+      if_neg (not_not.2 h)]
+  · rw [if_neg h]
+    show annihilate i (create i ψ) s = ψ s
+    rw [show annihilate i (create i ψ) s =
+          if i ∉ s then sign i s * create i ψ (insert i s) else 0 from rfl,
+      if_pos h,
+      show create i ψ (insert i s) =
+          if i ∈ insert i s then
+            sign i ((insert i s).erase i) * ψ ((insert i s).erase i)
+          else 0 from rfl,
+      if_pos (Finset.mem_insert_self i s), Finset.erase_insert h]
+    linear_combination (ψ s) * sign_sq i s
+
+/-- Creation operators anticommute. The proof is a structural case analysis on
+    the occupation of the two modes and does not assume the CAR relations. -/
 theorem create_create_CAR (i j : Mode) :
     createEnd i * createEnd j + createEnd j * createEnd i = 0 := by
-  classical
-  ext ψ s
-  fin_cases i <;> fin_cases j <;> fin_cases s <;>
-    simp [createEnd, create, sign] <;> ring
+  by_cases hij : i = j
+  · subst hij
+    apply LinearMap.ext
+    intro ψ
+    funext s
+    by_cases hi : i ∈ s <;>
+      simp [Module.End.mul_apply, coe_createEnd, create, hi]
+  · apply LinearMap.ext
+    intro ψ
+    funext s
+    by_cases hi : i ∈ s
+    · by_cases hj : j ∈ s
+      · simp [Module.End.mul_apply, coe_createEnd, create, hi, hj, hij, Ne.symm hij]
+        have hT : (s.erase i).erase j = (s.erase j).erase i := by
+          ext x
+          simp only [Finset.mem_erase]
+          constructor <;> exact fun h => ⟨h.2.1, h.1, h.2.2⟩
+        have hc := sign_cancel_create i j s hij hi hj
+        rw [hT] at hc
+        rw [hT]
+        linear_combination (ψ ((s.erase j).erase i)) * hc
+      · simp [Module.End.mul_apply, coe_createEnd, create, hi, hj, hij, Ne.symm hij]
+    · by_cases hj : j ∈ s
+      · simp [Module.End.mul_apply, coe_createEnd, create, hi, hj, hij, Ne.symm hij]
+      · simp [Module.End.mul_apply, coe_createEnd, create, hi, hj, hij, Ne.symm hij]
 
 /-- Annihilation operators anticommute. -/
 theorem annihilate_annihilate_CAR (i j : Mode) :
     annihilateEnd i * annihilateEnd j +
       annihilateEnd j * annihilateEnd i = 0 := by
-  classical
-  ext ψ s
-  fin_cases i <;> fin_cases j <;> fin_cases s <;>
-    simp [annihilateEnd, annihilate, sign] <;> ring
+  by_cases hij : i = j
+  · subst hij
+    apply LinearMap.ext
+    intro ψ
+    funext s
+    by_cases hi : i ∈ s <;>
+      simp [Module.End.mul_apply, coe_annihilateEnd, annihilate, hi]
+  · apply LinearMap.ext
+    intro ψ
+    funext s
+    by_cases hi : i ∈ s
+    · by_cases hj : j ∈ s
+      · simp [Module.End.mul_apply, coe_annihilateEnd, annihilate, hi, hj, hij, Ne.symm hij]
+      · simp [Module.End.mul_apply, coe_annihilateEnd, annihilate, hi, hj, hij, Ne.symm hij]
+    · by_cases hj : j ∈ s
+      · simp [Module.End.mul_apply, coe_annihilateEnd, annihilate, hi, hj, hij, Ne.symm hij]
+      · simp [Module.End.mul_apply, coe_annihilateEnd, annihilate, hi, hj, hij, Ne.symm hij]
+        rw [Finset.insert_comm j i s]
+        linear_combination (ψ (insert i (insert j s))) *
+          sign_cancel_annihilate i j s hij hi hj
 
 /-- The mixed canonical anticommutation relation. -/
 theorem create_annihilate_CAR (i j : Mode) :
     createEnd i * annihilateEnd j + annihilateEnd j * createEnd i =
       (if i = j then 1 else 0) := by
-  classical
-  ext ψ s
-  fin_cases i <;> fin_cases j <;> fin_cases s <;>
-    simp [createEnd, annihilateEnd, create, annihilate, sign] <;> ring
+  by_cases hij : i = j
+  · subst hij
+    apply LinearMap.ext
+    intro ψ
+    funext s
+    by_cases h : i ∈ s
+    · rw [if_pos rfl, LinearMap.add_apply, Pi.add_apply, create_annihilate_same i ψ s,
+        if_pos h, annihilate_create_same i ψ s, if_pos h, Module.End.one_apply]
+      ring
+    · rw [if_pos rfl, LinearMap.add_apply, Pi.add_apply, create_annihilate_same i ψ s,
+        if_neg h, annihilate_create_same i ψ s, if_neg h, Module.End.one_apply]
+      ring
+  · apply LinearMap.ext
+    intro ψ
+    funext s
+    rw [if_neg hij, LinearMap.zero_apply]
+    by_cases hi : i ∈ s
+    · by_cases hj : j ∈ s
+      · simp [Module.End.mul_apply, coe_createEnd, coe_annihilateEnd, create, annihilate,
+          hi, hj, hij, Ne.symm hij]
+      · simp [Module.End.mul_apply, coe_createEnd, coe_annihilateEnd, create, annihilate,
+          hi, hj, hij, Ne.symm hij]
+        have hT : insert j (s.erase i) = (insert j s).erase i := by
+          ext x
+          simp only [Finset.mem_erase, Finset.mem_insert]
+          constructor
+          · rintro (hje | ⟨hni, hmem⟩)
+            · exact ⟨fun h => hij (h ▸ hje), Or.inl hje⟩
+            · exact ⟨hni, Or.inr hmem⟩
+          · rintro ⟨hni, hje | hmem⟩
+            · exact Or.inl hje
+            · exact Or.inr ⟨hni, hmem⟩
+        rw [hT]
+        linear_combination (ψ ((insert j s).erase i)) * sign_cancel_mix i j s hij hi hj
+    · by_cases hj : j ∈ s
+      · simp [Module.End.mul_apply, coe_createEnd, coe_annihilateEnd, create, annihilate,
+          hi, hj, hij, Ne.symm hij]
+      · simp [Module.End.mul_apply, coe_createEnd, coe_annihilateEnd, create, annihilate,
+          hi, hj, hij, Ne.symm hij]
 
 
 /-- The occupation-number observable for mode `i`, namely `aᵢ† aᵢ`. -/
@@ -1980,38 +2294,48 @@ def numberOperator (i : Mode) : Module.End ℂ State :=
   createEnd i * annihilateEnd i
 
 theorem numberOperator_basis_action (i : Mode) (ψ : State) (s : Basis) :
-    numberOperator i ψ s = if i ∈ s then ψ s else 0 := by
-  classical
-  fin_cases i <;> fin_cases s <;>
-    simp [numberOperator, createEnd, annihilateEnd, create, annihilate, sign]
+    numberOperator i ψ s = if i ∈ s then ψ s else 0 :=
+  create_annihilate_same i ψ s
 
 /-- Each mode occupation operator is an idempotent projection. -/
 theorem numberOperator_idempotent (i : Mode) :
     numberOperator i * numberOperator i = numberOperator i := by
-  ext ψ s
-  simp [numberOperator, numberOperator_basis_action]
+  apply LinearMap.ext
+  intro ψ
+  funext s
+  simp only [Module.End.mul_apply, numberOperator_basis_action]
+  by_cases hi : i ∈ s <;> simp [hi]
 
 /-- Occupation operators of distinct modes commute (in fact, all occupation
     operators commute, including the equal-index case). -/
 theorem numberOperator_commute (i j : Mode) :
     numberOperator i * numberOperator j = numberOperator j * numberOperator i := by
-  classical
-  ext ψ s
-  fin_cases i <;> fin_cases j <;> fin_cases s <;>
-    simp [numberOperator, createEnd, annihilateEnd, create, annihilate, sign] <;> ring
+  apply LinearMap.ext
+  intro ψ
+  funext s
+  simp only [Module.End.mul_apply, numberOperator_basis_action]
+  by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> simp [hi, hj]
 
 /-- The scalar imaginary unit acting centrally on the Fock endomorphism ring. -/
-def imaginaryUnit : Module.End ℂ State := Complex.I • (1 : Module.End ℂ State)
+noncomputable def imaginaryUnit : Module.End ℂ State :=
+  Complex.I • (1 : Module.End ℂ State)
 
 theorem imaginaryUnit_sq : imaginaryUnit * imaginaryUnit = (-1 : Module.End ℂ State) := by
-  ext ψ
-  change Complex.I • (Complex.I • ψ) = (-1 : ℂ) • ψ
-  rw [smul_smul, Complex.I_sq]
+  apply LinearMap.ext
+  intro ψ
+  funext s
+  simp only [imaginaryUnit, Module.End.mul_apply, LinearMap.smul_apply, Module.End.one_apply]
+  rw [smul_smul]
+  have hII : (Complex.I : ℂ) * Complex.I = -1 := by
+    rw [← pow_two]; exact Complex.I_sq
+  rw [hII]
+  simp
 
 theorem imaginaryUnit_central (x : Module.End ℂ State) :
     imaginaryUnit * x = x * imaginaryUnit := by
-  ext ψ
-  change Complex.I • x ψ = x (Complex.I • ψ)
+  apply LinearMap.ext
+  intro ψ
+  simp only [imaginaryUnit, Module.End.mul_apply, LinearMap.smul_apply]
   exact (map_smul x Complex.I ψ).symm
 
 /-- The concrete five-mode Fock representation supplies the CAR structure used
@@ -2098,7 +2422,7 @@ def evenSectorEquiv : (EvenBasis → ℂ) ≃ₗ[ℂ] evenSubmodule where
   left_inv := by
     intro v
     funext s
-    simp [evenExtend]
+    simp only [evenExtend, dif_pos s.2]
   right_inv := by
     intro ψ
     apply Subtype.ext
@@ -2109,7 +2433,9 @@ def evenSectorEquiv : (EvenBasis → ℂ) ≃ₗ[ℂ] evenSubmodule where
       simp [parityEnd, paritySign, h] at hfix
       have hzero : ψ.1 s = 0 := by
         have htwo : (2 : ℂ) * ψ.1 s = 0 := by
-          linear_combination hfix
+          calc (2 : ℂ) * ψ.1 s = ψ.1 s + ψ.1 s := two_mul _
+            _ = -ψ.1 s + ψ.1 s := by rw [hfix]
+            _ = 0 := by exact neg_add_cancel _
         rcases mul_eq_zero.mp htwo with h2 | hz
         · norm_num at h2
         · exact hz
@@ -2154,7 +2480,7 @@ theorem parity_anticommutes_majoranaX (i : Mode) :
     _ = (parityEnd * createEnd i + createEnd i * parityEnd) +
         (parityEnd * annihilateEnd i + annihilateEnd i * parityEnd) := by
           noncomm_ring
-    _ = 0 := by rw [hC, hA]; noncomm_ring
+    _ = 0 := by rw [hC, hA]; simp
 
 theorem parity_anticommutes_majoranaY (i : Mode) :
     parityEnd * Fermions.majoranaY carSystem i +
@@ -2166,8 +2492,9 @@ theorem parity_anticommutes_majoranaY (i : Mode) :
     calc
       _ = (parityEnd * createEnd i + createEnd i * parityEnd) -
           (parityEnd * annihilateEnd i + annihilateEnd i * parityEnd) := by
-            noncomm_ring
-      _ = 0 := by rw [hC, hA]; noncomm_ring
+            simp only [mul_sub, sub_mul, mul_assoc]
+            abel
+      _ = 0 := by rw [hC, hA]; simp
   have hPI : parityEnd * imaginaryUnit = imaginaryUnit * parityEnd :=
     (imaginaryUnit_central parityEnd).symm
   change parityEnd * (imaginaryUnit * (createEnd i - annihilateEnd i)) +
@@ -2207,7 +2534,7 @@ theorem parity_commutes_with_product {A : Type*} [Ring A]
 
 
 /-- The ten Majorana generators, with indices `0..4` for X and `5..9` for Y. -/
-def majorana (a : Fin 10) : Module.End ℂ State :=
+noncomputable def majorana (a : Fin 10) : Module.End ℂ State :=
   if h : a.val < 5 then
     Fermions.majoranaX carSystem ⟨a.val, h⟩
   else
@@ -2253,12 +2580,25 @@ theorem majorana_bivector_stable (a b : Fin 10) (ψ : State)
 /-! ## The complete ten-generator Clifford algebra and its Spin brackets -/
 
 /-- The represented Clifford bivector `Σₐᵦ = (1/4)[γₐ,γᵦ]`. -/
-def spinBivector (a b : Fin 10) : Module.End ℂ State :=
+noncomputable def spinBivector (a b : Fin 10) : Module.End ℂ State :=
   (1 / 4 : ℂ) • commutator (majorana a) (majorana b)
 
 /-- Kronecker delta on the ten real Clifford directions, represented as a
     complex scalar. -/
 def cliffordDelta (a b : Fin 10) : ℂ := if a = b then 1 else 0
+
+theorem cliffordDelta_comm (a b : Fin 10) :
+    cliffordDelta a b = cliffordDelta b a := by simp [cliffordDelta, eq_comm]
+
+/-- The natural-number two in the endomorphism ring coincides with the
+    complex two acting by scalar multiplication. -/
+theorem natCast_two_eq_smul :
+    ((2 : ℕ) : Module.End ℂ State) =
+      ((2 : ℂ)) • (1 : Module.End ℂ State) := by
+  apply LinearMap.ext
+  intro ψ
+  funext s
+  simp
 
 /-- The ten concrete Majorana operators satisfy the full Clifford relation,
     including the mixed `X/Y` directions. -/
@@ -2267,49 +2607,57 @@ theorem majorana_clifford_relation (a b : Fin 10) :
       (2 * cliffordDelta a b) • (1 : Module.End ℂ State) := by
   by_cases ha : a.val < 5
   · by_cases hb : b.val < 5
-    · let i : Mode := ⟨a.val, ha⟩
-      let j : Mode := ⟨b.val, hb⟩
-      have hij : i = j ↔ a = b := by
-        constructor
-        · intro h
-          exact Fin.ext (congrArg Fin.val h)
-        · intro h
-          cases h
-          rfl
-      simpa [majorana, ha, hb, i, j, cliffordDelta,
-        Fermions.operatorDelta, hij, smul_eq_mul] using
-          fock_majorana_X_clifford i j
-    · let i : Mode := ⟨a.val, ha⟩
-      let j : Mode := ⟨b.val - 5, by omega⟩
+    · have hA : majorana a = Fermions.majoranaX carSystem ⟨a.val, ha⟩ := by
+        simp [majorana, ha]
+      have hB : majorana b = Fermions.majoranaX carSystem ⟨b.val, hb⟩ := by
+        simp [majorana, hb]
+      by_cases hab : a = b
+      · subst hab
+        rw [hA, fock_majorana_X_clifford ⟨a.val, ha⟩ ⟨a.val, ha⟩]
+        simp [Fermions.operatorDelta, cliffordDelta, natCast_two_eq_smul]
+      · have hne : (⟨a.val, ha⟩ : Fin 5) ≠ ⟨b.val, hb⟩ := by
+          intro h
+          exact hab (Fin.ext (congrArg Fin.val h))
+        rw [hA, hB, fock_majorana_X_clifford ⟨a.val, ha⟩ ⟨b.val, hb⟩]
+        simp [Fermions.operatorDelta, cliffordDelta, hab, hne]
+    · have hA : majorana a = Fermions.majoranaX carSystem ⟨a.val, ha⟩ := by
+        simp [majorana, ha]
+      have hB : majorana b = Fermions.majoranaY carSystem ⟨b.val - 5, by omega⟩ := by
+        simp [majorana, hb]
       have hne : a ≠ b := by
         intro h
         have hv := congrArg Fin.val h
         omega
-      simpa [majorana, ha, hb, i, j, cliffordDelta, hne] using
-        fock_mixed_majorana_clifford i j
+      rw [hA, hB, show cliffordDelta a b = 0 from by simp only [cliffordDelta, if_neg hne]]
+      simp only [zero_mul, zero_smul]
+      exact fock_mixed_majorana_clifford ⟨a.val, ha⟩ ⟨b.val - 5, by omega⟩
   · by_cases hb : b.val < 5
-    · let i : Mode := ⟨b.val, hb⟩
-      let j : Mode := ⟨a.val - 5, by omega⟩
+    · have hA : majorana a = Fermions.majoranaY carSystem ⟨a.val - 5, by omega⟩ := by
+        simp [majorana, ha]
+      have hB : majorana b = Fermions.majoranaX carSystem ⟨b.val, hb⟩ := by
+        simp [majorana, hb]
       have hne : a ≠ b := by
         intro h
         have hv := congrArg Fin.val h
         omega
-      have h := fock_mixed_majorana_clifford i j
-      simpa [majorana, ha, hb, i, j, cliffordDelta, hne, add_comm] using h
-    · let i : Mode := ⟨a.val - 5, by omega⟩
-      let j : Mode := ⟨b.val - 5, by omega⟩
-      have hij : i = j ↔ a = b := by
-        constructor
-        · intro h
-          apply Fin.ext
-          have hv := congrArg Fin.val h
+      have h := fock_mixed_majorana_clifford ⟨b.val, hb⟩ ⟨a.val - 5, by omega⟩
+      rw [hA, hB, show cliffordDelta a b = 0 from by simp only [cliffordDelta, if_neg hne]]
+      simp only [zero_mul, zero_smul]
+      linear_combination h
+    · have hA : majorana a = Fermions.majoranaY carSystem ⟨a.val - 5, by omega⟩ := by
+        simp [majorana, ha]
+      have hB : majorana b = Fermions.majoranaY carSystem ⟨b.val - 5, by omega⟩ := by
+        simp [majorana, hb]
+      by_cases hab : a = b
+      · subst hab
+        rw [hA, fock_majorana_Y_clifford ⟨a.val - 5, by omega⟩ ⟨a.val - 5, by omega⟩]
+        simp [Fermions.operatorDelta, cliffordDelta, natCast_two_eq_smul]
+      · have hne : (⟨a.val - 5, by omega⟩ : Fin 5) ≠ ⟨b.val - 5, by omega⟩ := by
+          intro h
+          have hv : a.val - 5 = b.val - 5 := congrArg Fin.val h
           omega
-        · intro h
-          cases h
-          rfl
-      simpa [majorana, ha, hb, i, j, cliffordDelta,
-        Fermions.operatorDelta, hij, smul_eq_mul] using
-          fock_majorana_Y_clifford i j
+        rw [hA, hB, fock_majorana_Y_clifford ⟨a.val - 5, by omega⟩ ⟨b.val - 5, by omega⟩]
+        simp [Fermions.operatorDelta, cliffordDelta, hab, hne]
 
 /-- Ten-dimensional Clifford index of the `X` Majorana generator of mode `i`. -/
 def gammaXIndex (i : Mode) : Fin 10 := ⟨i.val, by omega⟩
@@ -2318,10 +2666,10 @@ def gammaXIndex (i : Mode) : Fin 10 := ⟨i.val, by omega⟩
 def gammaYIndex (i : Mode) : Fin 10 := ⟨i.val + 5, by omega⟩
 
 /-- Majorana operator `aᵢ + aᵢ†` at its ten-dimensional Clifford index. -/
-def gammaXMode (i : Mode) : Module.End ℂ State := majorana (gammaXIndex i)
+noncomputable def gammaXMode (i : Mode) : Module.End ℂ State := majorana (gammaXIndex i)
 
 /-- Majorana operator `i(aᵢ† - aᵢ)` at its ten-dimensional Clifford index. -/
-def gammaYMode (i : Mode) : Module.End ℂ State := majorana (gammaYIndex i)
+noncomputable def gammaYMode (i : Mode) : Module.End ℂ State := majorana (gammaYIndex i)
 
 theorem gammaXMode_eq (i : Mode) :
     gammaXMode i = createEnd i + annihilateEnd i := by
@@ -2338,9 +2686,10 @@ theorem createEnd_gamma_formula (i : Mode) :
     createEnd i = (1 / 2 : ℂ) •
       (gammaXMode i - Complex.I • gammaYMode i) := by
   rw [gammaXMode_eq, gammaYMode_eq]
-  rw [smul_smul, Complex.I_sq]
+  rw [smul_smul, show ((Complex.I : ℂ) * Complex.I) = -1 from by
+    rw [← pow_two]; exact Complex.I_sq]
   simp only [neg_smul, smul_sub, smul_add]
-  noncomm_ring
+  module
 
 /-- Annihilation is the conjugate linear combination of the same two
     Majorana coordinates. -/
@@ -2348,9 +2697,10 @@ theorem annihilateEnd_gamma_formula (i : Mode) :
     annihilateEnd i = (1 / 2 : ℂ) •
       (gammaXMode i + Complex.I • gammaYMode i) := by
   rw [gammaXMode_eq, gammaYMode_eq]
-  rw [smul_smul, Complex.I_sq]
+  rw [smul_smul, show ((Complex.I : ℂ) * Complex.I) = -1 from by
+    rw [← pow_two]; exact Complex.I_sq]
   simp only [neg_smul, smul_sub, smul_add]
-  noncomm_ring
+  module
 
 /-- The `X` and `Y` Clifford indices of every mode are distinct. -/
 theorem gammaXIndex_ne_gammaYIndex (i j : Mode) :
@@ -2363,7 +2713,9 @@ theorem gammaXIndex_ne_gammaYIndex (i j : Mode) :
 theorem gammaXIndex_injective : Function.Injective gammaXIndex := by
   intro i j h
   apply Fin.ext
-  exact congrArg Fin.val h
+  have hv := congrArg Fin.val h
+  simp [gammaXIndex] at hv
+  omega
 
 theorem gammaYIndex_injective : Function.Injective gammaYIndex := by
   intro i j h
@@ -2394,10 +2746,7 @@ theorem spinBivector_eq_half_clifford_product (a b : Fin 10) :
         (cliffordDelta a b) • (1 : Module.End ℂ State)) := by
   unfold spinBivector commutator
   rw [majorana_swap a b]
-  simp only [smul_sub, smul_smul]
-  congr 1
-  push_cast
-  ring
+  module
 
 /-- For distinct Clifford directions, an ordered Majorana product is twice
     the corresponding normalized bivector. -/
@@ -2414,7 +2763,8 @@ theorem commutator_mul_right_canonical
     commutator x (y * z) =
       commutator x y * z + y * commutator x z := by
   unfold commutator
-  noncomm_ring
+  simp only [sub_mul, mul_sub, mul_assoc]
+  try abel
 
 /-- Scalar factors can be pulled out of either commutator argument. -/
 theorem commutator_smul_left_canonical (c : ℂ)
@@ -2442,7 +2792,8 @@ theorem commutator_sub_left_canonical
     (x y z : Module.End ℂ State) :
     commutator (x - y) z = commutator x z - commutator y z := by
   unfold commutator
-  noncomm_ring
+  simp only [sub_mul, mul_sub, mul_assoc]
+  try abel
 
 /-- Scalar multiples of the identity are central in the endomorphism algebra. -/
 theorem commutator_scalar_identity_canonical (c : ℂ)
@@ -2462,7 +2813,8 @@ theorem commutator_sub_right_canonical
     (x y z : Module.End ℂ State) :
     commutator x (y - z) = commutator x y - commutator x z := by
   unfold commutator
-  noncomm_ring
+  simp only [sub_mul, mul_sub, mul_assoc]
+  try abel
 
 /-- The commutator of an ordered pair product with a Majorana generator. -/
 theorem commutator_majoranaProduct (a b c : Fin 10) :
@@ -2506,7 +2858,7 @@ theorem spinBivector_action_majorana (a b c : Fin 10) :
   rw [commutator_scalar_identity_canonical]
   rw [commutator_majoranaProduct]
   simp only [smul_sub, smul_smul]
-  congr 1 <;> ring
+  module
 
 /-- The represented bivectors satisfy the `so(10)` Lie-bracket relations.
 
@@ -2528,9 +2880,14 @@ theorem spinBivector_commutator (a b c d : Fin 10) :
     spinBivector_eq_half_clifford_product b d,
     spinBivector_eq_half_clifford_product a c,
     spinBivector_eq_half_clifford_product b c]
-  simp only [smul_sub, smul_add, smul_smul, smul_mul_assoc,
-    mul_smul_comm, one_mul, Complex.I_sq, neg_smul]
-  noncomm_ring
+  simp only [smul_sub, smul_add, smul_smul, sub_mul, mul_sub,
+    mul_smul_comm, smul_mul_assoc, one_mul, zero_mul, zero_smul,
+    smul_zero, neg_smul]
+  rw [majorana_swap c a, majorana_swap c b,
+    cliffordDelta_comm c a, cliffordDelta_comm c b]
+  simp only [smul_sub, smul_smul, sub_mul, mul_sub, mul_smul_comm,
+    smul_mul_assoc, one_mul]
+  module <;> ring
 
 /-! ## Clifford bivectors as the infinitesimal Spin(10) generators -/
 
@@ -2538,7 +2895,7 @@ theorem spinBivector_commutator (a b c d : Fin 10) :
 theorem spinBivector_swap (a b : Fin 10) :
     spinBivector a b = -spinBivector b a := by
   unfold spinBivector commutator
-  noncomm_ring
+  module
 
 /-- The diagonal bivector generators vanish. -/
 theorem spinBivector_self (a : Fin 10) : spinBivector a a = 0 := by
@@ -2556,11 +2913,11 @@ theorem parity_commutes_spinBivector (a b : Fin 10) :
     calc
       parityEnd * (majorana a * majorana b - majorana b * majorana a) =
           parityEnd * (majorana a * majorana b) -
-            parityEnd * (majorana b * majorana a) := by noncomm_ring
+            parityEnd * (majorana b * majorana a) := by rw [mul_sub]
       _ = (majorana a * majorana b) * parityEnd -
             (majorana b * majorana a) * parityEnd := by rw [hAB, hBA]
       _ = (majorana a * majorana b - majorana b * majorana a) * parityEnd := by
-            noncomm_ring
+            rw [sub_mul]
   unfold spinBivector
   calc
     parityEnd * ((1 / 4 : ℂ) •
@@ -2579,7 +2936,7 @@ theorem parity_commutes_spinBivector (a b : Fin 10) :
 /-- Taylor polynomial for the operator exponential, truncated after degree
     `n`.  This is an algebraic approximant; no convergence assertion is built
     into its definition. -/
-def exponentialApprox : ℕ → Module.End ℂ State → Module.End ℂ State
+noncomputable def exponentialApprox : ℕ → Module.End ℂ State → Module.End ℂ State
   | 0, _ => 1
   | n + 1, B => exponentialApprox n B +
       ((Nat.factorial (n + 1) : ℂ)⁻¹) • B ^ (n + 1)
@@ -2608,17 +2965,9 @@ theorem commutes_with_exponentialApprox
   induction n with
   | zero => simp [exponentialApprox]
   | succ n ih =>
-      simp only [exponentialApprox, mul_add, add_mul, ih]
-      apply add_left_cancel
       have hpow := commutes_with_power P B hPB (n + 1)
-      calc
-        P * ((Nat.factorial (n + 1) : ℂ)⁻¹ • B ^ (n + 1)) =
-            ((Nat.factorial (n + 1) : ℂ)⁻¹) • (P * B ^ (n + 1)) := by
-              rw [mul_smul_comm]
-        _ = ((Nat.factorial (n + 1) : ℂ)⁻¹) •
-              (B ^ (n + 1) * P) := by rw [hpow]
-        _ = (((Nat.factorial (n + 1) : ℂ)⁻¹) • B ^ (n + 1)) * P := by
-              rw [smul_mul_assoc]
+      simp only [exponentialApprox]
+      rw [mul_add, add_mul, ih, mul_smul_comm, hpow, smul_mul_assoc]
 
 /-- Fermion parity commutes with every finite Taylor approximant generated by
     a Clifford bivector. -/
@@ -2664,7 +3013,7 @@ structure BivectorRotation where
 
 /-- The finite Taylor approximant to the exponential of a scaled Clifford
     bivector. -/
-def bivectorRotationApprox (n : ℕ) (g : BivectorRotation) :
+noncomputable def bivectorRotationApprox (n : ℕ) (g : BivectorRotation) :
     Module.End ℂ State :=
   exponentialApprox n
     (g.parameter • spinBivector g.leftMode g.rightMode)
