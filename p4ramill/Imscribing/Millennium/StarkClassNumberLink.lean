@@ -822,4 +822,14 @@ lemma coords_smul (n : ℤ) (x : 𝓞 F) : coords (n • x) = (n * (coords x).1,
   rw [h1]
   simpa [zsmul_eq_mul] using (map_zsmul (algebraMap (𝓞 F) F) n x).symm
 
+
+/-- The ℤ-linear equivalence between 𝓞 F and ℤ × ℤ. -/
+noncomputable def coordEquiv : 𝓞 F ≃ₗ[ℤ] ℤ × ℤ where
+  toFun := coords
+  invFun p := omegaOCoords p.1 p.2
+  left_inv z := coords_spec z
+  right_inv p := coords_unique p.1 p.2 _ rfl
+  map_add' := coords_add
+  map_smul' := coords_smul
+
 end Imscribing.Millennium.StarkClassNumberLink
