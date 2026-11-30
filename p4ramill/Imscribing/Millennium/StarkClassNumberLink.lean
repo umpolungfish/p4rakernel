@@ -832,4 +832,67 @@ noncomputable def coordEquiv : 𝓞 F ≃ₗ[ℤ] ℤ × ℤ where
   map_add' := coords_add
   map_smul' := coords_smul
 
+
+/-- The coordinate image of an integral ideal as a ℤ-submodule of ℤ × ℤ. -/
+noncomputable def idealCoords (I : Ideal (𝓞 F)) : Submodule ℤ (ℤ × ℤ) :=
+  (I.restrictScalars ℤ).map coordEquiv.toLinearMap
+
+lemma idealCoords_mem {I : Ideal (𝓞 F)} {z : 𝓞 F} (hz : z ∈ I) :
+    coords z ∈ idealCoords I := by
+  exact ⟨z, hz, rfl⟩
+
+/-- The coordinate image of a nonzero ideal has ℤ-rank 2. -/
+lemma finrank_idealCoords (I : (Ideal (𝓞 F))⁰) :
+    Module.finrank ℤ (idealCoords (I : Ideal (𝓞 F))) = 2 := by
+  let a : ℕ := Ideal.absNorm (I : Ideal (𝓞 F))
+  have ha : a ≠ 0 := Ideal.absNorm_ne_zero_of_nonZeroDivisors I
+  let v1 : ℤ × ℤ := ((a : ℤ), (0 : ℤ))
+  let v2 : ℤ × ℤ := ((0 : ℤ), (a : ℤ))
+  have hv1 : v1 ∈ idealCoords (I : Ideal (𝓞 F)) := by
+    have hz : (a : 𝓞 F) ∈ (I : Ideal (𝓞 F)) := by
+      change ((Ideal.absNorm (I : Ideal (𝓞 F)) : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F))
+      exact (Ideal.span_singleton_absNorm_le (I : Ideal (𝓞 F))) (Ideal.subset_span (by simp))
+    have hc : coords (a : 𝓞 F) = v1 := by
+      apply coords_unique
+      change omegaOCoords ((Ideal.absNorm (I : Ideal (𝓞 F)) : ℕ) : ℤ) 0 =
+        (Ideal.absNorm (I : Ideal (𝓞 F)) : 𝓞 F)
+      simp [omegaOCoords, omegaOCoords_zero]
+    simpa [hc] using idealCoords_mem hz
+  have hv2 : v2 ∈ idealCoords (I : Ideal (𝓞 F)) := by
+    have hz0 : (a : 𝓞 F) ∈ (I : Ideal (𝓞 F)) := by
+      change ((Ideal.absNorm (I : Ideal (𝓞 F)) : ℕ) : 𝓞 F) ∈ (I : Ideal (𝓞 F))
+      exact (Ideal.span_singleton_absNorm_le (I : Ideal (𝓞 F))) (Ideal.subset_span (by simp))
+    have hzmul : omegaO * (a : 𝓞 F) ∈ (I : Ideal (𝓞 F)) := I.1.mul_mem_left _ hz0
+    have hc : coords (omegaO * (a : 𝓞 F)) = v2 := by
+      apply coords_unique 0 (a : ℤ)
+      rw [mul_comm]
+      simp [omegaOCoords, omegaOCoords_mul]
+    simpa [hc] using idealCoords_mem hzmul
+  have hind : LinearIndependent ℤ ![v1, v2] := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg i
+    fin_cases i
+    · have h1 := congrArg Prod.fst hg
+      simp [v1, v2] at h1
+      exact h1.resolve_right ha
+    · have h2 := congrArg Prod.snd hg
+      simp [v1, v2] at h2
+      exact h2.resolve_right ha
+  have hspan : Submodule.span ℤ (Set.range ![v1, v2]) ≤ idealCoords (I : Ideal (𝓞 F)) := by
+    apply Submodule.span_le.mpr
+    intro z hz
+    rcases hz with ⟨i, rfl⟩
+    fin_cases i <;> assumption
+  have hlow : 2 ≤ Module.finrank ℤ (idealCoords (I : Ideal (𝓞 F))) := by
+    calc
+      2 = Module.finrank ℤ (Submodule.span ℤ (Set.range ![v1, v2])) := by
+        rw [finrank_span_eq_card hind]
+        simp
+      _ ≤ Module.finrank ℤ (idealCoords (I : Ideal (𝓞 F))) := Submodule.finrank_mono hspan
+  have hhigh : Module.finrank ℤ (idealCoords (I : Ideal (𝓞 F))) ≤ 2 := by
+    calc
+      _ ≤ Module.finrank ℤ (ℤ × ℤ) := Submodule.finrank_le _
+      _ = 2 := by simp
+  omega
+
 end Imscribing.Millennium.StarkClassNumberLink
