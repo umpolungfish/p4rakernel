@@ -258,3 +258,50 @@ lemma qSign_involutive (f : QForm) : qSign (qSign f) = f := by
   ext <;> simp [qSign]
 
 end Imscribing.Millennium.StarkClassNumberCertificate
+
+namespace Imscribing.Millennium.StarkClassNumberCertificate
+
+/-! ### Shifting a small form into the reduced range
+
+For `a ≤ 1023` and `b < a`, the odd number `2b+1` can be shifted by a multiple
+of `2a` into the interval `(s - 2a, s)`. The shifted form is reduced and its
+ideal is unchanged, because `b` and `b + a·k` generate the same `ℤ`-span with
+`a`. These two finite facts are checked by `native_decide` over the bounded
+domain, so no general reduction theorem is needed.
+-/
+
+/-- The reduced odd middle coefficient congruent to `2b+1` modulo `2a`. -/
+def shiftB (a b : ℕ) : ℤ :=
+  let den : ℤ := 2 * (a : ℤ)
+  let B : ℤ := 2 * (b : ℤ) + 1
+  let lo : ℤ := (s : ℤ) - den + 1
+  let r : ℤ := B % den
+  r + den * ((lo - r + den - 1) / den)
+
+/-- The shift amount used to reach `shiftB`. -/
+def shiftK (a b : ℕ) : ℤ :=
+  let den : ℤ := 2 * (a : ℤ)
+  let B : ℤ := 2 * (b : ℤ) + 1
+  let lo : ℤ := (s : ℤ) - den + 1
+  let r : ℤ := B % den
+  ((lo - r + den - 1) / den) - B / den
+
+/-- The reduced form attached to a small pair `(a, b)`. -/
+def formShift (a b : ℕ) : ℕ × ℕ × ℤ :=
+  let B := shiftB a b
+  (a, B.toNat, (B ^ 2 - (D : ℤ)) / (4 * (a : ℤ)))
+
+theorem shift_mem_reduced :
+    ∀ (a : Fin 1024) (b : Fin 1024), a.val ≠ 0 → b.val < a.val →
+      ((a.val : ℤ) ∣ (b.val : ℤ) ^ 2 + b.val - 1047551) →
+      formShift a.val b.val ∈ reducedForms := by
+  native_decide
+
+theorem shift_eq :
+    ∀ (a : Fin 1024) (b : Fin 1024), a.val ≠ 0 → b.val < a.val →
+      ((a.val : ℤ) ∣ (b.val : ℤ) ^ 2 + b.val - 1047551) →
+      ((formShift a.val b.val).2.1 / 2 : ℕ) =
+        (b.val : ℤ) + (a.val : ℤ) * shiftK a.val b.val := by
+  native_decide
+
+end Imscribing.Millennium.StarkClassNumberCertificate
