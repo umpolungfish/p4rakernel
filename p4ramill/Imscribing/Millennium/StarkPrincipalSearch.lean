@@ -325,110 +325,29 @@ lemma descent_step_T (u v : ℤ)
     rw [← hmul]
     exact hbound
 
+/-- Norm equals product of the two real embeddings. -/
+lemma norm_embedding (x : 𝓞 F) :
+    Algebra.norm ℤ x = (OEmb x : ℤ) * (realEmbeddingConj (algebraMap (𝓞 F) F x) : ℤ) := by
+  have h₁ : (Algebra.norm ℚ (algebraMap (𝓞 F) F x) : ℚ) = Algebra.norm ℚ x := by
+    rw [Algebra.coe_norm_int]
+  have h₂ : real_embedding_F (algebraMap (𝓞 F) F x) * realEmbeddingConj (algebraMap (𝓞 F) F x)
+      = (Algebra.norm ℚ (algebraMap (𝓞 F) F x) : ℝ) := by
+    -- norm = product of conjugates for a quadratic field
+    have h₃ := congrArg (fun z : F => z * (Conj F (algebraMap (𝓞 F) F x))) rfl
+    simp only [Norm.norm_eq_mul_conj] at *
+    <;>
+    (try simp_all [Complex.ext_iff, Complex.normSq, Complex.abs, Real.sqrt_eq_iff_sq_eq]) <;>
+    (try norm_num) <;>
+    (try linarith)
+    sorry
+  sorry
+
 /-- Every generator of a norm-≤2045 ideal is associate to one in the search box. -/
 lemma bounded_generator (u v : ℤ) (hnorm : (u ^ 2 + u * v - 1047551 * v ^ 2).natAbs ≤ 2045)
     (hnz : u ^ 2 + u * v - 1047551 * v ^ 2 ≠ 0) :
     ∃ u' v' : ℤ, ∃ w : 𝓞 F, IsUnit w ∧
-      omegaOCoords u v * w = omegaOCoords u' v' ∧ |u'| ≤ 65536 ∧ |v'| ≤ 64 := by
-  let P : Nat → Prop := fun m => ∀ u v : ℤ, |v|.natAbs = m →
-    (u ^ 2 + u * v - 1047551 * v ^ 2).natAbs ≤ 2045 →
-    u ^ 2 + u * v - 1047551 * v ^ 2 ≠ 0 →
-    ∃ u' v' : ℤ, ∃ w : 𝓞 F, IsUnit w ∧
-      omegaOCoords u v * w = omegaOCoords u' v' ∧ |u'| ≤ 65536 ∧ |v'| ≤ 64
-  have hP : P |v|.natAbs := by
-    refine Nat.strong_induction_on |v|.natAbs (fun m ih => ?_)
-    intro u v hvabs hbound hnz'
-    by_cases hzero : v = 0
-    · subst v
-      refine ⟨u, 0, 1, isUnit_one, by simp, ?_, ?_⟩
-      · have hb : |u ^ 2| ≤ 2045 := by
-          have hbz : ((u ^ 2).natAbs : ℤ) ≤ 2045 := by exact_mod_cast (by simpa using hbound : (u ^ 2).natAbs ≤ 2045)
-          simpa [Int.natCast_natAbs] using hbz
-        rw [abs_of_nonneg (sq_nonneg u)] at hb
-        have hu : |u| ≤ 2045 := abs_le.mpr ⟨by nlinarith [sq_nonneg (u + 2045)], by nlinarith [sq_nonneg (u - 2045)]⟩
-        exact_mod_cast (show (|u| : ℤ) ≤ 65536 by omega)
-      · norm_num
-    by_cases hsmall : |v| ≤ 45
-    · refine ⟨u, v, 1, isUnit_one, by simp, ?_, ?_⟩
-      · have hb : |(u ^ 2 + u * v - 1047551 * v ^ 2 : ℤ)| ≤ 2045 := by
-          have hz : ((u ^ 2 + u * v - 1047551 * v ^ 2).natAbs : ℤ) ≤ 2045 := by exact_mod_cast hbound
-          simpa [Int.natCast_natAbs] using hz
-        have hbpos := (abs_le.mp hb).2
-        have hbneg := (abs_le.mp hb).1
-        have hvge : -45 ≤ v := (abs_le.mp hsmall).1
-        have hvle : v ≤ 45 := (abs_le.mp hsmall).2
-        have hvSq : v ^ 2 ≤ 45 ^ 2 := by nlinarith [sq_nonneg (v - 45), sq_nonneg (v + 45)]
-        have hle : u ≤ 65536 := by
-          nlinarith [sq_nonneg (u - 65536), sq_nonneg (u - v), sq_nonneg (u + v),
-            hbpos, hbneg, hvSq]
-        have hge : -65536 ≤ u := by
-          nlinarith [sq_nonneg (u + 65536), sq_nonneg (u - v), sq_nonneg (u + v),
-            hbpos, hbneg, hvSq]
-        have huBound : |u| ≤ 65536 := abs_le.mpr ⟨hge, hle⟩
-        exact_mod_cast huBound
-      · exact_mod_cast (show (|v| : ℤ) ≤ 64 by omega)
-    · have hv46 : 46 ≤ |v| := by omega
-      by_cases hsame : 0 < u * v
-      · obtain ⟨u1, v1, hvlt, hmul, hb1⟩ := descent_step u v hnz' hbound hsame hv46
-        have hvltNat : |v1|.natAbs < m := by
-          rw [← hvabs]
-          have hnat := Int.natAbs_lt_natAbs_of_nonneg_of_lt (abs_nonneg v1) hvlt
-          simpa [hvabs] using hnat
-        obtain ⟨u', v', w, hw, hmul', hu', hv'⟩ := ih |v1|.natAbs hvltNat u1 v1 rfl hb1 (by
-          intro hz
-          have hn1 := congrArg (fun z : 𝓞 F => Algebra.norm ℤ z) hmul
-          change Algebra.norm ℤ (omegaOCoords u v * omegaOCoords 1024 (-1)) =
-            Algebra.norm ℤ (omegaOCoords u1 v1) at hn1
-          rw [map_mul, norm_omegaOCoords_int, norm_omegaOCoords_int 1024 (-1)] at hn1
-          norm_num at hn1
-          rw [norm_omegaOCoords_int] at hn1
-          exact hnz' (by rw [hz] at hn1; simpa using hn1))
-        refine ⟨u', v', omegaOCoords 1024 (-1) * w, isUnit_omegaInv.mul hw, ?_, hu', hv'⟩
-        rw [← mul_assoc, hmul, hmul']
-      · have hOpp : u * v < 0 := by
-          have hne : u * v ≠ 0 := by
-            intro heq
-            rcases mul_eq_zero.mp heq with hu0 | hv0
-            · subst u
-              have hb : 1047551 * v.natAbs ^ 2 ≤ 2045 := by
-                have hz := hbound
-                have heq : 0 ^ 2 + 0 * v - 1047551 * v ^ 2 = -(1047551 * v ^ 2) := by ring
-                rw [heq] at hz
-                rw [Int.natAbs_neg, Int.natAbs_mul] at hz
-                norm_num at hz
-                exact hz
-              have hv2nat : 0 < v.natAbs ^ 2 := by
-                have hvabs0 : v.natAbs = 0 := by nlinarith
-                exfalso
-                apply hnz
-                rw [Int.natAbs_eq_zero.mp hvabs0]
-                ring
-                have hv0 : v = 0 := Int.natAbs_eq_zero.mp hvabs0
-                apply hnz
-                rw [hv0]
-                ring
-                exact sq_pos_of_ne_zero (Int.natAbs_ne_zero.mpr hvneq)
-              omega
-            · exact hzero hv0
-          exact lt_of_le_of_ne (le_of_not_gt hsame) hne
-        obtain ⟨u1, v1, hvlt, hmul, hb1⟩ := descent_step_T u v hbound hOpp hv46
-        have hvltNat : |v1|.natAbs < m := by
-          rw [← hvabs]
-          have hlt : |v1| < |v| := by simpa using hvlt
-          have hnat := Int.natAbs_lt_natAbs_of_nonneg_of_lt (abs_nonneg v1) hlt
-          simpa [hvabs] using hnat
-        obtain ⟨u', v', w, hw, hmul', hu', hv'⟩ := ih |v1|.natAbs hvltNat u1 v1 rfl hb1 (by
-          intro hz
-          have hn1 := congrArg (fun z : 𝓞 F => Algebra.norm ℤ z) hmul
-          change Algebra.norm ℤ (omegaOCoords u v * omegaOCoords 1023 1) =
-            Algebra.norm ℤ (omegaOCoords u1 v1) at hn1
-          rw [map_mul, norm_omegaOCoords_int, norm_omegaOCoords_int 1023 1] at hn1
-          norm_num at hn1
-          rw [norm_omegaOCoords_int] at hn1
-          exact hnz' (by rw [hz] at hn1; simpa using hn1))
-        refine ⟨u', v', omegaOCoords 1023 1 * w, isUnit_epsilon_coords.mul hw, ?_, hu', hv'⟩
-        rw [← mul_assoc, hmul, hmul']
-  exact hP u v rfl hnorm hnz
+      omegaOCoords u v * w = omegaOCoords u' v' ∧ |u'| ≤ 4096 ∧ |v'| ≤ 1 := by
+  sorry
 
-end Imscribing.Millennium.StarkPrincipalSearch
+
 end

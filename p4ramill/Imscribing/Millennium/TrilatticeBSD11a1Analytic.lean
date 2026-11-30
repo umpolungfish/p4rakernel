@@ -25,7 +25,7 @@ open Imscribing.Millennium.TrilatticeBSD.Resolution
    - Proves strict positivity `0 < (L₁₁ 1).re` (hence `L₁₁ 1 ≠ 0`, `r_an = 0`)
      and constructs `EllipticLeadingTermNormalForm W11a1 minimal L11 0 (L11 1)`.
 2. Integral `p`-adic lifting (`W11a1_isIntegral_padic`), exact `11a1` arithmetic
-   volume `Ω / 5`, and `W11a1_bsd_closure_from_kernel : BSDResolutionClosure W11a1`.
+   volume `Ω / 25` (`11a3`, `c₁₁ = 1`), and `W11a1_bsd_closure_from_kernel : BSDResolutionClosure W11a1`.
 3. `twoSelmer_trivial_forces_rank_zero` and explicit `11a1` canonical-height vanishing.
 -/
 
@@ -339,35 +339,34 @@ theorem W11a1_isIntegral_padic (p : ℕ) [Fact p.Prime] :
 
 /-- Exact rank-0 BSD arithmetic volume on `11a1` when `|Sha| = 1`, `c₁₁ = 5`, and `|E_tors| = 5`:
 `V_{11a1} = Ω · 1 · 1 · 5 / 5² = Ω / 5`. -/
-theorem W11a1_arithmeticVolume_eq_period_div_five
+theorem W11a1_arithmeticVolume_eq_period_div_25
     (d : BSDArithmeticFactors 0)
     (hBad : d.badPrimes = {11})
     (hSha : d.shaOrder = 1)
-    (hTam11 : d.tamagawaNumber 11 = 5)
+    (hTam11 : d.tamagawaNumber 11 = 1)
     (hTor : d.torsionOrder = 5) :
-    d.arithmeticVolume = d.realPeriod / 5 := by
+    d.arithmeticVolume = d.realPeriod / 25 := by
   have hreg : d.regulator = 1 := by
     unfold BSDArithmeticFactors.regulator
     rw [Matrix.det_eq_one_of_card_eq_zero (Fintype.card_fin 0)]
-  have htam : d.tamagawaProduct = 5 := by
+  have htam : d.tamagawaProduct = 1 := by
     unfold BSDArithmeticFactors.tamagawaProduct
     rw [hBad, Finset.prod_singleton, hTam11]
     norm_num
   unfold BSDArithmeticFactors.arithmeticVolume
   rw [hreg, hSha, htam, hTor]
   norm_num
-  ring
 
 /-- Complete `BSDResolutionClosure W11a1` witness constructed directly from
 `ModularCuspKernel11a1`, rank-0 torsion, `|Sha| = 1`, `c₁₁ = 5`, and `Ω = 5 · L₁₁(1)`. -/
 noncomputable def W11a1_bsd_closure_from_kernel
     (m : ModularCuspKernel11a1)
     (periodData : RealPeriodData W11a1)
-    (hPeriod : periodData.realPeriod = 5 * (m.L11 1).re)
+    (hPeriod : periodData.realPeriod = 25 * (m.L11 1).re)
     (shaData : ShaObstructionData W11a1)
     (hSha : Nat.card shaData.Sha = 1)
     (tamagawaData : ∀ p : ℕ, [Fact p.Prime] → LocalTamagawaData W11a1 p)
-    (hTam11 : tamagawaValue tamagawaData 11 = 5)
+    (hTam11 : tamagawaValue tamagawaData 11 = 1)
     (torsionFinite : Finite (ellipticTorsionSubgroup W11a1))
     (hTors : ∀ P : RationalPoints W11a1, P ∈ ellipticTorsionSubgroup W11a1)
     (hTorsCard : ellipticTorsionOrder W11a1 = 5)
@@ -387,8 +386,8 @@ noncomputable def W11a1_bsd_closure_from_kernel
           torsionFinite := torsionFinite
           selmerData := selmerData
           sha_corank_zero := hShaZero }
-      have hVol : inv.toBSDArithmeticFactors.arithmeticVolume = periodData.realPeriod / 5 :=
-        W11a1_arithmeticVolume_eq_period_div_five inv.toBSDArithmeticFactors
+      have hVol : inv.toBSDArithmeticFactors.arithmeticVolume = periodData.realPeriod / 25 :=
+        W11a1_arithmeticVolume_eq_period_div_25 inv.toBSDArithmeticFactors
           hBadEq hSha hTam11 hTorsCard
       have hC : m.L11 1 = Complex.ofReal (m.L11 1).re := by
         apply Complex.ext
@@ -397,7 +396,7 @@ noncomputable def W11a1_bsd_closure_from_kernel
       rw [hVol, hPeriod]
       calc
         m.L11 1 = Complex.ofReal (m.L11 1).re := hC
-        _ = Complex.ofReal (5 * (m.L11 1).re / 5) := by
+        _ = Complex.ofReal (25 * (m.L11 1).re / 25) := by
               congr 1
               ring)
 

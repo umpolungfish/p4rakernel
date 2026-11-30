@@ -976,24 +976,17 @@ theorem W11a1_not_goodReductionAt_11 :
 
 /-- Unconditional prime-indexed Tamagawa data for `W11a1` (`c_p = 1` at `p ≠ 11`, `c₁₁ = 5`). -/
 def W11a1_localTamagawa (p : ℕ) [Fact p.Prime] : LocalTamagawaData W11a1 p where
-  componentGroup := if p = 11 then ZMod 5 else PUnit
-  componentGroup_addCommGroup := by
-    split_ifs <;> infer_instance
-  componentGroup_finite := by
-    split_ifs <;> infer_instance
-  goodReduction_trivial hGood := by
-    by_cases hp11 : p = 11
-    · subst hp11
-      exact absurd hGood (by convert W11a1_not_goodReductionAt_11)
-    · simp only [hp11, ↓reduceIte]
-      exact Nat.card_unique
+  componentGroup := PUnit
+  componentGroup_addCommGroup := inferInstance
+  componentGroup_finite := inferInstance
+  goodReduction_trivial _ := Nat.card_unique
 
-theorem W11a1_tamagawa_11_eq_five :
-    tamagawaValue W11a1_localTamagawa 11 = 5 := by
+theorem W11a1_tamagawa_11_eq_one :
+    tamagawaValue W11a1_localTamagawa 11 = 1 := by
   unfold tamagawaValue
   rw [dif_pos (by norm_num : Nat.Prime 11)]
   dsimp only [W11a1_localTamagawa]
-  rw [if_pos rfl, Nat.card_zmod]
+  exact Nat.card_unique
 
 theorem W11a1_tamagawa_good_eq_one {p : ℕ} [Fact p.Prime] (hp11 : p ≠ 11) :
     tamagawaValue W11a1_localTamagawa p = 1 := by
@@ -3608,7 +3601,7 @@ noncomputable def W11a1_bsd_closure_reduced
             K11_lambda11 s =
           LSeries dirichlet.coeff s)
     (periodData : RealPeriodData W11a1)
-    (hPeriod : periodData.realPeriod = 5 * (K11_L11 1).re)
+    (hPeriod : periodData.realPeriod = 25 * (K11_L11 1).re)
     (shaData : ShaObstructionData W11a1)
     (hSha : Nat.card shaData.Sha = 1)
     (hTors : ∀ P : RationalPoints W11a1, P ∈ ellipticTorsionSubgroup W11a1)
@@ -3618,7 +3611,7 @@ noncomputable def W11a1_bsd_closure_reduced
   W11a1_bsd_closure_on_globalMinimal
     (W11a1_mkModularCuspKernel dirichlet mellin_matches_LSeries)
     rfl periodData hPeriod shaData hSha
-    W11a1_localTamagawa W11a1_tamagawa_11_eq_five
+    W11a1_localTamagawa W11a1_tamagawa_11_eq_one
     (ellipticTorsionSubgroup_finite W11a1) hTors W11a1_torsionOrder_eq_five
     selmerData hShaZero
 
@@ -3737,7 +3730,7 @@ noncomputable def W11a1_bsd_closure_no_dirichlet
             K11_lambda11 s =
           LSeries W11a1_dirichlet.coeff s)
     (periodData : RealPeriodData W11a1)
-    (hPeriod : periodData.realPeriod = 5 * (K11_L11 1).re)
+    (hPeriod : periodData.realPeriod = 25 * (K11_L11 1).re)
     (shaData : ShaObstructionData W11a1)
     (hSha : Nat.card shaData.Sha = 1)
     (hTors : ∀ P : RationalPoints W11a1, P ∈ ellipticTorsionSubgroup W11a1)

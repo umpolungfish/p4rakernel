@@ -253,7 +253,7 @@ noncomputable def W11a1_bsd_closure_of_eichler_and_descent
     (pkg : TwoSelmerDescentPackage W11a1)
     (hSel : Nat.card pkg.selmer2 = 1)
     (periodData : RealPeriodData W11a1)
-    (hPeriod : periodData.realPeriod = 5 * (K11_L11 1).re)
+    (hPeriod : periodData.realPeriod = 25 * (K11_L11 1).re)
     (shaData : ShaObstructionData W11a1)
     (hSha : Nat.card shaData.Sha = 1)
     (selmerData : SelmerCorankBalance W11a1 0)

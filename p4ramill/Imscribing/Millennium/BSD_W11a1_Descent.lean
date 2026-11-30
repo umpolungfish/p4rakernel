@@ -507,4 +507,26 @@ theorem W11a3_no_singular_padic_reduction
       _ = (11 : ℝ)⁻¹ := mul_one _
   norm_num at hAbs
 
+
+/-- Exact rank-0 BSD arithmetic volume on `W11a1_optimal` (`11a1`: `y^2 + y = x^3 - x^2 - 10x - 20`,
+Kodaira `I_5`, `c₁₁ = 5`, `|E_tors| = 5`, `|Sha| = 1`): `V_{11a1} = Ω · 1 · 1 · 5 / 5² = Ω / 5`. -/
+theorem W11a1_optimal_arithmeticVolume_eq_period_div_five
+    (d : BSDArithmeticFactors 0)
+    (hBad : d.badPrimes = {11})
+    (hSha : d.shaOrder = 1)
+    (hTam11 : d.tamagawaNumber 11 = 5)
+    (hTor : d.torsionOrder = 5) :
+    d.arithmeticVolume = d.realPeriod / 5 := by
+  have hreg : d.regulator = 1 := by
+    unfold BSDArithmeticFactors.regulator
+    rw [Matrix.det_eq_one_of_card_eq_zero (Fintype.card_fin 0)]
+  have htam : d.tamagawaProduct = 5 := by
+    unfold BSDArithmeticFactors.tamagawaProduct
+    rw [hBad, Finset.prod_singleton, hTam11]
+    norm_num
+  unfold BSDArithmeticFactors.arithmeticVolume
+  rw [hreg, hSha, htam, hTor]
+  norm_num
+  ring
+
 end Imscribing.Millennium.TrilatticeBSD
