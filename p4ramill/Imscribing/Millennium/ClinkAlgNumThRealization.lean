@@ -274,4 +274,62 @@ theorem boxplus_GL (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g �
 theorem wind_GL : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
     ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := wind_AN
 
+
+/-! ### gauss_reduction_cycle_of_4190205 — fragments, AN register -/
+
+/-- ⊢ (𐑼): arbitrarily large representative norm in a class. -/
+theorem entail_GR : ∀ (C : ClassGroup (𝓞 F)) (n : ℕ),
+    ∃ I : (Ideal (𝓞 F))⁰, ClassGroup.mk0 I = C ∧ n < Ideal.absNorm (I : Ideal (𝓞 F)) :=
+  entail_AN
+
+/-- ⊣ (𐑥, MOAT_CROSS): the injectivity fragment (open carrier theorem). -/
+theorem moat_cross_GR
+    (hinj : ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g) :
+    ∀ f g, (hf : f ∈ reducedForms) → (hg : g ∈ reducedForms) →
+      Cross f g hf hg → Meet f g := hinj
+
+/-- ≻ (𐑑, BRIDGE_COMP): transitivity of class equality. -/
+theorem bridge_comp_GR {f g h : Form}
+    (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) (hh : h ∈ reducedForms)
+    (hfg : Cross f g hf hg) (hgh : Cross g h hg hh) : Cross f h hf hh :=
+  bridge_comp_AN hf hg hh hfg hgh
+
+/-- ≺ (𐑬, MOAT_PARITY): odd discriminant parity. -/
+theorem parity_GR : ∀ f ∈ reducedForms, f.2.1 % 2 = 1 := parity_AN
+
+/-- ⋈ (𐑐, BRIDGE_COMM): class-group commutativity. -/
+theorem bridge_comm_GR (f g : Form) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) :
+    classOfForm f hf * classOfForm g hg = classOfForm g hg * classOfForm f hf :=
+  bridge_comm_AN f g hf hg
+
+/-- ⊤ (𐑧): reduction closure. -/
+theorem top_GR : ∀ f ∈ reducedForms, rho f ∈ reducedForms := top_AN
+
+/-- ∈ (𐑲): norm bound. -/
+theorem in_GR : ∀ f ∈ reducedForms, f.1 < D.sqrt := in_AN
+
+/-- ∋ (𐑝, STITCH_3): form/ideal/cycle resident object. -/
+theorem stitch_GR (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
+    (stitch f).form = f ∧ (stitch f).cycleRep = cycleMin f := by
+  simp [stitch]
+
+/-- ⊙ (⊙, PHI_C): banking roundtrip. -/
+theorem phi_GR : ∀ f ∈ reducedForms, cycleMin (cycleMin f) = cycleMin f := phi_AN
+
+/-- ⊥ (𐑖, TEMPD2): two-step reduction. -/
+theorem tempd2_GR : ∀ f ∈ reducedForms, rho (rho f) ∈ reducedForms := by
+  intro f hf
+  exact tempd2_rho_mem (rho f) (tempd2_rho_mem f hf)
+
+/-- ⊞ (𐑕): same cycle means equal type index. -/
+theorem boxplus_GR (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms) :
+    Meet f g → key (cycleMin f) = key (cycleMin g) := by
+  intro h
+  rw [h]
+
+/-- ⊡ (𐑴): cycle closure. -/
+theorem wind_GR : ∀ f ∈ reducedForms, ((rho^[120]) f).1 = f.1 ∧
+    ((rho^[120]) f).2.1 = f.2.1 ∧ ((rho^[120]) f).2.2 = f.2.2 := wind_AN
+
 end Imscribing.Millennium.ClinkAlgNumThRealization
