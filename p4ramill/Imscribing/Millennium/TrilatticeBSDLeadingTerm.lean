@@ -20,7 +20,7 @@ identity as an axiom.
 
 open scoped BigOperators
 
-namespace Imscribing.Millennium.TrilatticeBSD
+namespace Imscribing.Millennium.TrilatticeBSD.LeadingTerm
 
 /-- The regulator attached to a Gram matrix of a height pairing. -/
 def regulator {r : ℕ} (H : Matrix (Fin r) (Fin r) ℝ) : ℝ :=
@@ -105,7 +105,7 @@ theorem regulator_pos {r : ℕ} (d : BSDArithmeticFactors r) :
 The arithmetic side of the BSD leading-term formula:
   Omega_E * Reg_E * |Sha(E)| * product(c_p) / |E(Q)_tors|^2.
 -/
-def arithmeticVolume {r : ℕ} (d : BSDArithmeticFactors r) : ℝ :=
+noncomputable def arithmeticVolume {r : ℕ} (d : BSDArithmeticFactors r) : ℝ :=
   d.realPeriod * d.regulator * (d.shaOrder : ℝ) *
     d.tamagawaProduct / (d.torsionOrder : ℝ) ^ 2
 
@@ -171,4 +171,4 @@ def BSDReentrantConjecture : Prop :=
   ∀ (W : WeierstrassCurve ℚ) [W.IsElliptic],
     Nonempty (BSDReentrantData W)
 
-end Imscribing.Millennium.TrilatticeBSD
+end Imscribing.Millennium.TrilatticeBSD.LeadingTerm

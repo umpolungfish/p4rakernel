@@ -493,7 +493,7 @@ theorem eta_pow24_T (z : ℍ) :
   simp_rw [heta_q, mul_pow]
   rw [hq24]
 
-private def slDenom (g : SL(2, ℤ)) (z : ℍ) : ℂ :=
+def slDenom (g : SL(2, ℤ)) (z : ℍ) : ℂ :=
   UpperHalfPlane.denom (g : GL (Fin 2) ℝ) z
 
 private lemma slDenom_one (z : ℍ) : slDenom 1 z = 1 := by

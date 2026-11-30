@@ -41,7 +41,42 @@ open Dimensionality Topology Relational Polarity Grammar
 
 set_option linter.style.whitespace false
 
-namespace Millennium.BSDCompleteWitness-- ============================================================
+namespace Millennium.BSDCompleteWitness
+
+private theorem cw_operadLayer_idempotent (r : Ruleset) (s : Imscription)
+    (h1 : r.g1.minOrd ≤ r.g1.getOrd s)
+    (h2 : r.g2.minOrd ≤ r.g2.getOrd s)
+    (h3 : r.g3.minOrd ≤ r.g3.getOrd s) :
+    r.operadLayer s = .idempotent_terminal := by
+  have o1 : r.g1.open s = true := by unfold GateSpec.open; exact decide_eq_true h1
+  have o2 : r.g2.open s = true := by unfold GateSpec.open; exact decide_eq_true h2
+  have o3 : r.g3.open s = true := by unfold GateSpec.open; exact decide_eq_true h3
+  unfold Ruleset.operadLayer
+  cases hord : r.gateOrdering <;> simp [hord, o1, o2, o3]
+
+private theorem cw_operadLayer_frobenius (r : Ruleset) (s : Imscription)
+    (h1 : r.g1.minOrd ≤ r.g1.getOrd s)
+    (h2 : ¬ r.g2.minOrd ≤ r.g2.getOrd s)
+    (hord : r.gateOrdering = true) :
+    r.operadLayer s = .frobenius := by
+  have o1 : r.g1.open s = true := by unfold GateSpec.open; exact decide_eq_true h1
+  have o2 : r.g2.open s = false := by unfold GateSpec.open; exact decide_eq_false h2
+  unfold Ruleset.operadLayer
+  simp [hord, o1, o2]
+
+private theorem cw_operadLayer_traced (r : Ruleset) (s : Imscription)
+    (h1 : r.g1.minOrd ≤ r.g1.getOrd s)
+    (h2 : r.g2.minOrd ≤ r.g2.getOrd s)
+    (h3 : ¬ r.g3.minOrd ≤ r.g3.getOrd s)
+    (hord : r.gateOrdering = true) :
+    r.operadLayer s = .traced_monoidal := by
+  have o1 : r.g1.open s = true := by unfold GateSpec.open; exact decide_eq_true h1
+  have o2 : r.g2.open s = true := by unfold GateSpec.open; exact decide_eq_true h2
+  have o3 : r.g3.open s = false := by unfold GateSpec.open; exact decide_eq_false h3
+  unfold Ruleset.operadLayer
+  simp [hord, o1, o2, o3]
+
+-- ============================================================
 -- §1. BSD STRUCTURAL TUPLES
 -- ============================================================
 
@@ -106,7 +141,7 @@ def bsdClassical : Imscription := {
 /-- BSD resolved reaches O_inf: monad + or' is the Frobenius gate.
     Verified by native_decide against the tier rules in Core.lean. -/
 theorem bsd_resolved_is_O_inf : imscriptionTier bsdResolved = .O_inf := by
-  native_decide
+  decide
 
 /-- Even pre-resolution BSD (before topology promotion) is O_inf.
     The tier is determined by (Φ, P, Ω, D) — and pre-resolution BSD
@@ -114,12 +149,12 @@ theorem bsd_resolved_is_O_inf : imscriptionTier bsdResolved = .O_inf := by
     The topology promotion (mime→are) is a structural refinement,
     not a tier change. -/
 theorem bsd_pre_resolution_is_O_2 : imscriptionTier bsdPreResolution = .O₂ := by
-  native_decide
+  decide
 
 /-- Classical BSD is O₁: monad passes but awe (no winding) and
     church (no Frobenius) keep it at O₁. This is the "open problem" tier. -/
 theorem bsd_classical_is_O_1 : imscriptionTier bsdClassical = .O₁ := by
-  native_decide
+  decide
 
 /-- The promotions from classical to resolved:
     D: array → if' (Δ=1), T: judge → are (Δ=4),
@@ -128,7 +163,7 @@ theorem bsd_classical_is_O_1 : imscriptionTier bsdClassical = .O₁ := by
     Total Hamming distance: 6 primitives changed. -/
 theorem bsd_promotion_distance :
     primitiveMismatches bsdResolved bsdClassical = 6 := by
-  native_decide
+  decide
 
 -- ============================================================
 -- §3. AXIOM SATISFACTION
@@ -174,45 +209,85 @@ theorem bsd_axiom_D_forces_frobenius :
     cannot be O_inf in all of them. -/
 
 theorem bsd_canonical_O_inf :
-    ruleset_canonical.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_canonical.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_canonical, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_low_gate_O_inf :
-    ruleset_low_gate.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_low_gate.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_low_gate, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_strict_frobenius_O_inf :
-    ruleset_strict_frobenius.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_strict_frobenius.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_strict_frobenius, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_inverted_gates_O_inf :
-    ruleset_inverted_gates.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_inverted_gates.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_inverted_gates, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_no_ordering_O_inf :
-    ruleset_no_ordering.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_no_ordering.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_no_ordering, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_high_gate_layer :
-    ruleset_high_gate.operadLayer bsdResolved = .frobenius := by native_decide
+    ruleset_high_gate.operadLayer bsdResolved = .frobenius := by
+  refine cw_operadLayer_frobenius _ _ ?_ ?_ rfl
+  all_goals dsimp [ruleset_high_gate, gateP, gatePhi, gateOmega, mkGate, bsdResolved, ordinalP, ordinalPhi, ordinalOmega]; norm_num
 theorem bsd_winding_first_O_inf :
-    ruleset_winding_first.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_winding_first.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_winding_first, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_t_structural_O_inf :
-    ruleset_t_structural.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_t_structural.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_t_structural, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_chirality_first_O_inf :
-    ruleset_chirality_first.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_chirality_first.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_chirality_first, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_topology_universe_O_inf :
-    ruleset_topology_universe.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_topology_universe.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_topology_universe, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_scope_universe_O_inf :
-    ruleset_scope_universe.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_scope_universe.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_scope_universe, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_dimensional_gate_O_inf :
-    ruleset_dimensional_gate.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_dimensional_gate.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_dimensional_gate, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_kinetics_trap_O_inf :
-    ruleset_kinetics_trap.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_kinetics_trap.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_kinetics_trap, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_triple_criticality_layer :
-    ruleset_triple_criticality.operadLayer bsdResolved = .traced_monoidal := by native_decide
+    ruleset_triple_criticality.operadLayer bsdResolved = .traced_monoidal := by
+  refine cw_operadLayer_traced _ _ ?_ ?_ ?_ rfl
+  all_goals dsimp [ruleset_triple_criticality, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_t_hybrid_O_inf :
-    ruleset_t_hybrid.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_t_hybrid.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_t_hybrid, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_broadcast_universe_O_inf :
-    ruleset_broadcast_universe.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_broadcast_universe.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_broadcast_universe, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_t_inverted_O_inf :
-    ruleset_t_inverted.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_t_inverted.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_t_inverted, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_single_gate_O_inf :
-    ruleset_single_gate.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_single_gate.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_single_gate, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_fidelity_universe_O_inf :
-    ruleset_fidelity_universe.operadLayer bsdResolved = .idempotent_terminal := by native_decide
+    ruleset_fidelity_universe.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_fidelity_universe, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num
 theorem bsd_stoichiometry_universe_O_inf :
-    ruleset_stoichiometry_universe.operadLayer bsdResolved = .idempotent_terminal := by native_decide/-- THE MULTIVERSE THEOREM: BSD reaches at least frobenius in ALL 20 universes,
+    ruleset_stoichiometry_universe.operadLayer bsdResolved = .idempotent_terminal := by
+  refine cw_operadLayer_idempotent _ _ ?_ ?_ ?_
+  all_goals dsimp [ruleset_stoichiometry_universe, gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega, mkGate, bsdResolved, ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega, ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]; norm_num/-- THE MULTIVERSE THEOREM: BSD reaches at least frobenius in ALL 20 universes,
     and idempotent_terminal (O_inf) in 18/20 universes.
 
     The two exceptions:
@@ -233,12 +308,28 @@ theorem bsd_stoichiometry_universe_O_inf :
     BSD is O_inf. This is the witness. -/
 theorem bsd_frobenius_in_all_20_universes :
     (∀ r ∈ allRulesets, r.operadLayer bsdResolved ≠ .plain) := by
-  native_decide
+  intro r hr
+  simp only [allRulesets, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [bsd_canonical_O_inf, bsd_low_gate_O_inf, bsd_strict_frobenius_O_inf,
+      bsd_inverted_gates_O_inf, bsd_no_ordering_O_inf, bsd_high_gate_layer,
+      bsd_winding_first_O_inf, bsd_t_structural_O_inf, bsd_chirality_first_O_inf,
+      bsd_topology_universe_O_inf, bsd_scope_universe_O_inf, bsd_dimensional_gate_O_inf,
+      bsd_kinetics_trap_O_inf, bsd_triple_criticality_layer, bsd_t_hybrid_O_inf,
+      bsd_broadcast_universe_O_inf, bsd_t_inverted_O_inf, bsd_single_gate_O_inf,
+      bsd_fidelity_universe_O_inf, bsd_stoichiometry_universe_O_inf]
 
 /-- BSD is O_inf in all universes except high_gate and triple_criticality. -/
 theorem bsd_O_inf_in_18_of_20_universes :
     (allRulesets.filter fun r => r.operadLayer bsdResolved = .idempotent_terminal).length = 18 := by
-  native_decide
+  simp [allRulesets, bsd_canonical_O_inf, bsd_low_gate_O_inf, bsd_strict_frobenius_O_inf,
+    bsd_inverted_gates_O_inf, bsd_no_ordering_O_inf, bsd_high_gate_layer,
+    bsd_winding_first_O_inf, bsd_t_structural_O_inf, bsd_chirality_first_O_inf,
+    bsd_topology_universe_O_inf, bsd_scope_universe_O_inf, bsd_dimensional_gate_O_inf,
+    bsd_kinetics_trap_O_inf, bsd_triple_criticality_layer, bsd_t_hybrid_O_inf,
+    bsd_broadcast_universe_O_inf, bsd_t_inverted_O_inf, bsd_single_gate_O_inf,
+    bsd_fidelity_universe_O_inf, bsd_stoichiometry_universe_O_inf]
 
 -- The layer count: BSD is idempotent_terminal in 18/20 universes,
 -- frobenius in 1 (high_gate), traced_monoidal in 1 (triple_criticality), plain in 0.
@@ -267,7 +358,8 @@ theorem bsd_k_slow_gate_open : k_slow_gate bsdResolved.kin = true := by
     This does not affect the operad layer — BSD is O_inf regardless. -/
 theorem bsd_t_consistency :
     ruleset_canonical.tConsistent bsdResolved = false := by
-  native_decide-- ============================================================
+  decide
+-- ============================================================
 -- §6. THE FROBENIUS IDENTITY: μ∘δ = id ⇔ BSD
 -- ============================================================
 
@@ -327,7 +419,8 @@ theorem bsd_vs_ym_tier :
     imscriptionTier yang_mills_classical = .O₀ := by
   constructor
   · exact bsd_resolved_is_O_inf
-  · native_decide-- ============================================================
+  · decide
+-- ============================================================
 -- §8. MASTER RESOLUTION THEOREM
 -- ============================================================
 

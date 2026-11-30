@@ -1,0 +1,331 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusPMNS
+
+/-!
+# Uroboraeus: spectral determinants, characteristic polynomials, and Newton identities
+
+This module upgrades the eigenvector results for `V diag(d) Vᴴ` to the
+standard matrix invariants of the actual operator.  The proof uses the
+unitary conjugation implemented by the explicit row/column orthonormality
+identities, together with Mathlib's determinant and characteristic-polynomial
+conjugation theorems.
+
+The scalar Newton identities are stated independently for three real spectral
+weights.  The matrix theorems then identify those spectral expressions with
+the determinant, characteristic polynomial, and trace of the square of the
+represented family mass operator.
+-/
+
+namespace Uroboraeus.Physics.SpectralInvariants
+
+open Uroboraeus.Physics.CKM
+open Uroboraeus.Physics.Flavor
+open Uroboraeus.Physics.MassMixing
+open Uroboraeus.Physics.Spectral
+open Uroboraeus.Physics.PMNS
+
+abbrev Family := Fin 3
+abbrev FamilyMatrix := Matrix Family Family ℂ
+
+/-- The standard three-index product of two matrices, viewed entrywise. -/
+def familyMatrixProduct (A B : FamilyMatrix) : FamilyMatrix := A * B
+
+/-- The right-unitarity identity as an equality of Mathlib matrices. -/
+theorem rowOrthonormal_matrix_identity
+    (V : FamilyMatrix) (hV : Uroboraeus.Physics.CKM.IsUnitary V) :
+    V * Matrix.conjTranspose V = 1 := by
+  ext i j
+  simpa [Matrix.mul_apply, Matrix.conjTranspose, Matrix.transpose,
+    Uroboraeus.Physics.CKM.rowPairing, Fin.sum_univ_succ] using hV i j
+
+/-- The column-unitarity identity as an equality of Mathlib matrices. -/
+theorem columnOrthonormal_matrix_identity
+    (V : FamilyMatrix)
+    (hV : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    Matrix.conjTranspose V * V = 1 := by
+  ext i j
+  simpa [Matrix.mul_apply, Matrix.conjTranspose, Matrix.transpose,
+    Uroboraeus.Physics.CKM.columnPairing, Fin.sum_univ_succ] using hV i j
+
+/-- A row- and column-orthonormal matrix, packaged as a matrix unit whose
+inverse is its conjugate transpose. -/
+noncomputable def unitaryMatrix
+    (V : FamilyMatrix)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    FamilyMatrixˣ :=
+  { val := V
+    inv := Matrix.conjTranspose V
+    val_inv := rowOrthonormal_matrix_identity V hRows
+    inv_val := columnOrthonormal_matrix_identity V hCols }
+
+/-- The spectral-conjugate operator is exactly the matrix product
+`V * diagonal d * Vᴴ`. -/
+theorem spectralConjugate_eq_matrixProduct
+    (V : FamilyMatrix) (d : Family → ℝ) :
+    spectralConjugate V d =
+      V * Matrix.diagonal (fun k => (d k : ℂ)) * Matrix.conjTranspose V := by
+  ext i j
+  simp [spectralConjugate, Matrix.mul_apply, Matrix.diagonal,
+    Matrix.conjTranspose, Matrix.transpose, sumFamily,
+    Fin.sum_univ_succ, mul_assoc, mul_comm, mul_left_comm] <;> ring
+
+/-- The spectral conjugate is a genuine unitary conjugate of its diagonal
+spectral matrix whenever both row and column orthonormality hold. -/
+theorem spectralConjugate_eq_unitaryConjugate
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    spectralConjugate V d =
+      (unitaryMatrix V hRows hCols : FamilyMatrix) *
+        Matrix.diagonal (fun k => (d k : ℂ)) *
+        (↑((unitaryMatrix V hRows hCols)⁻¹) : FamilyMatrix) := by
+  rw [spectralConjugate_eq_matrixProduct]
+  rfl
+
+/-- Determinant of the actual spectral-conjugate family operator. -/
+theorem spectralConjugate_determinant
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    (spectralConjugate V d).det =
+      ∏ k : Family, (d k : ℂ) := by
+  rw [spectralConjugate_eq_unitaryConjugate V d hRows hCols]
+  rw [Matrix.det_units_conj, Matrix.det_diagonal]
+
+/-- Characteristic polynomial of the actual spectral-conjugate family
+operator.  This is a matrix characteristic polynomial, not just a formal
+product assigned to the proposed eigenvalues. -/
+theorem spectralConjugate_charpoly
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    (spectralConjugate V d).charpoly =
+      ∏ k : Family, (Polynomial.X - Polynomial.C (d k : ℂ)) := by
+  rw [spectralConjugate_eq_unitaryConjugate V d hRows hCols]
+  rw [Matrix.charpoly_units_conj, Matrix.charpoly_diagonal]
+
+/-- The squared-power trace of an operator written as `V D Vᴴ` is the trace
+of the diagonal matrix of squared spectral weights. -/
+theorem spectralConjugate_square_eq
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    (spectralConjugate V d) ^ 2 =
+      spectralConjugate V (fun k => d k ^ 2) := by
+  rw [spectralConjugate_eq_matrixProduct V d,
+    spectralConjugate_eq_matrixProduct V (fun k => d k ^ 2)]
+  have hColsM := columnOrthonormal_matrix_identity V hCols
+  let D : FamilyMatrix := Matrix.diagonal (fun k => (d k : ℂ))
+  let D₂ : FamilyMatrix := Matrix.diagonal (fun k => ((d k) ^ 2 : ℂ))
+  have hD : D * D = D₂ := by
+    change Matrix.diagonal (fun k => (d k : ℂ)) *
+      Matrix.diagonal (fun k => (d k : ℂ)) =
+        Matrix.diagonal (fun k => ((d k) ^ 2 : ℂ))
+    rw [Matrix.diagonal_mul_diagonal]
+    ext i j
+    simp
+  calc
+    (V * D * Matrix.conjTranspose V) ^ 2 =
+        V * D * (Matrix.conjTranspose V * V) * D *
+          Matrix.conjTranspose V := by
+            simp [pow_two, mul_assoc]
+    _ = V * D * D * Matrix.conjTranspose V := by
+          rw [hColsM]
+          simp
+    _ = V * (D * D) * Matrix.conjTranspose V := by
+          simp [mul_assoc]
+    _ = V * D₂ * Matrix.conjTranspose V := by rw [hD]
+
+/-- Convert the explicitly ordered family trace into Mathlib's finite sum
+trace. -/
+theorem matrixTrace_eq_Matrix_trace (A : FamilyMatrix) :
+    matrixTrace A = Matrix.trace A := by
+  simp [matrixTrace, Matrix.trace, Fin.sum_univ_succ]
+
+/-- Trace of the square of a unitary spectral conjugate is the second power
+sum of its three real spectral weights. -/
+theorem spectralConjugate_trace_square
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    Matrix.trace ((spectralConjugate V d) ^ 2) =
+      ((d 0 ^ 2 + d 1 ^ 2 + d 2 ^ 2 : ℝ) : ℂ) := by
+  rw [spectralConjugate_square_eq V d hCols]
+  rw [← matrixTrace_eq_Matrix_trace]
+  have hCols' : ColumnOrthonormal V := by
+    intro i j
+    simpa [Uroboraeus.Physics.Spectral.ColumnOrthonormal,
+      Uroboraeus.Physics.Spectral.columnPairing,
+      Uroboraeus.Physics.Spectral.sum3,
+      Uroboraeus.Physics.CKM.HasOrthonormalColumns,
+      Uroboraeus.Physics.CKM.columnPairing] using hCols i j
+  simpa using spectralConjugate_trace V (fun k => d k ^ 2) hCols'
+
+/-! ## Scalar spectral invariants and Newton identities -/
+
+/-- First power sum of a three-value spectrum. -/
+def firstPowerSum (d : Family → ℝ) : ℝ := d 0 + d 1 + d 2
+
+/-- Second power sum of a three-value spectrum. -/
+def secondPowerSum (d : Family → ℝ) : ℝ := d 0 ^ 2 + d 1 ^ 2 + d 2 ^ 2
+
+/-- Third power sum of a three-value spectrum. -/
+def thirdPowerSum (d : Family → ℝ) : ℝ := d 0 ^ 3 + d 1 ^ 3 + d 2 ^ 3
+
+/-- Second elementary symmetric polynomial. -/
+def elementarySymmetricTwo (d : Family → ℝ) : ℝ :=
+  d 0 * d 1 + d 0 * d 2 + d 1 * d 2
+
+/-- Third elementary symmetric polynomial, i.e. the product of all three
+spectral values. -/
+def elementarySymmetricThree (d : Family → ℝ) : ℝ := d 0 * d 1 * d 2
+
+/-- First Newton identity: the first power sum is the first elementary
+symmetric polynomial. -/
+theorem newton_first (d : Family → ℝ) :
+    firstPowerSum d = d 0 + d 1 + d 2 := by
+  rfl
+
+/-- Second Newton identity for three spectral values. -/
+theorem newton_second (d : Family → ℝ) :
+    secondPowerSum d =
+      firstPowerSum d ^ 2 - 2 * elementarySymmetricTwo d := by
+  simp [firstPowerSum, secondPowerSum, elementarySymmetricTwo]
+  ring
+
+/-- Third Newton identity for three spectral values. -/
+theorem newton_third (d : Family → ℝ) :
+    thirdPowerSum d =
+      firstPowerSum d * secondPowerSum d -
+        elementarySymmetricTwo d * firstPowerSum d +
+          3 * elementarySymmetricThree d := by
+  simp [firstPowerSum, secondPowerSum, thirdPowerSum,
+    elementarySymmetricTwo, elementarySymmetricThree]
+  ring
+
+/-- The characteristic polynomial determined by a three-value spectrum. -/
+def spectralCharacteristicPolynomial (d : Family → ℝ) : Polynomial ℂ :=
+  ∏ k : Family, (Polynomial.X - Polynomial.C (d k : ℂ))
+
+/-- Expansion of the diagonal spectral characteristic polynomial into its
+three elementary symmetric coefficients. -/
+theorem spectralCharacteristicPolynomial_expansion (d : Family → ℝ) :
+    spectralCharacteristicPolynomial d =
+      Polynomial.X ^ 3 -
+        Polynomial.C ((firstPowerSum d : ℝ) : ℂ) * Polynomial.X ^ 2 +
+        Polynomial.C ((elementarySymmetricTwo d : ℝ) : ℂ) *
+          Polynomial.X -
+        Polynomial.C ((elementarySymmetricThree d : ℝ) : ℂ) := by
+  unfold spectralCharacteristicPolynomial firstPowerSum
+    elementarySymmetricTwo elementarySymmetricThree
+  simp [Fin.prod_univ_succ]
+  push_cast
+  ring
+
+/-- The matrix characteristic polynomial is exactly the spectral
+characteristic polynomial. -/
+theorem spectralConjugate_charpoly_eq_spectralPolynomial
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    (spectralConjugate V d).charpoly = spectralCharacteristicPolynomial d := by
+  exact spectralConjugate_charpoly V d hRows hCols
+
+/-- The product over the three family indices is the ordinary ordered
+three-factor product. -/
+theorem familyProduct_eq_explicit (d : Family → ℝ) :
+    (∏ k : Family, (d k : ℂ)) = ((d 0 * d 1 * d 2 : ℝ) : ℂ) := by
+  simp [Fin.prod_univ_succ]
+  push_cast
+  ring
+
+/-- The determinant of the mass operator is the third elementary symmetric
+polynomial of its spectral values. -/
+theorem spectralConjugate_determinant_eq_elementarySymmetricThree
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    (spectralConjugate V d).det =
+      ((elementarySymmetricThree d : ℝ) : ℂ) := by
+  rw [spectralConjugate_determinant V d hRows hCols]
+  simp [elementarySymmetricThree, Fin.prod_univ_succ]
+
+/-- Explicitly, the determinant is the ordered product of the three spectral
+weights. -/
+theorem spectralConjugate_determinant_explicit
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hRows : Uroboraeus.Physics.CKM.IsUnitary V)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    (spectralConjugate V d).det = ((d 0 * d 1 * d 2 : ℝ) : ℂ) := by
+  rw [spectralConjugate_determinant V d hRows hCols]
+  exact familyProduct_eq_explicit d
+
+/-- The trace of the square is the second power sum. -/
+theorem spectralConjugate_trace_square_eq_secondPowerSum
+    (V : FamilyMatrix) (d : Family → ℝ)
+    (hCols : Uroboraeus.Physics.CKM.HasOrthonormalColumns V) :
+    Matrix.trace ((spectralConjugate V d) ^ 2) =
+      ((secondPowerSum d : ℝ) : ℂ) := by
+  rw [spectralConjugate_trace_square V d hCols]
+  simp [secondPowerSum]
+
+/-! ## CKM and PMNS specializations -/
+
+/-- Determinant of the explicit CKM-generated down-sector mass operator. -/
+theorem ckm_downMassOperator_determinant
+    (p : Uroboraeus.Physics.CKM.Parameters) (d : Family → ℝ) :
+    (downMassOperator p d).det = ∏ k : Family, (d k : ℂ) := by
+  exact spectralConjugate_determinant (Uroboraeus.Physics.CKM.matrix p) d
+    (Uroboraeus.Physics.CKM.matrix_isUnitary p)
+    (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
+
+/-- Characteristic polynomial of the explicit CKM-generated down-sector
+mass operator. -/
+theorem ckm_downMassOperator_charpoly
+    (p : Uroboraeus.Physics.CKM.Parameters) (d : Family → ℝ) :
+    (downMassOperator p d).charpoly = spectralCharacteristicPolynomial d := by
+  exact spectralConjugate_charpoly_eq_spectralPolynomial
+    (Uroboraeus.Physics.CKM.matrix p) d
+    (Uroboraeus.Physics.CKM.matrix_isUnitary p)
+    (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
+
+/-- Trace-square invariant of the explicit CKM-generated down-sector mass
+operator. -/
+theorem ckm_downMassOperator_trace_square
+    (p : Uroboraeus.Physics.CKM.Parameters) (d : Family → ℝ) :
+    Matrix.trace ((downMassOperator p d) ^ 2) =
+      ((secondPowerSum d : ℝ) : ℂ) := by
+  exact spectralConjugate_trace_square_eq_secondPowerSum
+    (Uroboraeus.Physics.CKM.matrix p) d
+    (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
+
+/-- Determinant of the explicit PMNS-generated neutrino mass-squared
+operator. -/
+theorem pmns_neutrinoMassSquaredOperator_determinant
+    (p : Uroboraeus.Physics.PMNS.Parameters) (mν : Family → ℝ) :
+    (neutrinoMassSquaredOperator p mν).det =
+      ∏ k : Family, (mν k : ℂ) := by
+  exact spectralConjugate_determinant (Uroboraeus.Physics.PMNS.matrix p) mν
+    (Uroboraeus.Physics.CKM.matrix_isUnitary p)
+    (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
+
+/-- Characteristic polynomial of the explicit PMNS-generated neutrino
+mass-squared operator. -/
+theorem pmns_neutrinoMassSquaredOperator_charpoly
+    (p : Uroboraeus.Physics.PMNS.Parameters) (mν : Family → ℝ) :
+    (neutrinoMassSquaredOperator p mν).charpoly =
+      spectralCharacteristicPolynomial mν := by
+  exact spectralConjugate_charpoly_eq_spectralPolynomial
+    (Uroboraeus.Physics.PMNS.matrix p) mν
+    (Uroboraeus.Physics.CKM.matrix_isUnitary p)
+    (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
+
+/-- Trace-square invariant of the explicit PMNS-generated neutrino
+mass-squared operator. -/
+theorem pmns_neutrinoMassSquaredOperator_trace_square
+    (p : Uroboraeus.Physics.PMNS.Parameters) (mν : Family → ℝ) :
+    Matrix.trace ((neutrinoMassSquaredOperator p mν) ^ 2) =
+      ((secondPowerSum mν : ℝ) : ℂ) := by
+  exact spectralConjugate_trace_square_eq_secondPowerSum
+    (Uroboraeus.Physics.PMNS.matrix p) mν
+    (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
+
+end Uroboraeus.Physics.SpectralInvariants

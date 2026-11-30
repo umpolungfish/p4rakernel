@@ -25,7 +25,7 @@ open scoped BigOperators
 
 universe u v w z
 
-namespace Imscribing.Millennium.TrilatticeBSD
+namespace Imscribing.Millennium.TrilatticeBSD.LeadingTerm
 
 /--
 Global and local degree-one cohomology together with all localization maps.
@@ -321,7 +321,7 @@ def toBSDArithmeticFactors
   torsionOrder_pos := D.torsionOrder_pos
 
 /-- The BSD arithmetic volume computed from Sha and Neron component groups. -/
-def arithmeticVolume
+noncomputable def arithmeticVolume
     {W : WeierstrassCurve ℚ} [W.IsElliptic]
     {Place : Type u} {Global : Type v} [AddCommGroup Global]
     {Local : Place → Type w} [∀ v, AddCommGroup (Local v)]
@@ -383,10 +383,10 @@ theorem log_arithmeticVolume_decomposition
     (f := fun p => (A.tamagawaNumber p : ℝ))
     (by
       intro p hp
+      dsimp only
       exact_mod_cast (A.tamagawaNumber_pos p hp).ne')]
   rw [Real.log_pow]
   simp [A, arithmeticVolume, toBSDArithmeticFactors]
-  ring
 
 end EllipticBSDArithmeticFactors
 
@@ -410,4 +410,42 @@ structure BSDGeometricReentrantData
     analytic.leadingCoefficient =
       Complex.ofReal arithmetic.arithmeticVolume
 
-end Imscribing.Millennium.TrilatticeBSD
+
+namespace BSDGeometricReentrantData
+
+/-- Convert a geometric re-entry datum into the repository's `BSDReentrantData` interface. -/
+def toBSDReentrantData
+    {W : WeierstrassCurve ℚ} [W.IsElliptic]
+    {Place : Type u} {Global : Type v} [AddCommGroup Global]
+    {Local : Place → Type w} [∀ v, AddCommGroup (Local v)]
+    {Coeff : Type z} [AddCommGroup Coeff]
+    (D : BSDGeometricReentrantData W Place Global Local Coeff) :
+    BSDReentrantData W where
+  arithmetic := D.arithmetic.toBSDArithmeticFactors
+  analytic := D.analytic
+  rank_identity := D.rank_identity
+  leading_coefficient_identity := D.leading_coefficient_identity
+
+/-- Extract `Millennium.BSD.BSDRankCertificate W` directly from the geometric re-entry datum. -/
+theorem bsdRankCertificate
+    {W : WeierstrassCurve ℚ} [W.IsElliptic]
+    {Place : Type u} {Global : Type v} [AddCommGroup Global]
+    {Local : Place → Type w} [∀ v, AddCommGroup (Local v)]
+    {Coeff : Type z} [AddCommGroup Coeff]
+    (D : BSDGeometricReentrantData W Place Global Local Coeff) :
+    Millennium.BSD.BSDRankCertificate W :=
+  D.rank_identity
+
+/-- Extract `Finite (Millennium.BSD.TateShafarevich W)` from the geometric re-entry datum. -/
+theorem tateShafarevich_finite
+    {W : WeierstrassCurve ℚ} [W.IsElliptic]
+    {Place : Type u} {Global : Type v} [AddCommGroup Global]
+    {Local : Place → Type w} [∀ v, AddCommGroup (Local v)]
+    {Coeff : Type z} [AddCommGroup Coeff]
+    (D : BSDGeometricReentrantData W Place Global Local Coeff) :
+    Finite (Millennium.BSD.TateShafarevich W) :=
+  D.arithmetic.sha.tateShafarevich_finite
+
+end BSDGeometricReentrantData
+
+end Imscribing.Millennium.TrilatticeBSD.LeadingTerm

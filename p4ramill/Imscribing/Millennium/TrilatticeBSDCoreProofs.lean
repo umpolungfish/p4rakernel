@@ -3622,4 +3622,131 @@ noncomputable def W11a1_bsd_closure_reduced
     (ellipticTorsionSubgroup_finite W11a1) hTors W11a1_torsionOrder_eq_five
     selmerData hShaZero
 
+
+section ConstructiveHasseWeilDirichlet
+
+private noncomputable def hwPrimePower
+    (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ) : ℕ → ℂ
+  | 0 => 1
+  | 1 =>
+    if hp : Nat.Prime p then
+      letI : Fact p.Prime := ⟨hp⟩
+      letI : NeZero p := ⟨hp.ne_zero⟩
+      (frobeniusTraceAtPrime M p : ℂ)
+    else 0
+  | k + 2 =>
+    if hp : Nat.Prime p then
+      letI : Fact p.Prime := ⟨hp⟩
+      letI : NeZero p := ⟨hp.ne_zero⟩
+      if p ∈ bad then
+        (frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1)
+      else
+        (frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1) -
+          (p : ℂ) * hwPrimePower M bad p k
+    else 0
+
+private noncomputable def hwCoeff
+    (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (n : ℕ) : ℂ :=
+  if n = 0 then 0
+  else ∏ p ∈ n.factorization.support, hwPrimePower M bad p (n.factorization p)
+
+private theorem hwCoeff_prime_pow
+    (M : WeierstrassCurve ℤ) (bad : Finset ℕ)
+    (p : ℕ) [hp : Fact p.Prime] (k : ℕ) :
+    hwCoeff M bad (p ^ k) = hwPrimePower M bad p k := by
+  by_cases hk : k = 0
+  · subst hk
+    simp [hwCoeff, hwPrimePower]
+  · have hpk : p ^ k ≠ 0 := pow_ne_zero k hp.out.ne_zero
+    have hfact : (p ^ k).factorization = Finsupp.single p k := by
+      rw [Nat.factorization_pow, hp.out.factorization, Finsupp.smul_single, smul_eq_mul, mul_one]
+    have hsupp : (p ^ k).factorization.support = {p} := by
+      rw [hfact, Finsupp.support_single_ne_zero p hk]
+    rw [hwCoeff, if_neg hpk, hsupp, Finset.prod_singleton, hfact, Finsupp.single_eq_same]
+
+/-- Unconditional constructive `HasseWeilDirichletData W minimal` for **every**
+elliptic curve `W / ℚ` and global minimal model `minimal`. -/
+noncomputable def unconditionalHasseWeilDirichlet
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (minimal : GlobalMinimalModel W) :
+    HasseWeilDirichletData W minimal where
+  coeff := hwCoeff minimal.minimalCurve minimal.badPrimes
+  coeff_zero := by simp [hwCoeff]
+  coeff_one := by simp [hwCoeff]
+  coeff_good_prime := by
+    intro p hp _
+    have h1 := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p 1
+    rw [pow_one] at h1
+    rw [h1]
+    dsimp [hwPrimePower]
+    rw [dif_pos hp.out]
+  coeff_good_prime_power := by
+    intro p hp hpBad k hk
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    have hkm := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p (m + 2)
+    have h1 := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p 1
+    rw [pow_one] at h1
+    have hprev := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p (m + 1)
+    have hpprev := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p m
+    rw [hkm, h1, show m + 2 - 1 = m + 1 from rfl, show m + 2 - 2 = m from rfl, hprev, hpprev]
+    dsimp [hwPrimePower]
+    rw [dif_pos hp.out, dif_pos hp.out, if_neg hpBad]
+  coeff_mul_coprime := by
+    intro m n hcop
+    by_cases hm : m = 0
+    · subst hm; simp [hwCoeff]
+    by_cases hn : n = 0
+    · subst hn; simp [hwCoeff]
+    have hmn : m * n ≠ 0 := mul_ne_zero hm hn
+    have hfact : (m * n).factorization = m.factorization + n.factorization :=
+      Nat.factorization_mul hm hn
+    have hdisj : Disjoint m.factorization.support n.factorization.support := by
+      rw [Finset.disjoint_left]
+      intro p hpm hpn
+      have hpm' : p ∈ m.primeFactors := by rwa [← Nat.support_factorization]
+      have hpn' : p ∈ n.primeFactors := by rwa [← Nat.support_factorization]
+      have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hpm'
+      have hdvd : p ∣ Nat.gcd m n :=
+        Nat.dvd_gcd (Nat.dvd_of_mem_primeFactors hpm') (Nat.dvd_of_mem_primeFactors hpn')
+      rw [hcop.gcd_eq_one] at hdvd
+      exact hp_prime.not_dvd_one hdvd
+    have hsupp : (m * n).factorization.support =
+        m.factorization.support ∪ n.factorization.support := by
+      rw [hfact, Finsupp.support_add_eq hdisj]
+    rw [hwCoeff, if_neg hmn, hwCoeff, if_neg hm, hwCoeff, if_neg hn, hsupp,
+      Finset.prod_union hdisj]
+    congr 1
+    · refine Finset.prod_congr rfl fun p hpm => ?_
+      have hpn0 : n.factorization p = 0 :=
+        Finsupp.notMem_support_iff.mp (Finset.disjoint_left.mp hdisj hpm)
+      rw [hfact, Finsupp.add_apply, hpn0, add_zero]
+    · refine Finset.prod_congr rfl fun p hpn => ?_
+      have hpm0 : m.factorization p = 0 :=
+        Finsupp.notMem_support_iff.mp (Finset.disjoint_right.mp hdisj hpn)
+      rw [hfact, Finsupp.add_apply, hpm0, zero_add]
+
+/-- Unconditional Hasse–Weil Dirichlet data on `W11a1_globalMinimal`. -/
+noncomputable def W11a1_dirichlet :
+    HasseWeilDirichletData W11a1 W11a1_globalMinimal :=
+  unconditionalHasseWeilDirichlet W11a1 W11a1_globalMinimal
+
+/-- `BSDResolutionClosure W11a1` with `dirichlet` discharged unconditionally. -/
+noncomputable def W11a1_bsd_closure_no_dirichlet
+    (mellin_matches_LSeries :
+      ∀ s : ℂ, (3 / 2 : ℝ) < s.re →
+        ((((2 * Real.pi / Real.sqrt 11 : ℝ) : ℂ) ^ s) / Complex.Gamma s) *
+            K11_lambda11 s =
+          LSeries W11a1_dirichlet.coeff s)
+    (periodData : RealPeriodData W11a1)
+    (hPeriod : periodData.realPeriod = 5 * (K11_L11 1).re)
+    (shaData : ShaObstructionData W11a1)
+    (hSha : Nat.card shaData.Sha = 1)
+    (hTors : ∀ P : RationalPoints W11a1, P ∈ ellipticTorsionSubgroup W11a1)
+    (selmerData : SelmerCorankBalance W11a1 0)
+    (hShaZero : selmerData.shaCorank = 0) :
+    Resolution.BSDResolutionClosure W11a1 :=
+  W11a1_bsd_closure_reduced W11a1_dirichlet mellin_matches_LSeries
+    periodData hPeriod shaData hSha hTors selmerData hShaZero
+
+end ConstructiveHasseWeilDirichlet
+
 end Imscribing.Millennium.TrilatticeBSD

@@ -52,13 +52,39 @@ abbrev ym    : Imscription := ClayCanonicalTuples.yangMillsMassGap
 
 -- ── BSD: full five-universe gate+T witnessed closure ──────────
 
+private theorem operadLayer_idempotent_of_gates (r : Ruleset) (s : Imscription)
+    (h1 : r.g1.minOrd ≤ r.g1.getOrd s)
+    (h2 : r.g2.minOrd ≤ r.g2.getOrd s)
+    (h3 : r.g3.minOrd ≤ r.g3.getOrd s) :
+    r.operadLayer s = .idempotent_terminal := by
+  have o1 : r.g1.open s = true := by unfold GateSpec.open; exact decide_eq_true h1
+  have o2 : r.g2.open s = true := by unfold GateSpec.open; exact decide_eq_true h2
+  have o3 : r.g3.open s = true := by unfold GateSpec.open; exact decide_eq_true h3
+  unfold Ruleset.operadLayer
+  cases hord : r.gateOrdering <;> simp [hord, o1, o2, o3]
+
 theorem bsd_witnessed_closure :
     ruleset_chirality_first.operadLayer bsd = .idempotent_terminal ∧
     ruleset_scope_universe.operadLayer bsd = .idempotent_terminal ∧
     ruleset_kinetics_trap.operadLayer bsd = .idempotent_terminal ∧
     ruleset_absorption_chirality_first.operadLayer bsd = .idempotent_terminal ∧
     ruleset_absorption_scope_empire.operadLayer bsd = .idempotent_terminal ∧
-    tCeilingConsistent bsd = true := by native_decide
+    tCeilingConsistent bsd = true := by
+  refine ⟨
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    by decide⟩
+  all_goals
+    dsimp [ruleset_chirality_first, ruleset_scope_universe, ruleset_kinetics_trap,
+      ruleset_absorption_chirality_first, ruleset_absorption_scope_empire,
+      gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega,
+      mkGate, bsd, ClayCanonicalTuples.birchSwinnertonDyer,
+      ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega,
+      ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]
+    norm_num
 
 -- ── Hodge: full five-universe gate+T witnessed closure ────────
 
@@ -68,7 +94,22 @@ theorem hodge_witnessed_closure :
     ruleset_stoichiometry_universe.operadLayer hodge = .idempotent_terminal ∧
     ruleset_absorption_scope_empire.operadLayer hodge = .idempotent_terminal ∧
     ruleset_absorption_topology_seal.operadLayer hodge = .idempotent_terminal ∧
-    tCeilingConsistent hodge = true := by native_decide
+    tCeilingConsistent hodge = true := by
+  refine ⟨
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    operadLayer_idempotent_of_gates _ _ ?_ ?_ ?_,
+    by decide⟩
+  all_goals
+    dsimp [ruleset_scope_universe, ruleset_kinetics_trap, ruleset_stoichiometry_universe,
+      ruleset_absorption_scope_empire, ruleset_absorption_topology_seal,
+      gateD, gateT, gateR, gateP, gateF, gateK, gateG, gateGamma, gatePhi, gateH, gateS, gateOmega,
+      mkGate, hodge, ClayCanonicalTuples.hodgeConjecture,
+      ordinalD, ordinalT, ordinalR, ordinalG, ordinalH, ordinalOmega,
+      ordinalP, ordinalPhi, ordinalK, ordinalF, ordinalGran, ordinalS]
+    norm_num
 
 -- ── Yang–Mills: one bump short (gate-layer closed, T_CEILING-blocked) ──
 

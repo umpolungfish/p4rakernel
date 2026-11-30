@@ -30,6 +30,8 @@ import Imscribing.Millennium.UniverseRulesets
 import Imscribing.Millennium.ComplexityUroboraeus
 import Imscribing.Millennium.Clay_WitnessedClosure
 import Imscribing.Millennium.TrilatticeBSDResolution
+import Imscribing.Millennium.TrilatticeBSDCoreProofs
+import Imscribing.Millennium.TrilatticeBSDArithmeticGeometry
 
 namespace Imscribing.Millennium.BSDResolution
 
@@ -262,5 +264,150 @@ theorem bsd_master_closure
           bsd_is_O_inf,
           ⟨diagonal_has_zero_chirality.1, diagonal_has_zero_chirality.2.1⟩,
           ⟨hmaster.1, hmaster.2.2.1, hmaster.2.2.2.2.1, hmaster.2.2.2.2.2.1, hmaster.2.2.2.2.2.2.1⟩⟩
+
+
+section RankAndLeadingTermBridge
+
+open Imscribing.Millennium.TrilatticeBSD
+open Imscribing.Millennium.TrilatticeBSD.Resolution
+open Imscribing.Millennium.TrilatticeBSD.LeadingTerm
+
+/-- Constructive `Fintype` for `Millennium.BSD.TorsionSubgroup W` via `ellipticTorsionSubgroup_finite`. -/
+noncomputable def bsd_torsionSubgroup_fintype
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    Fintype (Millennium.BSD.TorsionSubgroup W) :=
+  @Fintype.ofFinite _ (ellipticTorsionSubgroup_finite W)
+
+private noncomputable def liftNeronTateBilin
+    {W : WeierstrassCurve ℚ} [W.IsElliptic] {r : ℕ}
+    (d : NeronTateHeightData W r) :
+    TensorProduct ℤ ℚ (RationalPoints W) →ₗ[ℤ]
+      TensorProduct ℤ ℚ (RationalPoints W) →ₗ[ℤ] ℝ :=
+  TensorProduct.lift
+    (LinearMap.mk₂ ℤ
+      (fun (q₁ : ℚ) (P : RationalPoints W) =>
+        TensorProduct.lift
+          (LinearMap.mk₂ ℤ
+            (fun (q₂ : ℚ) (Q : RationalPoints W) => (q₁ * q₂ : ℝ) * d.pairing P Q)
+            (fun a b Q => by push_cast; ring)
+            (fun n a Q => by dsimp only; simp only [zsmul_eq_mul]; push_cast; ring)
+            (fun q₂ Q₁ Q₂ => by
+              dsimp only
+              rw [d.pairing_symm P Q₁, d.pairing_symm P (Q₁ + Q₂), d.pairing_add_left,
+                d.pairing_symm Q₂ P]
+              ring)
+            (fun n q₂ Q => by
+              dsimp only
+              rw [d.pairing_symm P (n • Q), d.pairing_zsmul_left, d.pairing_symm Q P]
+              simp only [zsmul_eq_mul]; ring)))
+      (fun a b P => by
+        ext q₂ Q
+        simp [LinearMap.mk₂_apply]
+        push_cast; ring)
+      (fun n a P => by
+        ext q₂ Q
+        simp [LinearMap.mk₂_apply, zsmul_eq_mul]; push_cast; ring)
+      (fun q₁ P₁ P₂ => by
+        ext q₂ Q
+        simp [LinearMap.mk₂_apply, d.pairing_add_left]; ring)
+      (fun n q₁ P => by
+        ext q₂ Q
+        simp [LinearMap.mk₂_apply, d.pairing_zsmul_left, zsmul_eq_mul]; ring))
+
+private theorem liftNeronTateBilin_tmul
+    {W : WeierstrassCurve ℚ} [W.IsElliptic] {r : ℕ}
+    (d : NeronTateHeightData W r) (q₁ q₂ : ℚ) (P Q : RationalPoints W) :
+    liftNeronTateBilin d (q₁ ⊗ₜ[ℤ] P) (q₂ ⊗ₜ[ℤ] Q) = (q₁ * q₂ : ℝ) * d.pairing P Q := by
+  simp [liftNeronTateBilin]
+
+/-- Proves `Millennium.BSD.ellipticRank W = r` from `NeronTateHeightData W r`. -/
+theorem bsd_ellipticRank_eq_of_neronTateHeightData
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] {r : ℕ}
+    (d : NeronTateHeightData W r) :
+    Millennium.BSD.ellipticRank W = r := by
+  let M := TensorProduct ℤ ℚ (RationalPoints W)
+  let Φ : (Fin r → ℚ) →ₗ[ℚ] M :=
+    { toFun := fun v => ∑ i : Fin r, (v i) ⊗ₜ[ℤ] d.freeBasis i
+      map_add' := fun u v => by
+        simp [TensorProduct.add_tmul, Finset.sum_add_distrib]
+      map_smul' := fun c v => by
+        rw [Finset.smul_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        change (c • v i) ⊗ₜ[ℤ] d.freeBasis i = c • (v i ⊗ₜ[ℤ] d.freeBasis i)
+        first
+        | exact TensorProduct.smul_tmul' c (v i) (d.freeBasis i)
+        | exact (TensorProduct.smul_tmul' c (v i) (d.freeBasis i)).symm }
+  have hInj : Function.Injective Φ := by
+    rw [injective_iff_map_eq_zero]
+    intro v hv
+    by_contra hne
+    let x : Fin r → ℝ := fun i => (v i : ℝ)
+    have hx : x ≠ 0 := fun hx0 => hne (funext fun i => by
+      have hi : (v i : ℝ) = 0 := congrFun hx0 i
+      exact Rat.cast_eq_zero.mp hi)
+    have hPos : 0 < x ⬝ᵥ d.gramMatrix.mulVec x := by
+      simpa using d.gram_posDef.dotProduct_mulVec_pos hx
+    have hEval : liftNeronTateBilin d (Φ v) (Φ v) = star x ⬝ᵥ d.gramMatrix.mulVec x := by
+      simp only [Φ, LinearMap.coe_mk, AddHom.coe_mk, map_sum, LinearMap.sum_apply,
+        liftNeronTateBilin_tmul, star_trivial, dotProduct, Matrix.mulVec,
+        NeronTateHeightData.gramMatrix, Matrix.of_apply, x]
+      simp_rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      rw [d.pairing_symm (d.freeBasis j) (d.freeBasis i)]
+      ring
+    simp [hv] at hEval
+    linarith
+  have hSurj : Function.Surjective Φ := by
+    intro t
+    induction t using TensorProduct.induction_on with
+    | zero => exact ⟨0, map_zero Φ⟩
+    | add x y hx hy =>
+      rcases hx with ⟨u, rfl⟩
+      rcases hy with ⟨v, rfl⟩
+      exact ⟨u + v, map_add Φ u v⟩
+    | tmul q P =>
+      obtain ⟨c, hc⟩ := d.basis_generates_quotient P
+      obtain ⟨m, hm_pos, hm_zero⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hc
+      have hm_ne : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hm_pos.ne'
+      have hTorsZero : (q / m) ⊗ₜ[ℤ] (m • (P - ∑ i : Fin r, c i • d.freeBasis i)) = 0 := by
+        rw [hm_zero, TensorProduct.tmul_zero]
+      have hSubZero : q ⊗ₜ[ℤ] (P - ∑ i : Fin r, c i • d.freeBasis i) = 0 := by
+        have hq : ((m : ℤ) • (q / m) : ℚ) = q := by
+          rw [zsmul_eq_mul, Int.cast_natCast, mul_div_cancel₀ _ hm_ne]
+        calc
+          q ⊗ₜ[ℤ] (P - ∑ i : Fin r, c i • d.freeBasis i)
+              = ((m : ℤ) • (q / m)) ⊗ₜ[ℤ] (P - ∑ i : Fin r, c i • d.freeBasis i) := by rw [hq]
+          _ = (q / m) ⊗ₜ[ℤ] ((m : ℤ) • (P - ∑ i : Fin r, c i • d.freeBasis i)) :=
+                TensorProduct.smul_tmul _ _ _
+          _ = (q / m) ⊗ₜ[ℤ] (m • (P - ∑ i : Fin r, c i • d.freeBasis i)) := by
+                rw [natCast_zsmul]
+          _ = 0 := hTorsZero
+      have hEq : q ⊗ₜ[ℤ] P = q ⊗ₜ[ℤ] (∑ i : Fin r, c i • d.freeBasis i) := by
+        rw [← sub_eq_zero, ← TensorProduct.tmul_sub]
+        exact hSubZero
+      refine ⟨fun i => q * (c i : ℚ), ?_⟩
+      change ∑ i : Fin r, (q * (c i : ℚ)) ⊗ₜ[ℤ] d.freeBasis i = _
+      rw [hEq, TensorProduct.tmul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      change (q * (c i : ℚ)) ⊗ₜ[ℤ] d.freeBasis i = q ⊗ₜ[ℤ] (c i • d.freeBasis i)
+      rw [mul_comm, ← zsmul_eq_mul, TensorProduct.smul_tmul]
+  have e : (Fin r → ℚ) ≃ₗ[ℚ] M := LinearEquiv.ofBijective Φ ⟨hInj, hSurj⟩
+  unfold Millennium.BSD.ellipticRank Millennium.BSD.MordellWeilGroup
+  rw [← e.finrank_eq, Module.finrank_fin_fun]
+
+/-- Bridges `BSDResolutionClosure.arithmeticRank` to canonical `Millennium.BSD.ellipticRank W`. -/
+theorem bsd_closure_arithmeticRank_eq_ellipticRank
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (c : BSDResolutionClosure W) :
+    c.arithmeticRank = Millennium.BSD.ellipticRank W :=
+  (bsd_ellipticRank_eq_of_neronTateHeightData W c.witness.invariants.heightData).symm
+
+/-- Canonical `Millennium.BSD.ellipticRank W` equals `c.analyticOrderAtOne`. -/
+theorem bsd_ellipticRank_eq_analyticOrderAtOne
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (c : BSDResolutionClosure W) :
+    Millennium.BSD.ellipticRank W = c.analyticOrderAtOne := by
+  rw [← bsd_closure_arithmeticRank_eq_ellipticRank W c]
+  exact c.rank_equals_ord_vanishing.1
+
+end RankAndLeadingTermBridge
 
 end Imscribing.Millennium.BSDResolution

@@ -315,6 +315,11 @@ globs = [
   "Imscribing.Millennium.TrilatticeBSDUnconditional",
   "Imscribing.Millennium.TrilatticeBSD11a1Analytic",
   "Imscribing.Millennium.TrilatticeBSDArithmetic",
+  "Imscribing.Millennium.TrilatticeBSDLeadingTerm",
+  "Imscribing.Millennium.TrilatticeBSDArithmeticGeometry",
+  "Imscribing.Millennium.BSD_W11a1_Descent",
+  "Imscribing.Millennium.BSD_W11a1_Modularity",
+  "Imscribing.Millennium.BSD_Global_Bridge",
   "Imscribing.Millennium.RohoncCodexBraiding",
   "Imscribing.Millennium.RohoncCodexJarlskog",
   "Imscribing.Millennium.ConventionalDelta",
@@ -541,6 +546,7 @@ globs = [
   "Imscribing.Millennium.StarkClassNumberField",
   "Imscribing.Millennium.StarkClassNumberCertificate",
   "Imscribing.Millennium.StarkClassNumberLink",
+  "Imscribing.Millennium.StarkPrincipalSearch",
   "Imscribing.Millennium.ClinkAlgNumThRealization",
   "Imscribing.Millennium.Stark_Resolution",
   "Imscribing.Millennium.SIC_D16_Moduli",
@@ -1204,6 +1210,9 @@ globs = [
   "Imscribing.Erdos3",
   "Imscribing.Erdos3Bridge",
   "Imscribing.Primitives.CLUCircumPunctum",
+
+  "Imscribing.UroboraeusFyzziksDecomp",
+  "Imscribing.UroboraeusFyzziksDecomp.+",
 ]
 
 [[lean_lib]]
