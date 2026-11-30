@@ -1454,4 +1454,81 @@ lemma absNorm_eq_hnf_det (I : (Ideal (𝓞 F))⁰) (n k m : ℤ)
     rw [AddSubgroup.index_eq_card]
   rw [hcard, hindex, hdetbL]
 
+
+/-- The divisibility needed for the third quadratic-form coefficient. -/
+lemma hnf_coeff_dvd (I : (Ideal (𝓞 F))⁰) :
+    ∃ a b : ℤ, ∃ hJ : formIdealZ a b ≠ ⊥, 0 < a ∧
+      a ∣ b ^ 2 + b - 1047551 ∧
+      ClassGroup.mk0 I = ClassGroup.mk0 ⟨formIdealZ a b,
+        mem_nonZeroDivisors_iff_ne_zero.mpr hJ⟩ := by
+  rcases hnf_div I with ⟨n, k, m, hn, hm, hmn, hmk, hspan⟩
+  rcases hmn with ⟨a, ha⟩
+  rcases hmk with ⟨b, hb⟩
+  have hapos : 0 < a := by nlinarith
+  have hspanI : (I : Ideal (𝓞 F)) = Ideal.span ({omegaOCoords n 0, omegaOCoords k m} : Set (𝓞 F)) :=
+    ideal_eq_hnf_span I n k m hspan
+  have hkmem : omegaOCoords k m ∈ (I : Ideal (𝓞 F)) := by
+    rw [hspanI]
+    exact Ideal.subset_span (by simp)
+  have hdvd := Ideal.absNorm_dvd_norm_of_mem (I := (I : Ideal (𝓞 F))) hkmem
+  have hnorm : Ideal.absNorm (I : Ideal (𝓞 F)) = (m * m * a) := by
+    rw [absNorm_eq_hnf_det I n k m hn hm hspan]
+    rw [ha]
+    have hnonneg : 0 ≤ m * a * m := by positivity
+    rw [Int.natAbs_of_nonneg hnonneg]
+    ring
+  have hnormkm : Algebra.norm ℤ (omegaOCoords k m) = k ^ 2 + k * m - 1047551 * m ^ 2 := by
+    have hq : ((Algebra.norm ℤ (omegaOCoords k m) : ℤ) : ℚ) =
+        ((k ^ 2 + k * m - 1047551 * m ^ 2 : ℤ) : ℚ) := by
+      rw [Algebra.coe_norm_int]
+      change Algebra.norm ℚ (omegaCoords k m) = ((k ^ 2 + k * m - 1047551 * m ^ 2 : ℤ) : ℚ)
+      rw [norm_omegaCoords]
+      norm_num
+    exact_mod_cast hq
+  rw [hnorm, hnormkm] at hdvd
+  rw [hb] at hdvd
+  ring_nf at hdvd
+  have ha_dvd : a ∣ b ^ 2 + b - 1047551 := by
+    rcases hdvd with ⟨z, hz⟩
+    refine ⟨z, ?_⟩
+    have hm2ne : (m ^ 2 : ℤ) ≠ 0 := by nlinarith
+    apply mul_left_cancel₀ hm2ne
+    ring_nf at hz ⊢
+    exact hz
+  have hJne : formIdealZ a b ≠ ⊥ := formIdealZ_ne_bot a b (ne_of_gt hapos)
+  refine ⟨a, b, hJne, hapos, ha_dvd, ?_⟩
+  have hma : omegaOCoords m 0 * omegaOCoords a 0 = omegaOCoords n 0 := by
+    apply Subtype.ext
+    simp [omegaOCoords, omegaOCoords_mul, omegaOCoords_zero, ha]
+  have hmb : omegaOCoords m 0 * omegaOCoords b 1 = omegaOCoords k m := by
+    apply Subtype.ext
+    simp [omegaOCoords, omegaOCoords_mul, omegaOCoords_zero, hb]
+    ring_nf
+  have hIeq : (I : Ideal (𝓞 F)) =
+      Ideal.span ({omegaOCoords m 0} : Set (𝓞 F)) * formIdealZ a b := by
+    rw [hspanI]
+    unfold formIdealZ
+    rw [Ideal.span_mul_span]
+    congr 1
+    ext z
+    constructor
+    · intro hz
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+      rcases hz with rfl | rfl
+      · exact ⟨omegaOCoords m 0, by simp, omegaOCoords a 0, by simp, by simpa using hma⟩
+      · exact ⟨omegaOCoords m 0, by simp, omegaOCoords b 1, by simp, by simpa using hmb⟩
+    · rintro ⟨x, hx, y, hy, rfl⟩
+      simp only [Set.mem_singleton_iff] at hx
+      subst x
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+      rcases hy with rfl | rfl
+      · left; simpa using hma
+      · right; simpa using hmb
+  apply ClassGroup.mk0_eq_mk0_iff.mpr
+  refine ⟨1, omegaOCoords m 0, one_ne_zero, ?_, ?_⟩
+  · intro hzero
+    exact (ne_of_gt hm) (omegaOCoords_eq_zero m 0 hzero).1
+  · rw [hIeq]
+    simp
+
 end Imscribing.Millennium.StarkClassNumberLink
