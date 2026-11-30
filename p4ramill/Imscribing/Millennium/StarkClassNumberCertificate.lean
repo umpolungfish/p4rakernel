@@ -227,4 +227,18 @@ theorem qAct_disc (p q r t : ℤ) (f : QForm)
 /-- The reduction cycle of a reduced form, as an integer form. -/
 def toQForm (f : ℕ × ℕ × ℤ) : QForm := ((f.1 : ℤ), f.2.1, f.2.2)
 
+
+/-- Sign change of the a,c coefficients used by the reduced-form convention. -/
+def qSign (f : QForm) : QForm := (-f.1, f.2.1, -f.2.2)
+
+/-- The Gauss step decomposed as swap, sign change, and T^k shift. -/
+def qRho (f : ℕ × ℕ × ℤ) : QForm :=
+  let g := qAct 0 (-1) 1 0 (toQForm f)
+  let h := qSign g
+  qAct 1 (rhoK f : ℤ) 0 1 h
+
+/-- On the enumerated reduced forms, qRho is exactly the Gauss reduction step. -/
+theorem qRho_eq_rho : ∀ f ∈ reducedForms, qRho f = toQForm (rho f) := by
+  native_decide
+
 end Imscribing.Millennium.StarkClassNumberCertificate
