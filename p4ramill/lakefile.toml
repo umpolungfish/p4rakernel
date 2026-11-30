@@ -305,6 +305,7 @@ globs = [
   "Imscribing.Algebra",
   "Imscribing.SixCoeffFrobenius",
   "Imscribing.RotatOpOpcode",
+  "Imscribing.AuditBSD",
 
   "Imscribing.Millennium.TrilatticeBSD",
   "Imscribing.Millennium.TrilatticeBSD11a1Global",

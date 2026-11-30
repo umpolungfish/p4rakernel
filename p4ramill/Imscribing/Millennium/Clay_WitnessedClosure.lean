@@ -78,20 +78,20 @@ theorem hodge_witnessed_closure :
     manuscript's "one bump short" verdict, stated honestly as the negation. -/
 theorem ym_one_bump_short :
     ruleset_triple_criticality.operadLayer ym = .idempotent_terminal ∧
-    tCeilingConsistent ym = false := by native_decide
+    tCeilingConsistent ym = false := by decide
 
 /-- Precise blocker: it is exactly the ⊤ (kinetics) ceiling that YM violates —
     every other T_CEILING primitive is satisfied. -/
 theorem ym_blocker_is_kinetics :
     (ordinalK ym.kin ≤ 3) = False ∧
     ordinalP ym.pol ≤ 5 ∧ ordinalF ym.fid ≤ 3 ∧
-    ordinalH ym.chir ≤ 4 ∧ ordinalOmega ym.prot ≤ 3 := by native_decide
+    ordinalH ym.chir ≤ 4 ∧ ordinalOmega ym.prot ≤ 3 := by decide
 
 /-- The paired closed result plus the YM contrast. -/
 theorem clay_status :
     (tCeilingConsistent bsd = true) ∧
     (tCeilingConsistent hodge = true) ∧
     (ruleset_triple_criticality.operadLayer ym = .idempotent_terminal ∧
-     tCeilingConsistent ym = false) := by native_decide
+     tCeilingConsistent ym = false) := by decide
 
 end Imscribing.Millennium.ClayWitnessedClosure
