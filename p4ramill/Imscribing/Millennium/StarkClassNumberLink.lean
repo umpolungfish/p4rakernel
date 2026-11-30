@@ -1133,4 +1133,59 @@ theorem idealCoords_hnf (I : (Ideal (𝓞 F))⁰) :
       · have hkw : w = ((k, m) : ℤ × ℤ) := by ext <;> simp [hw2, k, m]
         simpa [← hkw] using hw
 
+
+/-- In the HNF, m divides n and k, because ω preserves the ideal. -/
+lemma hnf_div (I : (Ideal (𝓞 F))⁰) :
+    ∃ n k m : ℤ, 0 < n ∧ 0 < m ∧ m ∣ n ∧ m ∣ k ∧
+      idealCoords (I : Ideal (𝓞 F)) =
+        Submodule.span ℤ ({((n, 0) : ℤ × ℤ), ((k, m) : ℤ × ℤ)} : Set (ℤ × ℤ)) := by
+  rcases idealCoords_hnf I with ⟨n, k, m, hn, hm, hspan⟩
+  refine ⟨n, k, m, hn, hm, ?_, ?_, hspan⟩
+  · have ha : ((n : ℤ), (0 : ℤ)) ∈ idealCoords (I : Ideal (𝓞 F)) := by
+      rw [hspan]
+      exact Submodule.mem_span_pair.mpr ⟨1, 0, by simp⟩
+    have hz : omegaOCoords n 0 ∈ (I : Ideal (𝓞 F)) := by
+      rw [idealCoords, Submodule.mem_map] at ha
+      rcases ha with ⟨z, hzI, hzcoords⟩
+      change coords z = ((n : ℤ), (0 : ℤ)) at hzcoords
+      have hz_eq : z = omegaOCoords n 0 := by
+        rw [← coords_spec z, hzcoords]
+      simpa [hz_eq] using hzI
+    have hzmul : omegaO * omegaOCoords n 0 ∈ (I : Ideal (𝓞 F)) := I.1.mul_mem_left _ hz
+    have hmem : ((0 : ℤ), (n : ℤ)) ∈ idealCoords (I : Ideal (𝓞 F)) := by
+      change (0, n) ∈ idealCoords (I : Ideal (𝓞 F))
+      have hc : coords (omegaO * omegaOCoords n 0) = ((0 : ℤ), (n : ℤ)) := by
+        apply coords_unique 0 n
+        simp [omegaOCoords, omegaOCoords_mul, mul_comm]
+      rw [← hc]
+      exact idealCoords_mem hzmul
+    rw [hspan] at hmem
+    rcases Submodule.mem_span_pair.mp hmem with ⟨p, q, hpq⟩
+    have h2 := congrArg Prod.snd hpq
+    simp at h2
+    exact ⟨q, by linarith⟩
+  · have hb : ((k : ℤ), (m : ℤ)) ∈ idealCoords (I : Ideal (𝓞 F)) := by
+      rw [hspan]
+      exact Submodule.mem_span_pair.mpr ⟨0, 1, by simp⟩
+    have hz : omegaOCoords k m ∈ (I : Ideal (𝓞 F)) := by
+      rw [idealCoords, Submodule.mem_map] at hb
+      rcases hb with ⟨z, hzI, hzcoords⟩
+      change coords z = ((k : ℤ), (m : ℤ)) at hzcoords
+      have hz_eq : z = omegaOCoords k m := by
+        rw [← coords_spec z, hzcoords]
+      simpa [hz_eq] using hzI
+    have hzmul : omegaO * omegaOCoords k m ∈ (I : Ideal (𝓞 F)) := I.1.mul_mem_left _ hz
+    have hmem : ((1047551 : ℤ) * m, k + m) ∈ idealCoords (I : Ideal (𝓞 F)) := by
+      have hc : coords (omegaO * omegaOCoords k m) = ((1047551 : ℤ) * m, k + m) := by
+        apply coords_unique (1047551 * m) (k + m)
+        rw [show omegaO = omegaOCoords 0 1 by simp [omegaOCoords], omegaOCoords_mul]
+        congr 1 <;> ring
+      rw [← hc]
+      exact idealCoords_mem hzmul
+    rw [hspan] at hmem
+    rcases Submodule.mem_span_pair.mp hmem with ⟨p, q, hpq⟩
+    have h2 := congrArg Prod.snd hpq
+    simp at h2
+    exact ⟨q - 1, by linarith⟩
+
 end Imscribing.Millennium.StarkClassNumberLink
