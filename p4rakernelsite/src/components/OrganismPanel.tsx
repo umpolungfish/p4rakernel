@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Play, RefreshCw } from 'lucide-react';
 import { StateChip } from './StateChip';
+import { OrganismPixelVisualizer } from './OrganismPixelVisualizer';
 import { OrganismCycleWheelSvg, ToroidalCosetWheelSvg } from './Infographics';
 import { runOrganismCycle, runOrganismTorus } from '../lib/workbenchApi';
 
@@ -73,6 +74,13 @@ export const OrganismPanel: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      {trace && (
+        <OrganismPixelVisualizer
+          trace={trace}
+          onFrameChange={setSelectedMask}
+        />
+      )}
+
       {/* Section 1: Organism Constitutive Cycle Wheel */}
       <section className="rounded-lg border border-slate-800/80 bg-[#0c1017] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
