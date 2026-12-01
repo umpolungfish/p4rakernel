@@ -70,7 +70,7 @@ def run (board : List Nat) (width height : Nat) (toroidal : Bool) :
   | n + 1 => run (lifeStep board width height toroidal) width height toroidal n
 
 /-- Ordinary horizontal T-only blinker. -/
-def blinker : List Nat := [0, 2, 0, 0, 2, 0, 0, 2, 0]
+def blinker : List Nat := [0, 0, 0, 2, 2, 2, 0, 0, 0]
 
 /-- The first generation is vertical. -/
 theorem blinker_turns_vertical :
