@@ -45,6 +45,49 @@ int main(int argc, char ** argv) {
                                       "resume changed the carried clock");
         std::cout<<"retained_growth_yield_resume=verified\n";
     }
+    {
+        const std::string blinker =
+            "SIXTEEN3-LIFE/1\ngenerations=4\nboundary=dead\n000\n222\n000\n";
+        auto life = std::make_shared<organism_life_task>(blinker);
+        require(life->components() == 9 && !life->closed(), "SIXTEEN_3 LIFE grid shape");
+        auto first = life->advance(4);
+        unsigned vertical[] = {0, 2, 0, 0, 2, 0, 0, 2, 0};
+        require(first.executed && first.feedback.mask() == 2 && life->generation() == 1,
+                "LIFE first synchronous generation");
+        for (size_t i = 0; i < 9; ++i)
+            require(life->cells()[i].mask() == vertical[i], "B3/S23 blinker did not rotate");
+        life->advance(4);
+        unsigned horizontal[] = {0, 0, 0, 2, 2, 2, 0, 0, 0};
+        for (size_t i = 0; i < 9; ++i)
+            require(life->cells()[i].mask() == horizontal[i], "B3/S23 blinker did not oscillate");
+        life->advance(4);
+        life->advance(4);
+        require(life->closed() && life->generation() == 4, "LIFE generation boundary");
+
+        const std::string four_rails =
+            "SIXTEEN3-LIFE/1\ngenerations=1\nboundary=dead\n000\nfff\n000\n";
+        organism_life_task all_rails(four_rails);
+        all_rails.advance(4);
+        for (size_t i = 0; i < 9; ++i)
+            require(all_rails.cells()[i].mask() == (vertical[i] ? 15u : 0u),
+                    "N,T,F,B memberships must evolve independently by B3/S23");
+
+        const std::string retained =
+            "SIXTEEN3-LIFE/1\ngenerations=3\nboundary=dead\n22\n22\n";
+        dialetheic_organism body(sixteen3::from_mask(0));
+        auto body_life = std::make_shared<organism_life_task>(retained);
+        body.attach_task(body_life);
+        body.step();
+        require(body_life->generation() == 1, "one organism growth must advance one LIFE generation");
+        size_t task_observations = 0;
+        for (auto const & action : body.history())
+            task_observations += action.task_operations.size();
+        require(task_observations == 1, "LIFE must contribute exactly one task observation per growth");
+        require(body.history().front().task_operations.front().learning_context.size() >= 8,
+                "LIFE learner context must retain the board and generation");
+        body.step();
+        require(body_life->generation() == 2, "retained LIFE task did not continue");
+    }
     unsigned c_fixed=0,p_fixed=0;
     for(unsigned mask=0;mask<16;++mask){
         auto x=sixteen3::from_mask(mask);
