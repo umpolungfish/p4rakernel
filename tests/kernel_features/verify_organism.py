@@ -47,6 +47,8 @@ def digest(path):
 run("kernel_build", ["cmake", "--build", ROOT / "build/stage1", "--target", "leanshared", "-j2"])
 run("lean_oracle", [ROOT / "build/stage1/bin/lean", "--run", "OrganismKernelOracle.lean"],
     cwd=ROOT / "p4ramill", stdout="lean_oracle.txt")
+run("life_lean_oracle", [ROOT / "build/stage1/bin/lean", "--run", ROOT / "tests/lean/run/Sixteen3LifeOracle.lean"],
+    cwd=ROOT / "p4ramill", stdout="life_oracle.txt")
 run("vgi_orders", ["cargo", "run", "--offline", "--release", "--features", "host", "--bin", "kernel_orders"],
     cwd=WORK / "VGI/sources/graph_flow_oracle", stdout="vgi_orders.txt")
 oracle = [line.split() for line in (OUT / "lean_oracle.txt").read_text().splitlines() if line.startswith("lattice ")]
@@ -59,7 +61,7 @@ for left, right in zip(oracle, transport):
 flags = ["c++", "-std=c++14", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "src",
          "-I", ROOT / "build/stage1/include"]
 run("native_build", flags + [ROOT / "tests/lean/run/organism_native.cpp", "-o", OUT / "organism_native"])
-run("native_controls", [OUT / "organism_native", OUT / "lean_oracle.txt"])
+run("native_controls", [OUT / "organism_native", OUT / "lean_oracle.txt", OUT / "life_oracle.txt"])
 
 bound = json.loads((BOUND / "build.json").read_text())
 command = next(c.copy() for c in bound["commands"] if c[0] == "c++" and "-shared" in c)
@@ -124,8 +126,8 @@ assert sum(cell[0] << i for i, cell in enumerate(clock)) == operations
 
 sources = [ROOT / p for p in ["src/kernel/inclosure.h", "src/kernel/inclosure.cpp", "src/kernel/organism_vgi.h", "src/kernel/organism_factor.h", "src/kernel/organism_life.h",
     "src/kernel/init_module.cpp", "src/kernel/CMakeLists.txt", "p4ramill/NativeDialetheicOrganism.lean",
-    "p4ramill/RunDialetheicOrganism.lean", "p4ramill/OrganismKernelOracle.lean",
-    "tests/lean/run/organism_native.cpp", "tests/lean/run/organism_vgi_native.cpp", "tests/kernel_features/verify_organism.py"]]
+    "p4ramill/RunDialetheicOrganism.lean", "p4ramill/OrganismKernelOracle.lean", "p4ramill/Sixteen3Life.lean",
+    "tests/lean/run/Sixteen3LifeOracle.lean", "tests/lean/run/organism_native.cpp", "tests/lean/run/organism_vgi_native.cpp", "tests/kernel_features/verify_organism.py"]]
 sources += [WORK / "VGI/sources/grammar_training_v1/organism_adapter.cpp",
             WORK / "VGI/sources/graph_flow_oracle/src/bin/kernel_orders.rs",
             BOUND / "full_model.cpp", BOUND / "build.json"]
