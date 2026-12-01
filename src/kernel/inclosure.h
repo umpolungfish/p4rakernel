@@ -151,6 +151,8 @@ struct organism_task {
     virtual organism_task_observation advance(size_t) = 0;
     virtual bool closed() const = 0;
     virtual bool should_yield() const { return false; }
+    /** Some tasks advance one complete unit per organism growth operation. */
+    virtual bool once_per_growth() const { return false; }
     virtual std::string snapshot() const = 0;
 };
 struct organism_instruction {
@@ -306,6 +308,7 @@ public:
             feedback=m_pending_feedback;model_feedback=m_pending_model_feedback;
             m_growth_pending=false;
         }
+        bool task_advanced = false;
         for (size_t r = start_rule; r < rule_count; ++r) {
             if (m_task && m_task->should_yield()) {
                 m_growth_pending=true;m_pending_tip=tip;m_pending_rule=r;m_pending_rule_count=rule_count;
@@ -332,7 +335,8 @@ public:
                 }
                 m_clock.tick();
             }
-            if (m_task && !m_task->closed() && !m_task->should_yield()) {
+            if (m_task && !m_task->closed() && !m_task->should_yield() &&
+                (!m_task->once_per_growth() || !task_advanced)) {
                 // The learned register and current rule select a real port
                 // of the retained task. Its result enters this same body.
                 size_t component = (after.mask() + r) % m_task->components();
@@ -341,6 +345,7 @@ public:
                     if (m_learner) m_learner->observe_task_context(component, task.feedback, task.learning_context);
                     after = after.join_i(task.feedback);
                     task_operations.push_back(std::move(task));
+                    task_advanced = true;
                 }
             }
             auto obs = observe_order(before, after);
