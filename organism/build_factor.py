@@ -41,6 +41,7 @@ run('factor_entry_link',[ROOT/'build/stage1/bin/leanc',out/'organism/NativeDiale
     '-o',out/'organism-factor'])
 files=[ROOT/p for p in ['src/kernel/sixteen3.h','src/kernel/inclosure.h','src/kernel/inclosure.cpp','src/kernel/organism_factor.h','src/kernel/organism_life.h',
     'src/kernel/organism_vgi.h','p4ramill/RunOrganismFactor.lean','p4ramill/NativeDialetheicOrganism.lean',
+    'p4ramill/Sixteen3Life.lean','tests/lean/run/Sixteen3LifeOracle.lean',
     'organism/factor_bridge/src/lib.rs',
     'organism/factor_bridge/Cargo.toml','organism/factor_bridge/Cargo.lock']]
 files += [ROOT.parent/'Vox/src/lib.rs',ROOT.parent/'Vox/src/glut_carrier.rs',ROOT.parent/'Vox/src/factor_synthesis.rs',
