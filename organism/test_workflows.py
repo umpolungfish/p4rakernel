@@ -137,7 +137,9 @@ life_task = life_value['task']
 assert life_value['source'] == 0 and life_task['schema'] == 'sixteen3-life-v1'
 assert life_task['generation'] == life_task['generation_limit'] == 4
 assert life_task['cells'] == [0, 0, 0, 2, 2, 2, 0, 0, 0]
-assert life_task['births'] == [0, 0, 0, 0]
+assert life_task['births'] == [0, 2, 0, 0]
+assert life_task['deaths'] == [0, 2, 0, 0]
+assert life_task['survivals'] == [0, 1, 0, 0]
 assert sum(len(action['task_operations']) for action in life_value['actions']) == 4
 assert all(op['learning_context_tokens'] for action in life_value['actions']
            for op in action['task_operations'])
