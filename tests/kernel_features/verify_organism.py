@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -47,8 +48,12 @@ def digest(path):
 run("kernel_build", ["cmake", "--build", ROOT / "build/stage1", "--target", "leanshared", "-j2"])
 run("lean_oracle", [ROOT / "build/stage1/bin/lean", "--run", "OrganismKernelOracle.lean"],
     cwd=ROOT / "p4ramill", stdout="lean_oracle.txt")
+life_environment = os.environ.copy()
+life_environment["LEAN_PATH"] = os.pathsep.join([str(OUT), str(ROOT / "p4ramill")])
+run("life_spec_compile", [ROOT / "build/stage1/bin/lean", "-o", OUT / "Sixteen3Life.olean", "Sixteen3Life.lean"],
+    cwd=ROOT / "p4ramill", env=life_environment)
 run("life_lean_oracle", [ROOT / "build/stage1/bin/lean", "--run", ROOT / "tests/lean/run/Sixteen3LifeOracle.lean"],
-    cwd=ROOT / "p4ramill", stdout="life_oracle.txt")
+    cwd=ROOT / "p4ramill", stdout="life_oracle.txt", env=life_environment)
 run("vgi_orders", ["cargo", "run", "--offline", "--release", "--features", "host", "--bin", "kernel_orders"],
     cwd=WORK / "VGI/sources/graph_flow_oracle", stdout="vgi_orders.txt")
 oracle = [line.split() for line in (OUT / "lean_oracle.txt").read_text().splitlines() if line.startswith("lattice ")]
@@ -74,7 +79,6 @@ neural_control = json.loads(run("vgi_controls", [OUT / "organism_vgi_native", OU
 
 run("lean_api", [ROOT / "build/stage1/bin/lean", "-o", OUT / "NativeDialetheicOrganism.olean",
                  "-c", OUT / "NativeDialetheicOrganism.c", "NativeDialetheicOrganism.lean"], cwd=ROOT / "p4ramill")
-import os
 environment = os.environ.copy()
 environment["LEAN_PATH"] = str(OUT)
 run("lean_entry", [ROOT / "build/stage1/bin/lean", "-c", OUT / "RunDialetheicOrganism.c", "RunDialetheicOrganism.lean"],
