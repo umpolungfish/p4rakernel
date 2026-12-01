@@ -1,6 +1,7 @@
 #include "kernel/inclosure.h"
 #include "kernel/organism_vgi.h"
 #include "kernel/organism_factor.h"
+#include "kernel/organism_life.h"
 #include "runtime/io.h"
 #include "runtime/object.h"
 #include <mutex>
@@ -236,5 +237,15 @@ extern "C" LEAN_EXPORT obj_res lean_organism_task_closed(b_obj_arg handle) {
     auto & organism=get_organism(handle);
     std::lock_guard<std::mutex> guard(organism.lock);
     return io_result_mk_ok(box(organism.body.task_closed()));
+}
+extern "C" LEAN_EXPORT obj_res lean_organism_attach_life(b_obj_arg handle,b_obj_arg configuration) {
+    auto & organism=get_organism(handle);
+    std::lock_guard<std::mutex> guard(organism.lock);
+    try {
+        organism.body.attach_task(std::make_shared<organism_life_task>(string_cstr(configuration)));
+        return io_result_mk_ok(box(0));
+    } catch(std::exception const & error) {
+        return io_result_mk_error(error.what());
+    }
 }
 }
