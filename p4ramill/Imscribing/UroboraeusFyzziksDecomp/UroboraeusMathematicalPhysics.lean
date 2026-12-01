@@ -2631,7 +2631,7 @@ theorem majorana_clifford_relation (a b : Fin 10) :
         have hv := congrArg Fin.val h
         omega
       rw [hA, hB, show cliffordDelta a b = 0 from if_neg hne]
-      simp only [zero_mul, zero_smul]
+      simp only [mul_zero, zero_smul]
       exact fock_mixed_majorana_clifford ⟨a.val, ha⟩ ⟨b.val - 5, by omega⟩
   · by_cases hb : b.val < 5
     · have hA : majorana a = Fermions.majoranaY carSystem ⟨a.val - 5, by omega⟩ := by
@@ -2644,8 +2644,9 @@ theorem majorana_clifford_relation (a b : Fin 10) :
         omega
       have h := fock_mixed_majorana_clifford ⟨b.val, hb⟩ ⟨a.val - 5, by omega⟩
       rw [hA, hB, show cliffordDelta a b = 0 from if_neg hne]
-      simp only [zero_mul, zero_smul]
-      linear_combination h
+      simp only [mul_zero, zero_smul]
+      rw [add_comm]
+      exact h
     · have hA : majorana a = Fermions.majoranaY carSystem ⟨a.val - 5, by omega⟩ := by
         simp [majorana, ha]
       have hB : majorana b = Fermions.majoranaY carSystem ⟨b.val - 5, by omega⟩ := by

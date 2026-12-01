@@ -51,7 +51,7 @@ def d3DoubletEquivPair : D3Doublet ≃ (ℂ × ℂ) where
     · have hx := x.property
       simp at hx
       simp
-      linear_combination hx
+      linear_combination -hx
   right_inv := by
     intro p
     cases p
@@ -74,8 +74,7 @@ rotation and anticommutes with the reflection, identifying the sign-twisted
 standard doublet with the ordinary standard doublet. -/
 def d3DoubletJ (x : D3Doublet) : D3Doublet :=
   ⟨fun i => x.val (d3Next i) - x.val (d3Next2 i), by
-    simp [d3Next, d3Next2]
-    ring⟩
+    simp [d3Next, d3Next2]⟩
 
 theorem d3DoubletJ_commutes_with_cycle (x : D3Doublet) :
     d3DoubletJ (d3DoubletCycle x) =
@@ -108,7 +107,7 @@ structure D3BreakingCoordinates where
   sign : ℂ
 
 /-- Diagonal deviation from the invariant-core diagonal mean. -/
-def d3DiagonalDoubletCoord (A : FamilyMatrix) : FamilyIndex → ℂ :=
+noncomputable def d3DiagonalDoubletCoord (A : FamilyMatrix) : FamilyIndex → ℂ :=
   fun i => A i i - d3AverageDiagonal A
 
 /-- Sum of the two matrix entries on the oriented edge opposite vertex `i`.
@@ -122,23 +121,23 @@ def d3AlternatingEdgeRaw (A : FamilyMatrix) (i : FamilyIndex) : ℂ :=
   A (d3Next i) (d3Next2 i) - A (d3Next2 i) (d3Next i)
 
 /-- Mean of the three symmetric edge-pair coordinates. -/
-def d3SymmetricEdgeMean (A : FamilyMatrix) : ℂ :=
+noncomputable def d3SymmetricEdgeMean (A : FamilyMatrix) : ℂ :=
   (d3SymmetricEdgeRaw A 0 + d3SymmetricEdgeRaw A 1 +
     d3SymmetricEdgeRaw A 2) / 3
 
 /-- The symmetric edge-pair standard doublet. -/
-def d3SymmetricEdgeDoubletCoord (A : FamilyMatrix) : FamilyIndex → ℂ :=
+noncomputable def d3SymmetricEdgeDoubletCoord (A : FamilyMatrix) : FamilyIndex → ℂ :=
   fun i => d3SymmetricEdgeRaw A i - d3SymmetricEdgeMean A
 
 /-- The scalar sign-isotypic coordinate.  The factor `1/6` is chosen so the
 corresponding sign matrix has entries `(+q,-q)` on each oriented edge pair. -/
-def d3SignScalarCoord (A : FamilyMatrix) : ℂ :=
+noncomputable def d3SignScalarCoord (A : FamilyMatrix) : ℂ :=
   (d3AlternatingEdgeRaw A 0 + d3AlternatingEdgeRaw A 1 +
     d3AlternatingEdgeRaw A 2) / 6
 
 /-- The alternating edge-pair standard doublet after removing its sign
 component. -/
-def d3AlternatingEdgeDoubletCoord (A : FamilyMatrix) : FamilyIndex → ℂ :=
+noncomputable def d3AlternatingEdgeDoubletCoord (A : FamilyMatrix) : FamilyIndex → ℂ :=
   fun i => d3AlternatingEdgeRaw A i - 2 * d3SignScalarCoord A
 
 /-- The diagonal coordinates have zero sum. -/
@@ -189,7 +188,7 @@ theorem d3SignAverage_eq_signMatrix (A : FamilyMatrix) :
 
 /-- Extract the three doublets and the sign scalar from a family matrix.
 The invariant two-scalar component is intentionally omitted. -/
-def d3BreakingCoordinatesOf (A : FamilyMatrix) : D3BreakingCoordinates where
+noncomputable def d3BreakingCoordinatesOf (A : FamilyMatrix) : D3BreakingCoordinates where
   diagonal := ⟨d3DiagonalDoubletCoord A, d3DiagonalDoubletCoord_sum A⟩
   symmetricEdge :=
     ⟨d3SymmetricEdgeDoubletCoord A, d3SymmetricEdgeDoubletCoord_sum A⟩
@@ -200,7 +199,7 @@ def d3BreakingCoordinatesOf (A : FamilyMatrix) : D3BreakingCoordinates where
 
 /-- Reconstruct the D₃-breaking matrix from its three doublets and sign
 coordinate.  The invariant core is not included in this matrix. -/
-def d3BreakingMatrixOfCoordinates (c : D3BreakingCoordinates) :
+noncomputable def d3BreakingMatrixOfCoordinates (c : D3BreakingCoordinates) :
     FamilyMatrix := fun i j =>
   if i = j then c.diagonal.val i
   else if j = d3Next i then
@@ -344,28 +343,28 @@ theorem d3SignScalar_reflection (A : FamilyMatrix) :
 
 /-! ### Explicit native up/down mass-remainder coordinates -/
 
-def cpUpD3DiagonalCoordinates : FamilyIndex → ℂ := fun i =>
+noncomputable def cpUpD3DiagonalCoordinates : FamilyIndex → ℂ := fun i =>
   if i = 2 then (1 : ℂ) / 6 else -(1 : ℂ) / 12
 
-def cpUpD3SymmetricEdgeCoordinates : FamilyIndex → ℂ := fun i =>
+noncomputable def cpUpD3SymmetricEdgeCoordinates : FamilyIndex → ℂ := fun i =>
   if i = 2 then 3 else -(3 : ℂ) / 2
 
 def cpUpD3AlternatingEdgeCoordinates : FamilyIndex → ℂ := fun _ => 0
 
-def cpDownD3DiagonalCoordinates (k : ℝ) : FamilyIndex → ℂ := fun i =>
+noncomputable def cpDownD3DiagonalCoordinates (k : ℝ) : FamilyIndex → ℂ := fun i =>
   if i = 0 then -((8 : ℂ) * (k : ℂ)^2 + 1) / 12
   else if i = 1 then (4 * (k : ℂ)^2 + 12 * (k : ℂ) - 1) / 12
   else (2 * (k : ℂ)^2 - 6 * (k : ℂ) + 1) / 6
 
-def cpDownD3SymmetricEdgeCoordinates (k : ℝ) : FamilyIndex → ℂ := fun i =>
+noncomputable def cpDownD3SymmetricEdgeCoordinates (k : ℝ) : FamilyIndex → ℂ := fun i =>
   if i = 2 then (2 * (k : ℂ) + 1) / 3
   else -(2 * (k : ℂ) + 1) / 6
 
-def cpDownD3AlternatingEdgeCoordinates (k : ℝ) : FamilyIndex → ℂ := fun i =>
+noncomputable def cpDownD3AlternatingEdgeCoordinates (k : ℝ) : FamilyIndex → ℂ := fun i =>
   if i = 0 then -16 * Complex.I * (k : ℂ) / 3
   else 8 * Complex.I * (k : ℂ) / 3
 
-def cpDownD3SignCoordinate (k : ℝ) : ℂ :=
+noncomputable def cpDownD3SignCoordinate (k : ℝ) : ℂ :=
   -4 * Complex.I * (k : ℂ) / 3
 
 /-- Exact diagonal-doublet coordinates of the native up-sector mass
@@ -375,8 +374,10 @@ theorem cpUpD3DiagonalCoordinates_eq :
       cpUpD3DiagonalCoordinates := by
   funext i
   fin_cases i <;>
-    norm_num [d3BreakingCoordinatesOf, cpUpD3DiagonalCoordinates,
-      d3DiagonalDoubletCoord, d3AverageDiagonal, cpUpMassSquared]
+    simp [d3BreakingCoordinatesOf, cpUpD3DiagonalCoordinates,
+      d3DiagonalDoubletCoord, d3AverageDiagonal, cpUpMassSquared,
+      Matrix.of_apply] <;>
+    norm_num
 
 /-- Exact symmetric-edge doublet coordinates of the native up-sector mass
 remainder. -/
@@ -385,9 +386,11 @@ theorem cpUpD3SymmetricEdgeCoordinates_eq :
       cpUpD3SymmetricEdgeCoordinates := by
   funext i
   fin_cases i <;>
-    norm_num [d3BreakingCoordinatesOf, cpUpD3SymmetricEdgeCoordinates,
+    simp [d3BreakingCoordinatesOf, cpUpD3SymmetricEdgeCoordinates,
       d3SymmetricEdgeDoubletCoord, d3SymmetricEdgeMean,
-      d3SymmetricEdgeRaw, cpUpMassSquared, d3Next, d3Next2]
+      d3SymmetricEdgeRaw, cpUpMassSquared, d3Next, d3Next2,
+      Matrix.of_apply] <;>
+    norm_num
 
 /-- The up-sector alternating-edge and sign coordinates vanish. -/
 theorem cpUpD3AlternatingCoordinates_eq :
@@ -397,11 +400,14 @@ theorem cpUpD3AlternatingCoordinates_eq :
   constructor
   · funext i
     fin_cases i <;>
-      norm_num [d3BreakingCoordinatesOf, cpUpD3AlternatingEdgeCoordinates,
+      simp [d3BreakingCoordinatesOf, cpUpD3AlternatingEdgeCoordinates,
         d3AlternatingEdgeDoubletCoord, d3SignScalarCoord,
-        d3AlternatingEdgeRaw, cpUpMassSquared, d3Next, d3Next2]
-  · norm_num [d3BreakingCoordinatesOf, d3SignScalarCoord,
-      d3AlternatingEdgeRaw, cpUpMassSquared, d3Next, d3Next2]
+        d3AlternatingEdgeRaw, cpUpMassSquared, d3Next, d3Next2,
+        Matrix.of_apply] <;>
+      norm_num
+  · simp [d3BreakingCoordinatesOf, d3SignScalarCoord,
+      d3AlternatingEdgeRaw, cpUpMassSquared, d3Next, d3Next2,
+      Matrix.of_apply]
 
 /-- Exact diagonal-doublet coordinates of the native down-sector mass
 remainder. -/
@@ -411,8 +417,9 @@ theorem cpDownD3DiagonalCoordinates_eq (k : ℝ) :
   funext i
   fin_cases i <;>
     simp [d3BreakingCoordinatesOf, cpDownD3DiagonalCoordinates,
-      d3DiagonalDoubletCoord, d3AverageDiagonal, cpDownMassSquared] <;>
-    push_cast <;> ring
+      d3DiagonalDoubletCoord, d3AverageDiagonal, cpDownMassSquared,
+      d3Next, d3Next2, Matrix.of_apply] <;>
+    push_cast <;> norm_num <;> ring
 
 /-- Exact symmetric-edge doublet coordinates of the native down-sector mass
 remainder. -/
@@ -443,10 +450,10 @@ theorem cpDownD3AlternatingCoordinates_eq (k : ℝ) :
 theorem cpDownD3SignCoordinate_eq (k : ℝ) :
     (d3BreakingCoordinatesOf (cpDownMassSquared k)).sign =
       cpDownD3SignCoordinate k := by
-  norm_num [d3BreakingCoordinatesOf, cpDownD3SignCoordinate,
+  simp [d3BreakingCoordinatesOf, cpDownD3SignCoordinate,
     d3SignScalarCoord, d3AlternatingEdgeRaw,
-    cpDownMassSquared, d3Next, d3Next2]
-  ring
+    cpDownMassSquared, d3Next, d3Next2, Matrix.of_apply] <;>
+    push_cast <;> norm_num <;> ring
 
 /-- The native down-sector sign coordinate vanishes exactly when its native
 `120` coefficient vanishes. -/
@@ -455,8 +462,9 @@ theorem cpDownD3SignCoordinate_eq_zero_iff (k : ℝ) :
   rw [cpDownD3SignCoordinate_eq]
   constructor
   · intro h
+    simp only [cpDownD3SignCoordinate] at h
     have h' : (4 : ℂ) * (Complex.I * (k : ℂ)) = 0 := by
-      linear_combination h * (-3)
+      linear_combination (-3 : ℤ) * h
     have hIk : Complex.I * (k : ℂ) = 0 := by
       exact (mul_eq_zero.mp h').resolve_left (by norm_num)
     have hk : (k : ℂ) = 0 :=
@@ -518,7 +526,13 @@ theorem nativeCPTrace_eq_downD3SignCoordinate (k : ℝ) :
           (3 * Complex.I / 4) *
             (d3BreakingCoordinatesOf (cpDownMassSquared k)).sign + 35) := by
   rw [cpDownD3SignCoordinate_eq, nativeCPTrace_eq]
+  simp only [cpDownD3SignCoordinate]
   push_cast
+  ring_nf
+  rw [show (Complex.I : ℂ)^5 = Complex.I from by
+      simp [pow_succ, Complex.I_sq],
+    show (Complex.I : ℂ)^3 = -Complex.I from by
+      simp [pow_succ, Complex.I_sq]]
   ring
 
 /-- The native CP trace is nonzero exactly when the down sign coordinate and
@@ -562,7 +576,13 @@ theorem nativeCPTrace_at_minus_one_from_downD3Coordinates :
     nativeCPTrace (-1) = -2976 * Complex.I := by
   rw [nativeCPTrace_eq_downD3SignCoordinate,
     cpDownD3SignCoordinate_at_minus_one]
-  norm_num
+  push_cast
+  ring_nf
+  rw [show (Complex.I : ℂ)^5 = Complex.I from by
+      simp [pow_succ, Complex.I_sq],
+    show (Complex.I : ℂ)^3 = -Complex.I from by
+      simp [pow_succ, Complex.I_sq]]
+  ring
 
 /-- For the selected native slice, a nonzero down sign coordinate is
 necessary for a nonzero cubic CP trace. -/

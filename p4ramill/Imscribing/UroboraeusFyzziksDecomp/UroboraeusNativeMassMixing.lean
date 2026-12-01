@@ -28,7 +28,7 @@ abbrev FamilyIndex := Fin 3
 abbrev FamilyMatrix := Matrix FamilyIndex FamilyIndex ℂ
 
 /-- The symmetric `10 ⊕ 126` part of the native-carrier Yukawa texture. -/
-def nativeSymmetricChannel (g10 g126 : ℂ) : FamilyMatrix := fun i j =>
+noncomputable def nativeSymmetricChannel (g10 g126 : ℂ) : FamilyMatrix := fun i j =>
   if i = j then -2 * g126
   else if (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0) ∨
           (i = 1 ∧ j = 2) ∨ (i = 2 ∧ j = 1)
@@ -43,7 +43,7 @@ def nativeAlternatingChannel (g120 : ℂ) : FamilyMatrix := fun i j =>
 
 /-- Exact native-carrier Yukawa matrix, assembled from its three Spin(10)
 family channels. -/
-def nativeCarrierYukawaMatrix (g10 g120 g126 : ℂ) : FamilyMatrix :=
+noncomputable def nativeCarrierYukawaMatrix (g10 g120 g126 : ℂ) : FamilyMatrix :=
   nativeSymmetricChannel g10 g126 + nativeAlternatingChannel g120
 
 /-- The symmetric channel really is symmetric. -/
@@ -72,8 +72,9 @@ theorem nativeCarrierYukawaMatrix_entries (g10 g120 g126 : ℂ) :
           g10/2, g10/2+g120, -2*g126 ] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [nativeCarrierYukawaMatrix, nativeSymmetricChannel,
-      nativeAlternatingChannel] <;> ring
+    simp [nativeCarrierYukawaMatrix, nativeSymmetricChannel,
+      nativeAlternatingChannel] <;>
+    norm_num <;> ring
 
 /-- In a nondegenerate diagonal mass basis, the native Yukawa matrix commutes
 with the diagonal mass operator exactly when its `120` channel vanishes and
@@ -100,7 +101,7 @@ theorem nativeAlternatingChannel_eq_zero_iff (g120 : ℂ) :
   · intro h
     have hentry := congrFun (congrFun h (1 : FamilyIndex)) (2 : FamilyIndex)
     simp [nativeAlternatingChannel] at hentry
-    exact neg_eq_zero.mp hentry
+    exact hentry
   · intro h
     ext i j
     fin_cases i <;> fin_cases j <;> simp [nativeAlternatingChannel, h]
@@ -120,7 +121,10 @@ theorem nativeSymmetricChannel_isDiagonal_iff (g10 g126 : ℂ) :
       _ = 0 := by rw [hhalf]; ring
   · intro h i j hij
     fin_cases i <;> fin_cases j <;>
-      simp [nativeSymmetricChannel, h, hij]
+      simp only [nativeSymmetricChannel] <;>
+      split_ifs <;>
+      (try simp_all) <;>
+      norm_num
 
 /-- In a nondegenerate diagonal mass basis, the native Yukawa matrix commutes
 with the diagonal mass operator exactly when both its off-diagonal native
@@ -150,7 +154,7 @@ theorem native120_forces_mass_mixing
   · intro hzero
     have hentry := congrFun (congrFun hzero (1 : FamilyIndex)) (2 : FamilyIndex)
     simp [nativeAlternatingChannel] at hentry
-    exact h120 (neg_eq_zero.mp hentry)
+    exact h120 hentry
 
 /-- A nonzero `10` coefficient also forces a nonzero mass-basis commutator:
 it gives a symmetric but off-diagonal family transition. -/
@@ -166,7 +170,7 @@ theorem native10_forces_mass_mixing
       nativeCarrierYukawaMatrix g10 g120 g126
         (0 : FamilyIndex) (2 : FamilyIndex) = g10 / 2 := by
     rw [nativeCarrierYukawaMatrix_entries]
-    norm_num
+    simp
   rw [hentry]
   exact div_ne_zero h10 (by norm_num)
 
@@ -175,7 +179,6 @@ structure NativeSectorCouplings where
   g10 : ℂ
   g120 : ℂ
   g126 : ℂ
-  deriving Repr
 
 /-- Four independent Higgs-sector projections, all using the same native
 `10`, `120`, and `126` family-channel matrices. -/
@@ -184,7 +187,6 @@ structure NativeFourSectorCouplings where
   down : NativeSectorCouplings
   chargedLepton : NativeSectorCouplings
   neutrino : NativeSectorCouplings
-  deriving Repr
 
 /-- Sector tags for the four Dirac Yukawa matrices. -/
 inductive NativeSector
@@ -203,31 +205,31 @@ def sectorCouplings (W : NativeFourSectorCouplings) : NativeSector →
   | .neutrino => W.neutrino
 
 /-- The four native-derived Yukawa matrices, uniformly indexed by sector. -/
-def nativeYukawa (W : NativeFourSectorCouplings) (s : NativeSector) :
+noncomputable def nativeYukawa (W : NativeFourSectorCouplings) (s : NativeSector) :
     FamilyMatrix :=
   let w := sectorCouplings W s
   nativeCarrierYukawaMatrix w.g10 w.g120 w.g126
 
 /-- Explicit names for the four Yukawa matrices. -/
-def YuNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .up
-def YdNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .down
-def YeNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .chargedLepton
-def YnuNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .neutrino
+noncomputable def YuNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .up
+noncomputable def YdNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .down
+noncomputable def YeNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .chargedLepton
+noncomputable def YnuNative (W : NativeFourSectorCouplings) : FamilyMatrix := nativeYukawa W .neutrino
 
 /-- Hermitian mass-squared matrix associated with a native-derived sector:
 `H_f = Y_f Y_fᴴ`. -/
-def nativeSectorMassSquared (W : NativeFourSectorCouplings)
+noncomputable def nativeSectorMassSquared (W : NativeFourSectorCouplings)
     (s : NativeSector) : FamilyMatrix :=
   nativeYukawa W s * (nativeYukawa W s)ᴴ
 
 /-- The four Hermitian mass-squared matrices. -/
-def HuNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
+noncomputable def HuNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
   nativeSectorMassSquared W .up
-def HdNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
+noncomputable def HdNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
   nativeSectorMassSquared W .down
-def HeNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
+noncomputable def HeNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
   nativeSectorMassSquared W .chargedLepton
-def HnuNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
+noncomputable def HnuNative (W : NativeFourSectorCouplings) : FamilyMatrix :=
   nativeSectorMassSquared W .neutrino
 
 /-- Every native-sector mass-squared matrix is Hermitian. -/
@@ -250,7 +252,7 @@ theorem HnuNative_isHermitian (W : NativeFourSectorCouplings) :
     (HnuNative W)ᴴ = HnuNative W := nativeSectorMassSquared_isHermitian W .neutrino
 
 /-- Unitary-basis conjugation, with columns interpreted as the basis vectors. -/
-def massBasisConjugate (U A : FamilyMatrix) : FamilyMatrix := Uᴴ * A * U
+noncomputable def massBasisConjugate (U A : FamilyMatrix) : FamilyMatrix := Uᴴ * A * U
 
 /-- Conjugation by a unitary basis matrix preserves products.  The displayed
 unitarity identity `U Uᴴ = 1` is the one used in the multiplication. -/

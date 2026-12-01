@@ -48,17 +48,17 @@ def d3Next2AfterSwap (i : FamilyIndex) : FamilyIndex :=
 /-- The cycle generator has order three. -/
 theorem d3Next_order_three (i : FamilyIndex) :
     d3Next (d3Next (d3Next i)) = i := by
-  fin_cases i <;> norm_num [d3Next]
+  fin_cases i <;> simp [d3Next]
 
 /-- The reflection generator has order two. -/
 theorem d3Swap_order_two (i : FamilyIndex) :
     d3Swap (d3Swap i) = i := by
-  fin_cases i <;> norm_num [d3Swap]
+  fin_cases i <;> simp [d3Swap]
 
 /-- The generators satisfy `s r s = r⁻¹`, the defining dihedral relation. -/
 theorem d3_dihedral_relation (i : FamilyIndex) :
     d3Swap (d3Next (d3Swap i)) = d3Next2 i := by
-  fin_cases i <;> norm_num [d3Swap, d3Next, d3Next2]
+  fin_cases i <;> simp [d3Swap, d3Next, d3Next2]
 
 /-- The six permutations in D₃, acting by simultaneous permutation of the
 row and column family indices. -/
@@ -66,7 +66,7 @@ def d3Conjugate (σ : FamilyIndex → FamilyIndex) (A : FamilyMatrix) : FamilyMa
   fun i j => A (σ i) (σ j)
 
 /-- Ordinary Reynolds projection onto the D₃-invariant matrix subspace. -/
-def d3InvariantAverage (A : FamilyMatrix) : FamilyMatrix :=
+noncomputable def d3InvariantAverage (A : FamilyMatrix) : FamilyMatrix :=
   (1 / 6 : ℂ) •
     (A
       + d3Conjugate d3Next A
@@ -77,7 +77,7 @@ def d3InvariantAverage (A : FamilyMatrix) : FamilyMatrix :=
 
 /-- Sign-twisted Reynolds projection onto the one-dimensional sign-isotypic
 subspace of the D₃ conjugation representation. -/
-def d3SignAverage (A : FamilyMatrix) : FamilyMatrix :=
+noncomputable def d3SignAverage (A : FamilyMatrix) : FamilyMatrix :=
   (1 / 6 : ℂ) •
     (A
       + d3Conjugate d3Next A
@@ -88,7 +88,7 @@ def d3SignAverage (A : FamilyMatrix) : FamilyMatrix :=
 
 /-- The ordinary D₃-invariant component of the native mass commutator on the
 one-parameter CP slice. -/
-def cpD3InvariantComponent (k : ℝ) : FamilyMatrix :=
+noncomputable def cpD3InvariantComponent (k : ℝ) : FamilyMatrix :=
   !![ 0, -(8 : ℂ) * Complex.I * (k : ℂ) / 3,
         -(8 : ℂ) * Complex.I * (k : ℂ) / 3;
       -(8 : ℂ) * Complex.I * (k : ℂ) / 3, 0,
@@ -97,7 +97,7 @@ def cpD3InvariantComponent (k : ℝ) : FamilyMatrix :=
         -(8 : ℂ) * Complex.I * (k : ℂ) / 3, 0 ]
 
 /-- The sign-isotypic component of the native mass commutator. -/
-def cpD3SignComponent (k : ℝ) : FamilyMatrix :=
+noncomputable def cpD3SignComponent (k : ℝ) : FamilyMatrix :=
   let c : ℂ := (3 : ℂ) * (k : ℂ) * ((k : ℂ) + 1) / 4
   !![ 0, c, -c;
       -c, 0, c;
@@ -106,7 +106,7 @@ def cpD3SignComponent (k : ℝ) : FamilyMatrix :=
 /-- The residual standard-isotypic component.  This is the six-dimensional
 standard isotypic summand of `End(ℂ³)`, not a single chosen two-dimensional
 copy. -/
-def cpD3StandardComponent (k : ℝ) : FamilyMatrix :=
+noncomputable def cpD3StandardComponent (k : ℝ) : FamilyMatrix :=
   !![ 0,
         (k : ℂ) * (-3 * (k : ℂ) - 3 - 32 * Complex.I) / 6,
         5 * (k : ℂ) * (-3 * (k : ℂ) + 9 + 4 * Complex.I) / 12;
@@ -198,7 +198,8 @@ theorem cpD3Invariant_rotation_fixed (k : ℝ) :
       cpD3InvariantComponent k := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [d3Conjugate, d3Next, cpD3InvariantComponent]
+    simp [d3Conjugate, d3Next, cpD3InvariantComponent, Matrix.of_apply] <;>
+    norm_num
 
 /-- The invariant component is fixed by the generating reflection. -/
 theorem cpD3Invariant_reflection_fixed (k : ℝ) :
@@ -206,7 +207,8 @@ theorem cpD3Invariant_reflection_fixed (k : ℝ) :
       cpD3InvariantComponent k := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [d3Conjugate, d3Swap, cpD3InvariantComponent]
+    simp [d3Conjugate, d3Swap, cpD3InvariantComponent, Matrix.of_apply] <;>
+    norm_num
 
 /-- The sign component is fixed by the cycle. -/
 theorem cpD3Sign_rotation_fixed (k : ℝ) :
@@ -214,7 +216,8 @@ theorem cpD3Sign_rotation_fixed (k : ℝ) :
       cpD3SignComponent k := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [d3Conjugate, d3Next, cpD3SignComponent]
+    simp [d3Conjugate, d3Next, cpD3SignComponent, Matrix.of_apply] <;>
+    norm_num
 
 /-- The sign component changes sign under the reflection. -/
 theorem cpD3Sign_reflection_anti (k : ℝ) :
@@ -222,11 +225,12 @@ theorem cpD3Sign_reflection_anti (k : ℝ) :
       -cpD3SignComponent k := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [d3Conjugate, d3Swap, cpD3SignComponent]
+    simp [d3Conjugate, d3Swap, cpD3SignComponent, Matrix.of_apply] <;>
+    norm_num <;> ring
 
 /-- The cubic trace contribution with two sign components and one invariant
 component. -/
-def cpD3TraceSignSignInvariant (k : ℝ) : ℂ :=
+noncomputable def cpD3TraceSignSignInvariant (k : ℝ) : ℂ :=
   Matrix.trace (cpD3SignComponent k * cpD3SignComponent k *
       cpD3InvariantComponent k) +
     Matrix.trace (cpD3SignComponent k * cpD3InvariantComponent k *
@@ -236,7 +240,7 @@ def cpD3TraceSignSignInvariant (k : ℝ) : ℂ :=
 
 /-- The cubic trace contribution with one sign component and two standard
 isotypic components. -/
-def cpD3TraceSignStandardStandard (k : ℝ) : ℂ :=
+noncomputable def cpD3TraceSignStandardStandard (k : ℝ) : ℂ :=
   Matrix.trace (cpD3SignComponent k * cpD3StandardComponent k *
       cpD3StandardComponent k) +
     Matrix.trace (cpD3StandardComponent k * cpD3SignComponent k *
@@ -246,7 +250,7 @@ def cpD3TraceSignStandardStandard (k : ℝ) : ℂ :=
 
 /-- The cubic trace contribution with one invariant and two standard
 isotypic components. -/
-def cpD3TraceInvariantStandardStandard (k : ℝ) : ℂ :=
+noncomputable def cpD3TraceInvariantStandardStandard (k : ℝ) : ℂ :=
   Matrix.trace (cpD3InvariantComponent k * cpD3StandardComponent k *
       cpD3StandardComponent k) +
     Matrix.trace (cpD3StandardComponent k * cpD3InvariantComponent k *
@@ -255,12 +259,12 @@ def cpD3TraceInvariantStandardStandard (k : ℝ) : ℂ :=
       cpD3InvariantComponent k)
 
 /-- The invariant-component cubic trace. -/
-def cpD3TraceInvariantCube (k : ℝ) : ℂ :=
+noncomputable def cpD3TraceInvariantCube (k : ℝ) : ℂ :=
   Matrix.trace (cpD3InvariantComponent k * cpD3InvariantComponent k *
       cpD3InvariantComponent k)
 
 /-- The standard-isotypic cubic trace. -/
-def cpD3TraceStandardCube (k : ℝ) : ℂ :=
+noncomputable def cpD3TraceStandardCube (k : ℝ) : ℂ :=
   Matrix.trace (cpD3StandardComponent k * cpD3StandardComponent k *
       cpD3StandardComponent k)
 
@@ -274,6 +278,7 @@ theorem cpD3TraceSignSignInvariant_eq (k : ℝ) :
   push_cast
   ring
 
+set_option maxHeartbeats 1000000 in
 /-- Exact sign-standard-standard contribution. -/
 theorem cpD3TraceSignStandardStandard_eq (k : ℝ) :
     cpD3TraceSignStandardStandard k =
@@ -282,9 +287,9 @@ theorem cpD3TraceSignStandardStandard_eq (k : ℝ) :
   simp [cpD3TraceSignStandardStandard, cpD3SignComponent,
     cpD3StandardComponent, Matrix.trace, Matrix.mul_apply,
     Fin.sum_univ_succ]
-  push_cast
-  ring
+  push_cast <;> ring_nf <;> norm_num [Complex.I_pow_three] <;> ring
 
+set_option maxHeartbeats 1000000 in
 /-- Exact invariant-standard-standard contribution. -/
 theorem cpD3TraceInvariantStandardStandard_eq (k : ℝ) :
     cpD3TraceInvariantStandardStandard k =
@@ -293,8 +298,7 @@ theorem cpD3TraceInvariantStandardStandard_eq (k : ℝ) :
   simp [cpD3TraceInvariantStandardStandard, cpD3InvariantComponent,
     cpD3StandardComponent, Matrix.trace, Matrix.mul_apply,
     Fin.sum_univ_succ]
-  push_cast
-  ring
+  push_cast <;> ring_nf <;> norm_num [Complex.I_pow_three] <;> ring
 
 /-- Exact cubic trace of the invariant component. -/
 theorem cpD3TraceInvariantCube_eq (k : ℝ) :
@@ -302,8 +306,7 @@ theorem cpD3TraceInvariantCube_eq (k : ℝ) :
       (1024 : ℂ) * Complex.I * (k : ℂ)^3 / 9 := by
   simp [cpD3TraceInvariantCube, cpD3InvariantComponent,
     Matrix.trace, Matrix.mul_apply, Fin.sum_univ_succ]
-  push_cast
-  ring
+  push_cast <;> ring_nf <;> norm_num [Complex.I_pow_three] <;> ring
 
 /-- Exact cubic trace of the standard-isotypic component. -/
 theorem cpD3TraceStandardCube_eq (k : ℝ) :
@@ -312,9 +315,9 @@ theorem cpD3TraceStandardCube_eq (k : ℝ) :
         (((387 * k^2 - 2016 * k - 11651 : ℝ) : ℂ) / 9) := by
   simp [cpD3TraceStandardCube, cpD3StandardComponent,
     Matrix.trace, Matrix.mul_apply, Fin.sum_univ_succ]
-  push_cast
-  ring
+  push_cast <;> ring_nf <;> norm_num [Complex.I_pow_three] <;> ring
 
+set_option maxHeartbeats 1000000 in
 /-- Exact decomposition of the native commutator's cubic trace into its
 D₃-isotypic invariant contractions.  All other cubic contractions vanish. -/
 theorem cpD3Trace_isotypic_decomposition (k : ℝ) :
@@ -379,27 +382,28 @@ theorem nativeCPTrace_at_minus_one_invariant_standard_only :
       cpD3TraceInvariantCube (-1) +
         cpD3TraceInvariantStandardStandard (-1) +
         cpD3TraceStandardCube (-1) := by
-  rw [nativeCPTrace_eq_d3Isotypic, cpD3SignComponent_at_minus_one_zero]
-  simp [cpD3TraceSignSignInvariant, cpD3TraceSignStandardStandard]
+  rw [nativeCPTrace_eq_d3Isotypic]
+  simp [cpD3TraceSignSignInvariant, cpD3TraceSignStandardStandard,
+    cpD3SignComponent_at_minus_one_zero]
 
 /-- Exact invariant-sector cubic contribution at the witness. -/
 theorem cpD3TraceInvariantCube_at_minus_one :
     cpD3TraceInvariantCube (-1) = -(1024 : ℂ) * Complex.I / 9 := by
   rw [cpD3TraceInvariantCube_eq]
-  norm_num
+  norm_num <;> ring
 
 /-- Exact invariant-standard-standard contribution at the witness. -/
 theorem cpD3TraceInvariantStandardStandard_at_minus_one :
     cpD3TraceInvariantStandardStandard (-1) =
       -(5504 : ℂ) * Complex.I / 3 := by
   rw [cpD3TraceInvariantStandardStandard_eq]
-  norm_num
+  norm_num <;> ring
 
 /-- Exact standard-isotypic cubic contribution at the witness. -/
 theorem cpD3TraceStandardCube_at_minus_one :
     cpD3TraceStandardCube (-1) = -(9248 : ℂ) * Complex.I / 9 := by
   rw [cpD3TraceStandardCube_eq]
-  norm_num
+  norm_num <;> ring
 
 /-- The three nonzero contributions at `k = -1` sum to the established
 native CP witness `-2976 i`. -/
@@ -409,7 +413,7 @@ theorem nativeCPTrace_at_minus_one_from_D3_components :
     cpD3TraceInvariantCube_at_minus_one,
     cpD3TraceInvariantStandardStandard_at_minus_one,
     cpD3TraceStandardCube_at_minus_one]
-  norm_num
+  norm_num <;> ring
 
 /-- The sign-isotypic commutator projection and the native Yukawa `120`
 channel are distinct: at the CP witness the former is zero and the latter is

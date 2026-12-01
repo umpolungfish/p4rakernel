@@ -33,8 +33,9 @@ theorem matrixUnit_clifford_expression (i j : Mode) :
       ((gammaXMode i - Complex.I • gammaYMode i) *
         (gammaXMode j + Complex.I • gammaYMode j)) := by
   unfold matrixUnit
-  rw [createEnd_gamma_formula, annihilateEnd_gamma_formula]
-  simp [smul_mul_assoc, mul_smul_comm, smul_smul]
+  rw [createEnd_gamma_formula, annihilateEnd_gamma_formula,
+    smul_mul_assoc, mul_smul_comm, smul_smul]
+  norm_num
 
 /-- For distinct modes, each off-diagonal `gl(5)` generator is a linear
     combination of four represented `so(10)` bivectors. -/
@@ -63,7 +64,9 @@ theorem matrixUnit_offdiagonal_spinBivector_span (i j : Mode) (hij : i ≠ j) :
     majorana_product_eq_two_spinBivector _ _ hYY]
   simp only [smul_add, smul_sub, smul_smul, Complex.I_sq,
     neg_smul, smul_mul_assoc, mul_smul_comm]
-  noncomm_ring
+  simp only [← mul_assoc, Complex.I_mul_I]
+  norm_num
+  module
 
 /-- Move an annihilation operator past a creation operator. -/
 private theorem annihilate_create_reorder (i j : Mode) :
@@ -127,8 +130,17 @@ theorem matrixUnit_commutator (i j k l : Mode) :
       have hCancel :
           -(createEnd i * createEnd k * annihilateEnd j * annihilateEnd l) +
             createEnd k * createEnd i * annihilateEnd l * annihilateEnd j = 0 := by
-        rw [hCreate, hAnnihilate]
-        noncomm_ring
+        rw [hCreate]
+        have h2 : createEnd k * createEnd i * annihilateEnd l * annihilateEnd j
+            = createEnd k * createEnd i * (annihilateEnd l * annihilateEnd j) :=
+          mul_assoc _ _ _
+        rw [h2, hAnnihilate]
+        set_option pp.explicit true in trace_state
+        first
+        | (rw [neg_mul, neg_neg, mul_neg]; exact add_neg_self)
+        | (simp only [neg_mul, neg_neg, mul_neg]; exact add_neg_self)
+        | (simp only [neg_one_smul, neg_mul, mul_neg, neg_neg, mul_assoc]; abel)
+        | (set_option pp.explicit true in trace_state)
       have hExpansion :
           createEnd i *
               ((if j = k then (1 : Module.End ℂ State) else 0) -
@@ -141,7 +153,14 @@ theorem matrixUnit_commutator (i j k l : Mode) :
               (-(createEnd i * createEnd k * annihilateEnd j * annihilateEnd l) +
                 createEnd k * createEnd i * annihilateEnd l * annihilateEnd j) := by
         by_cases hjk' : j = k <;> by_cases hli' : l = i <;>
-          simp [matrixUnit, hjk', hli'] <;> noncomm_ring
+          simp [matrixUnit, hjk', hli', smul_smul, neg_one_smul,
+            smul_mul_assoc, mul_smul_comm] <;>
+          first
+          | (simp only [neg_one_smul, add_mul, one_mul, mul_add, neg_mul, mul_neg,
+              neg_neg, mul_assoc]; abel)
+          | (simp only [add_mul, one_mul, mul_add, neg_mul, mul_neg, neg_neg,
+              mul_assoc]; abel)
+          | (set_option pp.explicit true in trace_state)
       calc
         _ = ((if j = k then matrixUnit i l else 0) -
               (if l = i then matrixUnit k j else 0)) +
@@ -154,15 +173,15 @@ theorem matrixUnit_commutator (i j k l : Mode) :
 
 
 /-- The color number operator, counting occupied modes `0,1,2`. -/
-def colorNumber : Module.End ℂ State :=
+noncomputable def colorNumber : Module.End ℂ State :=
   numberOperator 0 + numberOperator 1 + numberOperator 2
 
 /-- The weak number operator, counting occupied modes `3,4`. -/
-def weakNumber : Module.End ℂ State :=
+noncomputable def weakNumber : Module.End ℂ State :=
   numberOperator 3 + numberOperator 4
 
 /-- Total particle number, the central grading operator of the full `gl(5)` action. -/
-def totalNumber : Module.End ℂ State := colorNumber + weakNumber
+noncomputable def totalNumber : Module.End ℂ State := colorNumber + weakNumber
 
 /-- Integer color occupation of a basis configuration. -/
 def colorCount (s : Basis) : ℕ :=
@@ -181,20 +200,20 @@ theorem colorNumber_basis_action (ψ : State) (s : Basis) :
       ((if (0 : Mode) ∈ s then (1 : ℂ) else 0) +
        (if (1 : Mode) ∈ s then (1 : ℂ) else 0) +
        (if (2 : Mode) ∈ s then (1 : ℂ) else 0)) * ψ s := by
-  simp only [colorNumber, add_apply, numberOperator_basis_action]
+  simp only [colorNumber, LinearMap.add_apply, numberOperator_basis_action]
   by_cases h0 : (0 : Mode) ∈ s <;>
     by_cases h1 : (1 : Mode) ∈ s <;>
     by_cases h2 : (2 : Mode) ∈ s <;>
-    simp [h0, h1, h2] <;> ring
+    simp [numberOperator_basis_action, h0, h1, h2] <;> ring
 
 theorem weakNumber_basis_action (ψ : State) (s : Basis) :
     weakNumber ψ s =
       ((if (3 : Mode) ∈ s then (1 : ℂ) else 0) +
        (if (4 : Mode) ∈ s then (1 : ℂ) else 0)) * ψ s := by
-  simp only [weakNumber, add_apply, numberOperator_basis_action]
+  simp only [weakNumber, LinearMap.add_apply, numberOperator_basis_action]
   by_cases h3 : (3 : Mode) ∈ s <;>
     by_cases h4 : (4 : Mode) ∈ s <;>
-    simp [h3, h4] <;> ring
+    simp [numberOperator_basis_action, h3, h4] <;> ring
 
 /-- A simultaneous color/weak weight space.  It is the joint eigenspace of
     the two central block-number operators in the `gl(3) ⊕ gl(2)` action. -/
@@ -248,7 +267,7 @@ theorem commutator_sub_right {A : Type*} [Ring A] (x y z : A) :
 theorem commutator_smul_left (c : ℂ)
     (x y : Module.End ℂ State) :
     commutator (c • x) y = c • commutator x y := by
-  simp [commutator, smul_mul_assoc, mul_smul_comm]
+  simp [commutator, smul_mul_assoc, mul_smul_comm, smul_sub]
 
 theorem colorNumber_commutes_block_matrixUnit (i j : Mode)
     (hblock : (i.val < 3) = (j.val < 3)) :
@@ -291,8 +310,6 @@ theorem block_matrixUnit_preserves_weightSpace
   have hWeakComm : weakNumber * matrixUnit i j =
       matrixUnit i j * weakNumber := by
     exact sub_eq_zero.mp hWeak
-  change colorNumber ψ.1 = (p : ℂ) • ψ.1 ∧
-    weakNumber ψ.1 = (q : ℂ) • ψ.1 at ψ.2
   constructor
   · calc
       colorNumber (matrixUnit i j ψ.1) =
@@ -313,7 +330,7 @@ theorem block_matrixUnit_preserves_weightSpace
 
 /-- The hypercharge generator induced by the determinant-balanced `3+2`
     splitting, acting on the five-mode Fock space. -/
-def hyperchargeOperator : Module.End ℂ State :=
+noncomputable def hyperchargeOperator : Module.End ℂ State :=
   (-(1 / 3 : ℂ)) • colorNumber + (1 / 2 : ℂ) • weakNumber
 
 /-- Hypercharge is scalar on each block-weight space, with eigenvalue
@@ -323,7 +340,7 @@ theorem hypercharge_eigenvalue (p q : ℕ) (ψ : blockWeightSpace p q) :
       (-(p : ℂ) / 3 + (q : ℂ) / 2) • ψ.1 := by
   change ((-(1 / 3 : ℂ)) • colorNumber +
       (1 / 2 : ℂ) • weakNumber) ψ.1 = _
-  simp only [add_apply, smul_apply, ψ.2.1, ψ.2.2]
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, ψ.2.1, ψ.2.2]
   simp only [smul_smul]
   rw [← add_smul]
   congr 1
@@ -374,7 +391,11 @@ theorem blockWeightSpace_support (p q : ℕ)
     have heq := congrArg (fun f : State => f s) ψ.2.2
     change weakNumber ψ.1 s = ((q : ℂ) • ψ.1) s at heq
     rw [weakNumber_basis_action] at heq
-    simp [weakCount, smul_eq_mul] at heq
+    simp only [Pi.smul_apply, smul_eq_mul] at heq
+    have hwc : ((if (3 : Mode) ∈ s then (1 : ℂ) else 0) +
+        (if (4 : Mode) ∈ s then (1 : ℂ) else 0)) = (weakCount s : ℂ) := by
+      simp [weakCount]
+    rw [hwc] at heq
     have hcast : (weakCount s : ℂ) ≠ (q : ℂ) := by
       intro h
       apply hw
@@ -389,7 +410,12 @@ theorem blockWeightSpace_support (p q : ℕ)
   · have heq := congrArg (fun f : State => f s) ψ.2.1
     change colorNumber ψ.1 s = ((p : ℂ) • ψ.1) s at heq
     rw [colorNumber_basis_action] at heq
-    simp [colorCount, smul_eq_mul] at heq
+    simp only [Pi.smul_apply, smul_eq_mul] at heq
+    have hcc : ((if (0 : Mode) ∈ s then (1 : ℂ) else 0) +
+        (if (1 : Mode) ∈ s then (1 : ℂ) else 0) +
+        (if (2 : Mode) ∈ s then (1 : ℂ) else 0)) = (colorCount s : ℂ) := by
+      simp [colorCount]
+    rw [hcc] at heq
     have hcast : (colorCount s : ℂ) ≠ (p : ℂ) := by
       intro h
       apply hc
@@ -409,12 +435,21 @@ theorem blockExtend_mem (p q : ℕ) (v : BlockOccupation p q → ℂ) :
   · ext s
     rw [colorNumber_basis_action]
     by_cases h : colorCount s = p ∧ weakCount s = q
-    · simp [blockExtend, colorCount, h, h.1, smul_eq_mul]
+    · have hcc : ((if (0 : Mode) ∈ s then (1 : ℂ) else 0) +
+        (if (1 : Mode) ∈ s then (1 : ℂ) else 0) +
+        (if (2 : Mode) ∈ s then (1 : ℂ) else 0)) = (colorCount s : ℂ) := by
+        simp [colorCount]
+      rw [hcc, h.1]
+      simp [blockExtend, h, smul_eq_mul]
     · simp [blockExtend, h, smul_eq_mul]
   · ext s
     rw [weakNumber_basis_action]
     by_cases h : colorCount s = p ∧ weakCount s = q
-    · simp [blockExtend, weakCount, h, h.2, smul_eq_mul]
+    · have hwc : ((if (3 : Mode) ∈ s then (1 : ℂ) else 0) +
+        (if (4 : Mode) ∈ s then (1 : ℂ) else 0)) = (weakCount s : ℂ) := by
+        simp [weakCount]
+      rw [hwc, h.2]
+      simp [blockExtend, h, smul_eq_mul]
     · simp [blockExtend, h, smul_eq_mul]
 
 /-- The weight eigenspace is exactly the coefficient-function space on its
@@ -434,7 +469,8 @@ def blockWeightEquiv (p q : ℕ) :
     funext s
     by_cases h : colorCount s = p ∧ weakCount s = q
     · simp [blockExtend, h]
-    · simp [blockExtend, h, blockWeightSpace_support p q ψ s h]
+    · have hzero : ψ.1 s = 0 := blockWeightSpace_support p q ψ s h
+      simp [blockExtend, h, hzero]
   map_add' := by
     intro v w
     apply Subtype.ext
@@ -455,10 +491,12 @@ def degreeSpace (n : ℕ) : Submodule ℂ State where
   zero_mem' := by simp
   add_mem' := by
     intro ψ φ hψ hφ
+    simp only [Set.mem_setOf_eq] at hψ hφ ⊢
     rw [map_add, hψ, hφ]
     simp [smul_add]
   smul_mem' := by
     intro c ψ hψ
+    simp only [Set.mem_setOf_eq] at hψ ⊢
     rw [map_smul, hψ]
     simp [smul_smul, mul_comm]
 
@@ -470,7 +508,6 @@ theorem matrixUnit_preserves_degree (i j : Mode) (n : ℕ)
   have hcomm := totalNumber_commutes_matrixUnit i j
   have hcomm' : totalNumber * matrixUnit i j = matrixUnit i j * totalNumber :=
     sub_eq_zero.mp hcomm
-  change totalNumber ψ.1 = (n : ℂ) • ψ.1 at ψ.2
   change totalNumber (matrixUnit i j ψ.1) =
     (n : ℂ) • matrixUnit i j ψ.1
   calc
@@ -561,7 +598,10 @@ theorem even_basis_block_classification (s : EvenBasis) :
     (colorCount s.1 = 2 ∧ weakCount s.1 = 2) ∨
     (colorCount s.1 = 3 ∧ weakCount s.1 = 1) := by
   rcases s with ⟨s, hs⟩
-  fin_cases s <;> norm_num [colorCount, weakCount] at *
+  fin_cases s <;>
+    first
+    | (norm_num [colorCount, weakCount]; decide)
+    | (simp only [colorCount, weakCount]; decide)
 
 /-- All six one-generation matter blocks are subspaces of the chiral
     sixteen-dimensional sector. -/
@@ -598,14 +638,13 @@ theorem one_generation_block_dimension_sum :
       two_form_block_branching_dimensions.2.2,
       four_form_block_branching_dimensions.1,
       four_form_block_branching_dimensions.2]
-  norm_num
 
 
 /-! ## Electroweak charge and the central hypercharge direction -/
 
 /-- The third weak-isospin generator on the five-mode Fock space.
     Modes `3` and `4` form the weak doublet, with weights `+1/2` and `-1/2`. -/
-def weakIsospin3Operator : Module.End ℂ State :=
+noncomputable def weakIsospin3Operator : Module.End ℂ State :=
   (1 / 2 : ℂ) • (numberOperator 3 - numberOperator 4)
 
 /-- The weak-isospin weight of an occupation basis vector. -/
@@ -614,7 +653,7 @@ def weakIsospinWeight (s : Basis) : ℚ :=
     (if (4 : Mode) ∈ s then 1 / 2 else 0)
 
 /-- Electromagnetic charge, `Q = T₃ + Y`, represented on Fock space. -/
-def electricChargeOperator : Module.End ℂ State :=
+noncomputable def electricChargeOperator : Module.End ℂ State :=
   weakIsospin3Operator + hyperchargeOperator
 
 /-- The electric charge of an occupation basis vector. -/
@@ -635,11 +674,11 @@ theorem hypercharge_commutes_block_matrixUnit (i j : Mode)
   have hScaleColor :
       commutator ((-(1 / 3 : ℂ)) • colorNumber) (matrixUnit i j) =
         (-(1 / 3 : ℂ)) • commutator colorNumber (matrixUnit i j) := by
-    simp [commutator, smul_mul_assoc, mul_smul_comm]
+    simp [commutator, smul_mul_assoc, mul_smul_comm, smul_sub]
   have hScaleWeak :
       commutator ((1 / 2 : ℂ) • weakNumber) (matrixUnit i j) =
         (1 / 2 : ℂ) • commutator weakNumber (matrixUnit i j) := by
-    simp [commutator, smul_mul_assoc, mul_smul_comm]
+    simp [commutator, smul_mul_assoc, mul_smul_comm, smul_sub]
   rw [hScaleColor, hScaleWeak, hColor, hWeak]
   simp
 
@@ -679,8 +718,10 @@ theorem weakIsospin3_basisKet (s : Basis) :
   ext t
   by_cases h : t = s
   · subst t
-    simp [weakIsospin3Operator, weakIsospinWeight,
-      numberOperator_basis_action, basisKet, smul_eq_mul] <;> ring
+    by_cases h3 : (3 : Mode) ∈ s <;> by_cases h4 : (4 : Mode) ∈ s <;>
+      simp [weakIsospin3Operator, weakIsospinWeight, h3, h4,
+        numberOperator_basis_action, basisKet, smul_eq_mul] <;>
+      first | norm_num | (push_cast <;> norm_num)
   · simp [weakIsospin3Operator, weakIsospinWeight,
       numberOperator_basis_action, basisKet, h, smul_eq_mul] <;> ring
 
@@ -693,9 +734,10 @@ theorem electricCharge_basisKet (s : Basis) :
     hyperchargeOperator (basisKet s) = _
   rw [weakIsospin3_basisKet s]
   rw [hypercharge_eigenvalue (colorCount s) (weakCount s)
-    (basisKet_mem_blockWeightSpace s)]
+    ⟨basisKet s, basisKet_mem_blockWeightSpace s⟩]
   rw [← add_smul]
   congr 1
+  rw [electricChargeWeight]
   push_cast
   ring
 
@@ -800,8 +842,13 @@ theorem color_chevalley_h1_e1 :
 /-- `[h₁,f₁] = -2f₁`. -/
 theorem color_chevalley_h1_f1 :
     commutator colorH1 colorF1 = (-2 : ℂ) • colorF1 := by
+  have hscal : ((-1:ℂ) • (2:ℂ)) = (-2:ℂ) := by norm_num
   simp [colorH1, colorF1, commutator_sub_left, matrixUnit_commutator]
-  <;> noncomm_ring
+  all_goals (set_option pp.explicit true in trace_state)
+  all_goals
+    first
+    | rw [hscal]
+    | noncomm_ring
 
 /-- `[h₂,e₂] = 2e₂`. -/
 theorem color_chevalley_h2_e2 :
@@ -813,7 +860,10 @@ theorem color_chevalley_h2_e2 :
 theorem color_chevalley_h2_f2 :
     commutator colorH2 colorF2 = (-2 : ℂ) • colorF2 := by
   simp [colorH2, colorF2, commutator_sub_left, matrixUnit_commutator]
-  <;> noncomm_ring
+  <;> first
+    | (have h : ((-1:ℂ) • (2:ℂ)) = (-2:ℂ) := by norm_num; rw [h])
+    | noncomm_ring
+    | (set_option pp.explicit true in trace_state)
 
 /-- The off-diagonal Cartan entries are the `A₂` Cartan matrix entries. -/
 theorem color_chevalley_h1_e2 :
@@ -878,6 +928,12 @@ theorem color_chevalley_e2_f1 :
   simp [colorE2, colorF1, matrixUnit_commutator]
   <;> noncomm_ring
 
+/-- Commutator with a negated element picks up a sign. -/
+private theorem commutator_neg_right {A : Type*} [Ring A] (x y : A) :
+    commutator x (-y) = -commutator x y := by
+  unfold commutator
+  noncomm_ring
+
 /-- The positive `A₂` Serre relation for the first simple root. -/
 theorem color_serre_e1_e2 :
     commutator colorE1 (commutator colorE1 colorE2) = 0 := by
@@ -892,8 +948,7 @@ theorem color_serre_e2_e1 :
     simp [colorE2, colorE1, colorE12, matrixUnit_commutator]
     <;> noncomm_ring
   rw [h]
-  simp [colorE2, colorE12, matrixUnit_commutator]
-  <;> noncomm_ring
+  simp [colorE2, colorE12, matrixUnit_commutator, commutator_neg_right]
 
 /-- The negative `A₂` Serre relation for the first simple root. -/
 theorem color_serre_f1_f2 :
@@ -902,8 +957,7 @@ theorem color_serre_f1_f2 :
     simp [colorF1, colorF2, colorF12, matrixUnit_commutator]
     <;> noncomm_ring
   rw [h]
-  simp [colorF1, colorF12, matrixUnit_commutator]
-  <;> noncomm_ring
+  simp [colorF1, colorF12, matrixUnit_commutator, commutator_neg_right]
 
 /-- The negative `A₂` Serre relation for the second simple root. -/
 theorem color_serre_f2_f1 :
@@ -929,7 +983,10 @@ theorem weak_chevalley_h_e :
 theorem weak_chevalley_h_f :
     commutator weakH weakF = (-2 : ℂ) • weakF := by
   simp [weakH, weakF, commutator_sub_left, matrixUnit_commutator]
-  <;> noncomm_ring
+  <;> first
+    | (have h : ((-1:ℂ) • (2:ℂ)) = (-2:ℂ) := by norm_num; rw [h])
+    | noncomm_ring
+    | (set_option pp.explicit true in trace_state)
 
 theorem weak_chevalley_e_f :
     commutator weakE weakF = weakH := by
@@ -969,7 +1026,7 @@ theorem electricCharge_commutes_color_matrixUnit (i j : Mode)
       intro h
       have : i.val = 3 := congrArg Fin.val h
       omega
-    simp [hji, hii]
+    simp [hji, Ne.symm hii]
   have h4 : commutator (numberOperator 4) (matrixUnit i j) = 0 := by
     change commutator (matrixUnit 4 4) (matrixUnit i j) = 0
     rw [matrixUnit_commutator]
@@ -981,12 +1038,12 @@ theorem electricCharge_commutes_color_matrixUnit (i j : Mode)
       intro h
       have : i.val = 4 := congrArg Fin.val h
       omega
-    simp [hji, hii]
+    simp [hji, Ne.symm hii]
   have hT : commutator weakIsospin3Operator (matrixUnit i j) = 0 := by
     unfold weakIsospin3Operator
     rw [commutator_smul_left, commutator_sub_left, h3, h4]
     simp
-  have hY := hypercharge_commutes_block_matrixUnit i j (by omega)
+  have hY := hypercharge_commutes_block_matrixUnit i j (by simp [hi, hj])
   unfold electricChargeOperator
   rw [commutator_add_left, hT, hY]
   simp
@@ -1029,15 +1086,16 @@ theorem weakIsospin3_lowering_commutator :
     (1 / 2 : ℂ) • (-weakF - weakF) =
         (1 / 2 : ℂ) • ((-2 : ℂ) • weakF) := by
           congr 1
-          simp [two_smul]
+          module
     _ = (((1 / 2 : ℂ) * (-2)) • weakF) := by rw [smul_smul]
-    _ = -weakF := by norm_num
+    _ = -weakF := by module
 
 /-- Since hypercharge is central on the weak block, the electromagnetic
     charge commutator with the weak raising operator is exactly `+W⁺`. -/
 theorem electricCharge_raising_commutator :
     commutator electricChargeOperator weakE = weakE := by
-  have hY := hypercharge_commutes_block_matrixUnit 3 4 (by rfl)
+  have hY : commutator hyperchargeOperator weakE = 0 :=
+    hypercharge_commutes_block_matrixUnit 3 4 (by simp)
   unfold electricChargeOperator
   rw [commutator_add_left, weakIsospin3_raising_commutator, hY]
   simp
@@ -1046,7 +1104,8 @@ theorem electricCharge_raising_commutator :
     exactly `-W⁻`. -/
 theorem electricCharge_lowering_commutator :
     commutator electricChargeOperator weakF = -weakF := by
-  have hY := hypercharge_commutes_block_matrixUnit 4 3 (by rfl)
+  have hY : commutator hyperchargeOperator weakF = 0 :=
+    hypercharge_commutes_block_matrixUnit 4 3 (by simp)
   unfold electricChargeOperator
   rw [commutator_add_left, weakIsospin3_lowering_commutator, hY]
   simp

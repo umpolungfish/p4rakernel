@@ -257,6 +257,9 @@ lemma qAct_one (f : QForm) : qAct 1 0 0 1 f = f := by
 lemma qSign_involutive (f : QForm) : qSign (qSign f) = f := by
   ext <;> simp [qSign]
 
+lemma key_injective : ∀ f ∈ reducedForms, ∀ g ∈ reducedForms, key f = key g → f = g := by
+  native_decide
+
 end Imscribing.Millennium.StarkClassNumberCertificate
 
 namespace Imscribing.Millennium.StarkClassNumberCertificate

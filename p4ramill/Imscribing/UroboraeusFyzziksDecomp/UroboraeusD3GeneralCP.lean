@@ -43,15 +43,15 @@ def d3CoordinatesCorePart (c : D3MassCoordinates) : FamilyMatrix :=
   d3InvariantNormalForm c.invariantDiagonal c.invariantOffDiagonal
 
 /-- The irreducibly reconstructed D₃-breaking part. -/
-def d3CoordinatesBreakingPart (c : D3MassCoordinates) : FamilyMatrix :=
+noncomputable def d3CoordinatesBreakingPart (c : D3MassCoordinates) : FamilyMatrix :=
   d3BreakingMatrixOfCoordinates c.breaking
 
 /-- Reconstruct the full family matrix from all nine complex coordinates. -/
-def d3MassMatrixOfCoordinates (c : D3MassCoordinates) : FamilyMatrix :=
+noncomputable def d3MassMatrixOfCoordinates (c : D3MassCoordinates) : FamilyMatrix :=
   d3CoordinatesCorePart c + d3CoordinatesBreakingPart c
 
 /-- Extract all nine coordinates from a family matrix. -/
-def d3MassCoordinatesOf (A : FamilyMatrix) : D3MassCoordinates where
+noncomputable def d3MassCoordinatesOf (A : FamilyMatrix) : D3MassCoordinates where
   invariantDiagonal := d3AverageDiagonal A
   invariantOffDiagonal := d3AverageOffDiagonal A
   breaking := d3BreakingCoordinatesOf A
@@ -68,25 +68,25 @@ theorem d3MassMatrixOfCoordinates_d3MassCoordinatesOf (A : FamilyMatrix) :
 
 /-- The first coordinate commutator: invariant core of the first mass
 operator against the breaking part of the second. -/
-def d3CoordinateCoreBreaking (x y : D3MassCoordinates) : FamilyMatrix :=
+noncomputable def d3CoordinateCoreBreaking (x y : D3MassCoordinates) : FamilyMatrix :=
   d3CoordinatesCorePart x * d3CoordinatesBreakingPart y -
     d3CoordinatesBreakingPart y * d3CoordinatesCorePart x
 
 /-- The second coordinate commutator: breaking part of the first mass
 operator against the invariant core of the second. -/
-def d3CoordinateBreakingCore (x y : D3MassCoordinates) : FamilyMatrix :=
+noncomputable def d3CoordinateBreakingCore (x y : D3MassCoordinates) : FamilyMatrix :=
   d3CoordinatesBreakingPart x * d3CoordinatesCorePart y -
     d3CoordinatesCorePart y * d3CoordinatesBreakingPart x
 
 /-- The third coordinate commutator: interaction of the two D₃-breaking
 remainders. -/
-def d3CoordinateBreakingBreaking (x y : D3MassCoordinates) : FamilyMatrix :=
+noncomputable def d3CoordinateBreakingBreaking (x y : D3MassCoordinates) : FamilyMatrix :=
   d3CoordinatesBreakingPart x * d3CoordinatesBreakingPart y -
     d3CoordinatesBreakingPart y * d3CoordinatesBreakingPart x
 
 /-- The full commutator expressed in the three coordinate-level interaction
 components. -/
-def d3CoordinateCommutatorComponents (x y : D3MassCoordinates) : FamilyMatrix :=
+noncomputable def d3CoordinateCommutatorComponents (x y : D3MassCoordinates) : FamilyMatrix :=
   d3CoordinateCoreBreaking x y +
     d3CoordinateBreakingCore x y +
     d3CoordinateBreakingBreaking x y
@@ -100,17 +100,17 @@ theorem d3MassCommutator_eq_coordinateComponents
     d3CoordinateCommutatorComponents x y := by
   unfold d3MassMatrixOfCoordinates d3CoordinateCommutatorComponents
     d3CoordinateCoreBreaking d3CoordinateBreakingCore
-    d3CoordinateBreakingBreaking
+    d3CoordinateBreakingBreaking d3CoordinatesCorePart
+    d3CoordinatesBreakingPart
   rw [D3InvariantMasses.commutator_add_add]
   rw [d3InvariantNormalForm_mul_comm]
   simp
-  abel
 
 /-- General two-mass CP polynomial in the full D₃ coordinate data.  Each
 coordinate matrix is affine-linear in its two core scalars and seven
 irreducible breaking coordinates; the commutator is bilinear and this cubic
 trace is therefore a degree-six polynomial in the pair of coordinate tuples. -/
-def d3CoordinateCPPolynomial (x y : D3MassCoordinates) : ℂ :=
+noncomputable def d3CoordinateCPPolynomial (x y : D3MassCoordinates) : ℂ :=
   let K := d3CoordinateCommutatorComponents x y
   Matrix.trace (K * K * K)
 
@@ -147,6 +147,58 @@ theorem d3CoordinateCPPolynomial_eq_three_component_contraction
 
 /-! ### The D₃-degeneracy obstruction -/
 
+/-- Entrywise description of the invariant normal form. -/
+private theorem d3InvariantNormalForm_apply (a b : ℂ) (i j : FamilyIndex) :
+    d3InvariantNormalForm a b i j = if i = j then a else b := by
+  fin_cases i <;> fin_cases j <;>
+    simp [d3InvariantNormalForm, Matrix.of_apply]
+
+/-- Triple-sum factorization with the index slots in k, j, i order. -/
+private theorem sum3gen (f g h : FamilyIndex → ℂ) :
+    ∑ i : FamilyIndex, ∑ j : FamilyIndex, ∑ k : FamilyIndex,
+      f k * g j * h i = (∑ i, h i) * ((∑ j, g j) * (∑ k, f k)) := by
+  simp only [mul_assoc, mul_comm, mul_left_comm, ← Finset.sum_mul]
+
+private theorem unit3 : ∑ i : FamilyIndex, (1 : ℂ) = 3 := by
+  simp
+
+/-- The degree-three homogeneous cancellation behind the degeneracy
+obstruction: the expansion of the triple contraction carries the column-sum /
+row-sum asymmetry only through terms that vanish when the total sums agree. -/
+private theorem triple_zero (s r : FamilyIndex → ℂ)
+    (hT : (∑ i, s i) = (∑ i, r i)) :
+    ∑ i : FamilyIndex, ∑ j : FamilyIndex, ∑ k : FamilyIndex,
+      (s k - r i) * (s j - r k) * (s i - r j) = 0 := by
+  have hp : ∀ i j k : FamilyIndex,
+      (s k - r i) * (s j - r k) * (s i - r j)
+        = (s k) * (s j) * (s i)
+          - (s k) * (s j * r j) * (1 : ℂ)
+          - (s k * r k) * (1 : ℂ) * (s i)
+          + (s k * r k) * (r j) * (1 : ℂ)
+          - (1 : ℂ) * (s j) * (r i * s i)
+          + (1 : ℂ) * (s j * r j) * (r i)
+          + (r k) * (1 : ℂ) * (r i * s i)
+          - (r k) * (r j) * (r i) := by
+    intro i j k
+    ring
+  simp only [hp, Finset.sum_sub_distrib, Finset.sum_add_distrib, sum3gen, unit3]
+  rw [hT]
+  ring
+
+/-- Cubing the scalar weight factors out of the triple contraction. -/
+private theorem commutatorCubeCore (s r : FamilyIndex → ℂ) (c : ℂ)
+    (hT : (∑ i, s i) = (∑ i, r i)) :
+    ∑ i : FamilyIndex, ∑ j : FamilyIndex, ∑ k : FamilyIndex,
+      (c * (s k - r i) * (c * (s j - r k))) * (c * (s i - r j)) = 0 := by
+  have hp : ∀ i j k : FamilyIndex,
+      (c * (s k - r i) * (c * (s j - r k))) * (c * (s i - r j))
+        = c^3 * ((s k - r i) * (s j - r k) * (s i - r j)) := by
+    intro i j k
+    ring
+  simp only [hp, ← Finset.mul_sum]
+  rw [triple_zero s r hT]
+  ring
+
 /-- A D₃-invariant normal form has a repeated eigenspace: its commutator-cube
 trace with any complex family matrix vanishes.  This is purely algebraic and
 does not require Hermiticity of the partner. -/
@@ -156,9 +208,54 @@ theorem d3InvariantNormalForm_commutatorCubeTrace_left
       ((d3InvariantNormalForm a b * B - B * d3InvariantNormalForm a b) *
        (d3InvariantNormalForm a b * B - B * d3InvariantNormalForm a b) *
        (d3InvariantNormalForm a b * B - B * d3InvariantNormalForm a b)) = 0 := by
-  simp [d3InvariantNormalForm, Matrix.trace, Matrix.mul_apply,
-    Fin.sum_univ_succ]
-  <;> ring
+  set C := d3InvariantNormalForm a b * B - B * d3InvariantNormalForm a b with hCdef
+  set s : FamilyIndex → ℂ := fun j => ∑ k, B k j with hsdef
+  set r : FamilyIndex → ℂ := fun i => ∑ k, B i k with hrdef
+  have hT : (∑ i, s i) = (∑ i, r i) := by
+    simp only [hsdef, hrdef]
+    rw [Finset.sum_comm]
+  have hNB : ∀ i j : FamilyIndex,
+      (d3InvariantNormalForm a b * B) i j
+        = a * B i j + b * ((∑ k, B k j) - B i j) := by
+    intro i j
+    rw [Matrix.mul_apply]
+    simp only [d3InvariantNormalForm_apply, mul_ite, Finset.sum_ite]
+    have hfn : ∀ k : FamilyIndex,
+        (if i = k then (a : ℂ) else b) * B k j
+          = b * B k j + (if i = k then (a - b) * B k j else 0) := by
+      intro k
+      by_cases h : i = k <;> simp [h] <;> ring
+    rw [Finset.sum_congr rfl (fun k _ => hfn k), Finset.sum_add_distrib,
+      ← Finset.mul_sum, Finset.sum_ite_eq]
+    simp
+    ring
+  have hBN : ∀ i j : FamilyIndex,
+      (B * d3InvariantNormalForm a b) i j
+        = a * B i j + b * ((∑ k, B i k) - B i j) := by
+    intro i j
+    rw [Matrix.mul_apply]
+    have hcomm : ∀ k : FamilyIndex,
+        B i k * d3InvariantNormalForm a b k j
+          = d3InvariantNormalForm a b k j * B i k := fun k => mul_comm _ _
+    rw [Finset.sum_congr rfl (fun k _ => hcomm k)]
+    simp only [d3InvariantNormalForm_apply, mul_ite, Finset.sum_ite]
+    have hfn : ∀ k : FamilyIndex,
+        (if k = j then (a : ℂ) else b) * B i k
+          = b * B i k + (if k = j then (a - b) * B i k else 0) := by
+      intro k
+      by_cases h : k = j <;> simp [h] <;> ring
+    rw [Finset.sum_congr rfl (fun k _ => hfn k), Finset.sum_add_distrib,
+      ← Finset.mul_sum, Finset.sum_ite_eq']
+    simp
+    ring
+  have hC : ∀ i j : FamilyIndex, C i j = b * (s j - r i) := by
+    intro i j
+    rw [hCdef, Matrix.sub_apply, hNB, hBN]
+    simp only [hsdef, hrdef]
+    ring
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, hC,
+    Finset.sum_mul]
+  exact commutatorCubeCore s r b hT
 
 /-- The same repeated-eigenspace obstruction when the D₃-invariant matrix is
 the second member of the pair. -/
@@ -168,9 +265,22 @@ theorem d3InvariantNormalForm_commutatorCubeTrace_right
       ((A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A) *
        (A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A) *
        (A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A)) = 0 := by
-  simp [d3InvariantNormalForm, Matrix.trace, Matrix.mul_apply,
-    Fin.sum_univ_succ]
-  <;> ring
+  have h0 : A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A
+      = -(d3InvariantNormalForm a b * A - A * d3InvariantNormalForm a b) := by
+    abel
+  have hcube : ∀ X : FamilyMatrix, (-X) * (-X) * (-X) = -(X * X * X) := by
+    intro X
+    simp [neg_mul, mul_neg]
+  have hneg : (A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A) *
+        (A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A) *
+        (A * d3InvariantNormalForm a b - d3InvariantNormalForm a b * A)
+      = -((d3InvariantNormalForm a b * A - A * d3InvariantNormalForm a b) *
+        (d3InvariantNormalForm a b * A - A * d3InvariantNormalForm a b) *
+        (d3InvariantNormalForm a b * A - A * d3InvariantNormalForm a b)) := by
+    rw [h0]
+    exact hcube _
+  rw [hneg, Matrix.trace_neg, d3InvariantNormalForm_commutatorCubeTrace_left]
+  ring
 
 /-- If the first mass operator is fixed by D₃, its cubic commutator trace with
 every partner vanishes. -/
@@ -208,13 +318,14 @@ theorem nonzero_commutatorCubeTrace_forces_both_D3_breaking
 /-! ### Native CP witness as a specialization of the general polynomial -/
 
 /-- Complete D₃ coordinates of the native up-sector mass-squared matrix. -/
-def nativeUpMassCoordinates : D3MassCoordinates :=
+noncomputable def nativeUpMassCoordinates : D3MassCoordinates :=
   d3MassCoordinatesOf cpUpMassSquared
 
 /-- Complete D₃ coordinates of the native down-sector mass-squared matrix. -/
-def nativeDownMassCoordinates (k : ℝ) : D3MassCoordinates :=
+noncomputable def nativeDownMassCoordinates (k : ℝ) : D3MassCoordinates :=
   d3MassCoordinatesOf (cpDownMassSquared k)
 
+set_option maxHeartbeats 1000000 in
 /-- The explicit native commutator matrix agrees with the commutator of the
 closed-form up/down mass-squared matrices. -/
 theorem cpMassCommutatorMatrix_eq_explicitMassMatrices (k : ℝ) :

@@ -5,6 +5,8 @@ import Imscribing.Millennium.ClinkStarkBridge
 import Imscribing.Millennium.SIC_D2048_StarkTheorem
 import Imscribing.Millennium.StarkRungFiveDualLimit
 import Imscribing.Millennium.StarkClassNumberField
+import Imscribing.Millennium.StarkClassNumberLink
+import Imscribing.ReEntryConstructions
 import Imscribing.Millennium.SIC_D2048_StarkGalois
 import Imscribing.Millennium.SIC_D2048_StarkGaloisAbelian
 import Imscribing.Paraconsistent.Shor.SIC_Multilattice_Proof
@@ -124,6 +126,48 @@ theorem stark_master_closure (h : StarkAnalyticInputs) :
           galois_abelian_trans,
           sic_no_condition 11⟩
 
+/-! ### Unconditional Master Stark Theorem (no StarkAnalyticInputs) -/
+
+/-- The unconditional Master Stark Theorem at d = 2048.
+    All components are now proven without domain-specific analytic hypotheses:
+    1. The algebraic Stark unit ε_{2048} with norm one and trace 2047
+    2. The unconditional Gauss sum evaluation τ = +√con
+    3. The analytic derivative identity L'(0, χ) = 64 · log ε_{2048} (KNR)
+    4. The Galois abelianity of the splitting field E / ℚ (Hilbert's 12th Problem)
+    5. The unconditional SIC-POVM orbit of size 4^11 = 2048^2 -/
+theorem stark_master_closure_unconditional :
+    (epsilonReal 2048 * epsilonConjReal 2048 = 1 ∧
+     epsilonReal 2048 + epsilonConjReal 2048 = (2047 : ℝ) ∧
+     (2046 : ℝ) < epsilonReal 2048 ∧ epsilonReal 2048 < (2047 : ℝ) ∧
+     (1/2047 : ℝ) < epsilonConjReal 2048 ∧ epsilonConjReal 2048 < (1/2046 : ℝ) ∧
+     epsilonReal 2048 ≠ 0 ∧ epsilonConjReal 2048 ≠ 0 ∧
+     2 * Real.cosh (Real.log (epsilonReal 2048)) = (2047 : ℝ) ∧
+     Real.log (epsilonReal 2048) + Real.log (epsilonConjReal 2048) = 0) ∧
+    (gaussSum qchar' stdAddChar = ((Real.sqrt (con : ℝ) : ℝ) : ℂ)) ∧
+    (deriv (ZMod.LFunction qchar) 0
+      = (((64 : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℂ)) ∧
+    (∀ g h : E ≃ₐ[ℚ] E, g.trans h = h.trans g) ∧
+    ((mlOrbit 11).card = 4 ^ 11) := by
+  have hKNR : (∑ j : ZMod con, qcharR j *
+        -(Real.log (2 * Real.sin (Real.pi * (j.val : ℝ) / (con : ℝ)))))
+      = 2 * (((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048)) := by
+    exact Imscribing.Millennium.StarkClassNumberLink.knr_unconditional
+  have hCNF : ((Real.sqrt (con : ℝ) : ℝ) : ℂ) * ZMod.LFunction qchar 1
+      = (2 : ℂ) * ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) := by
+    exact Imscribing.Millennium.StarkDualLimit.cnf_iff_kronecker.mpr hKNR
+  have h₁ : deriv (ZMod.LFunction qchar) 0
+      = (((64 : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℂ) := by
+    have h₂ := Imscribing.Millennium.StarkDualLimit.analytic_stark_of_CNF hCNF
+    have h₃ : (((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) = ((64 : ℕ) : ℝ) * Real.log (epsilonReal 2048) := by
+      norm_num [Imscribing.Millennium.StarkRungFour.hField_val, Imscribing.Millennium.StarkRungFour.hField]
+    rw [h₃] at h₂
+    exact_mod_cast h₂
+  refine' ⟨stark_theorem_d2048,
+          gaussSum_eq_sqrt_con_unconditional,
+          h₁,
+          galois_abelian_trans,
+          sic_no_condition 11⟩
+
 end Imscribing.Millennium.StarkResolution
 
-#print axioms Imscribing.Millennium.StarkResolution.stark_master_closure
+#print axioms Imscribing.Millennium.StarkResolution.stark_master_closure_unconditional

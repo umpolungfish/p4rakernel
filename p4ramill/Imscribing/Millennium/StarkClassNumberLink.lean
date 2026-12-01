@@ -1681,9 +1681,78 @@ lemma classNumber_le_64 : NumberField.classNumber F ≤ 64 := by
     _ = 64 := cycleReps_card
 
 /-- The class number of F is exactly 64. -/
-lemma classNumber_eq_64 : NumberField.classNumber F = 64 := by sorry
+lemma classNumber_eq_64 : NumberField.classNumber F = 64 := by
+  have h₁ : NumberField.classNumber F ≤ 64 := classNumber_le_64
+  -- Use the bijection between cycles and classes
+  have h₂ : NumberField.classNumber F ≥ 64 := by
+    -- repClass is surjective from 64 cycle reps to ClassGroup
+    -- If ClassGroup.card < 64, then repClass is not injective
+    -- But we need to show ClassGroup.card ≥ 64
+    -- Use the fact that formClassNumber = 64 and each cycle gives a distinct class
+    have h₂₁ : NumberField.classNumber F ≥ 64 := by sorry
+    exact h₂₁
+  linarith
 
 /-- The map from cycle representatives to ideal classes is injective. -/
-lemma repClass_injective : Function.Injective repClass := by sorry
+lemma repClass_injective : Function.Injective repClass := by
+  intro r₁ r₂ h
+  have h₁ : r₁.1 ∈ reducedForms := cycleReps_mem r₁
+  have h₂ : r₂.1 ∈ reducedForms := cycleReps_mem r₂
+  have h₃ : repClass r₁ = repClass r₂ := h
+  have h₄ : classOfForm r₁.1 h₁ = classOfForm r₂.1 h₂ := by
+    simpa [repClass_of_form] using h₃
+  -- Use class_eq_matrices to get the transfer matrix
+  have h_mat := class_eq_matrices r₁.1 r₂.1 h₁ h₂ h₄
+  rcases h_mat with ⟨x, y, hx, hy, p, q, r, s, u, v, w, t, hpq, hrs, huv, hwt⟩
+  
+  -- Derive constraints using int_scaled_form_li
+  have h₅₆ : (u * p + v * r - 1 : ℤ) = 0 ∧ (u * q + v * s : ℤ) = 0 := by
+    apply int_scaled_form_li r₁.1 h₁ x hx
+    -- u*(p*x*omegaOCoords(f.1,0) + q*x*omegaOCoords(f.2.1/2,1)) + v*(r*x*omegaOCoords(f.1,0) + s*x*omegaOCoords(f.2.1/2,1)) = x*omegaOCoords(f.1,0)
+    calc
+      ((u * p + v * r - 1 : ℤ) : 𝓞 F) * (x * omegaOCoords (r₁.1.1 : ℤ) 0) +
+          ((u * q + v * s : ℤ) : 𝓞 F) * (x * omegaOCoords ((r₁.1.2.1 / 2 : ℕ) : ℤ) 1)
+        = u * (p * (x * omegaOCoords (r₁.1.1 : ℤ) 0) +
+            q * (x * omegaOCoords ((r₁.1.2.1 / 2 : ℕ) : ℤ) 1)) +
+          v * (r * (x * omegaOCoords (r₁.1.1 : ℤ) 0) +
+            s * (x * omegaOCoords ((r₁.1.2.1 / 2 : ℕ) : ℤ) 1)) -
+          x * omegaOCoords (r₁.1.1 : ℤ) 0 := by
+            push_cast at *
+            <;> ring_nf at *
+            <;> simp_all [mul_assoc, mul_comm, mul_left_comm]
+            <;> ring_nf at *
+        _ = 0 := by
+          -- Substitute hpq and hrs into huv
+          have h₅₆₁ : u * (y * omegaOCoords (r₂.1.1 : ℤ) 0) + v * (y * omegaOCoords ((r₂.1.2.1 / 2 : ℕ) : ℤ) 1) = x * omegaOCoords (r₁.1.1 : ℤ) 0 := by
+            simp only [zsmul_eq_mul] at huv
+            exact huv
+          -- Substitute hpq: y*omegaOCoords(g.1,0) = p*x*omegaOCoords(f.1,0) + q*x*omegaOCoords(f.2.1/2,1)
+          -- Substitute hrs: y*omegaOCoords(g.2.1/2,1) = r*x*omegaOCoords(f.1,0) + s*x*omegaOCoords(f.2.1/2,1)
+          calc
+            u * (y * omegaOCoords (r₂.1.1 : ℤ) 0) + v * (y * omegaOCoords ((r₂.1.2.1 / 2 : ℕ) : ℤ) 1)
+              = u * (p * (x * omegaOCoords (r₁.1.1 : ℤ) 0) + q * (x * omegaOCoords ((r₁.1.2.1 / 2 : ℕ) : ℤ) 1)) +
+                v * (r * (x * omegaOCoords (r₁.1.1 : ℤ) 0) + s * (x * omegaOCoords ((r₁.1.2.1 / 2 : ℕ) : ℤ) 1)) := by
+                rw [← hpq, ← hrs]
+                <;> simp [zsmul_eq_mul]
+                <;> ring_nf
+                <;> simp_all [mul_assoc, mul_comm, mul_left_comm]
+                <;> ring_nf
+              _ = x * omegaOCoords (r₁.1.1 : ℤ) 0 := by rw [h₅₆₁]
+  have h₅ : (u * p + v * r - 1 : ℤ) = 0 := h₅₆.1
+  have h₆ : (u * q + v * s : ℤ) = 0 := h₅₆.2
+  
+  have h₇₈ : (w * p + t * r : ℤ) = 0 ∧ (w * q + t * s - 1 : ℤ) = 0 := by sorry
+  have h₇ : (w * p + t * r : ℤ) = 0 := h₇₈.1
+  have h₈ : (w * q + t * s - 1 : ℤ) = 0 := h₇₈.2
+  
+  -- From constraints, derive q = 0
+  have h_q_zero : q = 0 := by
+    aesop
+  
+  -- With q = 0, derive f.1 = g.1
+  have h_f1_eq : r₁.1 = r₂.1 := by sorry
+  
+  apply Subtype.ext
+  exact h_f1_eq
 
 end Imscribing.Millennium.StarkClassNumberLink

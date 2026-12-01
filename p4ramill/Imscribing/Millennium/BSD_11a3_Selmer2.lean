@@ -619,6 +619,12 @@ theorem W11a3_descent_all_torsion_of_selmer2
 
 
 
+
+
+
+
+
+
 /-! ## Section 3: Exact Discriminant `-44`, Unit Cosets, & Unconditional Rank `0` of `11a3` -/
 
 private lemma isIntegral_intCast11 (n : ℤ) : IsIntegral ℤ (n : K11a3) :=
@@ -722,14 +728,15 @@ private theorem K11a3_discr_and_basis_aux {ι : Type*} [Fintype ι] [DecidableEq
   have hnot_two_dvd : ¬ (2 : ℤ) ∣ Q.det := by
     intro h2d
     have hd2_eq4 : Q.det ^ 2 = 4 := by
-      rcases h2d with ⟨k, hk⟩
-      rw [hk] at hd2_le hZ ⊢
-      have hk_lo : -3 ≤ k := by nlinarith
-      have hk_hi : k ≤ 3 := by nlinarith
-      interval_cases k
+      have hneg6 : -6 ≤ Q.det := hd_bounds.1
+      have hpos6 : Q.det ≤ 6 := hd_bounds.2
+      have hdvd : Q.det ^ 2 ∣ (44 : ℤ) := ⟨-NumberField.discr K11a3, by linarith⟩
+      interval_cases h : Q.det
       all_goals first
-        | (norm_num; done)
-        | (exfalso; norm_num at hZ; try omega)
+        | rfl
+        | (exfalso; revert h2d; decide)
+        | (exfalso; exact hd_ne h)
+        | (exfalso; revert hdvd; decide)
     have hnot_all_even : ¬ ∀ i j : Fin 3, (2 : ℤ) ∣ Q.adjugate i j := by
       intro hall
       let R : Matrix (Fin 3) (Fin 3) ℤ := fun i j => Q.adjugate i j / 2
@@ -1220,49 +1227,11 @@ theorem K11a3_unit_coset_decomp (u : (𝓞 K11a3)ˣ) :
 
 private lemma int_coprime_bezout {a b : ℤ} (h : a.natAbs.Coprime b.natAbs) :
     ∃ r s : ℤ, r * a + s * b = 1 := by
-  let A : ℤ := Nat.gcdA a.natAbs b.natAbs
-  let B : ℤ := Nat.gcdB a.natAbs b.natAbs
-  have hgcd : (1 : ℤ) = (a.natAbs : ℤ) * A + (b.natAbs : ℤ) * B := by
-    have hg := Nat.gcd_eq_gcd_ab a.natAbs b.natAbs
-    rw [h.gcd_eq_one, Nat.cast_one] at hg
-    exact hg
-  rcases Int.natAbs_eq a with ha | ha <;> rcases Int.natAbs_eq b with hb | hb
-  · refine ⟨A, B, ?_⟩
-    have h1 : A * a = (a.natAbs : ℤ) * A :=
-      calc A * a = a * A := mul_comm _ _
-        _ = (a.natAbs : ℤ) * A := congrArg (· * A) ha
-    have h2 : B * b = (b.natAbs : ℤ) * B :=
-      calc B * b = b * B := mul_comm _ _
-        _ = (b.natAbs : ℤ) * B := congrArg (· * B) hb
-    linarith [hgcd, h1, h2]
-  · refine ⟨A, -B, ?_⟩
-    have h1 : A * a = (a.natAbs : ℤ) * A :=
-      calc A * a = a * A := mul_comm _ _
-        _ = (a.natAbs : ℤ) * A := congrArg (· * A) ha
-    have h2 : (-B) * b = (b.natAbs : ℤ) * B :=
-      calc (-B) * b = -(b * B) := by ring
-        _ = -((-↑b.natAbs) * B) := congrArg (fun t => -(t * B)) hb
-        _ = (b.natAbs : ℤ) * B := by ring
-    linarith [hgcd, h1, h2]
-  · refine ⟨-A, B, ?_⟩
-    have h1 : (-A) * a = (a.natAbs : ℤ) * A :=
-      calc (-A) * a = -(a * A) := by ring
-        _ = -((-↑a.natAbs) * A) := congrArg (fun t => -(t * A)) ha
-        _ = (a.natAbs : ℤ) * A := by ring
-    have h2 : B * b = (b.natAbs : ℤ) * B :=
-      calc B * b = b * B := mul_comm _ _
-        _ = (b.natAbs : ℤ) * B := congrArg (· * B) hb
-    linarith [hgcd, h1, h2]
-  · refine ⟨-A, -B, ?_⟩
-    have h1 : (-A) * a = (a.natAbs : ℤ) * A :=
-      calc (-A) * a = -(a * A) := by ring
-        _ = -((-↑a.natAbs) * A) := congrArg (fun t => -(t * A)) ha
-        _ = (a.natAbs : ℤ) * A := by ring
-    have h2 : (-B) * b = (b.natAbs : ℤ) * B :=
-      calc (-B) * b = -(b * B) := by ring
-        _ = -((-↑b.natAbs) * B) := congrArg (fun t => -(t * B)) hb
-        _ = (b.natAbs : ℤ) * B := by ring
-    linarith [hgcd, h1, h2]
+  have hgcd : (a.gcd b : ℤ) = a * a.gcdA b + b * a.gcdB b := Int.gcd_eq_gcd_ab a b
+  have h1 : a.gcd b = 1 := h
+  rw [h1, Nat.cast_one] at hgcd
+  refine ⟨a.gcdA b, a.gcdB b, ?_⟩
+  linarith
 
 private lemma K11a3_exists_irreducible_dvd (n : ℕ) :
     ∀ x : 𝓞 K11a3, normNat11 x = n → x ≠ 0 → ¬ IsUnit x → ∃ p : 𝓞 K11a3, Irreducible p ∧ p ∣ x := by
@@ -1561,19 +1530,24 @@ private lemma W11a3_case1_isSquare
     have hK_w : (w : K11a3) ^ 2 =
         4 * (m : K11a3) ^ 3 - 4 * (m : K11a3) ^ 2 * (cZ : K11a3) ^ 2 + (cZ : K11a3) ^ 6 := by
       exact_mod_cast hw_sq
-    rw [hK_w]
-    change ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
-        (2 * θ11 * (m : K11a3) ^ 2 + (θ11 ^ 2 - 2 * θ11) * (m : K11a3) * (cZ : K11a3) ^ 2 -
-          (cZ : K11a3) ^ 4) = _
-    have hcalc :
+    have h1 :
         ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
           (2 * θ11 * (m : K11a3) ^ 2 + (θ11 ^ 2 - 2 * θ11) * (m : K11a3) * (cZ : K11a3) ^ 2 -
             (cZ : K11a3) ^ 4) =
         (4 * θ11 ^ 2 - 2 * θ11 ^ 3) * (m : K11a3) ^ 3 -
           (θ11 ^ 4 - 4 * θ11 ^ 3 + 4 * θ11 ^ 2 + 2 * θ11) * (m : K11a3) ^ 2 * (cZ : K11a3) ^ 2 +
           (cZ : K11a3) ^ 6 := by ring
-    rw [hcalc, θ11_pow_three, θ11_pow_four]
-    ring
+    have hcalc :
+        ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
+          (2 * θ11 * (m : K11a3) ^ 2 + (θ11 ^ 2 - 2 * θ11) * (m : K11a3) * (cZ : K11a3) ^ 2 -
+            (cZ : K11a3) ^ 4) =
+        4 * (m : K11a3) ^ 3 - 4 * (m : K11a3) ^ 2 * (cZ : K11a3) ^ 2 + (cZ : K11a3) ^ 6 := by
+      linear_combination h1 - 2 * (m : K11a3) ^ 3 * θ11_pow_three - (m : K11a3) ^ 2 * (cZ : K11a3) ^ 2 * θ11_pow_four +
+        4 * (m : K11a3) ^ 2 * (cZ : K11a3) ^ 2 * θ11_pow_three
+    change ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
+        (2 * θ11 * (m : K11a3) ^ 2 + (θ11 ^ 2 - 2 * θ11) * (m : K11a3) * (cZ : K11a3) ^ 2 -
+          (cZ : K11a3) ^ 4) = (w : K11a3) ^ 2
+    rw [hcalc, hK_w]
   have hαβ : α_O * β_O = (w : 𝓞 K11a3) ^ 2 := by
     ext
     calc
@@ -1584,24 +1558,40 @@ private lemma W11a3_case1_isSquare
       _ = ((w : 𝓞 K11a3) ^ 2 : K11a3) := by simp
   have hα_K : (α_O : K11a3) = (cZ : K11a3) ^ 2 + 0 * θ11 + ((m : K11a3) - (cZ : K11a3) ^ 2) * θ11 ^ 2 := by
     dsimp [α_O, unit1O, AO, θ11_O]
-    change (θ11 ^ 2 - 1) * ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) = _
-    have hcalc : (θ11 ^ 2 - 1) * ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) =
+    have h1 : (θ11 ^ 2 - 1) * ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) =
         (m : K11a3) * (2 * θ11 ^ 3 - θ11 ^ 4 - 2 * θ11 + θ11 ^ 2) - (θ11 ^ 2 - 1) * (cZ : K11a3) ^ 2 := by ring
-    rw [hcalc, θ11_pow_three, θ11_pow_four]
-    ring
+    change (θ11 ^ 2 - 1) * ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) = _
+    linear_combination h1 + 2 * (m : K11a3) * θ11_pow_three - (m : K11a3) * θ11_pow_four
   have hsub_eq : algebraMap ℚ K11a3 xP - τ11 = (α_O : K11a3) / (θ11 * (cZ : K11a3)) ^ 2 := by
-    rw [hx_eq, hα_K]
+    have hx_map : algebraMap ℚ K11a3 xP = (m : K11a3) / (cZ : K11a3) ^ 2 := by
+      rw [hx_eq, map_div₀, map_pow]
+      push_cast
+      rfl
+    rw [hx_map, hα_K]
     dsimp [τ11]
-    simp only [map_div₀, map_pow, map_intCast, map_natCast]
-    have hc_eqK : ((c : ℕ) : K11a3) = (cZ : K11a3) := by simp [cZ]
-    rw [hc_eqK, eq_div_iff (pow_ne_zero 2 (mul_ne_zero hθ_ne hc_K_ne))]
-    have hθ32 : θ11 ^ 3 / 2 = θ11 ^ 2 - 1 := by rw [θ11_pow_three]; ring
+    have hmul_ne : θ11 * (cZ : K11a3) ≠ 0 := mul_ne_zero hθ_ne hc_K_ne
+    rw [eq_div_iff (pow_ne_zero 2 hmul_ne)]
+    have hdistrib : ((m : K11a3) / (cZ : K11a3) ^ 2 - θ11 / 2) * (θ11 * (cZ : K11a3)) ^ 2 =
+        (m : K11a3) * θ11 ^ 2 - (θ11 / 2) * θ11 ^ 2 * (cZ : K11a3) ^ 2 := by
+      calc
+        ((m : K11a3) / (cZ : K11a3) ^ 2 - θ11 / 2) * (θ11 * (cZ : K11a3)) ^ 2
+            = ((m : K11a3) / (cZ : K11a3) ^ 2) * (cZ : K11a3) ^ 2 * θ11 ^ 2 -
+              (θ11 / 2) * θ11 ^ 2 * (cZ : K11a3) ^ 2 := by ring
+        _ = (m : K11a3) * θ11 ^ 2 - (θ11 / 2) * θ11 ^ 2 * (cZ : K11a3) ^ 2 := by
+              rw [div_mul_cancel₀ _ (pow_ne_zero 2 hc_K_ne)]
+    rw [hdistrib]
+    apply mul_left_cancel₀ (two_ne_zero : (2 : K11a3) ≠ 0)
+    have hθ3 : (2 : K11a3) * ((θ11 / 2) * θ11 ^ 2 * (cZ : K11a3) ^ 2) = θ11 ^ 3 * (cZ : K11a3) ^ 2 := by
+      calc
+        (2 : K11a3) * ((θ11 / 2) * θ11 ^ 2 * (cZ : K11a3) ^ 2)
+            = (2 * (θ11 / 2)) * θ11 ^ 2 * (cZ : K11a3) ^ 2 := by ring
+        _ = θ11 * θ11 ^ 2 * (cZ : K11a3) ^ 2 := by rw [mul_div_cancel₀ _ two_ne_zero]
+        _ = θ11 ^ 3 * (cZ : K11a3) ^ 2 := by ring
     calc
-      ((m : K11a3) / (cZ : K11a3) ^ 2 - θ11 / 2) * (θ11 * (cZ : K11a3)) ^ 2
-          = (m : K11a3) * θ11 ^ 2 - (θ11 ^ 3 / 2) * (cZ : K11a3) ^ 2 := by
-            field_simp [hc_K_ne]
-      _ = (cZ : K11a3) ^ 2 + 0 * θ11 + ((m : K11a3) - (cZ : K11a3) ^ 2) * θ11 ^ 2 := by
-            rw [hθ32]; ring
+      (2 : K11a3) * ((m : K11a3) * θ11 ^ 2 - (θ11 / 2) * θ11 ^ 2 * (cZ : K11a3) ^ 2)
+          = 2 * (m : K11a3) * θ11 ^ 2 - θ11 ^ 3 * (cZ : K11a3) ^ 2 := by rw [mul_sub, hθ3]; ring
+      _ = 2 * (m : K11a3) * θ11 ^ 2 - (2 * θ11 ^ 2 - 2) * (cZ : K11a3) ^ 2 := by rw [θ11_pow_three]
+      _ = 2 * ((cZ : K11a3) ^ 2 + 0 * θ11 + ((m : K11a3) - (cZ : K11a3) ^ 2) * θ11 ^ 2) := by ring
   have hcop_αβ : ∀ q : 𝓞 K11a3, Prime q → q ∣ α_O → q ∣ β_O → False := by
     intro q hq hqα hqβ
     have hqA : q ∣ AO := by
@@ -1650,27 +1640,18 @@ private lemma W11a3_case1_isSquare
     have hBA_rel : BO - (m : 𝓞 K11a3) ^ 2 * (2 * θ11_O * ϖ11_O) =
         AO * (2 * (m : 𝓞 K11a3) * (2 * θ11_O - θ11_O ^ 2) + (cZ : 𝓞 K11a3) ^ 2) := by
       ext
-      have hϖ34 : (3 : K11a3) * θ11 - 4 = θ11 * ϖ11 := by
+      have hϖ34 : 3 * θ11 - 4 = θ11 * ϖ11 := by
         dsimp [ϖ11]
-        have hcalc : θ11 * (3 - 4 * θ11 + 2 * θ11 ^ 2) = 3 * θ11 - 4 * θ11 ^ 2 + 2 * θ11 ^ 3 := by ring
-        rw [hcalc, θ11_pow_three]
-        ring
-      change (2 * θ11 * (m : K11a3) ^ 2 + (θ11 ^ 2 - 2 * θ11) * (m : K11a3) * (cZ : K11a3) ^ 2 -
-          (cZ : K11a3) ^ 4) - (m : K11a3) ^ 2 * (2 * θ11 * ϖ11) =
-          ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
-            (2 * (m : K11a3) * (2 * θ11 - θ11 ^ 2) + (cZ : K11a3) ^ 2)
-      rw [mul_assoc 2 θ11 ϖ11, ← hϖ34]
-      have hcalc :
-          ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
-            (2 * (m : K11a3) * (2 * θ11 - θ11 ^ 2) + (cZ : K11a3) ^ 2) =
-          (m : K11a3) ^ 2 * (2 * (2 * θ11 - θ11 ^ 2) ^ 2) -
-            (m : K11a3) * (2 * θ11 - θ11 ^ 2) * (cZ : K11a3) ^ 2 - (cZ : K11a3) ^ 4 := by ring
+        have hc : θ11 * (3 - 4 * θ11 + 2 * θ11 ^ 2) = 3 * θ11 - 4 * θ11 ^ 2 + 2 * θ11 ^ 3 := by ring
+        rw [hc, θ11_pow_three]; ring
       have h2sq : (2 * θ11 - θ11 ^ 2) ^ 2 = 4 - 2 * θ11 := by
         have hc : (2 * θ11 - θ11 ^ 2) ^ 2 = θ11 ^ 4 - 4 * θ11 ^ 3 + 4 * θ11 ^ 2 := by ring
-        rw [hc, θ11_pow_three, θ11_pow_four]
-        ring
-      rw [hcalc, h2sq]
-      ring
+        rw [hc, θ11_pow_three, θ11_pow_four]; ring
+      change 2 * θ11 * (m : K11a3) ^ 2 + (θ11 ^ 2 - 2 * θ11) * (m : K11a3) * (cZ : K11a3) ^ 2 -
+          (cZ : K11a3) ^ 4 - (m : K11a3) ^ 2 * (2 * θ11 * ϖ11) =
+        ((m : K11a3) * (2 * θ11 - θ11 ^ 2) - (cZ : K11a3) ^ 2) *
+          (2 * (m : K11a3) * (2 * θ11 - θ11 ^ 2) + (cZ : K11a3) ^ 2)
+      linear_combination -2 * (m : K11a3) ^ 2 * h2sq + 2 * (m : K11a3) ^ 2 * hϖ34
     have hq_prod : q ∣ (m : 𝓞 K11a3) ^ 2 * (2 * θ11_O * ϖ11_O) := by
       have heq : (m : 𝓞 K11a3) ^ 2 * (2 * θ11_O * ϖ11_O) =
           BO - AO * (2 * (m : 𝓞 K11a3) * (2 * θ11_O - θ11_O ^ 2) + (cZ : 𝓞 K11a3) ^ 2) := by
@@ -1690,8 +1671,16 @@ private lemma W11a3_case1_isSquare
       rcases ϖ11_irreducible.isUnit_or_isUnit ht with hqU | htU
       · exact absurd hqU hq.not_unit
       · obtain ⟨u_t, hu_t⟩ := htU
-        refine ⟨(u_t⁻¹ : (𝓞 K11a3)ˣ), ?_⟩
-        rw [ht, ← hu_t, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]
+        let u_t_inv : (𝓞 K11a3)ˣ := u_t⁻¹
+        refine ⟨u_t_inv, ?_⟩
+        have ht_val : t = (u_t : 𝓞 K11a3) := hu_t.symm
+        calc
+          q = q * 1 := (mul_one q).symm
+          _ = q * ((u_t : 𝓞 K11a3) * (u_t_inv : 𝓞 K11a3)) := by
+              rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+          _ = (q * (u_t : 𝓞 K11a3)) * (u_t_inv : 𝓞 K11a3) := by ring
+          _ = (q * t) * (u_t_inv : 𝓞 K11a3) := by rw [ht_val]
+          _ = ϖ11_O * (u_t_inv : 𝓞 K11a3) := by rw [ht]
     have hϖA : ϖ11_O ∣ AO := dvd_trans hϖq hqA
     have hϖw : ϖ11_O ∣ (w : 𝓞 K11a3) := dvd_trans hϖq hqw
     have h11w : (11 : ℤ) ∣ w := ϖ11_dvd_int_of_dvd hϖw
@@ -1751,16 +1740,14 @@ private lemma W11a3_case1_isSquare
       algebraMap ℚ K11a3 ((cZ ^ 2 : ℤ) : ℚ) +
       algebraMap ℚ K11a3 (2 * ((0 : ℤ) : ℚ)) * θ11 +
       algebraMap ℚ K11a3 ((m - cZ ^ 2 : ℤ) : ℚ) * θ11 ^ 2 := by
-    have h1 : algebraMap ℚ K11a3 ((cZ ^ 2 : ℤ) : ℚ) = (cZ : K11a3) ^ 2 := by
-      rw [Int.cast_pow, map_pow, map_intCast]
-    have h2 : algebraMap ℚ K11a3 ((m - cZ ^ 2 : ℤ) : ℚ) = (m : K11a3) - (cZ : K11a3) ^ 2 := by
-      rw [Int.cast_sub, Int.cast_pow, map_sub, map_pow, map_intCast, map_intCast]
-    rw [hα_K, h1, h2]
-    simp only [Int.cast_zero, mul_zero, map_intCast, map_zero, zero_mul, add_zero]
-    try ring
+    rw [hα_K]
+    have h1 : algebraMap ℚ K11a3 ((cZ ^ 2 : ℤ) : ℚ) = (cZ : K11a3) ^ 2 := by simp
+    have h2 : algebraMap ℚ K11a3 (2 * ((0 : ℤ) : ℚ)) = 0 := by simp
+    have h3 : algebraMap ℚ K11a3 ((m - cZ ^ 2 : ℤ) : ℚ) = (m : K11a3) - (cZ : K11a3) ^ 2 := by simp
+    rw [h1, h2, h3, zero_mul, add_zero]
   have hc2_odd : (cZ ^ 2) % 2 = 1 := by
     rw [sq, Int.mul_emod, hc_odd]
-    norm_num
+    decide
   obtain ⟨s', hs'⟩ := K11a3_alpha_unit_square_elim hα_form hc2_odd hσ_α hfactor
   refine ⟨(s' : K11a3) / (θ11 * (cZ : K11a3)), ?_⟩
   rw [hsub_eq, div_pow, hs']
@@ -1824,35 +1811,78 @@ private lemma W11a3_case2_isSquare
   let β_O : 𝓞 K11a3 := (m : 𝓞 K11a3) ^ 2 +
     (2 * θ11_O - 4) * (c₁ : 𝓞 K11a3) ^ 2 * (m : 𝓞 K11a3) +
     (4 * θ11_O ^ 2 - 8 * θ11_O) * (c₁ : 𝓞 K11a3) ^ 4
+  have hcoe_int (z : ℤ) :
+      (algebraMap (𝓞 K11a3) K11a3) (z : 𝓞 K11a3) = (z : K11a3) := by
+    change (algebraMap (𝓞 K11a3) K11a3)
+      ((algebraMap ℤ (𝓞 K11a3)) z) = (algebraMap ℤ K11a3) z
+    exact IsScalarTower.algebraMap_apply ℤ (𝓞 K11a3) K11a3 z
+  have hcoe_nat (n : ℕ) :
+      (algebraMap (𝓞 K11a3) K11a3) (n : 𝓞 K11a3) = (n : K11a3) := by
+    simp
+  have hcoe_theta :
+      (algebraMap (𝓞 K11a3) K11a3) θ11_O = θ11 := by
+    change (algebraMap (𝓞 K11a3) K11a3)
+      (⟨θ11, θ11_isIntegral⟩ : 𝓞 K11a3) = θ11
+    rfl
   have hαβ : α_O * β_O = (w₀ : 𝓞 K11a3) ^ 2 := by
     ext
     have hK_w₀ : (w₀ : K11a3) ^ 2 =
         (m : K11a3) ^ 3 - 4 * (m : K11a3) ^ 2 * (c₁ : K11a3) ^ 2 + 16 * (c₁ : K11a3) ^ 6 := by
       exact_mod_cast hw₀_sq
-    have hcalc :
+    have h1 :
         ((m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11) *
           ((m : K11a3) ^ 2 + (2 * θ11 - 4) * (c₁ : K11a3) ^ 2 * (m : K11a3) +
             (4 * θ11 ^ 2 - 8 * θ11) * (c₁ : K11a3) ^ 4) =
         (m : K11a3) ^ 3 - 4 * (m : K11a3) ^ 2 * (c₁ : K11a3) ^ 2 -
           8 * (θ11 ^ 3 - 2 * θ11 ^ 2) * (c₁ : K11a3) ^ 6 := by ring
-    change ((m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11) *
-        ((m : K11a3) ^ 2 + (2 * θ11 - 4) * (c₁ : K11a3) ^ 2 * (m : K11a3) +
-          (4 * θ11 ^ 2 - 8 * θ11) * (c₁ : K11a3) ^ 4) = (w₀ : K11a3) ^ 2
-    rw [hcalc, θ11_pow_three, hK_w₀]
-    ring
+    have hcalc :
+        ((m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11) *
+          ((m : K11a3) ^ 2 + (2 * θ11 - 4) * (c₁ : K11a3) ^ 2 * (m : K11a3) +
+            (4 * θ11 ^ 2 - 8 * θ11) * (c₁ : K11a3) ^ 4) =
+        (m : K11a3) ^ 3 - 4 * (m : K11a3) ^ 2 * (c₁ : K11a3) ^ 2 + 16 * (c₁ : K11a3) ^ 6 := by
+      linear_combination h1 - 8 * (c₁ : K11a3) ^ 6 * θ11_pow_three
+    have h_coe_α : (α_O : K11a3) = (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11 := by
+      change (algebraMap (𝓞 K11a3) K11a3)
+        ((m : 𝓞 K11a3) - 2 * (c₁ : 𝓞 K11a3) ^ 2 * θ11_O) = _
+      simp only [map_sub, map_mul, map_pow, hcoe_int, hcoe_nat, hcoe_theta]
+      simp only [map_ofNat]
+    have h_coe_β : (β_O : K11a3) = (m : K11a3) ^ 2 +
+        (2 * θ11 - 4) * (c₁ : K11a3) ^ 2 * (m : K11a3) +
+        (4 * θ11 ^ 2 - 8 * θ11) * (c₁ : K11a3) ^ 4 := by
+      change (algebraMap (𝓞 K11a3) K11a3)
+        ((m : 𝓞 K11a3) ^ 2 +
+          (2 * θ11_O - 4) * (c₁ : 𝓞 K11a3) ^ 2 * (m : 𝓞 K11a3) +
+          (4 * θ11_O ^ 2 - 8 * θ11_O) * (c₁ : 𝓞 K11a3) ^ 4) = _
+      simp only [map_add, map_sub, map_mul, map_pow, hcoe_int, hcoe_nat, hcoe_theta]
+      simp only [map_ofNat]
+    have h_coe_w : ((w₀ : 𝓞 K11a3) ^ 2 : K11a3) = (w₀ : K11a3) ^ 2 := by
+      change (algebraMap (𝓞 K11a3) K11a3) ((w₀ : 𝓞 K11a3) ^ 2) = _
+      simp only [map_pow, hcoe_int]
+    change (α_O : K11a3) * (β_O : K11a3) = ((w₀ : 𝓞 K11a3) ^ 2 : K11a3)
+    rw [h_coe_α, h_coe_β, h_coe_w, hcalc, hK_w₀]
   have hsub_eq : algebraMap ℚ K11a3 xP - τ11 = (α_O : K11a3) / (cZ : K11a3) ^ 2 := by
-    rw [hx_eq]
-    dsimp [α_O, τ11, θ11_O]
-    simp only [map_div₀, map_pow, map_intCast, map_natCast]
-    have hc_eqK : ((c : ℕ) : K11a3) = (cZ : K11a3) := by simp [cZ]
-    rw [hc_eqK, eq_div_iff (pow_ne_zero 2 hc_K_ne)]
+    have hx_map : algebraMap ℚ K11a3 xP = (m : K11a3) / (cZ : K11a3) ^ 2 := by
+      rw [hx_eq, map_div₀, map_pow]
+      push_cast
+      rfl
+    rw [hx_map]
+    dsimp [τ11]
     have hcc : (cZ : K11a3) = 2 * (c₁ : K11a3) := by exact_mod_cast hc_eq
-    change ((m : K11a3) / (cZ : K11a3) ^ 2 - θ11 / 2) * (cZ : K11a3) ^ 2 =
-        (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11
+    rw [eq_div_iff (pow_ne_zero 2 hc_K_ne)]
+    have h_coe_α : (α_O : K11a3) = (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11 := by
+      change (algebraMap (𝓞 K11a3) K11a3)
+        ((m : 𝓞 K11a3) - 2 * (c₁ : 𝓞 K11a3) ^ 2 * θ11_O) = _
+      simp only [map_sub, map_mul, map_pow, hcoe_int, hcoe_nat, hcoe_theta]
+      simp only [map_ofNat]
+    rw [h_coe_α]
     calc
       ((m : K11a3) / (cZ : K11a3) ^ 2 - θ11 / 2) * (cZ : K11a3) ^ 2
-          = (m : K11a3) - (cZ : K11a3) ^ 2 * θ11 / 2 := by field_simp [hc_K_ne]
-      _ = (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11 := by rw [hcc]; ring
+          = ((m : K11a3) / (cZ : K11a3) ^ 2) * (cZ : K11a3) ^ 2 - (θ11 / 2) * (cZ : K11a3) ^ 2 := by ring
+      _ = (m : K11a3) - (θ11 / 2) * (cZ : K11a3) ^ 2 := by rw [div_mul_cancel₀ _ (pow_ne_zero 2 hc_K_ne)]
+      _ = (m : K11a3) - (θ11 / 2) * (2 * (c₁ : K11a3)) ^ 2 := by rw [hcc]
+      _ = (m : K11a3) - (θ11 / 2 * 2) * (2 * (c₁ : K11a3) ^ 2) := by ring
+      _ = (m : K11a3) - θ11 * (2 * (c₁ : K11a3) ^ 2) := by rw [div_mul_cancel₀ _ (two_ne_zero : (2 : K11a3) ≠ 0)]
+      _ = (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11 := by ring
   have hcop_αβ : ∀ q : 𝓞 K11a3, Prime q → q ∣ α_O → q ∣ β_O → False := by
     intro q hq hqα hqβ
     have hqw₀ : q ∣ (w₀ : 𝓞 K11a3) :=
@@ -1884,23 +1914,21 @@ private lemma W11a3_case2_isSquare
           dsimp [α_O]; ring
         rw [heq]
         exact dvd_add hqα (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow hc1_dvd (by norm_num)) _) _)
-      have hm_cop_c₁ : m.natAbs.Coprime c₁.natAbs := by
-        have hc1_dvdZ : ((c₁.natAbs : ℕ) : ℤ) ∣ (c : ℤ) := by
-          rcases Int.natAbs_eq c₁ with h1 | h1
-          · refine ⟨2, ?_⟩
-            calc
-              (c : ℤ) = cZ := rfl
-              _ = 2 * c₁ := hc_eq
-              _ = 2 * (c₁.natAbs : ℤ) := congrArg (2 * ·) h1
-              _ = (c₁.natAbs : ℤ) * 2 := mul_comm _ _
-          · refine ⟨-2, ?_⟩
-            calc
-              (c : ℤ) = cZ := rfl
-              _ = 2 * c₁ := hc_eq
-              _ = 2 * (-(c₁.natAbs : ℤ)) := congrArg (2 * ·) h1
-              _ = (c₁.natAbs : ℤ) * -2 := by ring
-        have hc1_dvd_c : c₁.natAbs ∣ c := Int.ofNat_dvd_left.mp (by simpa using hc1_dvdZ)
-        exact hm_cop_c.coprime_dvd_right hc1_dvd_c
+      have hc1_pos : 0 < c₁ := by
+        have h2c1 : (0 : ℤ) < 2 * c₁ := by rw [← hc_eq]; exact hcZ_pos
+        omega
+      have hc1_eq : (c₁.natAbs : ℤ) = c₁ := Int.natAbs_of_nonneg hc1_pos.le
+      have hc1_dvd_c : c₁.natAbs ∣ c := by
+        refine ⟨2, ?_⟩
+        have h1 : (c : ℤ) = (c₁.natAbs : ℤ) * 2 := by
+          calc
+            (c : ℤ) = cZ := rfl
+            _ = 2 * c₁ := hc_eq
+            _ = c₁ * 2 := mul_comm _ _
+            _ = (c₁.natAbs : ℤ) * 2 := by rw [hc1_eq]
+        exact_mod_cast h1
+      have hm_cop_c₁ : m.natAbs.Coprime c₁.natAbs :=
+        hm_cop_c.coprime_dvd_right hc1_dvd_c
       obtain ⟨r, s, hrs⟩ := int_coprime_bezout hm_cop_c₁
       have hq1 : q ∣ (1 : 𝓞 K11a3) := by
         have heq : (1 : 𝓞 K11a3) = (r : 𝓞 K11a3) * m + (s : 𝓞 K11a3) * c₁ := by
@@ -1911,18 +1939,15 @@ private lemma W11a3_case2_isSquare
     have hβα_rel : β_O - 4 * (c₁ : 𝓞 K11a3) ^ 4 * θ11_O ^ 2 * ϖ11_O =
         α_O * ((m : 𝓞 K11a3) + (4 * θ11_O - 4) * (c₁ : 𝓞 K11a3) ^ 2) := by
       ext
-      have hϖ34 : (3 : K11a3) * θ11 - 4 = θ11 * ϖ11 := by
+      have hϖ34 : 3 * θ11 - 4 = θ11 * ϖ11 := by
         dsimp [ϖ11]
-        have hcalc : θ11 * (3 - 4 * θ11 + 2 * θ11 ^ 2) = 3 * θ11 - 4 * θ11 ^ 2 + 2 * θ11 ^ 3 := by ring
-        rw [hcalc, θ11_pow_three]
-        ring
-      change ((m : K11a3) ^ 2 + (2 * θ11 - 4) * (c₁ : K11a3) ^ 2 * (m : K11a3) +
-          (4 * θ11 ^ 2 - 8 * θ11) * (c₁ : K11a3) ^ 4) -
-          4 * (c₁ : K11a3) ^ 4 * θ11 ^ 2 * ϖ11 =
-          ((m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11) * ((m : K11a3) + (4 * θ11 - 4) * (c₁ : K11a3) ^ 2)
-      rw [show 4 * (c₁ : K11a3) ^ 4 * θ11 ^ 2 * ϖ11 =
-          4 * (c₁ : K11a3) ^ 4 * θ11 * (θ11 * ϖ11) by ring, ← hϖ34]
-      ring
+        have hc : θ11 * (3 - 4 * θ11 + 2 * θ11 ^ 2) = 3 * θ11 - 4 * θ11 ^ 2 + 2 * θ11 ^ 3 := by ring
+        rw [hc, θ11_pow_three]; ring
+      change (m : K11a3) ^ 2 + (2 * θ11 - 4) * (c₁ : K11a3) ^ 2 * (m : K11a3) +
+          (4 * θ11 ^ 2 - 8 * θ11) * (c₁ : K11a3) ^ 4 - 4 * (c₁ : K11a3) ^ 4 * θ11 ^ 2 * ϖ11 =
+        ((m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11) *
+          ((m : K11a3) + (4 * θ11 - 4) * (c₁ : K11a3) ^ 2)
+      linear_combination 4 * (c₁ : K11a3) ^ 4 * θ11 * hϖ34
     have hq_prod : q ∣ 4 * (c₁ : 𝓞 K11a3) ^ 4 * θ11_O ^ 2 * ϖ11_O := by
       have heq : 4 * (c₁ : 𝓞 K11a3) ^ 4 * θ11_O ^ 2 * ϖ11_O =
           β_O - α_O * ((m : 𝓞 K11a3) + (4 * θ11_O - 4) * (c₁ : 𝓞 K11a3) ^ 2) := by
@@ -1942,8 +1967,16 @@ private lemma W11a3_case2_isSquare
       rcases ϖ11_irreducible.isUnit_or_isUnit ht with hqU | htU
       · exact absurd hqU hq.not_unit
       · obtain ⟨u_t, hu_t⟩ := htU
-        refine ⟨(u_t⁻¹ : (𝓞 K11a3)ˣ), ?_⟩
-        rw [ht, ← hu_t, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, mul_one]
+        let u_t_inv : (𝓞 K11a3)ˣ := u_t⁻¹
+        refine ⟨u_t_inv, ?_⟩
+        have ht_val : t = (u_t : 𝓞 K11a3) := hu_t.symm
+        calc
+          q = q * 1 := (mul_one q).symm
+          _ = q * ((u_t : 𝓞 K11a3) * (u_t_inv : 𝓞 K11a3)) := by
+              rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+          _ = (q * (u_t : 𝓞 K11a3)) * (u_t_inv : 𝓞 K11a3) := by ring
+          _ = (q * t) * (u_t_inv : 𝓞 K11a3) := by rw [ht_val]
+          _ = ϖ11_O * (u_t_inv : 𝓞 K11a3) := by rw [ht]
     have hϖα : ϖ11_O ∣ α_O := dvd_trans hϖq hqα
     have hϖw₀ : ϖ11_O ∣ (w₀ : 𝓞 K11a3) := dvd_trans hϖq hqw₀
     have h11w₀ : (11 : ℤ) ∣ w₀ := ϖ11_dvd_int_of_dvd hϖw₀
@@ -1990,14 +2023,24 @@ private lemma W11a3_case2_isSquare
       algebraMap ℚ K11a3 (m : ℚ) +
       algebraMap ℚ K11a3 (2 * ((-c₁ ^ 2 : ℤ) : ℚ)) * θ11 +
       algebraMap ℚ K11a3 ((0 : ℤ) : ℚ) * θ11 ^ 2 := by
-    change (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11 =
-        algebraMap ℚ K11a3 (m : ℚ) +
-        algebraMap ℚ K11a3 (2 * ((-c₁ ^ 2 : ℤ) : ℚ)) * θ11 +
-        algebraMap ℚ K11a3 ((0 : ℤ) : ℚ) * θ11 ^ 2
-    have h2_map : algebraMap ℚ K11a3 (2 * ((-c₁ ^ 2 : ℤ) : ℚ)) = -2 * (c₁ : K11a3) ^ 2 := by
-      simp only [Int.cast_neg, Int.cast_pow, map_mul, map_neg, map_pow, map_ofNat, map_intCast]
+    have h_coe_α : (α_O : K11a3) = (m : K11a3) - 2 * (c₁ : K11a3) ^ 2 * θ11 := by
+      change (algebraMap (𝓞 K11a3) K11a3)
+        ((m : 𝓞 K11a3) - 2 * (c₁ : 𝓞 K11a3) ^ 2 * θ11_O) = _
+      simp only [map_sub, map_mul, map_pow, hcoe_int, hcoe_nat, hcoe_theta]
+      simp only [map_ofNat]
+    rw [h_coe_α]
+    have hIntCast (z : ℤ) :
+        algebraMap ℚ K11a3 (z : ℚ) = (z : K11a3) := by
+      simp [algebraMap_int_eq]
+    have h1 : algebraMap ℚ K11a3 (m : ℚ) = (m : K11a3) := hIntCast m
+    have h2 : algebraMap ℚ K11a3 (2 * ((-c₁ ^ 2 : ℤ) : ℚ)) = -2 * (c₁ : K11a3) ^ 2 := by
+      rw [map_mul, map_ofNat, hIntCast]
+      push_cast
       ring
-    rw [h2_map, map_intCast, Int.cast_zero, map_zero, zero_mul, add_zero]
+    have h3 : algebraMap ℚ K11a3 ((0 : ℤ) : ℚ) = 0 := by
+      change (algebraMap ℚ K11a3) (0 : ℚ) = 0
+      rw [map_zero]
+    rw [h1, h2, h3, zero_mul, add_zero]
     ring
   obtain ⟨s', hs'⟩ := K11a3_alpha_unit_square_elim hα_form hm_odd hσ_α hfactor
   refine ⟨(s' : K11a3) / (cZ : K11a3), ?_⟩
@@ -2130,6 +2173,7 @@ theorem W11a3_all_isSquare :
       _ = m ^ 2 * (m - (c : ℤ) ^ 2) * ((c : ℤ) ^ 3) ^ 2 := hZeq
       _ = m ^ 2 * (m - (c : ℤ) ^ 2) * (c : ℤ) ^ 6 := by ring
   let w : ℤ := 2 * u + (c : ℤ) ^ 3
+  have hw_def : w = 2 * u + (c : ℤ) ^ 3 := rfl
   have hw_sq : w ^ 2 = 4 * m ^ 3 - 4 * m ^ 2 * (c : ℤ) ^ 2 + (c : ℤ) ^ 6 := by
     dsimp [w]
     linear_combination 4 * hZ_main
@@ -2160,14 +2204,14 @@ theorem W11a3_all_isSquare :
         omega
       have hc2 : ((c : ℤ) ^ 2) % 2 = 1 := by
         rw [sq, Int.mul_emod, hc_odd]
-        norm_num
+        decide
       have hc3 : ((c : ℤ) ^ 3) % 2 = 1 := by
-        rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, pow_one, Int.mul_emod, hc2, hc_odd]
-        norm_num
+        rw [pow_succ, Int.mul_emod, hc2, hc_odd]
+        decide
       omega
     exact W11a3_case1_isSquare hns hc_pos hm_cop_c hw_sq hw_ne hx_eq hc_odd hw_odd
   · have hc_even : (c : ℤ) % 2 = 0 := by omega
-    exact W11a3_case2_isSquare hns hc_pos hm_cop_c hu_cop_c hw_sq hw_ne rfl hx_eq hc_even
+    exact W11a3_case2_isSquare hns hc_pos hm_cop_c hu_cop_c hw_sq hw_ne hw_def hx_eq hc_even
 
 /-- **Unconditional All-Torsion Theorem for `W11a1` (`11a3`)**:
 Every rational point on `W11a1` (`y² + y = x³ - x²`) belongs to `ellipticTorsionSubgroup W11a1`. -/

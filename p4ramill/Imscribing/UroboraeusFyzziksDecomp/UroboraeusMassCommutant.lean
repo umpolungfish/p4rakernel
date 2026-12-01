@@ -222,6 +222,7 @@ theorem commute_sum_iff_commute_each_channel
         massDiagonal m * A - A * massDiagonal m =
           -(massDiagonal m * S - S * massDiagonal m) := by
       ext i j
+      simp only [Matrix.neg_apply]
       have hentry :
           (massDiagonal m * S - S * massDiagonal m) i j +
             (massDiagonal m * A - A * massDiagonal m) i j = 0 := by
@@ -232,9 +233,13 @@ theorem commute_sum_iff_commute_each_channel
         IsAlternating (massDiagonal m * A - A * massDiagonal m) := by
       constructor
       · intro i
-        simp [hCAeq, hCSalt.1 i]
+        rw [massCommutator_apply]
+        ring
       · intro i j
-        simp [hCAeq, hCSalt.2 i j]
+        have h1 := congrFun (congrFun hCAeq j) i
+        have h3 := congrFun (congrFun hCAeq i) j
+        simp only [Matrix.neg_apply] at h1 h3
+        rw [h1, hCSalt.2 i j, ← h3]
     have hCAzero : massDiagonal m * A - A * massDiagonal m = 0 :=
       symmetric_alternating_eq_zero _ hCAsym hCAalt hTwo
     have hCSzero : massDiagonal m * S - S * massDiagonal m = 0 := by

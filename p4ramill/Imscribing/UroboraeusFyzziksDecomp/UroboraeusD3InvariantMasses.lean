@@ -33,11 +33,11 @@ def IsD3InvariantMatrix (A : FamilyMatrix) : Prop :=
   d3Conjugate d3Next A = A ∧ d3Conjugate d3Swap A = A
 
 /-- Diagonal scalar of the ordinary D₃ Reynolds projection. -/
-def d3AverageDiagonal (A : FamilyMatrix) : ℂ :=
+noncomputable def d3AverageDiagonal (A : FamilyMatrix) : ℂ :=
   (A 0 0 + A 1 1 + A 2 2) / 3
 
 /-- Off-diagonal scalar of the ordinary D₃ Reynolds projection. -/
-def d3AverageOffDiagonal (A : FamilyMatrix) : ℂ :=
+noncomputable def d3AverageOffDiagonal (A : FamilyMatrix) : ℂ :=
   (A 0 1 + A 0 2 + A 1 0 + A 1 2 + A 2 0 + A 2 1) / 6
 
 /-- The general D₃-invariant normal form: constant diagonal and constant
@@ -65,7 +65,8 @@ theorem d3InvariantNormalForm_mul_comm (a b c d : ℂ) :
       d3InvariantNormalForm c d * d3InvariantNormalForm a b := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [d3InvariantNormalForm, Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+    simp [d3InvariantNormalForm, Matrix.mul_apply, Fin.sum_univ_three] <;>
+      norm_num <;> ring
 
 /-- Reynolds-projected family matrices always commute. -/
 theorem d3InvariantAverage_pair_commute (A B : FamilyMatrix) :
@@ -152,11 +153,11 @@ theorem d3InvariantMatrices_commutatorCubeTrace_eq_zero
   simp
 
 /-- The Reynolds average of the native up-sector mass-squared matrix. -/
-def cpUpD3MassAverage : FamilyMatrix :=
+noncomputable def cpUpD3MassAverage : FamilyMatrix :=
   d3InvariantAverage cpUpMassSquared
 
 /-- The Reynolds average of the native down-sector mass-squared matrix. -/
-def cpDownD3MassAverage (k : ℝ) : FamilyMatrix :=
+noncomputable def cpDownD3MassAverage (k : ℝ) : FamilyMatrix :=
   d3InvariantAverage (cpDownMassSquared k)
 
 /-- Bilinearity expansion of the matrix commutator. -/
@@ -169,12 +170,12 @@ theorem commutator_add_add (A B C D : FamilyMatrix) :
 
 /-- The part of the native up-sector mass matrix removed by D₃ Reynolds
 averaging. -/
-def cpUpD3BreakingMass : FamilyMatrix :=
+noncomputable def cpUpD3BreakingMass : FamilyMatrix :=
   cpUpMassSquared - cpUpD3MassAverage
 
 /-- The part of the native down-sector mass matrix removed by D₃ Reynolds
 averaging. -/
-def cpDownD3BreakingMass (k : ℝ) : FamilyMatrix :=
+noncomputable def cpDownD3BreakingMass (k : ℝ) : FamilyMatrix :=
   cpDownMassSquared k - cpDownD3MassAverage k
 
 /-- The actual up-sector mass matrix is its invariant core plus its
@@ -224,13 +225,13 @@ theorem cpMassCommutatorMatrix_eq_D3BreakingExpansion (k : ℝ) :
       simp
 
 /-- The singlet projector onto the constant family vector. -/
-def d3SingletProjector : FamilyMatrix :=
+noncomputable def d3SingletProjector : FamilyMatrix :=
   !![(1 : ℂ) / 3, 1 / 3, 1 / 3;
     1 / 3, 1 / 3, 1 / 3;
     1 / 3, 1 / 3, 1 / 3]
 
 /-- The doublet projector onto the sum-zero family subspace. -/
-def d3DoubletProjector : FamilyMatrix :=
+noncomputable def d3DoubletProjector : FamilyMatrix :=
   !![(2 : ℂ) / 3, -(1 / 3 : ℂ), -(1 / 3 : ℂ);
     -(1 / 3 : ℂ), 2 / 3, -(1 / 3 : ℂ);
     -(1 / 3 : ℂ), -(1 / 3 : ℂ), 2 / 3]
@@ -269,7 +270,8 @@ D₃ generators. -/
 theorem d3InvariantNormalForm_isD3Invariant (a b : ℂ) :
     IsD3InvariantMatrix (d3InvariantNormalForm a b) := by
   constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    norm_num [d3Conjugate, d3Next, d3Swap, d3InvariantNormalForm]
+    simp [d3Conjugate, d3Next, d3Swap, d3InvariantNormalForm] <;>
+      norm_num
 
 /-- The ordinary Reynolds projection always lands in the D₃-invariant
 subspace. -/
@@ -321,8 +323,9 @@ theorem cpUpD3MassAverage_eq :
   rw [cpUpD3MassAverage, d3InvariantAverage_eq_normalForm]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [d3AverageDiagonal, d3AverageOffDiagonal,
-      d3InvariantNormalForm, cpUpMassSquared]
+    simp [d3AverageDiagonal, d3AverageOffDiagonal,
+      d3InvariantNormalForm, cpUpMassSquared, Matrix.of_apply] <;>
+      norm_num <;> ring
 
 /-- Exact D₃-invariant core of the parameterized down-sector native
 mass-squared matrix. -/
@@ -363,12 +366,12 @@ theorem cpDownD3MassAverage_isHermitian (k : ℝ) :
 
 /-- The two averaged native mass operators are actual members of the
 Hermitian D₃-invariant mass-operator class. -/
-def cpUpHermitianD3MassOperator : HermitianD3MassOperator where
+noncomputable def cpUpHermitianD3MassOperator : HermitianD3MassOperator where
   matrix := cpUpD3MassAverage
   hermitian := cpUpD3MassAverage_isHermitian
   d3Invariant := d3InvariantAverage_isD3Invariant cpUpMassSquared
 
-def cpDownHermitianD3MassOperator (k : ℝ) : HermitianD3MassOperator where
+noncomputable def cpDownHermitianD3MassOperator (k : ℝ) : HermitianD3MassOperator where
   matrix := cpDownD3MassAverage k
   hermitian := cpDownD3MassAverage_isHermitian k
   d3Invariant := d3InvariantAverage_isD3Invariant (cpDownMassSquared k)
@@ -418,7 +421,8 @@ theorem cpUpMassSquared_not_D3Invariant :
   intro h
   have hentry := congrFun (congrFun h.1 (1 : FamilyIndex))
     (1 : FamilyIndex)
-  norm_num [d3Conjugate, d3Next, cpUpMassSquared] at hentry
+  simp [d3Conjugate, d3Next, cpUpMassSquared] at hentry
+  norm_num at hentry
 
 /-- At the explicit native CP witness `k = -1`, the actual down-sector
 mass-squared matrix is not fixed by the D₃ rotation. -/
@@ -427,7 +431,8 @@ theorem cpDownMassSquared_minus_one_not_D3Invariant :
   intro h
   have hentry := congrFun (congrFun h.1 (1 : FamilyIndex))
     (1 : FamilyIndex)
-  norm_num [d3Conjugate, d3Next, cpDownMassSquared] at hentry
+  simp [d3Conjugate, d3Next, cpDownMassSquared] at hentry
+  norm_num at hentry
 
 /-- Both actual native mass operators at the CP witness break D₃, while their
 Reynolds-invariant cores commute. -/
@@ -459,28 +464,36 @@ theorem cpUpD3MassAverage_singlet_eigenvalue :
     d3AverageDiagonal cpUpMassSquared +
         2 * d3AverageOffDiagonal cpUpMassSquared =
       (11 : ℂ) / 6 := by
-  norm_num [d3AverageDiagonal, d3AverageOffDiagonal, cpUpMassSquared]
+  simp [d3AverageDiagonal, d3AverageOffDiagonal, cpUpMassSquared,
+    Matrix.of_apply]
+  norm_num
 
 /-- The doublet eigenvalue of the averaged up-sector matrix. -/
 theorem cpUpD3MassAverage_doublet_eigenvalue :
     d3AverageDiagonal cpUpMassSquared -
         d3AverageOffDiagonal cpUpMassSquared =
       (67 : ℂ) / 12 := by
-  norm_num [d3AverageDiagonal, d3AverageOffDiagonal, cpUpMassSquared]
+  simp [d3AverageDiagonal, d3AverageOffDiagonal, cpUpMassSquared,
+    Matrix.of_apply]
+  norm_num
 
 /-- At `k = -1`, the singlet eigenvalue of the averaged down-sector matrix. -/
 theorem cpDownD3MassAverage_minus_one_singlet_eigenvalue :
     d3AverageDiagonal (cpDownMassSquared (-1)) +
         2 * d3AverageOffDiagonal (cpDownMassSquared (-1)) =
       (29 : ℂ) / 6 := by
-  norm_num [d3AverageDiagonal, d3AverageOffDiagonal, cpDownMassSquared]
+  simp [d3AverageDiagonal, d3AverageOffDiagonal, cpDownMassSquared,
+    Matrix.of_apply]
+  norm_num
 
 /-- At `k = -1`, the doublet eigenvalue of the averaged down-sector matrix. -/
 theorem cpDownD3MassAverage_minus_one_doublet_eigenvalue :
     d3AverageDiagonal (cpDownMassSquared (-1)) -
         d3AverageOffDiagonal (cpDownMassSquared (-1)) =
       (61 : ℂ) / 12 := by
-  norm_num [d3AverageDiagonal, d3AverageOffDiagonal, cpDownMassSquared]
+  simp [d3AverageDiagonal, d3AverageOffDiagonal, cpDownMassSquared,
+    Matrix.of_apply]
+  norm_num
 
 end D3InvariantMasses
 end Physics

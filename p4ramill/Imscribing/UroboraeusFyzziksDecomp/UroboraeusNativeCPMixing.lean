@@ -41,36 +41,36 @@ def cpBranchCouplings (k : ℝ) : NativeFourSectorCouplings where
   neutrino := ⟨-1, (k : ℂ), Complex.I⟩
 
 /-- Up-sector native Yukawa matrix in the selected slice. -/
-def cpUpYukawa : FamilyMatrix :=
+noncomputable def cpUpYukawa : FamilyMatrix :=
   nativeYukawa (cpBranchCouplings 0) .up
 
 /-- Down-sector native Yukawa matrix, retaining the variable real `120`
 coefficient. -/
-def cpDownYukawa (k : ℝ) : FamilyMatrix :=
+noncomputable def cpDownYukawa (k : ℝ) : FamilyMatrix :=
   nativeYukawa (cpBranchCouplings k) .down
 
 /-- Explicit up-sector Hermitian mass-squared matrix. -/
-def cpUpMassSquared : FamilyMatrix :=
+noncomputable def cpUpMassSquared : FamilyMatrix :=
   !![ (17 : ℂ) / 4, (1 : ℂ) / 4, -2;
       (1 : ℂ) / 4, (17 : ℂ) / 4, -2;
       -2, -2, (9 : ℂ) / 2 ]
 
 /-- Explicit down-sector Hermitian mass-squared matrix. -/
-def cpDownMassSquared (k : ℝ) : FamilyMatrix :=
+noncomputable def cpDownMassSquared (k : ℝ) : FamilyMatrix :=
   !![ (17 : ℂ) / 4, (k : ℂ) / 2 + (1 : ℂ) / 4, 0;
       (k : ℂ) / 2 + (1 / 4 : ℂ), (k : ℂ)^2 + (k : ℂ) + (17 : ℂ) / 4,
         -4 * Complex.I * (k : ℂ);
       0, 4 * Complex.I * (k : ℂ), (k : ℂ)^2 - (k : ℂ) + (9 : ℂ) / 2 ]
 
 /-- The commutator of the two native-derived Hermitian mass-squared matrices. -/
-def cpMassCommutator (k : ℝ) : FamilyMatrix :=
+noncomputable def cpMassCommutator (k : ℝ) : FamilyMatrix :=
   nativeSectorMassSquared (cpBranchCouplings k) .up *
       nativeSectorMassSquared (cpBranchCouplings k) .down -
     nativeSectorMassSquared (cpBranchCouplings k) .down *
       nativeSectorMassSquared (cpBranchCouplings k) .up
 
 /-- Closed-form commutator matrix on this one-parameter slice. -/
-def cpMassCommutatorMatrix (k : ℝ) : FamilyMatrix :=
+noncomputable def cpMassCommutatorMatrix (k : ℝ) : FamilyMatrix :=
   !![ 0, (k : ℂ) * ((k : ℂ) + 1 - 32 * Complex.I) / 4,
         (k : ℂ) * (-2 * (k : ℂ) + 3 - Complex.I);
       (k : ℂ) * (-(k : ℂ) - 1 - 32 * Complex.I) / 4,
@@ -97,29 +97,36 @@ theorem cpDown120Channel_eq_zero_iff (k : ℝ) :
     exact_mod_cast h
 
 /-- The native up-sector mass-squared matrix evaluates to the displayed
-constant matrix. -/
-theorem native_cpUpMassSquared_eq :
-    nativeSectorMassSquared (cpBranchCouplings 0) .up = cpUpMassSquared := by
+constant matrix.  The `up` couplings do not depend on `k`. -/
+theorem native_cpUpMassSquared_eq (k : ℝ) :
+    nativeSectorMassSquared (cpBranchCouplings k) .up = cpUpMassSquared := by
+  simp only [nativeSectorMassSquared, nativeYukawa, sectorCouplings,
+    cpBranchCouplings]
+  rw [nativeCarrierYukawaMatrix_entries]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [nativeSectorMassSquared, nativeYukawa, sectorCouplings,
-      cpBranchCouplings, nativeCarrierYukawaMatrix, nativeSymmetricChannel,
-      nativeAlternatingChannel, cpUpMassSquared, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Fin.sum_univ_succ] <;> ring
+    simp [cpUpMassSquared, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Matrix.of_apply, Fin.sum_univ_three, map_sub, map_div₀, map_neg,
+      map_ofNat, map_one, map_zero, map_mul, map_add,
+      Complex.conj_ofReal, Complex.conj_I] <;>
+    norm_num
 
 /-- The native down-sector mass-squared matrix evaluates to the displayed
 quadratic matrix. -/
 theorem native_cpDownMassSquared_eq (k : ℝ) :
     nativeSectorMassSquared (cpBranchCouplings k) .down = cpDownMassSquared k := by
+  simp only [nativeSectorMassSquared, nativeYukawa, sectorCouplings,
+    cpBranchCouplings]
+  rw [nativeCarrierYukawaMatrix_entries]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [nativeSectorMassSquared, nativeYukawa, sectorCouplings,
-      cpBranchCouplings, nativeCarrierYukawaMatrix, nativeSymmetricChannel,
-      nativeAlternatingChannel, cpDownMassSquared, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Fin.sum_univ_succ,
+    simp [cpDownMassSquared, Matrix.mul_apply, Matrix.conjTranspose_apply,
+      Matrix.of_apply, Fin.sum_univ_three, map_sub, map_div₀, map_neg,
+      map_ofNat, map_one, map_zero, map_mul, map_add,
       Complex.conj_ofReal, Complex.conj_I] <;>
-    push_cast <;> ring
+    norm_num [Complex.I_sq] <;> ring_nf <;> norm_num [Complex.I_sq] <;> ring
 
+set_option maxHeartbeats 1000000 in
 /-- Exact closed form for the mass commutator. -/
 theorem cpMassCommutator_eq (k : ℝ) :
     cpMassCommutator k = cpMassCommutatorMatrix k := by
@@ -127,10 +134,11 @@ theorem cpMassCommutator_eq (k : ℝ) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [cpUpMassSquared, cpDownMassSquared, cpMassCommutatorMatrix,
-      Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+      Matrix.mul_apply, Matrix.of_apply, Fin.sum_univ_three] <;>
+    norm_num [Complex.I_sq] <;> ring_nf <;> norm_num [Complex.I_sq] <;> ring
 
 /-- The CP-odd cubic trace computed from the actual native mass commutator. -/
-def nativeCPTrace (k : ℝ) : ℂ :=
+noncomputable def nativeCPTrace (k : ℝ) : ℂ :=
   Matrix.trace (cpMassCommutator k * cpMassCommutator k * cpMassCommutator k)
 
 /-- Exact polynomial factorization of the native CP-odd trace. -/
@@ -140,8 +148,7 @@ theorem nativeCPTrace_eq (k : ℝ) :
   rw [nativeCPTrace, cpMassCommutator_eq]
   simp [cpMassCommutatorMatrix, Matrix.trace, Matrix.mul_apply,
     Fin.sum_univ_succ]
-  push_cast
-  ring
+  push_cast <;> ring_nf <;> norm_num [Complex.I_pow_three] <;> ring
 
 /-- If the down-sector native `120` coefficient vanishes, the selected
 CP-odd cubic trace vanishes. -/
@@ -169,6 +176,7 @@ theorem nativeCPTrace_at_minus_one :
     nativeCPTrace (-1) = -2976 * Complex.I := by
   rw [nativeCPTrace_eq]
   norm_num
+  ring
 
 /-- The exact witness is nonzero. -/
 theorem nativeCPTrace_at_minus_one_ne_zero :
@@ -197,7 +205,7 @@ theorem nativeCPTrace_ne_zero_forces_mass_mixing (k : ℝ)
 /-- At `k = -1`, the down-sector `120` channel is nonzero. -/
 theorem cpDown120_at_minus_one_ne_zero :
     cpDown120Channel (-1) ≠ 0 := by
-  rw [cpDown120Channel_eq_zero_iff]
+  rw [ne_eq, cpDown120Channel_eq_zero_iff]
   norm_num
 
 /-- The concrete CP witness has a nonzero down-sector `120` channel. -/
