@@ -237,7 +237,9 @@ def factor(args, selected=None, source_override=None):
           {'runtime': str(selected), 'source': str(source), 'source_bits': n.bit_length(),
            'seconds': args.seconds, 'GFE_WORKERS': args.workers, 'input_boundary': 'N alone'})
     stream = sys.stderr if args.json else sys.stdout
-    print(f'Organism: {n.bit_length()}-bit N; limit {args.seconds}s; shared workers {args.workers}\nRun: {out}', file=stream, flush=True)
+    print(f'Organism: {n.bit_length()}-bit N; limit '
+          f'{"none (run to closure)" if args.seconds <= 0 else f"{args.seconds}s"}; '
+          f'shared workers {args.workers}\nRun: {out}', file=stream, flush=True)
     env = os.environ.copy();env['GFE_WORKERS'] = str(args.workers)
     command = [sys.executable, str(KERNEL / 'organism/run_factor.py'), '--runtime', str(selected),
                '--source', str(source), '--out', str(out), '--seconds', str(args.seconds)]
@@ -415,7 +417,7 @@ def main(argv=None):
     p = sub.add_parser('factor', help='run the organism from N alone', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     p.add_argument('N', nargs='?', help='odd decimal N, at least 128 bits');p.add_argument('--source', type=Path, help='N-only decimal file')
     p.add_argument('--runtime', type=Path, help='built runtime; otherwise use selected/latest runtime');p.add_argument('--out', type=Path, help='fresh output directory; otherwise timestamped')
-    p.add_argument('--seconds', type=positive, default=600, help='native execution budget in seconds');p.add_argument('--workers', type=int, choices=range(1, 9), default=8, help='workers inside the shared witness computation')
+    p.add_argument('--seconds', type=int, default=600, help='native execution budget in seconds; 0 = no limit, run to closure');p.add_argument('--workers', type=int, choices=range(1, 9), default=8, help='workers inside the shared witness computation')
     p.add_argument('--json', action='store_true')
     p = sub.add_parser('grow', help='run the native growing body, with VGI attached by default', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     p.add_argument('--steps', type=int, default=12, help='growth steps; zero reads the initial body')
@@ -445,6 +447,8 @@ def main(argv=None):
         if name == 'restart':
             p.add_argument('--seconds', type=positive, default=600);p.add_argument('--workers', type=int, choices=range(1, 9), default=8)
             p.add_argument('--out', type=Path);p.add_argument('--json', action='store_true')
+    p = sub.add_parser('pixels', help='watch the organism grow as pixels: replay|live|grow (see organism/pixels.py)')
+    p.add_argument('pixels_args', nargs=argparse.REMAINDER, help='arguments passed through to pixels.py')
     p = sub.add_parser('check', help='check native organism and its arithmetic/re-entry components')
     p.add_argument('--component', choices=['all', 'native', 'continuation', 'cli', 'arithmetic', 'roots', 'phase', 'reentry'], default='all');p.add_argument('--out', type=Path)
     args = parser.parse_args(argv)
@@ -469,6 +473,10 @@ def main(argv=None):
             if args.component in ['all', 'cli']:
                 subprocess.run([sys.executable, str(KERNEL / 'organism/verify_cli.py'),
                                 '--out', str(destination / 'cli')], cwd=WORK, check=True)
+        elif args.command == 'pixels':
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import pixels
+            return pixels.main(args.pixels_args)
         elif args.command == 'stop':stop(run_path(args.run))
         elif args.command == 'restart':
             path = run_path(args.run);report = state(path)
