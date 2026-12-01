@@ -42,7 +42,10 @@ class organism_life_task final : public organism_task {
     }
 
     static size_t parse_count(std::string const & text, char const * field) {
-        if (text.empty()) throw std::invalid_argument(std::string("missing LIFE ") + field);
+        if (text.empty() || !std::all_of(text.begin(), text.end(), [](char c) {
+                return c >= '0' && c <= '9';
+            }))
+            throw std::invalid_argument(std::string("invalid LIFE ") + field);
         size_t used = 0;
         unsigned long long value = 0;
         try { value = std::stoull(text, &used); }
