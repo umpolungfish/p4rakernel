@@ -28,6 +28,9 @@ opaque attachVGI (body : @& Body) (library : @& String) : IO Unit
 @[extern "lean_organism_attach_factor"]
 opaque attachFactor (body : @& Body) (source : @& String) (library : @& String) : IO Unit
 
+@[extern "lean_organism_attach_life"]
+opaque attachLife (body : @& Body) (configuration : @& String) : IO Unit
+
 @[extern "lean_organism_task_closed"]
 opaque taskClosed (body : @& Body) : IO Bool
 
