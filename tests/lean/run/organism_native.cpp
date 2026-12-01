@@ -1,5 +1,7 @@
 #include "kernel/inclosure.h"
+#include "kernel/organism_life.h"
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <fstream>
 #include <string>
@@ -106,7 +108,7 @@ int main(int argc, char ** argv) {
         require(x.conflation().mask()==chain[4-i],"C-palindromic native ascent");
         require(x.hasT==(i>=2),"TF designation precedes glut");
     }
-    if (argc == 2) {
+    if (argc >= 2) {
         std::ifstream oracle(argv[1]);
         require(static_cast<bool>(oracle), "canonical Lean oracle missing");
         std::string kind;
@@ -141,6 +143,37 @@ int main(int argc, char ** argv) {
         }
         require(rows == 272, "canonical Lean oracle coverage incomplete");
         std::cout << "canonical_Lean_rows=" << rows << '\n';
+    }
+    if (argc == 3) {
+        std::ifstream life_oracle(argv[2]);
+        require(static_cast<bool>(life_oracle), "Lean SIXTEEN_3 LIFE oracle missing");
+        organism_life_task task(
+            "SIXTEEN3-LIFE/1\ngenerations=4\nboundary=dead\n000\n222\n000\n");
+        std::string kind, masks;
+        unsigned generation = 0;
+        while (life_oracle >> kind) {
+            unsigned observed_generation = 0;
+            life_oracle >> observed_generation >> masks;
+            require(static_cast<bool>(life_oracle) && kind == "life",
+                    "malformed Lean LIFE oracle row");
+            require(observed_generation == generation,
+                    "Lean LIFE oracle generations are not consecutive");
+            if (generation != 0) task.advance(4);
+            std::stringstream values(masks);
+            std::string token;
+            size_t index = 0;
+            while (std::getline(values, token, ',')) {
+                require(index < task.cells().size(), "Lean LIFE row is too wide");
+                require(static_cast<unsigned>(std::stoul(token)) == task.cells()[index].mask(),
+                        "native SIXTEEN_3 LIFE differs from Lean generation oracle");
+                ++index;
+            }
+            require(index == task.cells().size(), "Lean LIFE row has wrong width");
+            ++generation;
+        }
+        require(generation == 5 && task.generation() == 4,
+                "Lean LIFE oracle did not cover generations 0..4");
+        std::cout << "Lean_SIXTEEN3_LIFE_generations=" << task.generation() << '\n';
     }
     unsigned changed_actions = 0;
     unsigned changed_program_actions = 0;
