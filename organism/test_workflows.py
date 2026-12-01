@@ -126,6 +126,22 @@ for name, arguments, message in [
     result = call(name, [binary] + arguments, expected=1)
     assert message in (result.stdout + result.stderr).decode(errors='replace'), name
 
+
+life_configuration = out / 'sixteen3-life.config'
+life_configuration.write_text(
+    'SIXTEEN3-LIFE/1\ngenerations=4\nboundary=dead\n000\n222\n000\n')
+life_run = call('sixteen3_life_with_vgi',
+                [binary, '4', '0', library, life_configuration])
+life_value = json.loads(life_run.stdout)
+life_task = life_value['task']
+assert life_value['source'] == 0 and life_task['schema'] == 'sixteen3-life-v1'
+assert life_task['generation'] == life_task['generation_limit'] == 4
+assert life_task['cells'] == [0, 0, 0, 2, 2, 2, 0, 0, 0]
+assert life_task['births'] == [0, 0, 0, 0]
+assert sum(len(action['task_operations']) for action in life_value['actions']) == 4
+assert all(op['learning_context_tokens'] for action in life_value['actions']
+           for op in action['task_operations'])
+
 prior_receipt = (runtime / 'receipt.json').read_bytes()
 reuse = call('reject_receipt_overwrite', ['python3', ROOT / 'tests/kernel_features/verify_organism.py', '--out', runtime], expected=1)
 assert b'already exists' in reuse.stdout + reuse.stderr
