@@ -50,6 +50,30 @@ theorem phaseUnitRight (p : Parameters) :
     p.phase * star p.phase = star p.phase * p.phase := mul_comm _ _
     _ = 1 := p.phaseUnit
 
+theorem phase_ne_zero (p : Parameters) : p.phase ≠ 0 := by
+  intro h
+  have h1 := phaseUnitRight p
+  rw [h, zero_mul] at h1
+  simp at h1
+
+/-- The conjugate of the phase is its inverse, so paired products cancel. -/
+theorem starPhase_eq_inv (p : Parameters) :
+    (starRingEnd ℂ) p.phase = (p.phase)⁻¹ := by
+  have h : (starRingEnd ℂ) p.phase = star p.phase := rfl
+  rw [h]
+  exact eq_inv_of_mul_eq_one_left (p.phaseUnit)
+
+/-- Pair the phase with its conjugate around an arbitrary factor. -/
+theorem phaseStarMul (p : Parameters) (r : ℂ) :
+    p.phase * r * star p.phase = r := by
+  rw [mul_assoc, mul_comm r (star p.phase), ← mul_assoc, phaseUnitRight p,
+    one_mul]
+
+/-- Pair the conjugate with the phase around an arbitrary factor. -/
+theorem starPhaseMul (p : Parameters) (r : ℂ) :
+    star p.phase * r * p.phase = r := by
+  rw [mul_assoc, mul_comm r p.phase, ← mul_assoc, p.phaseUnit, one_mul]
+
 /-- The standard PDG three-family CKM matrix, with family indices `0,1,2`.
 
 The convention is
@@ -97,10 +121,12 @@ theorem rowPairing_swap (V : Family → Family → ℂ) (i j : Family) :
 theorem matrix_rowPairing_00 (p : Parameters) :
     rowPairing (matrix p) 0 0 =
       (((p.c12 ^ 2 + p.s12 ^ 2) * p.c13 ^ 2 + p.s13 ^ 2 : ℝ) : ℂ) := by
-  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, star_mul,
+  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul, star_mul,
     mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 theorem matrix_rowPairing_01 (p : Parameters) :
     rowPairing (matrix p) 0 1 =
@@ -123,30 +149,36 @@ theorem matrix_rowPairing_11 (p : Parameters) :
       (((p.c12 ^ 2 + p.s12 ^ 2) *
         (p.c23 ^ 2 + p.s23 ^ 2 * p.s13 ^ 2) +
         p.s23 ^ 2 * p.c13 ^ 2 : ℝ) : ℂ) := by
-  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, star_add,
+  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul, star_add,
     star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 theorem matrix_rowPairing_12 (p : Parameters) :
     rowPairing (matrix p) 1 2 =
       ((p.s23 * p.c23 : ℝ) : ℂ) *
         (((p.s13 ^ 2 * (p.c12 ^ 2 + p.s12 ^ 2) -
           (p.c12 ^ 2 + p.s12 ^ 2) + p.c13 ^ 2 : ℝ) : ℂ)) := by
-  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, star_add,
+  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul, star_add,
     star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 theorem matrix_rowPairing_22 (p : Parameters) :
     rowPairing (matrix p) 2 2 =
       (((p.c12 ^ 2 + p.s12 ^ 2) *
         (p.s23 ^ 2 + p.c23 ^ 2 * p.s13 ^ 2) +
         p.c23 ^ 2 * p.c13 ^ 2 : ℝ) : ℂ) := by
-  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, star_add,
+  simp [rowPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul, star_add,
     star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 /-! ### The CKM matrix is unitary -/
 
@@ -171,7 +203,7 @@ theorem matrix_isUnitary (p : Parameters) : IsUnitary (matrix p) := by
           p.c23 ^ 2 + p.s23 ^ 2 * (p.s13 ^ 2 + p.c13 ^ 2) := by
             rw [p.norm12]
             ring
-      _ = p.c23 ^ 2 + p.s23 ^ 2 := by rw [h13rev]
+      _ = p.c23 ^ 2 + p.s23 ^ 2 := by rw [h13rev, mul_one]
       _ = 1 := p.norm23
   have h22 :
       (p.c12 ^ 2 + p.s12 ^ 2) *
@@ -184,31 +216,49 @@ theorem matrix_isUnitary (p : Parameters) : IsUnitary (matrix p) := by
           p.s23 ^ 2 + p.c23 ^ 2 * (p.s13 ^ 2 + p.c13 ^ 2) := by
             rw [p.norm12]
             ring
-      _ = p.s23 ^ 2 + p.c23 ^ 2 := by rw [h13rev]
+      _ = p.s23 ^ 2 + p.c23 ^ 2 := by rw [h13rev, mul_one]
       _ = 1 := by rw [add_comm]; exact p.norm23
   have h12zero :
       p.s13 ^ 2 * (p.c12 ^ 2 + p.s12 ^ 2) -
         (p.c12 ^ 2 + p.s12 ^ 2) + p.c13 ^ 2 = 0 := by
     rw [p.norm12]
     nlinarith [p.norm13]
-  fin_cases i <;> fin_cases j
-  · rw [matrix_rowPairing_00]
+  fin_cases i <;> fin_cases j <;> beta_reduce
+  · show rowPairing (matrix p) (0 : Family) (0 : Family) =
+      if (0 : Family) = (0 : Family) then 1 else 0
+    rw [matrix_rowPairing_00]
     simpa using (congrArg (fun x : ℝ => (x : ℂ)) h00)
-  · rw [matrix_rowPairing_01, p.norm12]
+  · show rowPairing (matrix p) (0 : Family) (1 : Family) =
+      if (0 : Family) = (1 : Family) then 1 else 0
+    rw [matrix_rowPairing_01, p.norm12]
     simp
-  · rw [matrix_rowPairing_02, p.norm12]
+  · show rowPairing (matrix p) (0 : Family) (2 : Family) =
+      if (0 : Family) = (2 : Family) then 1 else 0
+    rw [matrix_rowPairing_02, p.norm12]
     simp
-  · rw [rowPairing_swap, matrix_rowPairing_01]
+  · show rowPairing (matrix p) (1 : Family) (0 : Family) =
+      if (1 : Family) = (0 : Family) then 1 else 0
+    rw [rowPairing_swap, matrix_rowPairing_01]
     simp [p.norm12]
-  · rw [matrix_rowPairing_11]
+  · show rowPairing (matrix p) (1 : Family) (1 : Family) =
+      if (1 : Family) = (1 : Family) then 1 else 0
+    rw [matrix_rowPairing_11]
     simpa using (congrArg (fun x : ℝ => (x : ℂ)) h11)
-  · rw [matrix_rowPairing_12, h12zero]
+  · show rowPairing (matrix p) (1 : Family) (2 : Family) =
+      if (1 : Family) = (2 : Family) then 1 else 0
+    rw [matrix_rowPairing_12, h12zero]
     simp
-  · rw [rowPairing_swap, matrix_rowPairing_02]
+  · show rowPairing (matrix p) (2 : Family) (0 : Family) =
+      if (2 : Family) = (0 : Family) then 1 else 0
+    rw [rowPairing_swap, matrix_rowPairing_02]
     simp [p.norm12]
-  · rw [rowPairing_swap, matrix_rowPairing_12, h12zero]
+  · show rowPairing (matrix p) (2 : Family) (1 : Family) =
+      if (2 : Family) = (1 : Family) then 1 else 0
+    rw [rowPairing_swap, matrix_rowPairing_12, h12zero]
     simp
-  · rw [matrix_rowPairing_22]
+  · show rowPairing (matrix p) (2 : Family) (2 : Family) =
+      if (2 : Family) = (2 : Family) then 1 else 0
+    rw [matrix_rowPairing_22]
     simpa using (congrArg (fun x : ℝ => (x : ℂ)) h22)
 
 /-! ### Explicit column-pairing expansions and right unitarity -/
@@ -233,20 +283,24 @@ theorem matrix_columnPairing_00 (p : Parameters) :
       (((p.c12 ^ 2 * (p.c13 ^ 2 + p.s13 ^ 2 *
         (p.c23 ^ 2 + p.s23 ^ 2)) +
         p.s12 ^ 2 * (p.c23 ^ 2 + p.s23 ^ 2) : ℝ) : ℂ)) := by
-  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight,
+  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul,
     star_add, star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 theorem matrix_columnPairing_01 (p : Parameters) :
     columnPairing (matrix p) 0 1 =
       ((p.c12 * p.s12 : ℝ) : ℂ) *
         (((p.c13 ^ 2 + p.s13 ^ 2 * (p.c23 ^ 2 + p.s23 ^ 2) -
           (p.c23 ^ 2 + p.s23 ^ 2) : ℝ) : ℂ)) := by
-  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight,
+  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul,
     star_add, star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 theorem matrix_columnPairing_02 (p : Parameters) :
     columnPairing (matrix p) 0 2 =
@@ -262,10 +316,12 @@ theorem matrix_columnPairing_11 (p : Parameters) :
       (((p.s12 ^ 2 * (p.c13 ^ 2 + p.s13 ^ 2 *
         (p.c23 ^ 2 + p.s23 ^ 2)) +
         p.c12 ^ 2 * (p.c23 ^ 2 + p.s23 ^ 2) : ℝ) : ℂ)) := by
-  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight,
+  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul,
     star_add, star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 theorem matrix_columnPairing_12 (p : Parameters) :
     columnPairing (matrix p) 1 2 =
@@ -279,10 +335,12 @@ theorem matrix_columnPairing_12 (p : Parameters) :
 theorem matrix_columnPairing_22 (p : Parameters) :
     columnPairing (matrix p) 2 2 =
       (((p.s13 ^ 2 + p.c13 ^ 2 * (p.c23 ^ 2 + p.s23 ^ 2) : ℝ) : ℂ)) := by
-  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight,
+  simp [columnPairing, matrix, p.phaseUnit, phaseUnitRight, phaseStarMul, starPhaseMul,
     star_add, star_mul, mul_comm, mul_left_comm, mul_assoc]
   push_cast
-  ring
+  have hne := phase_ne_zero p
+  rw [starPhase_eq_inv] <;>
+    (field_simp; try ring)
 
 /-- The explicitly parameterized CKM matrix has orthonormal columns:
 `Vᴴ V = I`.  This is proved independently by all six column pairings. -/
@@ -324,24 +382,43 @@ theorem matrix_hasOrthonormalColumns (p : Parameters) :
   have hoff02 : p.c23 ^ 2 + p.s23 ^ 2 - 1 = 0 := by
     rw [p.norm23]
     ring
-  fin_cases i <;> fin_cases j
-  · rw [matrix_columnPairing_00]
+  intro i j
+  fin_cases i <;> fin_cases j <;> beta_reduce
+  · show columnPairing (matrix p) (0 : Family) (0 : Family) =
+      if (0 : Family) = (0 : Family) then 1 else 0
+    rw [matrix_columnPairing_00]
     exact congrArg (fun x : ℝ => (x : ℂ)) h00
-  · rw [matrix_columnPairing_01, hoff01]
+  · show columnPairing (matrix p) (0 : Family) (1 : Family) =
+      if (0 : Family) = (1 : Family) then 1 else 0
+    rw [matrix_columnPairing_01, hoff01]
     simp
-  · rw [matrix_columnPairing_02, hoff02]
+  · show columnPairing (matrix p) (0 : Family) (2 : Family) =
+      if (0 : Family) = (2 : Family) then 1 else 0
+    rw [matrix_columnPairing_02, hoff02]
     simp
-  · rw [columnPairing_swap, matrix_columnPairing_01, hoff01]
+  · show columnPairing (matrix p) (1 : Family) (0 : Family) =
+      if (1 : Family) = (0 : Family) then 1 else 0
+    rw [columnPairing_swap, matrix_columnPairing_01, hoff01]
     simp
-  · rw [matrix_columnPairing_11]
+  · show columnPairing (matrix p) (1 : Family) (1 : Family) =
+      if (1 : Family) = (1 : Family) then 1 else 0
+    rw [matrix_columnPairing_11]
     exact congrArg (fun x : ℝ => (x : ℂ)) h11
-  · rw [matrix_columnPairing_12, hoff02]
+  · show columnPairing (matrix p) (1 : Family) (2 : Family) =
+      if (1 : Family) = (2 : Family) then 1 else 0
+    rw [matrix_columnPairing_12, hoff02]
     simp
-  · rw [columnPairing_swap, matrix_columnPairing_02, hoff02]
+  · show columnPairing (matrix p) (2 : Family) (0 : Family) =
+      if (2 : Family) = (0 : Family) then 1 else 0
+    rw [columnPairing_swap, matrix_columnPairing_02, hoff02]
     simp
-  · rw [columnPairing_swap, matrix_columnPairing_12, hoff02]
+  · show columnPairing (matrix p) (2 : Family) (1 : Family) =
+      if (2 : Family) = (1 : Family) then 1 else 0
+    rw [columnPairing_swap, matrix_columnPairing_12, hoff02]
     simp
-  · rw [matrix_columnPairing_22]
+  · show columnPairing (matrix p) (2 : Family) (2 : Family) =
+      if (2 : Family) = (2 : Family) then 1 else 0
+    rw [matrix_columnPairing_22]
     exact congrArg (fun x : ℝ => (x : ℂ)) h22
 
 /-- The CKM parameterization satisfies both row and column unitarity. -/
@@ -380,12 +457,21 @@ theorem quartet_rephasing_invariant
     intro i
     rw [mul_comm]
     exact hright i
-  simp [quartetOfMatrix, rephaseMatrix, star_mul, hleft, hright,
-    hleft', hright', mul_comm, mul_left_comm, mul_assoc]
+  simp only [quartetOfMatrix, rephaseMatrix, star_mul]
+  linear_combination
+    (V 0 0 * V 1 1 * star (V 0 1) * star (V 1 0)) * hleft' 0 +
+      (V 0 0 * V 1 1 * star (V 0 1) * star (V 1 0) *
+        (left 0 * star (left 0))) * hright' 0 +
+      (V 0 0 * V 1 1 * star (V 0 1) * star (V 1 0) *
+        (left 0 * star (left 0)) * (right 0 * star (right 0))) *
+        hleft' 1 +
+      (V 0 0 * V 1 1 * star (V 0 1) * star (V 1 0) *
+        (left 0 * star (left 0)) * (right 0 * star (right 0)) *
+        (left 1 * star (left 1))) * hright' 1
 
 /-- The imaginary part of the CKM quartet, represented algebraically as
 `(Q - conj Q)/(2i)`. -/
-def jarlskogCKM (p : Parameters) : ℂ :=
+noncomputable def jarlskogCKM (p : Parameters) : ℂ :=
   (quartet p - star (quartet p)) / ((2 : ℂ) * Complex.I)
 
 /-- The parameterized CP invariant does not change under independent unitary
@@ -404,7 +490,7 @@ theorem quartet_skew_formula (p : Parameters) :
       (((p.c12 * p.s12 * p.c13 ^ 2 * p.s23 * p.c23 * p.s13 *
         (p.c12 ^ 2 + p.s12 ^ 2) : ℝ) : ℂ)) *
         (p.phase - star p.phase) := by
-  simp [quartet, matrix, star_mul, star_add, mul_comm,
+  simp [quartet, quartetOfMatrix, matrix, star_mul, star_add, mul_comm,
     mul_left_comm, mul_assoc]
   push_cast
   ring
@@ -421,6 +507,7 @@ theorem jarlskogCKM_parameterization (p : Parameters) :
   unfold jarlskogCKM
   rw [quartet_skew_formula, p.norm12, p.phaseImag]
   field_simp [Complex.I_ne_zero]
+  push_cast
   ring
 
 /-- The parameterized CKM Jarlskog invariant is real. -/

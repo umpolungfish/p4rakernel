@@ -25,6 +25,19 @@ namespace Uroboraeus.Physics.CanonicalFock
 def matrixUnit (i j : Mode) : Module.End ℂ State :=
   createEnd i * annihilateEnd j
 
+private theorem endSmulMulAssoc (r : ℂ) (x y : Module.End ℂ State) :
+    (r • x) * y = r • (x * y) := rfl
+
+private theorem endMulSmulComm (r : ℂ) (x y : Module.End ℂ State) :
+    x * (r • y) = r • (x * y) := by
+  ext z
+  simp
+
+private theorem endNegOneSmul (x : Module.End ℂ State) :
+    (-1 : ℂ) • x = -x := by
+  ext z
+  simp
+
 /-- The number-conserving `gl(5)` matrix units are quadratic in the ten
     Majorana generators.  This is the explicit Fock-space bridge from the
     number-conserving action to the even Clifford algebra. -/
@@ -135,12 +148,10 @@ theorem matrixUnit_commutator (i j k l : Mode) :
             = createEnd k * createEnd i * (annihilateEnd l * annihilateEnd j) :=
           mul_assoc _ _ _
         rw [h2, hAnnihilate]
-        set_option pp.explicit true in trace_state
-        first
-        | (rw [neg_mul, neg_neg, mul_neg]; exact add_neg_self)
-        | (simp only [neg_mul, neg_neg, mul_neg]; exact add_neg_self)
-        | (simp only [neg_one_smul, neg_mul, mul_neg, neg_neg, mul_assoc]; abel)
-        | (set_option pp.explicit true in trace_state)
+        refine LinearMap.ext fun z => ?_
+        simp only [LinearMap.add_apply, Module.End.mul_apply, LinearMap.neg_apply,
+          LinearMap.map_neg, LinearMap.zero_apply, neg_neg]
+        ring
       have hExpansion :
           createEnd i *
               ((if j = k then (1 : Module.End ℂ State) else 0) -
@@ -153,14 +164,18 @@ theorem matrixUnit_commutator (i j k l : Mode) :
               (-(createEnd i * createEnd k * annihilateEnd j * annihilateEnd l) +
                 createEnd k * createEnd i * annihilateEnd l * annihilateEnd j) := by
         by_cases hjk' : j = k <;> by_cases hli' : l = i <;>
-          simp [matrixUnit, hjk', hli', smul_smul, neg_one_smul,
-            smul_mul_assoc, mul_smul_comm] <;>
+          simp [matrixUnit, hjk', hli'] <;>
+          (try simp only [sub_eq_add_neg, ← endNegOneSmul]) <;>
+          (try simp only [add_mul, mul_add, one_mul, smul_add, endSmulMulAssoc,
+            endMulSmulComm]) <;>
+          (try simp only [endNegOneSmul, neg_neg, mul_assoc, add_neg_cancel]) <;>
           first
-          | (simp only [neg_one_smul, add_mul, one_mul, mul_add, neg_mul, mul_neg,
-              neg_neg, mul_assoc]; abel)
-          | (simp only [add_mul, one_mul, mul_add, neg_mul, mul_neg, neg_neg,
-              mul_assoc]; abel)
-          | (set_option pp.explicit true in trace_state)
+          | rfl
+          | (refine LinearMap.ext fun z => ?_
+             simp only [LinearMap.add_apply, Module.End.one_apply, Module.End.mul_apply,
+               LinearMap.neg_apply, LinearMap.map_sub]
+             ring)
+          | noncomm_ring
       calc
         _ = ((if j = k then matrixUnit i l else 0) -
               (if l = i then matrixUnit k j else 0)) +
@@ -599,9 +614,7 @@ theorem even_basis_block_classification (s : EvenBasis) :
     (colorCount s.1 = 3 ∧ weakCount s.1 = 1) := by
   rcases s with ⟨s, hs⟩
   fin_cases s <;>
-    first
-    | (norm_num [colorCount, weakCount]; decide)
-    | (simp only [colorCount, weakCount]; decide)
+    simp [colorCount, weakCount] at hs ⊢
 
 /-- All six one-generation matter blocks are subspaces of the chiral
     sixteen-dimensional sector. -/
@@ -842,13 +855,8 @@ theorem color_chevalley_h1_e1 :
 /-- `[h₁,f₁] = -2f₁`. -/
 theorem color_chevalley_h1_f1 :
     commutator colorH1 colorF1 = (-2 : ℂ) • colorF1 := by
-  have hscal : ((-1:ℂ) • (2:ℂ)) = (-2:ℂ) := by norm_num
   simp [colorH1, colorF1, commutator_sub_left, matrixUnit_commutator]
-  all_goals (set_option pp.explicit true in trace_state)
-  all_goals
-    first
-    | rw [hscal]
-    | noncomm_ring
+  all_goals module
 
 /-- `[h₂,e₂] = 2e₂`. -/
 theorem color_chevalley_h2_e2 :
@@ -860,10 +868,7 @@ theorem color_chevalley_h2_e2 :
 theorem color_chevalley_h2_f2 :
     commutator colorH2 colorF2 = (-2 : ℂ) • colorF2 := by
   simp [colorH2, colorF2, commutator_sub_left, matrixUnit_commutator]
-  <;> first
-    | (have h : ((-1:ℂ) • (2:ℂ)) = (-2:ℂ) := by norm_num; rw [h])
-    | noncomm_ring
-    | (set_option pp.explicit true in trace_state)
+  all_goals module
 
 /-- The off-diagonal Cartan entries are the `A₂` Cartan matrix entries. -/
 theorem color_chevalley_h1_e2 :
@@ -983,10 +988,7 @@ theorem weak_chevalley_h_e :
 theorem weak_chevalley_h_f :
     commutator weakH weakF = (-2 : ℂ) • weakF := by
   simp [weakH, weakF, commutator_sub_left, matrixUnit_commutator]
-  <;> first
-    | (have h : ((-1:ℂ) • (2:ℂ)) = (-2:ℂ) := by norm_num; rw [h])
-    | noncomm_ring
-    | (set_option pp.explicit true in trace_state)
+  all_goals module
 
 theorem weak_chevalley_e_f :
     commutator weakE weakF = weakH := by

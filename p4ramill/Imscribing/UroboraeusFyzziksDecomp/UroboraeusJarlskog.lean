@@ -76,7 +76,7 @@ theorem massCommutatorCubeTrace_cycle_formula
 /-- The down-sector Jarlskog scalar associated with a Hermitian operator and
     a fixed ordering of its three eigenvalues.  Its denominator is the
     down-sector mass Vandermonde times `2i`. -/
-def jarlskogInvariant (B : Family → Family → ℂ)
+noncomputable def jarlskogInvariant (B : Family → Family → ℂ)
     (d : Family → ℝ) : ℂ :=
   (familyCycleProduct B - familyCycleReverse B) /
     ((2 : ℂ) * Complex.I * (massVandermonde d : ℂ))
@@ -121,11 +121,11 @@ theorem familyCycleReverse_eq_entrywise_conjugates
       star (B 0 1) * star (B 1 2) * star (B 2 0) := rfl
 
 /-- The constant mode of a family vector. -/
-def familySingletPart (v : FamilyState) : FamilyState :=
+noncomputable def familySingletPart (v : FamilyState) : FamilyState :=
   fun _ => (v 0 + v 1 + v 2) / 3
 
 /-- The sum-zero component of a family vector. -/
-def familyDoubletPart (v : FamilyState) : FamilyState :=
+noncomputable def familyDoubletPart (v : FamilyState) : FamilyState :=
   v - familySingletPart v
 
 /-- The coordinate sum of a family vector. -/
