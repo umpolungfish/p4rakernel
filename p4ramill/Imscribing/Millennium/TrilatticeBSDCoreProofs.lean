@@ -3625,14 +3625,17 @@ private noncomputable def hwPrimePower
     if hp : Nat.Prime p then
       letI : Fact p.Prime := ⟨hp⟩
       letI : NeZero p := ⟨hp.ne_zero⟩
-      (frobeniusTraceAtPrime M p : ℂ)
+      if p ∈ bad then
+        (frobeniusTraceAtPrime M p : ℂ) - 1
+      else
+        (frobeniusTraceAtPrime M p : ℂ)
     else 0
   | k + 2 =>
     if hp : Nat.Prime p then
       letI : Fact p.Prime := ⟨hp⟩
       letI : NeZero p := ⟨hp.ne_zero⟩
       if p ∈ bad then
-        (frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1)
+        ((frobeniusTraceAtPrime M p : ℂ) - 1) * hwPrimePower M bad p (k + 1)
       else
         (frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1) -
           (p : ℂ) * hwPrimePower M bad p k
@@ -3666,12 +3669,12 @@ noncomputable def unconditionalHasseWeilDirichlet
   coeff_zero := by simp [hwCoeff]
   coeff_one := by simp [hwCoeff]
   coeff_good_prime := by
-    intro p hp _
+    intro p hp hpBad
     have h1 := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p 1
     rw [pow_one] at h1
     rw [h1]
     dsimp [hwPrimePower]
-    rw [dif_pos hp.out]
+    rw [dif_pos hp.out, if_neg hpBad]
   coeff_good_prime_power := by
     intro p hp hpBad k hk
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
@@ -3682,7 +3685,7 @@ noncomputable def unconditionalHasseWeilDirichlet
     have hpprev := hwCoeff_prime_pow minimal.minimalCurve minimal.badPrimes p m
     rw [hkm, h1, show m + 2 - 1 = m + 1 from rfl, show m + 2 - 2 = m from rfl, hprev, hpprev]
     dsimp [hwPrimePower]
-    rw [dif_pos hp.out, dif_pos hp.out, if_neg hpBad]
+    rw [dif_pos hp.out, dif_pos hp.out, if_neg hpBad, if_neg hpBad]
   coeff_mul_coprime := by
     intro m n hcop
     by_cases hm : m = 0

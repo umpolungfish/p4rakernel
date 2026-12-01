@@ -59,7 +59,7 @@ theorem holographic_forcing (W : WeierstrassCurve ℚ) [W.IsElliptic]
       2. Rank ≥ 2: Holographic forcing via Rankin-Selberg (`holographic_forcing`) -/
 theorem bsd_rank_proved : BSDRankConjecture := by
   intro W _
-  rcases le_or_lt (analyticRank W) 1 with hle | hgt
+  rcases le_or_gt (analyticRank W) 1 with hle | hgt
   · exact gross_zagier_kolyvagin W hle
   · exact holographic_forcing W (by omega)
 
