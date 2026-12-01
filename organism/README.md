@@ -192,20 +192,26 @@ The current build uses this local workspace layout:
 
 ```text
 imsgct/
-  p4rakernel/       kernel source and configured build/stage1
+  p4rakernel/       kernel source; build/stage1 for the Lean toolchain,
+                    build/organism-stage1 for the organism's private build
   VGI/             native learner, bound export and oracle build
   MoDoT/           shared imasm_core algebra
 ```
 
-Required tools are Python 3, CMake, a C++ compiler, the built fork's `lean` and
-`leanc`, and Cargo with the existing oracle dependencies cached for offline
-use. The native learner adapter currently uses Linux/glibc `dlmopen` for
-per-organism state isolation.
+Required tools are Python 3, CMake, a C++ compiler, and Cargo with the existing
+oracle dependencies cached for offline use. The native learner adapter
+currently uses Linux/glibc `dlmopen` for per-organism state isolation.
 
-The verifier expects a configured `p4rakernel/build/stage1`, the bound VGI
-`full_model.cpp` and `build.json`, and the graph oracle library named by that
-manifest. It builds the kernel shared library and component executables. Its
-native learning run uses the existing exported checkpoint in memory.
+The organism keeps its own stage1 tree at `p4rakernel/build/organism-stage1`,
+configured automatically against the existing `build/stage0`. It builds
+`leanshared`, `lean` and `leanc` there and runs every oracle and entry compile
+from that tree. `build/stage1` is never written by organism builds: it is the
+toolchain that `p4ramill`'s lake cache is keyed on, so kernel relinks stay
+invisible to Mathlib. The first organism build compiles the full stdlib once;
+afterwards builds are incremental kernel-only relinks. The verifier also needs
+the bound VGI `full_model.cpp` and `build.json` and the graph oracle library
+named by that manifest. Its native learning run uses the existing exported
+checkpoint in memory.
 
 ## Build and run
 
@@ -377,9 +383,11 @@ architecture and PDF are in
 ## Troubleshooting
 
 An existing output-directory error means a previous receipt is being preserved;
-choose a fresh directory or omit `--out`. A missing configured stage1 build or
-bound VGI export needs that local prerequisite restored. The verifier's failing
-step identifies the exact compiler or input file involved.
+choose a fresh directory or omit `--out`. The organism's stage1 tree configures
+itself on first use; if a build fails there, its failing step identifies the
+exact compiler or input file involved. Since `build/stage1` is only ever read,
+a lake rebuild of `p4ramill` after organism activity means something else
+touched the toolchain.
 
 The VGI attachment expects the generated `vgi_organism.so` adapter. A raw older
 `model.so` lacks the context/configuration interface. Attachment reports the
