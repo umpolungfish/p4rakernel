@@ -540,3 +540,60 @@ The factor sources are `src/kernel/organism_factor.h`,
 `../Vox/src/packed_belnap_word.rs`. The latter retains full dual-rail arithmetic
 and checked definite specializations. Build and run scripts bind source and
 image hashes in their JSON receipts.
+
+
+## SIXTEEN_3 Game of Life
+
+The organism can carry a synchronous cellular automaton directly as an
+organism_task. This uses the kernel's existing four-bit
+Sixteen3 = P({N,T,F,B}) cells; it does not introduce a second state carrier.
+Each membership rail evolves independently by Conway B3/S23, and all cells
+in a generation are computed from the same previous board. The native task
+returns the selected cell to the organism, retains the entire board and
+per-rail birth/death/survival counts, and supplies the complete board as VGI
+learning context. One organism growth step advances exactly one Life
+generation; the ordinary organism rules, evidence judgments, nested returns,
+self-model and optional VGI learner continue to execute around that task.
+
+### Pattern encoding
+
+A pattern is a nonempty rectangular text grid. Each character is one
+hexadecimal SIXTEEN_3 membership mask (0 through f, case-insensitive);
+a period is an alias for 0, and a hash is an alias for mask 2 (singleton T).
+The four bit weights are N=1, T=2, F=4, B=8. Thus a cell containing
+{N,T,B} is encoded as b, while 0 is the empty subset. 0 and 1 are distinct:
+the latter is singleton {N}.
+
+For example, this is the ordinary horizontal T-only blinker:
+
+~~~text
+000
+222
+000
+~~~
+
+The boundary can be dead (off-grid cells contribute no neighbors) or
+toroidal (wrap both axes; toroidal boards must be at least 3 by 3).
+
+### Run it
+
+From the workspace root, after ./organism build:
+
+~~~sh
+./organism life --pattern path/to/pattern.txt --steps 12 --generations 12
+./organism life --pattern path/to/pattern.txt --boundary toroidal --steps 24 --generations 24
+./organism life --pattern path/to/pattern.txt --exact --steps 12
+~~~
+
+The steps option bounds resident-organism growth calls; generations bounds the
+cellular automaton. Each completed growth call advances one generation, so
+the smaller effective bound determines when the run stops. The default source
+mask is 8 (the enclosing B state). The exact option disables VGI but leaves
+the native organism/task integration active.
+
+The JSON return adds a task object with schema sixteen3-life-v1, dimensions,
+boundary, generation, initial/previous/current cell masks and per-rail event
+counts. Each organism action that advances the task retains a task_operations
+record containing the observed SIXTEEN_3 cell, task snapshot and
+learner-context tokens. The top-level task snapshot is the complete current
+automaton state.
