@@ -9,6 +9,7 @@ import subprocess
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
+ORGAN_STAGE1=ROOT/'build/organism-stage1'
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--out',type=Path,required=True)
 parser.add_argument('--construction',choices=['resident','prime-torus-sic','source-braid-contraction'],default='resident')
@@ -16,9 +17,9 @@ args=parser.parse_args()
 out=args.out.resolve()
 out.mkdir(parents=True,exist_ok=False)
 steps=[]
-def run(name,command,cwd=ROOT,env=None):
+def run(name,command,cwd=ROOT,env=None,timeout=600):
     started=time.monotonic()
-    result=subprocess.run([str(x) for x in command],cwd=cwd,env=env,capture_output=True,timeout=600)
+    result=subprocess.run([str(x) for x in command],cwd=cwd,env=env,capture_output=True,timeout=timeout)
     (out/(name+'.stdout')).write_bytes(result.stdout)
     (out/(name+'.stderr')).write_bytes(result.stderr)
     steps.append(dict(name=name,command=[str(x) for x in command],exit_code=result.returncode,seconds=time.monotonic()-started))
@@ -26,7 +27,7 @@ def run(name,command,cwd=ROOT,env=None):
     print(name,result.returncode,flush=True)
     if result.returncode:raise RuntimeError((result.stdout+result.stderr).decode(errors='replace')[-5000:])
 
-run('organism_build',["python3",ROOT/'tests/kernel_features/verify_organism.py','--out',out/'organism'])
+run('organism_build',["python3",ROOT/'tests/kernel_features/verify_organism.py','--out',out/'organism'],timeout=None)
 environment=os.environ.copy();environment['RUSTFLAGS']='-C target-feature=-crt-static'
 run('factor_bridge_build',['cargo','build','--offline','--release','--target','x86_64-unknown-linux-gnu']+(['--features',args.construction] if args.construction!='resident' else []),
     cwd=ROOT/'organism/factor_bridge',env=environment)
@@ -35,9 +36,9 @@ import shutil
 shutil.copy2(library,out/'factor_bridge.so')
 shutil.copy2(out/'organism/vgi_organism.so',out/'vgi_organism.so')
 environment=os.environ.copy();environment['LEAN_PATH']=str(out/'organism')
-run('factor_entry_compile',[ROOT/'build/stage1/bin/lean','-c',out/'factor.c','RunOrganismFactor.lean'],
+run('factor_entry_compile',[ORGAN_STAGE1/'bin/lean','-c',out/'factor.c','RunOrganismFactor.lean'],
     cwd=ROOT/'p4ramill',env=environment)
-run('factor_entry_link',[ROOT/'build/stage1/bin/leanc',out/'organism/NativeDialetheicOrganism.c',out/'factor.c',
+run('factor_entry_link',[ORGAN_STAGE1/'bin/leanc',out/'organism/NativeDialetheicOrganism.c',out/'factor.c',
     '-o',out/'organism-factor'])
 files=[ROOT/p for p in ['src/kernel/sixteen3.h','src/kernel/inclosure.h','src/kernel/inclosure.cpp','src/kernel/organism_factor.h','src/kernel/organism_life.h',
     'src/kernel/organism_vgi.h','p4ramill/RunOrganismFactor.lean','p4ramill/NativeDialetheicOrganism.lean',

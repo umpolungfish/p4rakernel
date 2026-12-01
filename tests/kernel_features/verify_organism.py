@@ -12,6 +12,9 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT.parent
+# The organism owns a private stage1 tree so kernel rebuilds never touch the
+# toolchain that p4ramill's lake cache is keyed on.
+ORGAN_STAGE1 = ROOT / "build/organism-stage1"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--out', type=Path, help='fresh output directory; defaults to a timestamped measurement directory')
 options = parser.parse_args()
@@ -24,10 +27,10 @@ OUT.mkdir(parents=True)
 records = []
 
 
-def run(name, command, cwd=ROOT, stdout=None, env=None):
+def run(name, command, cwd=ROOT, stdout=None, env=None, timeout=300):
     start = time.monotonic()
     result = subprocess.run([str(x) for x in command], cwd=cwd, env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     (OUT / (name + ".stdout")).write_bytes(result.stdout)
     (OUT / (name + ".stderr")).write_bytes(result.stderr)
     if stdout:
@@ -45,14 +48,21 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-run("kernel_build", ["cmake", "--build", ROOT / "build/stage1", "--target", "leanshared", "-j2"])
-run("lean_oracle", [ROOT / "build/stage1/bin/lean", "--run", "OrganismKernelOracle.lean"],
+if not (ORGAN_STAGE1 / "CMakeCache.txt").exists():
+    run("organism_stage1_configure", ["cmake", "-S", ROOT / "src", "-B", ORGAN_STAGE1,
+        "-DCMAKE_BUILD_TYPE=Release", "-DSTAGE=1",
+        "-DPREV_STAGE=" + str(ROOT / "build/stage0"),
+        "-DPREV_STAGE_CMAKE_EXECUTABLE_SUFFIX=",
+        "-DCADICAL=" + str(ROOT / "build/cadical/cadical"),
+        "-DUSE_MIMALLOC=ON"], timeout=None)
+run("kernel_build", ["cmake", "--build", ORGAN_STAGE1, "--target", "leanshared", "lean", "leanc", "-j2"], timeout=None)
+run("lean_oracle", [ORGAN_STAGE1 / "bin/lean", "--run", "OrganismKernelOracle.lean"],
     cwd=ROOT / "p4ramill", stdout="lean_oracle.txt")
 life_environment = os.environ.copy()
 life_environment["LEAN_PATH"] = os.pathsep.join([str(OUT), str(ROOT / "p4ramill")])
-run("life_spec_compile", [ROOT / "build/stage1/bin/lean", "-o", OUT / "Sixteen3Life.olean", "Sixteen3Life.lean"],
+run("life_spec_compile", [ORGAN_STAGE1 / "bin/lean", "-o", OUT / "Sixteen3Life.olean", "Sixteen3Life.lean"],
     cwd=ROOT / "p4ramill", env=life_environment)
-run("life_lean_oracle", [ROOT / "build/stage1/bin/lean", "--run", ROOT / "tests/lean/run/Sixteen3LifeOracle.lean"],
+run("life_lean_oracle", [ORGAN_STAGE1 / "bin/lean", "--run", ROOT / "tests/lean/run/Sixteen3LifeOracle.lean"],
     cwd=ROOT / "p4ramill", stdout="life_oracle.txt", env=life_environment)
 run("vgi_orders", ["cargo", "run", "--offline", "--release", "--features", "host", "--bin", "kernel_orders"],
     cwd=WORK / "VGI/sources/graph_flow_oracle", stdout="vgi_orders.txt")
@@ -64,7 +74,7 @@ for left, right in zip(oracle, transport):
     assert [left[i] for i in [3, 5, 6, 7, 8, 9, 10, 11]] == right[3:]
 
 flags = ["c++", "-std=c++14", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "src",
-         "-I", ROOT / "build/stage1/include"]
+         "-I", ORGAN_STAGE1 / "include"]
 run("native_build", flags + [ROOT / "tests/lean/run/organism_native.cpp", "-o", OUT / "organism_native"])
 run("native_controls", [OUT / "organism_native", OUT / "lean_oracle.txt", OUT / "life_oracle.txt"])
 
@@ -77,13 +87,13 @@ run("vgi_adapter_build", command)
 run("vgi_native_build", flags + [ROOT / "tests/lean/run/organism_vgi_native.cpp", "-ldl", "-o", OUT / "organism_vgi_native"])
 neural_control = json.loads(run("vgi_controls", [OUT / "organism_vgi_native", OUT / "vgi_organism.so"]))
 
-run("lean_api", [ROOT / "build/stage1/bin/lean", "-o", OUT / "NativeDialetheicOrganism.olean",
+run("lean_api", [ORGAN_STAGE1 / "bin/lean", "-o", OUT / "NativeDialetheicOrganism.olean",
                  "-c", OUT / "NativeDialetheicOrganism.c", "NativeDialetheicOrganism.lean"], cwd=ROOT / "p4ramill")
 environment = os.environ.copy()
 environment["LEAN_PATH"] = str(OUT)
-run("lean_entry", [ROOT / "build/stage1/bin/lean", "-c", OUT / "RunDialetheicOrganism.c", "RunDialetheicOrganism.lean"],
+run("lean_entry", [ORGAN_STAGE1 / "bin/lean", "-c", OUT / "RunDialetheicOrganism.c", "RunDialetheicOrganism.lean"],
     cwd=ROOT / "p4ramill", env=environment)
-run("native_entry_build", [ROOT / "build/stage1/bin/leanc", OUT / "NativeDialetheicOrganism.c",
+run("native_entry_build", [ORGAN_STAGE1 / "bin/leanc", OUT / "NativeDialetheicOrganism.c",
                            OUT / "RunDialetheicOrganism.c", "-o", OUT / "organism"])
 result = json.loads(run("native_entry", [OUT / "organism", "12", "8", OUT / "vgi_organism.so"], stdout="return.json"))
 nodes, actions = result["nodes"], result["actions"]
@@ -141,6 +151,6 @@ report = dict(status="passed", register_transport_pairs=256, actions=len(actions
               native_control=(OUT / "native_controls.stdout").read_text().splitlines()[-1],
               neural_control=neural_control, return_file=str(OUT / "return.json"),
               sources={str(p): digest(p) for p in sources},
-              images={str(p): digest(p) for p in [OUT / "organism", OUT / "vgi_organism.so", ROOT / "build/stage1/lib/lean/libleanshared.so"]})
+              images={str(p): digest(p) for p in [OUT / "organism", OUT / "vgi_organism.so", ORGAN_STAGE1 / "lib/lean/libleanshared.so"]})
 (OUT / "receipt.json").write_text(json.dumps(report, indent=2) + "\n")
 print(json.dumps({k: v for k, v in report.items() if k not in ["sources", "images"]}), flush=True)
