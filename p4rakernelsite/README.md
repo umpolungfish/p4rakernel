@@ -299,3 +299,8 @@ nonclosing and nonprimitive cycle candidates. Periodic continuation, primitive
 return, restart, and `Cycle.program_tick` and the fixed/moving cycle theorems
 also have no axiom dependencies. Phase-normalized clock agreement, program
 reduction, and restart depend on `propext` through the arithmetic normalization.
+
+
+## Organism pixel visualizer
+
+The Organism workbench includes a pixel renderer driven by its retained OrganismCycleTrace. Each nested pixel ring represents one compartment from the trace, and each ring pixel is split into four independent subpixels for the N, T, F, and B memberships. Playback controls step, play, pause, replay, scrub, and change speed through the existing organism trace; they do not run a separate cellular automaton. Selecting a frame also updates the constitutive-cycle wheel to the same SIXTEEN_3 state.
