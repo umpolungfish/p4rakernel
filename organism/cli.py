@@ -140,7 +140,7 @@ def state(path):
     receipt = path / 'receipt.json'
     if receipt.exists():
         report = read(receipt)
-        status = (report['status'] if report.get('application') == 'native-growth' else
+        status = (report['status'] if report.get('application') in ['native-growth', 'sixteen3-life'] else
                   'verification-failed' if report.get('verification_error') else
                   'closed' if report.get('verified') else
                   'timeout' if report.get('timeout') else
@@ -170,6 +170,8 @@ def summary(report):
         if report.get('phase')=='return':text += "\nProduction stopped; writing retained return"
     if 'process_seconds' in report:
         text += f"\nElapsed {report['process_seconds']:.3f}s"
+    if report.get('application') == 'sixteen3-life':
+        text += f"\nSIXTEEN_3 LIFE generations {report.get('completed_generations', 0)}; grid {report.get('width')}×{report.get('height')}"
     if 'native_execution_seconds' in report:
         text += f"\nNative execution {report['native_execution_seconds']:.3f}s"
     if 'native_return_seconds' in report:
@@ -294,6 +296,70 @@ def check(component, out=None):
     return destination
 
 
+
+def life(args):
+    selected = runtime(args.runtime)
+    binary = selected / 'organism' / 'organism'
+    native_manifest = read(selected / 'organism/receipt.json')
+    if hashlib.sha256(binary.read_bytes()).hexdigest() != native_manifest['images'][str(binary)]:
+        raise RuntimeError('Native growth image binding failed. Run ./organism build.')
+    pattern = Path(args.pattern).expanduser().resolve()
+    if not pattern.is_file():
+        raise RuntimeError(f'LIFE pattern file does not exist: {pattern}')
+    raw_pattern = pattern.read_text()
+    if not raw_pattern.strip():
+        raise RuntimeError('LIFE pattern must contain at least one row.')
+    configuration = (f'SIXTEEN3-LIFE/1\ngenerations={args.generations}\n'
+                     f'boundary={args.boundary}\n{raw_pattern.strip()}\\n')
+    out = Path(args.out).expanduser().resolve() if args.out else fresh('runs')
+    out.mkdir(parents=True, exist_ok=False)
+    config_path = out / 'life.config'
+    config_path.write_text(configuration)
+    learner = str(selected / 'vgi_organism.so') if not args.exact else '-'
+    command = [str(binary), str(args.steps), str(args.mask), learner, str(config_path)]
+    started = time.monotonic()
+    with (out / 'stdout').open('wb') as stdout, (out / 'stderr').open('wb') as stderr:
+        process = subprocess.Popen(command, cwd=WORK, stdout=stdout, stderr=stderr)
+        ticks = Path(f'/proc/{process.pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
+        write(out / 'active.json', {'status': 'running_at_record', 'pid': process.pid,
+                                   'process_start_ticks': ticks, 'command': command,
+                                   'application': 'sixteen3-life', 'requested_steps': args.steps,
+                                   'requested_generations': args.generations, 'source_mask': args.mask,
+                                   'vgi': not args.exact, 'pattern': str(pattern),
+                                   'boundary': args.boundary,
+                                   'pid_namespace': os.readlink('/proc/self/ns/pid')})
+        print(f'SIXTEEN_3 LIFE PID {process.pid}; run: {out}',
+              file=sys.stderr if args.json else sys.stdout, flush=True)
+        try:
+            code = process.wait()
+        except KeyboardInterrupt:
+            process.terminate()
+            code = process.wait()
+    report = {'application': 'sixteen3-life', 'command': command, 'source_mask': args.mask,
+              'requested_steps': args.steps, 'requested_generations': args.generations,
+              'vgi': not args.exact, 'pattern': str(pattern), 'boundary': args.boundary,
+              'exit_code': code, 'process_seconds': time.monotonic() - started,
+              'status': 'completed' if code == 0 else 'stopped' if code < 0 else 'failed'}
+    if code == 0:
+        value = read(out / 'stdout')
+        task = value.get('task')
+        if value.get('source') != args.mask or not task or task.get('schema') != 'sixteen3-life-v1':
+            raise RuntimeError('Native LIFE return does not contain the SIXTEEN_3 task state.')
+        assert 0 <= task['generation'] <= args.generations
+        assert len(task['cells']) == task['width'] * task['height']
+        assert all(0 <= cell <= 15 for cell in task['cells'])
+        write(out / 'return.json', value)
+        report.update(completed_steps=value['continuation'],
+                      completed_generations=task['generation'],
+                      width=task['width'], height=task['height'],
+                      actions=len(value['actions']), nodes=len(value['nodes']))
+    write(out / 'receipt.json', report)
+    write(out / 'active.json', {'status': 'terminal', 'receipt': str(out / 'receipt.json')})
+    result = {'run': str(out), **report}
+    print(json.dumps(result, indent=2) if args.json else summary(result))
+    return 0 if code == 0 else 3
+
+
 def grow(args):
     selected = runtime(args.runtime)
     binary = selected / 'organism/organism'
@@ -356,6 +422,14 @@ def main(argv=None):
     p.add_argument('--mask', type=int, choices=range(16), default=8, help='native N,T,F,B membership mask')
     p.add_argument('--exact', action='store_true', help='execute native operations without the VGI learner')
     p.add_argument('--runtime', type=Path);p.add_argument('--out', type=Path);p.add_argument('--json',action='store_true')
+    p = sub.add_parser('life', help='run synchronous SIXTEEN_3 Game of Life inside the resident organism', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    p.add_argument('--pattern', required=True, type=Path, help='rectangular rows using hexadecimal masks 0..f, . for 0, # for T')
+    p.add_argument('--steps', type=int, default=12, help='organism growth steps; one SIXTEEN_3 LIFE generation per step')
+    p.add_argument('--generations', type=positive, default=12, help='maximum cellular-automaton generations')
+    p.add_argument('--mask', type=int, choices=range(16), default=8, help='native N,T,F,B organism source mask')
+    p.add_argument('--boundary', choices=['dead', 'toroidal'], default='dead')
+    p.add_argument('--exact', action='store_true', help='run without the VGI learner')
+    p.add_argument('--runtime', type=Path);p.add_argument('--out', type=Path);p.add_argument('--json', action='store_true')
     for name in ['status', 'inspect', 'stop', 'restart']:
         p = sub.add_parser(name, help={'status':'verify a run status and live PID', 'inspect':'read a receipt or native logical re-entry trace', 'stop':'stop the verified native process', 'restart':'stop, rebuild and restart the same N with a fresh timeout'}[name])
         p.add_argument('run', nargs='?', type=Path, help='run directory; defaults to latest')
@@ -383,6 +457,9 @@ def main(argv=None):
         elif args.command == 'grow':
             if args.steps < 0:parser.error('--steps must be nonnegative')
             with exclusive():return grow(args)
+        elif args.command == 'life':
+            if args.steps < 0:parser.error('--steps must be nonnegative')
+            with exclusive():return life(args)
         elif args.command == 'check':
             if args.component == 'cli':
                 destination = Path(args.out).expanduser().resolve() if args.out else fresh('checks')
