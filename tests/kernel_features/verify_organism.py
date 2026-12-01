@@ -122,7 +122,7 @@ clock = result["clock"]["cells"]
 assert all(cell in [[1, 0], [0, 1]] for cell in clock)
 assert sum(cell[0] << i for i, cell in enumerate(clock)) == operations
 
-sources = [ROOT / p for p in ["src/kernel/inclosure.h", "src/kernel/inclosure.cpp", "src/kernel/organism_vgi.h", "src/kernel/organism_factor.h",
+sources = [ROOT / p for p in ["src/kernel/inclosure.h", "src/kernel/inclosure.cpp", "src/kernel/organism_vgi.h", "src/kernel/organism_factor.h", "src/kernel/organism_life.h", "src/kernel/organism_life.h",
     "src/kernel/init_module.cpp", "src/kernel/CMakeLists.txt", "p4ramill/NativeDialetheicOrganism.lean",
     "p4ramill/RunDialetheicOrganism.lean", "p4ramill/OrganismKernelOracle.lean",
     "tests/lean/run/organism_native.cpp", "tests/lean/run/organism_vgi_native.cpp", "tests/kernel_features/verify_organism.py"]]
