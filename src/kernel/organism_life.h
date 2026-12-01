@@ -105,13 +105,23 @@ class organism_life_task final : public organism_task {
     }
 
     std::vector<unsigned> context_tokens() const {
-        std::vector<unsigned> result{
-            context_magic, static_cast<unsigned>(m_width), static_cast<unsigned>(m_height),
-            static_cast<unsigned>(m_generation), m_toroidal ? 1u : 0u
+        // VGI context queries only accept numeral nibbles, so every scalar
+        // (magic, dimensions, generation, boundary, per-rail event counts)
+        // is emitted as a fixed 32-bit nibble stream; cell masks are
+        // already nibbles.
+        std::vector<unsigned> result;
+        auto push = [&result](unsigned value) {
+            for (int shift = 28; shift >= 0; shift -= 4)
+                result.push_back((value >> shift) & 0xFu);
         };
-        for (auto value : m_births) result.push_back(static_cast<unsigned>(value));
-        for (auto value : m_deaths) result.push_back(static_cast<unsigned>(value));
-        for (auto value : m_survivals) result.push_back(static_cast<unsigned>(value));
+        push(context_magic);
+        push(static_cast<unsigned>(m_width));
+        push(static_cast<unsigned>(m_height));
+        push(static_cast<unsigned>(m_generation));
+        push(m_toroidal ? 1u : 0u);
+        for (auto value : m_births) push(static_cast<unsigned>(value));
+        for (auto value : m_deaths) push(static_cast<unsigned>(value));
+        for (auto value : m_survivals) push(static_cast<unsigned>(value));
         for (auto value : m_cells) result.push_back(value.mask());
         return result;
     }
@@ -136,10 +146,18 @@ public:
     bool once_per_growth() const override { return true; }
 
     std::vector<unsigned> source_tokens() const override {
-        std::vector<unsigned> result{
-            context_magic, static_cast<unsigned>(m_width), static_cast<unsigned>(m_height),
-            m_toroidal ? 1u : 0u
+        // The VGI source context only accepts numeral nibbles, so the magic,
+        // dimensions and boundary flag are emitted as fixed 32-bit nibble
+        // streams; the initial board cells are already nibbles.
+        std::vector<unsigned> result;
+        auto push = [&result](unsigned value) {
+            for (int shift = 28; shift >= 0; shift -= 4)
+                result.push_back((value >> shift) & 0xFu);
         };
+        push(context_magic);
+        push(static_cast<unsigned>(m_width));
+        push(static_cast<unsigned>(m_height));
+        push(m_toroidal ? 1u : 0u);
         for (auto value : m_initial) result.push_back(value.mask());
         return result;
     }

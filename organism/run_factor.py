@@ -7,10 +7,13 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--runtime',type=Path,required=True)
 p.add_argument('--source',type=Path,required=True)
 p.add_argument('--out',type=Path,required=True)
-p.add_argument('--seconds',type=int,default=300)
+p.add_argument('--seconds',type=int,default=300,
+               help='execution budget in seconds; 0 or negative = run to closure with no time limit')
 a=p.parse_args();runtime=a.runtime.resolve();source=a.source.resolve();out=a.out.resolve()
 out.mkdir(parents=True,exist_ok=False)
-command=[str(runtime/'organism-factor'),str(source),str(runtime/'vgi_organism.so'),str(runtime/'factor_bridge.so'),str(a.seconds)]
+unlimited=a.seconds<=0
+step_limit=100000000 if unlimited else a.seconds
+command=[str(runtime/'organism-factor'),str(source),str(runtime/'vgi_organism.so'),str(runtime/'factor_bridge.so'),str(step_limit)]
 started=time.monotonic()
 return_limit_seconds=300
 def return_markers():
@@ -20,7 +23,7 @@ def return_markers():
         fields=line.split()
         if len(fields)==3 and fields[0]=='ORGANISM_RETURN_BEGIN':
             elapsed,limit=map(int,fields[1:])
-            assert elapsed>=0 and limit==a.seconds*1000
+            assert elapsed>=0 and limit==step_limit*1000
             markers['native_execution_seconds']=elapsed/1000
         elif len(fields)==2 and fields[0]=='ORGANISM_RETURN_END':
             markers['native_return_seconds']=int(fields[1])/1000
@@ -30,7 +33,8 @@ report={'command':command,'input_boundary':'N alone','source_sha256':hashlib.sha
         'images':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in
                   [runtime/'organism-factor',runtime/'factor_bridge.so',runtime/'vgi_organism.so']}}
 try:
-    environment=os.environ.copy();environment['ORGANISM_FACTOR_BUDGET_SECONDS']=str(a.seconds)
+    environment=os.environ.copy()
+    if not unlimited:environment['ORGANISM_FACTOR_BUDGET_SECONDS']=str(a.seconds)
     environment['ORGANISM_FACTOR_RETAINED_DIR']=str(out/'prepared')
     with (out/'stdout').open('wb') as stdout,(out/'stderr').open('wb') as stderr:
         process=subprocess.Popen(command,stdout=stdout,stderr=stderr,env=environment)
@@ -50,12 +54,22 @@ try:
                     returning=time.monotonic()
                     active.update(phase='return',return_limit_seconds=return_limit_seconds,**markers)
                     (out/'active.json').write_text(json.dumps(active,indent=2)+'\n')
-                deadline=(returning+return_limit_seconds) if returning is not None else started+a.seconds+30
-                remaining=deadline-time.monotonic()
-                if remaining<=0:raise subprocess.TimeoutExpired(command,a.seconds if returning is None else return_limit_seconds)
-                try:
-                    code=process.wait(timeout=min(1,remaining));break
-                except subprocess.TimeoutExpired:pass
+                if returning is not None:
+                    deadline=returning+return_limit_seconds
+                elif not unlimited:
+                    deadline=started+a.seconds+30
+                else:
+                    deadline=None
+                if deadline is None:
+                    try:
+                        code=process.wait(timeout=1);break
+                    except subprocess.TimeoutExpired:pass
+                else:
+                    remaining=deadline-time.monotonic()
+                    if remaining<=0:raise subprocess.TimeoutExpired(command,a.seconds if returning is None else return_limit_seconds)
+                    try:
+                        code=process.wait(timeout=min(1,remaining));break
+                    except subprocess.TimeoutExpired:pass
         except subprocess.TimeoutExpired:
             process.kill();process.wait();raise
         report.update(return_markers())

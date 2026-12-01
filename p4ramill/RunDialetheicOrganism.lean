@@ -23,7 +23,7 @@ def main (args : List String) : IO Unit := do
   let body ← create (Sixteen3.ofMask source)
   if let some library := args[2]? then
     if library != "-" then attachVGI body library
-  if let some configPath := args[3]? then
+  if let some (configPath : String) := args[3]? then
     let configuration ← IO.FS.readFile configPath
     attachLife body configuration
   for _ in [:steps] do
