@@ -206,7 +206,7 @@ export const OrganismPixelVisualizer: React.FC<OrganismPixelVisualizerProps> = (
             width={WIDTH}
             height={HEIGHT}
             role="img"
-            aria-label={\`Pixel rendering of organism growth frame \${frame + 1}, state mask \${currentMask}\`}
+            aria-label={`Pixel rendering of organism growth frame ${frame + 1}, state mask ${currentMask}`}
             className="block w-full max-w-[560px] mx-auto h-auto [image-rendering:pixelated]"
           />
         </div>
@@ -231,7 +231,7 @@ export const OrganismPixelVisualizer: React.FC<OrganismPixelVisualizerProps> = (
                     style={{
                       borderColor: active ? rail.color : '#253041',
                       color: active ? rail.color : '#64748b',
-                      backgroundColor: active ? \`\${rail.color}18\` : '#0c1017',
+                      backgroundColor: active ? `${rail.color}18` : '#0c1017',
                     }}
                   >
                     {rail.label}
@@ -333,12 +333,12 @@ export const OrganismPixelVisualizer: React.FC<OrganismPixelVisualizerProps> = (
               setPlaying(false);
               setFrame(index);
             }}
-            title={\`Frame \${index + 1}: \${compartment.phase} · mask \${compartment.mask}\`}
-            className={\`rounded border px-2 py-1.5 text-[11px] font-mono transition-colors \${
+            title={`Frame ${index + 1}: ${compartment.phase} · mask ${compartment.mask}`}
+            className={`rounded border px-2 py-1.5 text-[11px] font-mono transition-colors ${
               frame === index
                 ? 'border-amber-500/60 bg-amber-500/10 text-amber-200'
                 : 'border-slate-800 bg-[#07090e] text-slate-400 hover:border-slate-600'
-            }\`}
+            }`}
           >
             {index + 1} · {compartment.mask.toString(16).toUpperCase()}
           </button>
