@@ -310,7 +310,7 @@ def life(args):
     if not raw_pattern.strip():
         raise RuntimeError('LIFE pattern must contain at least one row.')
     configuration = (f'SIXTEEN3-LIFE/1\ngenerations={args.generations}\n'
-                     f'boundary={args.boundary}\n{raw_pattern.strip()}\\n')
+                     f'boundary={args.boundary}\n{raw_pattern.strip()}\n')
     out = Path(args.out).expanduser().resolve() if args.out else fresh('runs')
     out.mkdir(parents=True, exist_ok=False)
     config_path = out / 'life.config'
@@ -472,17 +472,30 @@ def main(argv=None):
         elif args.command == 'stop':stop(run_path(args.run))
         elif args.command == 'restart':
             path = run_path(args.run);report = state(path)
+            application = report.get('application')
+            if application == 'sixteen3-life':
+                stream=sys.stderr if args.json else None
+                stop(path,stream=stream)
+                previous_runtime=Path(report["command"][0]).parents[1]
+                construction=read(previous_runtime/"build.json").get("construction","resident")
+                with exclusive(wait=10):
+                    selected = build(stream=stream,construction=construction)
+                    return life(argparse.Namespace(
+                        runtime=selected,steps=report['requested_steps'],
+                        generations=report['requested_generations'],mask=report['source_mask'],
+                        exact=not report['vgi'],pattern=Path(report['pattern']),
+                        boundary=report['boundary'],out=args.out,json=args.json))
             source = report.get('command', [None, None])[1]
             if not source:raise RuntimeError('The saved run has no source command.')
             stream=sys.stderr if args.json else None
             stop(path,stream=stream)
             with exclusive(wait=10):
                 construction="resident"
-                if report.get("application")!="native-growth":
+                if application!="native-growth":
                     previous_runtime=Path(report["command"][0]).parent
                     construction=read(previous_runtime/"build.json").get("construction","resident")
                 selected = build(stream=stream,construction=construction)
-                if report.get('application')=='native-growth':
+                if application=='native-growth':
                     return grow(argparse.Namespace(runtime=selected,steps=report['requested_steps'],mask=report['source_mask'],
                                                    exact=not report['vgi'],out=args.out,json=args.json))
                 return factor(args, selected=selected, source_override=source)
