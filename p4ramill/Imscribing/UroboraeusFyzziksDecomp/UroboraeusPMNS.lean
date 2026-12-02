@@ -51,7 +51,7 @@ def quartet (p : Parameters) : ℂ :=
   quartetOfMatrix (matrix p)
 
 /-- The leptonic Dirac CP invariant. -/
-def jarlskog (p : Parameters) : ℂ :=
+noncomputable def jarlskog (p : Parameters) : ℂ :=
   jarlskogCKM p
 
 /-- The neutrino mass-squared operator in the charged-lepton flavor basis. -/
@@ -173,15 +173,6 @@ theorem pmns_jarlskog_zero_of_vanishing_factor
       p.c12 * p.s12 * p.c23 * p.s23 * p.c13 ^ 2 *
         p.s13 * p.sinDelta = 0 := by
   rw [jarlskog_parameterization]
-  constructor
-  · intro h
-    have hre := congrArg Complex.re h
-    simpa using hre
-  · intro h
-    have hcast :
-        ((p.c12 * p.s12 * p.c23 * p.s23 * p.c13 ^ 2 *
-          p.s13 * p.sinDelta : ℝ) : ℂ) = 0 := by
-      exact_mod_cast h
-    simpa [hcast]
+  exact Complex.ofReal_eq_zero
 
 end Uroboraeus.Physics.PMNS

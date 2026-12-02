@@ -274,8 +274,8 @@ private lemma skew_cycle_of_orth
     simp only [a1, a2, a3, b1, b2, b3, a1c, a2c, a3c, b1c, b2c, b3c, J0]
     linear_combination
       (V 0 0 * star (V 0 0) * star (V 1 0) * V 1 1 -
-        V 1 0 * star (V 1 0) * V 0 0 * star (V 0 1)) * hCol01 +
-      (V 1 0 * star (V 1 0) * V 0 0 * star (V 0 1) -
+        star (V 0 0) * V 0 1 * V 1 0 * star (V 1 0)) * hCol01 +
+      (V 0 0 * star (V 0 1) * V 1 0 * star (V 1 0) -
         V 0 0 * star (V 0 0) * V 1 0 * star (V 1 1)) * hCol01c +
       (star (V 0 0) * V 0 1 * V 1 0 * star (V 1 1) -
         V 0 0 * star (V 0 1) * star (V 1 0) * V 1 1) * hCol0Norm
@@ -400,13 +400,20 @@ theorem downMassOperator_cycle_skew_formula
   change familyCycleProduct (spectralConjugate (matrix p) d) -
       familyCycleReverse (spectralConjugate (matrix p) d) = _
   rw [skew_cycle_of_orth (matrix p) d hRow01 hRow12 hRow20 hCol01 hCol0Norm]
-  simp [matrix, massVandermonde]
-  push_cast
-  simp only [hstar_ph_conj]
-  field_simp [hph_ne]
-  ring_nf
-  simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
-  ring
+  have hM :
+      (matrix p 0 0 * star (matrix p 0 1) * star (matrix p 1 0) * matrix p 1 1 -
+        star (matrix p 0 0) * matrix p 0 1 * matrix p 1 0 * star (matrix p 1 1)) =
+      ((p.c12 * p.s12 * p.c23 * p.s23 * p.c13 ^ 2 * p.s13 : ℝ) : ℂ) *
+        (p.phase - star p.phase) := by
+    simp [matrix]
+    push_cast
+    simp only [hstar_ph_conj]
+    field_simp [hph_ne]
+    ring_nf
+    simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
+    ring
+  rw [hM]
+  rfl
 
 /-- For pairwise-distinct down-sector masses, the Jarlskog scalar extracted
 from `V diag(d) Vᴴ` is exactly the rephasing-invariant CKM quartet scalar.

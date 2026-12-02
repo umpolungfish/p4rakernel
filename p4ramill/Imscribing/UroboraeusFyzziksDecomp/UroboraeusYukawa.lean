@@ -34,11 +34,11 @@ def IsAlternating (Y : FamilyMatrix) : Prop :=
   ∀ i j, Y i j = -Y j i
 
 /-- Symmetric projection of an arbitrary family matrix. -/
-def symmetricPart (Y : FamilyMatrix) : FamilyMatrix :=
+noncomputable def symmetricPart (Y : FamilyMatrix) : FamilyMatrix :=
   fun i j => (Y i j + Y j i) / 2
 
 /-- Alternating projection of an arbitrary family matrix. -/
-def alternatingPart (Y : FamilyMatrix) : FamilyMatrix :=
+noncomputable def alternatingPart (Y : FamilyMatrix) : FamilyMatrix :=
   fun i j => (Y i j - Y j i) / 2
 
 /-- The symmetric projection is symmetric. -/
@@ -91,7 +91,7 @@ theorem isSymmetric_iff_alternatingPart_eq_zero (Y : FamilyMatrix) :
     have hij : (Y i j - Y j i) / 2 = 0 := by
       have h := congrFun (congrFun hY i) j
       simpa [alternatingPart] using h
-    linear_combination hij
+    linear_combination (2 * hij)
 
 /-- The symmetric projection vanishes precisely on alternating matrices. -/
 theorem isAlternating_iff_symmetricPart_eq_zero (Y : FamilyMatrix) :
@@ -106,7 +106,7 @@ theorem isAlternating_iff_symmetricPart_eq_zero (Y : FamilyMatrix) :
     have hij : (Y i j + Y j i) / 2 = 0 := by
       have h := congrFun (congrFun hY i) j
       simpa [symmetricPart] using h
-    linear_combination hij
+    linear_combination (2 * hij)
 
 /-- Uniqueness of the symmetric/alternating decomposition. -/
 theorem symmetric_alternating_decomposition_unique
@@ -260,7 +260,9 @@ theorem assembleFamilyYukawa_symmetric_iff_v120_zero
     · exact hWeight
     · exact False.elim (hEntry hCoefficient)
   · intro hWeight
-    exact assembleFamilyYukawa_symmetric_of_v120_zero C v10 v120 v126 hWeight
+    exact (isSymmetric_iff_alternatingPart_eq_zero
+      (assembleFamilyYukawa C v10 v120 v126)).mp
+      (assembleFamilyYukawa_symmetric_of_v120_zero C v10 v120 v126 hWeight)
 
 /-- The `10 ⊕ 126` family-symmetric sector has six independent upper-triangle
     positions for three families. -/
@@ -293,7 +295,7 @@ theorem symmetric_matrix_ext_of_upper_triangle
 theorem alternating_matrix_diagonal_zero
     (A : FamilyMatrix) (hA : IsAlternating A) (i : Family) : A i i = 0 := by
   have h := hA i i
-  linear_combination h
+  linear_combination ((1 / 2 : ℂ) * h)
 
 /-- An alternating `3 × 3` family matrix is determined by its strict upper
     triangle. -/
@@ -309,7 +311,6 @@ theorem alternating_matrix_ext_of_strict_upper_triangle
         _ = -B j i := congrArg Neg.neg (hUpper j i hji)
         _ = B i j := by
           rw [hB i j]
-          ring
     · have heq : i = j := le_antisymm (le_of_not_gt hji) (le_of_not_gt hij)
       subst j
       rw [alternating_matrix_diagonal_zero A hA i,

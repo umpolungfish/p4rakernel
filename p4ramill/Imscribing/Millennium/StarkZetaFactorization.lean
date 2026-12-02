@@ -13,7 +13,7 @@ open Imscribing.Millennium.StarkCharacterD2048
 Proves ζ_F(s) = ζ(s) · L(s, χ) for F = ℚ(√D) with D squarefree and D ≡ 1 mod 4.
 
 Key steps:
-1. The ideal counting function `a_n = Nat.card {I : Ideal (𝓞 F) // absNorm I = n}`
+1. The ideal counting function `a_n = Nat.card {I : Ideal (𝓞 F) // Ideal.absNorm I = n}`
    satisfies `a_n = ∑_{d|n} χ(d)` where χ is the Kronecker symbol `(D/·)`.
 2. Dirichlet series convolution: `∑ a_n/n^s = (∑ 1/n^s)(∑ χ(d)/d^s) = ζ(s)·L(s,χ)`.
 3. Taking residues at s=1: `res(ζ_F,1) = res(ζ,1)·L(1,χ) = L(1,χ)`.
@@ -24,15 +24,16 @@ noncomputable section
 namespace Imscribing.Millennium.StarkZetaFactorization
 
 open Filter Complex
+open scoped Topology
 
 /-- The ideal-counting function for a number field K. -/
 def idealCount (K : Type*) [Field K] [NumberField K] (n : ℕ) : ℕ :=
-  Nat.card {I : Ideal (𝓞 K) // absNorm I = n}
+  Nat.card {I : Ideal (𝓞 K) // Ideal.absNorm I = n}
 
 /-- For F = ℚ(√4190205), the ideal counting function satisfies
     a_n = ∑_{d|n} χ(d) where χ is the Kronecker symbol (4190205/·). -/
 theorem idealCount_quadratic (n : ℕ) :
-    idealCount F n = ∑ d in n.divisors, (jacobiSym (d : ℤ) con).toNat := by
+    idealCount F n = ∑ d ∈ n.divisors, (jacobiSym (d : ℤ) con).toNat := by
   sorry
 
 /-- The quadratic character on ZMod con equals the Kronecker symbol. -/
@@ -42,7 +43,7 @@ theorem qchar_eq_kronecker (j : ZMod con) :
 
 /-- Dirichlet series convolution for the coefficient 1 * χ. -/
 theorem convolution_one_chi (n : ℕ) :
-    ∑ d in n.divisors, (qchar (d : ZMod con) : ℂ) =
+    ∑ d ∈ n.divisors, (qchar (d : ZMod con) : ℂ) =
       (idealCount F n : ℂ) := by
   sorry
 
@@ -65,14 +66,12 @@ theorem dedekindZeta_eq_zeta_mul_LFunction :
 /-- The Riemann zeta function has a simple pole at s=1 with residue 1. -/
 theorem riemannZeta_residue_one :
     Tendsto (fun s : ℝ => (s - 1) * riemannZeta (s : ℂ)) (𝓝[>] 1) (𝓝 1) := by
-  rw [← Complex.ofReal_one, ← tendsto_ofReal_iff]
   have hof : Tendsto (fun s : ℝ => (s : ℂ)) (𝓝[>] 1) (𝓝[{s : ℂ | 1 < s.re}] 1) :=
     continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin (fun _ _ => by simp_all)
-  have hres := Complex.tendsto_sub_mul_tsum_nat_cpow.comp hof
-  refine hres.congr' ?_
+  refine Tendsto.congr' ?_ (tendsto_sub_mul_tsum_nat_cpow.comp hof)
   filter_upwards [eventually_mem_nhdsWithin] with s hs
-  rw [Complex.zeta_eq_tsum_one_div_nat_cpow hs]
-  norm_num
+  have hsre : 1 < (s : ℂ).re := by simpa using hs
+  rw [Function.comp_apply, zeta_eq_tsum_one_div_nat_cpow hsre]
 
 /-- **Residue equality**: res(ζ_F, 1) = L(1, χ). -/
 theorem residue_eq_LFunction_one :
@@ -98,6 +97,13 @@ theorem knr_from_class_number_formula (h : NumberField.classNumber F = 64) :
   -- So √4190205 * L(1,χ) = 2 * 64 * log ε
   have h_sqrt : (0 : ℝ) < Real.sqrt 4190205 := Real.sqrt_pos.2 (by norm_num)
   field_simp [ne_of_gt h_sqrt] at h_cnf ⊢
-  nlinarith [h_residue, h_cnf]
+  have heps : Imscribing.Millennium.ClinkStarkBridge.epsilonReal 2048
+      = ((2047 : ℝ) + Real.sqrt 4190205) / 2 := by
+    unfold Imscribing.Millennium.ClinkStarkBridge.epsilonReal
+    norm_num
+  have hcon : (con : ℝ) = 4190205 := by norm_num [con]
+  rw [hcon, heps]
+  rw [h_residue] at h_cnf
+  linear_combination h_cnf / 2
 
 end Imscribing.Millennium.StarkZetaFactorization

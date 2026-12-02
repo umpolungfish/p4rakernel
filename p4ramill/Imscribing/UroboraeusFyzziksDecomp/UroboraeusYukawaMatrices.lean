@@ -175,23 +175,23 @@ theorem Ynu_entry (m : FourSectorYukawaData) (i j : Family) :
 /-! ## Electroweak mass matrices and mass-squared operators -/
 
 /-- Multiply a Yukawa matrix by the sector VEV divided by `√2`. -/
-def electroweakMassMatrix (v : ℝ) (Y : FamilyMatrix) : FamilyMatrix :=
+noncomputable def electroweakMassMatrix (v : ℝ) (Y : FamilyMatrix) : FamilyMatrix :=
   fun i j => ((v / Real.sqrt 2 : ℝ) : ℂ) * Y i j
 
 /-- Up-quark Dirac mass matrix. -/
-def Mu (m : FourSectorYukawaData) (vUp : ℝ) : FamilyMatrix :=
+noncomputable def Mu (m : FourSectorYukawaData) (vUp : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vUp (Yu m)
 
 /-- Down-quark Dirac mass matrix. -/
-def Md (m : FourSectorYukawaData) (vDown : ℝ) : FamilyMatrix :=
+noncomputable def Md (m : FourSectorYukawaData) (vDown : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vDown (Yd m)
 
 /-- Charged-lepton mass matrix. -/
-def Me (m : FourSectorYukawaData) (vChargedLepton : ℝ) : FamilyMatrix :=
+noncomputable def Me (m : FourSectorYukawaData) (vChargedLepton : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vChargedLepton (Ye m)
 
 /-- Neutrino Dirac mass matrix. -/
-def Mnu (m : FourSectorYukawaData) (vNeutrino : ℝ) : FamilyMatrix :=
+noncomputable def Mnu (m : FourSectorYukawaData) (vNeutrino : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vNeutrino (Ynu m)
 
 /-- The entrywise left-handed squared-mass operator `Y Yᴴ`. -/
@@ -234,15 +234,15 @@ theorem Hnu_hermitian (m : FourSectorYukawaData) :
 /-! ## The exact `D₃`-invariant singlet/doublet Yukawa texture -/
 
 /-- Singlet projector `P₁ = J/3`. -/
-def singletProjector : FamilyMatrix := fun _ _ => (1 : ℂ) / 3
+noncomputable def singletProjector : FamilyMatrix := fun _ _ => (1 : ℂ) / 3
 
 /-- Doublet projector `P₂ = I - J/3`. -/
-def doubletProjector : FamilyMatrix := fun i j =>
+noncomputable def doubletProjector : FamilyMatrix := fun i j =>
   if i = j then (2 : ℂ) / 3 else (-1 : ℂ) / 3
 
 /-- The most general operator scalar on the `D₃` singlet and its irreducible
 doublet: `Y = y₁ P₁ + y₂ P₂`. -/
-def d3InvariantCore (ySinglet yDoublet : ℂ) : FamilyMatrix :=
+noncomputable def d3InvariantCore (ySinglet yDoublet : ℂ) : FamilyMatrix :=
   fun i j => ySinglet * singletProjector i j +
     yDoublet * doubletProjector i j
 
@@ -462,7 +462,7 @@ theorem hermitianBranchPerturbation_square_on_doublet
 
 /-- The general cyclic texture: a `D₃` singlet/doublet core plus the
 orientation-sensitive `R - R²` direction. -/
-def cyclicYukawaTexture (s d κ : ℂ) : FamilyMatrix :=
+noncomputable def cyclicYukawaTexture (s d κ : ℂ) : FamilyMatrix :=
   fun i j => d3InvariantCore s d i j + κ * branchGenerator i j
 
 theorem cyclicYukawaTexture_cycleFixed (s d κ : ℂ) :
@@ -491,7 +491,11 @@ theorem cyclicYukawaTexture_isD3Invariant_iff (s d κ : ℂ) :
     have h01 := h.2 0 1
     simp [reflectionFixed, cyclicYukawaTexture, d3InvariantCore,
       singletProjector, doubletProjector, reflectFamily, branchGenerator] at h01
-    linear_combination h01
+    have h2 : (2 : ℂ) * κ = 0 := by linear_combination h01
+    have hk : κ = 0 := by
+      have h3 : κ = (2 : ℂ)⁻¹ * ((2 : ℂ) * κ) := by ring
+      rw [h3, h2, mul_zero]
+    rw [hk]
   · intro hκ
     subst κ
     exact ⟨cyclicYukawaTexture_cycleFixed s d 0,
@@ -525,7 +529,7 @@ theorem cyclicYukawaTexture_circulant (s d κ : ℂ) :
 
 /-- Symmetric `10` or `126` channel coefficients in the exact
 `D₃`-invariant singlet/doublet limit. -/
-def d3SymmetricCoefficients (s d : ℂ) : SymmetricCoefficients :=
+noncomputable def d3SymmetricCoefficients (s d : ℂ) : SymmetricCoefficients :=
   { d0 := (s + 2 * d) / 3
     d1 := (s + 2 * d) / 3
     d2 := (s + 2 * d) / 3
@@ -565,7 +569,7 @@ structure D3Spin10FamilyParameters where
 
 /-- Spin(10) family-channel data in the `D₃`-symmetric `10`/`126` core and
 cyclic branch-odd `120` direction. -/
-def d3Spin10FamilyData (p : D3Spin10FamilyParameters) : Spin10FamilyData :=
+noncomputable def d3Spin10FamilyData (p : D3Spin10FamilyParameters) : Spin10FamilyData :=
   { vector10 := d3SymmetricCoefficients p.tenSinglet p.tenDoublet
     threeForm120 := branchAlternatingCoefficients p.branch120
     fiveForm126 := d3SymmetricCoefficients
@@ -620,16 +624,16 @@ structure D3FourSectorYukawaData where
   family : D3Spin10FamilyParameters
   weights : FourSectorWeights
 
-def YuD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
+noncomputable def YuD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
   sectorYukawa (d3Spin10FamilyData m.family) m.weights.up
 
-def YdD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
+noncomputable def YdD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
   sectorYukawa (d3Spin10FamilyData m.family) m.weights.down
 
-def YeD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
+noncomputable def YeD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
   sectorYukawa (d3Spin10FamilyData m.family) m.weights.chargedLepton
 
-def YnuD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
+noncomputable def YnuD3 (m : D3FourSectorYukawaData) : FamilyMatrix :=
   sectorYukawa (d3Spin10FamilyData m.family) m.weights.neutrino
 
 theorem YuD3_eq_circulant (m : D3FourSectorYukawaData) :
@@ -681,32 +685,32 @@ theorem YnuD3_eq_circulant (m : D3FourSectorYukawaData) :
   d3SectorYukawa_eq_circulant m.family m.weights.neutrino
 
 /-- VEV-scaled up-quark mass matrix in the `D₃`-restricted texture. -/
-def MuD3 (m : D3FourSectorYukawaData) (vUp : ℝ) : FamilyMatrix :=
+noncomputable def MuD3 (m : D3FourSectorYukawaData) (vUp : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vUp (YuD3 m)
 
 /-- VEV-scaled down-quark mass matrix in the `D₃`-restricted texture. -/
-def MdD3 (m : D3FourSectorYukawaData) (vDown : ℝ) : FamilyMatrix :=
+noncomputable def MdD3 (m : D3FourSectorYukawaData) (vDown : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vDown (YdD3 m)
 
 /-- VEV-scaled charged-lepton mass matrix in the `D₃`-restricted texture. -/
-def MeD3 (m : D3FourSectorYukawaData) (vChargedLepton : ℝ) : FamilyMatrix :=
+noncomputable def MeD3 (m : D3FourSectorYukawaData) (vChargedLepton : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vChargedLepton (YeD3 m)
 
 /-- VEV-scaled neutrino Dirac mass matrix in the `D₃`-restricted texture. -/
-def MnuD3 (m : D3FourSectorYukawaData) (vNeutrino : ℝ) : FamilyMatrix :=
+noncomputable def MnuD3 (m : D3FourSectorYukawaData) (vNeutrino : ℝ) : FamilyMatrix :=
   electroweakMassMatrix vNeutrino (YnuD3 m)
 
 /-- D₃-restricted up-quark mass-squared operator. -/
-def HuD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YuD3 m)
+noncomputable def HuD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YuD3 m)
 
 /-- D₃-restricted down-quark mass-squared operator. -/
-def HdD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YdD3 m)
+noncomputable def HdD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YdD3 m)
 
 /-- D₃-restricted charged-lepton mass-squared operator. -/
-def HeD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YeD3 m)
+noncomputable def HeD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YeD3 m)
 
 /-- D₃-restricted neutrino Dirac mass-squared operator. -/
-def HnuD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YnuD3 m)
+noncomputable def HnuD3 (m : D3FourSectorYukawaData) : FamilyMatrix := massSquared (YnuD3 m)
 
 theorem HuD3_hermitian (m : D3FourSectorYukawaData) :
     ∀ i j, HuD3 m i j = star (HuD3 m j i) :=
@@ -764,7 +768,7 @@ structure FamilyTextureParameters where
   cycleB10 : ℂ
 
 /-- Assemble all nine texture directions into one family matrix. -/
-def familyTextureMatrix (p : FamilyTextureParameters) : FamilyMatrix :=
+noncomputable def familyTextureMatrix (p : FamilyTextureParameters) : FamilyMatrix :=
   fun i j =>
     d3InvariantCore p.singlet p.doublet i j +
     p.branch * branchGenerator i j +
@@ -777,7 +781,7 @@ def familyTextureMatrix (p : FamilyTextureParameters) : FamilyMatrix :=
 
 /-- Every arbitrary complex `3 × 3` family matrix has explicit coordinates
 in the nine-direction Uroboraeus texture basis. -/
-def coordinatesOfFamilyMatrix (Y : FamilyMatrix) : FamilyTextureParameters :=
+noncomputable def coordinatesOfFamilyMatrix (Y : FamilyMatrix) : FamilyTextureParameters :=
   let diagMean := (Y 0 0 + Y 1 1 + Y 2 2) / 3
   let cycleAMean := (Y 0 1 + Y 1 2 + Y 2 0) / 3
   let cycleBMean := (Y 0 2 + Y 1 0 + Y 2 1) / 3
@@ -813,7 +817,7 @@ theorem coordinatesOfFamilyMatrix_texture (p : FamilyTextureParameters) :
     d3InvariantCore, singletProjector, doubletProjector,
     branchGenerator, diagonalBreak01, diagonalBreak12,
     cycleBreakA01, cycleBreakA12, cycleBreakB02, cycleBreakB10,
-    matrixUnit] <;> field_simp <;> ring
+    matrixUnit] <;> field_simp <;> ring <;> simp
 
 /-- The nine explicit texture directions are linearly independent: the
 parameter-to-matrix map is injective. -/
@@ -831,7 +835,7 @@ theorem familyTextureMatrix_injective :
 
 /-- Hermitian cyclic family operator from the Uroboraeus derivation:
 `H = α I + β(R + R²) + i γ(R - R²)`. -/
-def hermitianCyclicFamilyOperator (α β γ : ℝ) : FamilyMatrix :=
+noncomputable def hermitianCyclicFamilyOperator (α β γ : ℝ) : FamilyMatrix :=
   cyclicYukawaTexture ((α + 2 * β : ℝ) : ℂ)
     ((α - β : ℝ) : ℂ) (Complex.I * (γ : ℂ))
 
@@ -885,8 +889,6 @@ structure ExplicitSectorMatrixEntries where
   y20 : ℂ
   y21 : ℂ
   y22 : ℂ
-  deriving Repr
-
 /-- The literal matrix assembled from its nine entries. -/
 def matrixFromExplicitSectorEntries (e : ExplicitSectorMatrixEntries) :
     FamilyMatrix := fun i j =>

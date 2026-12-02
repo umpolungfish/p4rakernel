@@ -161,6 +161,7 @@ theorem orthonormal_columns_coordinates_unique
   have hcoeff := orthonormal_columns_linear_independent V hCols
     (fun j => c j - d j) hzero
   rcases hcoeff with ⟨h0, h1, h2⟩
+  rw [sub_eq_zero] at h0 h1 h2
   intro j
   fin_cases j <;> simp [h0, h1, h2]
 
@@ -173,7 +174,8 @@ theorem complexAbsSq_nonneg (z : ℂ) : 0 ≤ complexAbsSq z :=
 /-- The elementary identity `conj(z) * z = |z|²`. -/
 theorem star_mul_eq_complexAbsSq (z : ℂ) :
     star z * z = (complexAbsSq z : ℂ) := by
-  ext <;> simp [complexAbsSq, Complex.mul_re, Complex.mul_im] <;> ring
+  apply Complex.ext <;> simp [complexAbsSq, pow_two, Complex.mul_re, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im] <;> ring
 
 /-- Trace of a three-family matrix in the fixed standard basis. -/
 def matrixTrace (A : Family → Family → ℂ) : ℂ :=
@@ -187,8 +189,8 @@ theorem spectralConjugate_trace_column_norms
       (d 0 : ℂ) * columnPairing V 0 0 +
         (d 1 : ℂ) * columnPairing V 1 1 +
         (d 2 : ℂ) * columnPairing V 2 2 := by
-  simp [matrixTrace, spectralConjugate, sumFamily, columnPairing,
-    star_add, star_mul, mul_comm, mul_left_comm, mul_assoc]
+  simp only [matrixTrace, spectralConjugate, sumFamily, columnPairing, sum3,
+    mul_add, add_mul]
   ring
 
 /-- For an orthonormal column system, the trace of `V D Vᴴ` is the sum of
@@ -200,7 +202,6 @@ theorem spectralConjugate_trace
       ((d 0 + d 1 + d 2 : ℝ) : ℂ) := by
   rw [spectralConjugate_trace_column_norms]
   rw [hCols 0 0, hCols 1 1, hCols 2 2]
-  simp
   push_cast
   ring
 
@@ -223,10 +224,9 @@ theorem spectral_quadratic_form_factorization
     (V : Family → Family → ℂ) (d : Family → ℝ) (x : Family → ℂ) :
     matrixQuadraticFormComplex (spectralConjugate V d) x =
       spectralQuadraticFormComplex V d x := by
-  simp [matrixQuadraticFormComplex, spectralQuadraticFormComplex,
+  simp only [matrixQuadraticFormComplex, spectralQuadraticFormComplex,
     spectralAmplitude, spectralConjugate, sum3, sumFamily,
-    star_add, star_mul, mul_add, add_mul, mul_assoc,
-    mul_comm, mul_left_comm]
+    star_add, star_mul, star_star, mul_add, add_mul]
   ring
 
 /-- Real quadratic form associated to a complex matrix. -/
@@ -247,8 +247,10 @@ theorem spectral_quadratic_form_eq_real_energy
     (V : Family → Family → ℂ) (d : Family → ℝ) (x : Family → ℂ) :
     spectralQuadraticFormComplex V d x =
       (spectralPositiveEnergy V d x : ℂ) := by
-  simp [spectralQuadraticFormComplex, spectralPositiveEnergy,
-    star_mul_eq_complexAbsSq, ← mul_assoc]
+  simp only [spectralQuadraticFormComplex, spectralPositiveEnergy,
+    mul_assoc, star_mul_eq_complexAbsSq]
+  push_cast
+  ring
 
 /-- Positive semidefiniteness of `V diag(d) Vᴴ` for nonnegative real weights.
 This is an exact finite-dimensional quadratic-form theorem. -/
