@@ -565,52 +565,6 @@ theorem formIdeal_eq_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) 
     · intro a x _ hx
       exact (formIdeal f).toAddSubgroup.zsmul_mem hx a
 
-
-
-/-- A form ideal is exactly the ℤ-span of its two generators. -/
-theorem formIdeal_eq_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
-    (formIdeal f : Set (𝓞 F)) = formSpan f := by
-  let a0 : 𝓞 F := omegaOCoords (f.1 : ℤ) 0
-  let al : 𝓞 F := omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1
-  have hform : formIdeal f = Ideal.span ({a0, al} : Set (𝓞 F)) := by
-    simp [formIdeal, a0, al, omegaOCoords]
-  have ha_mem : a0 ∈ formIdeal f := by
-    rw [hform]
-    exact Ideal.subset_span (by simp)
-  have hal_mem : al ∈ formIdeal f := by
-    rw [hform]
-    have hal_eq : al = ((f.2.1 / 2 : ℕ) : 𝓞 F) + omegaO := by
-      simp [al, omegaOCoords, omegaOCoords_zero]
-      exact div2_cast f hf
-    rw [hal_eq]
-    exact Ideal.subset_span (by simp)
-  apply Set.Subset.antisymm
-  · intro z hz
-    have hle : formIdeal f ≤ formSpanIdeal f hf := by
-      rw [hform]
-      apply Ideal.span_le.mpr
-      intro y hy
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
-      rcases hy with rfl | rfl
-      · exact Submodule.subset_span (by simp [formSpan, a0, al])
-      · exact Submodule.subset_span (by simp [formSpan, a0, al])
-    exact (hle hz : z ∈ formSpan f)
-  · intro z hz
-    have hz' : z ∈ Submodule.span ℤ ({a0, al} : Set (𝓞 F)) := by simpa [formSpan, a0, al] using hz
-    apply Submodule.span_induction (p := fun y _ => y ∈ formIdeal f) ?_ ?_ ?_ ?_ hz'
-    · intro y hy
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
-      rcases hy with rfl | rfl
-      · exact ha_mem
-      · exact hal_mem
-    · exact (formIdeal f).zero_mem
-    · intro x y _ _ hx hy
-      exact (formIdeal f).add_mem hx hy
-    · intro a x _ hx
-      exact (formIdeal f).toAddSubgroup.zsmul_mem hx a
-
-
-
 /-- Class equality supplies the principal multipliers x, y with x·I(f) = y·I(g). -/
 lemma class_eq_exists (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
     (h : classOfForm f hf = classOfForm g hg) :
@@ -619,8 +573,6 @@ lemma class_eq_exists (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : 
         Ideal.span ({y} : Set (𝓞 F)) * formIdeal g := by
   rcases ClassGroup.mk0_eq_mk0_iff.mp h with ⟨x, y, hx, hy, hxy⟩
   exact ⟨x, y, hx, hy, hxy⟩
-
-
 
 /-- The two generators of a form ideal lie in it. -/
 lemma formIdeal_generators_mem (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
@@ -637,83 +589,14 @@ lemma formIdeal_generators_mem (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms)
     change omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ (formIdeal f : Set (𝓞 F))
     rw [formIdeal_eq_formSpan f hf]
     exact hw
-
-/-- A form ideal is exactly the ℤ-span of its two generators. -/
-theorem formIdeal_eq_formSpan (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
-    (formIdeal f : Set (𝓞 F)) = formSpan f := by
-  let a0 : 𝓞 F := omegaOCoords (f.1 : ℤ) 0
-  let al : 𝓞 F := omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1
-  have hform : formIdeal f = Ideal.span ({a0, al} : Set (𝓞 F)) := by
-    simp [formIdeal, a0, al, omegaOCoords]
-  have ha_mem : a0 ∈ formIdeal f := by
-    rw [hform]
-    exact Ideal.subset_span (by simp)
-  have hal_mem : al ∈ formIdeal f := by
-    rw [hform]
-    have hal_eq : al = ((f.2.1 / 2 : ℕ) : 𝓞 F) + omegaO := by
-      simp [al, omegaOCoords, omegaOCoords_zero]
-      exact div2_cast f hf
-    rw [hal_eq]
-    exact Ideal.subset_span (by simp)
-  apply Set.Subset.antisymm
-  · intro z hz
-    have hle : formIdeal f ≤ formSpanIdeal f hf := by
-      rw [hform]
-      apply Ideal.span_le.mpr
-      intro y hy
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
-      rcases hy with rfl | rfl
-      · exact Submodule.subset_span (by simp [formSpan, a0, al])
-      · exact Submodule.subset_span (by simp [formSpan, a0, al])
-    exact (hle hz : z ∈ formSpan f)
-  · intro z hz
-    have hz' : z ∈ Submodule.span ℤ ({a0, al} : Set (𝓞 F)) := by simpa [formSpan, a0, al] using hz
-    apply Submodule.span_induction (p := fun y _ => y ∈ formIdeal f) ?_ ?_ ?_ ?_ hz'
-    · intro y hy
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
-      rcases hy with rfl | rfl
-      · exact ha_mem
-      · exact hal_mem
-    · exact (formIdeal f).zero_mem
-    · intro x y _ _ hx hy
-      exact (formIdeal f).add_mem hx hy
-    · intro a x _ hx
-      exact (formIdeal f).toAddSubgroup.zsmul_mem hx a
-
-
-
-/-- Class equality supplies the principal multipliers x, y with x·I(f) = y·I(g). -/
-lemma class_eq_exists (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)
-    (h : classOfForm f hf = classOfForm g hg) :
-    ∃ x y : 𝓞 F, x ≠ 0 ∧ y ≠ 0 ∧
-      Ideal.span ({x} : Set (𝓞 F)) * formIdeal f =
-        Ideal.span ({y} : Set (𝓞 F)) * formIdeal g := by
-  rcases ClassGroup.mk0_eq_mk0_iff.mp h with ⟨x, y, hx, hy, hxy⟩
-  exact ⟨x, y, hx, hy, hxy⟩
-
-
-/-- The two generators of a form ideal lie in it. -/
-lemma formIdeal_generators_mem (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) :
-    omegaOCoords (f.1 : ℤ) 0 ∈ formIdeal f ∧
-      omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ formIdeal f := by
-  constructor
-  · have hw : omegaOCoords (f.1 : ℤ) 0 ∈ formSpan f :=
-      Submodule.subset_span (by simp [formSpan])
-    change omegaOCoords (f.1 : ℤ) 0 ∈ (formIdeal f : Set (𝓞 F))
-    rw [formIdeal_eq_formSpan f hf]
-    exact hw
-  · have hw : omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ formSpan f :=
-      Submodule.subset_span (by simp [formSpan])
-    change omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1 ∈ (formIdeal f : Set (𝓞 F))
-    rw [formIdeal_eq_formSpan f hf]
-    exact hw
-
 
 /-- Elements of x·I(f) are ℤ-combinations of x·a and x·α. -/
 lemma mem_x_formIdeal (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (x z : 𝓞 F) :
     z ∈ Ideal.span ({x} : Set (𝓞 F)) * formIdeal f ↔
       ∃ p q : ℤ, p • (x * omegaOCoords (f.1 : ℤ) 0) +
         q • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) = z := by
+  rw [Ideal.mem_span_singleton_mul]
+  constructor
   · rintro ⟨w, hw, rfl⟩
     have hw0 : w ∈ (formIdeal f : Set (𝓞 F)) := hw
     rw [formIdeal_eq_formSpan f hf] at hw0
@@ -760,7 +643,6 @@ lemma mem_x_formIdeal (f : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (x z : �
         ((formSpan f).smul_mem p (Submodule.subset_span (by simp [formSpan])))
         ((formSpan f).smul_mem q (Submodule.subset_span (by simp [formSpan])))
     · rw [← hpq, mul_add, mul_smul_comm, mul_smul_comm]
-
 
 /-- Class equality yields the two integer transfer matrices between the scaled bases. -/
 lemma class_eq_matrices (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (hg : g ∈ reducedForms)

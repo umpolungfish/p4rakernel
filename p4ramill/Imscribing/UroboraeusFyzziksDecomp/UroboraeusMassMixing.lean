@@ -66,8 +66,21 @@ theorem spectralConjugate_rephase_covariant
       left i * spectralConjugate V d i j * star (left j) := by
   have hright' (k : Family) : right k * star (right k) = 1 :=
     unitPhases_mul_star right hright k
-  simp [spectralConjugate, sumFamily, rephaseMatrix, star_mul,
-    hright', mul_comm, mul_left_comm, mul_assoc]
+  have hterm (k : Family) :
+      rephaseMatrix V left right i k * (d k : ℂ) * star (rephaseMatrix V left right j k) =
+        left i * (V i k * (d k : ℂ) * star (V j k)) * star (left j) := by
+    calc
+      rephaseMatrix V left right i k * (d k : ℂ) * star (rephaseMatrix V left right j k)
+          = left i * (V i k * (d k : ℂ) * star (V j k)) * star (left j) *
+              (right k * star (right k)) := by
+            simp only [rephaseMatrix, star_mul]
+            ring
+      _ = left i * (V i k * (d k : ℂ) * star (V j k)) * star (left j) := by
+            rw [hright' k, mul_one]
+  unfold spectralConjugate
+  simp_rw [hterm]
+  simp [sumFamily]
+  ring
 
 /-- The oriented three-cycle of a spectrally conjugated operator is invariant
 under unitary row and column rephasings. -/
@@ -79,10 +92,19 @@ theorem spectralConjugate_cycle_rephase_invariant
       familyCycleProduct (spectralConjugate V d) := by
   have hleft' (i : Family) : left i * star (left i) = 1 :=
     unitPhases_mul_star left hleft i
-  rw [spectralConjugate_rephase_covariant V d left right hright 0 1,
-      spectralConjugate_rephase_covariant V d left right hright 1 2,
-      spectralConjugate_rephase_covariant V d left right hright 2 0]
-  simp [familyCycleProduct, hleft', mul_comm, mul_left_comm, mul_assoc]
+  have hprod :
+      (left 0 * star (left 0)) * (left 1 * star (left 1)) * (left 2 * star (left 2)) = 1 := by
+    rw [hleft' 0, hleft' 1, hleft' 2]
+    norm_num
+  calc
+    familyCycleProduct (spectralConjugate (rephaseMatrix V left right) d)
+        = familyCycleProduct (spectralConjugate V d) *
+            ((left 0 * star (left 0)) * (left 1 * star (left 1)) * (left 2 * star (left 2))) := by
+          simp only [familyCycleProduct]
+          simp_rw [spectralConjugate_rephase_covariant V d left right hright]
+          ring
+    _ = familyCycleProduct (spectralConjugate V d) := by
+          rw [hprod, mul_one]
 
 /-- The reverse-oriented conjugate cycle is also invariant under unitary
 row and column rephasings. -/
@@ -94,11 +116,20 @@ theorem spectralConjugate_reverseCycle_rephase_invariant
       familyCycleReverse (spectralConjugate V d) := by
   have hleft' (i : Family) : left i * star (left i) = 1 :=
     unitPhases_mul_star left hleft i
-  rw [spectralConjugate_rephase_covariant V d left right hright 0 1,
-      spectralConjugate_rephase_covariant V d left right hright 1 2,
-      spectralConjugate_rephase_covariant V d left right hright 2 0]
-  simp [familyCycleReverse, star_mul, hleft', mul_comm,
-    mul_left_comm, mul_assoc]
+  have hprod :
+      (left 0 * star (left 0)) * (left 1 * star (left 1)) * (left 2 * star (left 2)) = 1 := by
+    rw [hleft' 0, hleft' 1, hleft' 2]
+    norm_num
+  calc
+    familyCycleReverse (spectralConjugate (rephaseMatrix V left right) d)
+        = familyCycleReverse (spectralConjugate V d) *
+            ((left 0 * star (left 0)) * (left 1 * star (left 1)) * (left 2 * star (left 2))) := by
+          simp only [familyCycleReverse, familyCycleProduct]
+          simp_rw [spectralConjugate_rephase_covariant V d left right hright]
+          simp only [star_mul, star_star]
+          ring
+    _ = familyCycleReverse (spectralConjugate V d) := by
+          rw [hprod, mul_one]
 
 /-- The Jarlskog scalar of a spectral mass operator is unchanged by arbitrary
 unitary rephasings of the left and right family eigenvectors. -/
@@ -114,9 +145,8 @@ theorem spectralConjugate_jarlskog_rephase_invariant
 
 /-- The CKM-generated down-sector Jarlskog scalar.  Its definition uses the
 Hermitian spectral operator and the fixed ordering `0,1,2` of down masses. -/
-def downSectorJarlskog (p : Parameters) (d : Family → ℝ) : ℂ :=
+noncomputable def downSectorJarlskog (p : Parameters) (d : Family → ℝ) : ℂ :=
   jarlskogInvariant (downMassOperator p d) d
-
 
 /-- For the concrete CKM spectral mass operator, the cubic mass-commutator
 trace has the exact Jarlskog factorization.  The invariant appearing here is
@@ -130,6 +160,148 @@ theorem downMassOperator_jarlskog_trace_factorization
   exact jarlskog_trace_factorization u d (downMassOperator p d)
     (downMassOperator_hermitian p d) hDown
 
+/-- General three-family skew-cycle factorization for any `3 × 3` matrix with
+orthogonal rows, orthogonal columns `0, 1`, and unit-norm column `0`. -/
+private lemma skew_cycle_of_orth
+    (V : Family → Family → ℂ) (d : Family → ℝ)
+    (hRow01 : V 0 0 * star (V 1 0) + V 0 1 * star (V 1 1) + V 0 2 * star (V 1 2) = 0)
+    (hRow12 : V 1 0 * star (V 2 0) + V 1 1 * star (V 2 1) + V 1 2 * star (V 2 2) = 0)
+    (hRow20 : V 2 0 * star (V 0 0) + V 2 1 * star (V 0 1) + V 2 2 * star (V 0 2) = 0)
+    (hCol01 : V 0 0 * star (V 0 1) + V 1 0 * star (V 1 1) + V 2 0 * star (V 2 1) = 0)
+    (hCol0Norm : V 0 0 * star (V 0 0) + V 1 0 * star (V 1 0) + V 2 0 * star (V 2 0) = 1) :
+    familyCycleProduct (spectralConjugate V d) -
+      familyCycleReverse (spectralConjugate V d) =
+      (V 0 0 * star (V 0 1) * star (V 1 0) * V 1 1 -
+        star (V 0 0) * V 0 1 * V 1 0 * star (V 1 1)) *
+        (((d 0 - d 1) * (d 1 - d 2) * (d 2 - d 0) : ℝ) : ℂ) := by
+  have hstar_real (r : ℝ) : star (r : ℂ) = (r : ℂ) := by simp
+  have hsz : star (0 : ℂ) = 0 := by simp
+  have hRow01c : star (V 0 0) * V 1 0 + star (V 0 1) * V 1 1 + star (V 0 2) * V 1 2 = 0 := by
+    have h := congrArg star hRow01
+    simp only [star_add, star_mul, star_star, hsz] at h
+    linear_combination h
+  have hRow12c : star (V 1 0) * V 2 0 + star (V 1 1) * V 2 1 + star (V 1 2) * V 2 2 = 0 := by
+    have h := congrArg star hRow12
+    simp only [star_add, star_mul, star_star, hsz] at h
+    linear_combination h
+  have hRow20c : star (V 2 0) * V 0 0 + star (V 2 1) * V 0 1 + star (V 2 2) * V 0 2 = 0 := by
+    have h := congrArg star hRow20
+    simp only [star_add, star_mul, star_star, hsz] at h
+    linear_combination h
+  have hCol01c : star (V 0 0) * V 0 1 + star (V 1 0) * V 1 1 + star (V 2 0) * V 2 1 = 0 := by
+    have h := congrArg star hCol01
+    simp only [star_add, star_mul, star_star, hsz] at h
+    linear_combination h
+  let B := spectralConjugate V d
+  let x : ℂ := (d 0 : ℂ) - (d 2 : ℂ)
+  let y : ℂ := (d 1 : ℂ) - (d 2 : ℂ)
+  let a1 := V 0 0 * star (V 1 0)
+  let b1 := V 0 1 * star (V 1 1)
+  let a2 := V 1 0 * star (V 2 0)
+  let b2 := V 1 1 * star (V 2 1)
+  let a3 := V 2 0 * star (V 0 0)
+  let b3 := V 2 1 * star (V 0 1)
+  let a1c := star (V 0 0) * V 1 0
+  let b1c := star (V 0 1) * V 1 1
+  let a2c := star (V 1 0) * V 2 0
+  let b2c := star (V 1 1) * V 2 1
+  let a3c := star (V 2 0) * V 0 0
+  let b3c := star (V 2 1) * V 0 1
+  have hB01 : B 0 1 = a1 * x + b1 * y := by
+    simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
+    dsimp [a1, b1, x, y]
+    linear_combination (d 2 : ℂ) * hRow01
+  have hB12 : B 1 2 = a2 * x + b2 * y := by
+    simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
+    dsimp [a2, b2, x, y]
+    linear_combination (d 2 : ℂ) * hRow12
+  have hB20 : B 2 0 = a3 * x + b3 * y := by
+    simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
+    dsimp [a3, b3, x, y]
+    linear_combination (d 2 : ℂ) * hRow20
+  have hB10 : B 1 0 = a1c * x + b1c * y := by
+    simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
+    dsimp [a1c, b1c, x, y]
+    linear_combination (d 2 : ℂ) * hRow01c
+  have hB21 : B 2 1 = a2c * x + b2c * y := by
+    simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
+    dsimp [a2c, b2c, x, y]
+    linear_combination (d 2 : ℂ) * hRow12c
+  have hB02 : B 0 2 = a3c * x + b3c * y := by
+    simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
+    dsimp [a3c, b3c, x, y]
+    linear_combination (d 2 : ℂ) * hRow20c
+  have hsB01 : star (B 0 1) = a1c * x + b1c * y := by
+    rw [hB01]
+    simp only [a1, b1, a1c, b1c, x, y, star_add, star_sub, star_mul, star_star, hstar_real]
+    ring
+  have hsB12 : star (B 1 2) = a2c * x + b2c * y := by
+    rw [hB12]
+    simp only [a2, b2, a2c, b2c, x, y, star_add, star_sub, star_mul, star_star, hstar_real]
+    ring
+  have hsB20 : star (B 2 0) = a3c * x + b3c * y := by
+    rw [hB20]
+    simp only [a3, b3, a3c, b3c, x, y, star_add, star_sub, star_mul, star_star, hstar_real]
+    ring
+  let J0 : ℂ :=
+    star (V 0 0) * V 0 1 * V 1 0 * star (V 1 1) -
+      V 0 0 * star (V 0 1) * star (V 1 0) * V 1 1
+  have hC30 : a1 * a2 * a3 - a1c * a2c * a3c = 0 := by
+    dsimp [a1, a2, a3, a1c, a2c, a3c]
+    ring
+  have hC03 : b1 * b2 * b3 - b1c * b2c * b3c = 0 := by
+    dsimp [b1, b2, b3, b1c, b2c, b3c]
+    ring
+  have hC12_sum :
+      (a1 + b1) * (a2 + b2) * (a3 + b3) - (a1c + b1c) * (a2c + b2c) * (a3c + b3c) = 0 := by
+    have h1 : a1 + b1 = -(V 0 2 * star (V 1 2)) := by
+      dsimp [a1, b1]; linear_combination hRow01
+    have h2 : a2 + b2 = -(V 1 2 * star (V 2 2)) := by
+      dsimp [a2, b2]; linear_combination hRow12
+    have h3 : a3 + b3 = -(V 2 2 * star (V 0 2)) := by
+      dsimp [a3, b3]; linear_combination hRow20
+    have h1c : a1c + b1c = -(star (V 0 2) * V 1 2) := by
+      dsimp [a1c, b1c]; linear_combination hRow01c
+    have h2c : a2c + b2c = -(star (V 1 2) * V 2 2) := by
+      dsimp [a2c, b2c]; linear_combination hRow12c
+    have h3c : a3c + b3c = -(star (V 2 2) * V 0 2) := by
+      dsimp [a3c, b3c]; linear_combination hRow20c
+    rw [h1, h2, h3, h1c, h2c, h3c]
+    ring
+  have hC21 :
+      (a1 * a2 * b3 + a1 * b2 * a3 + b1 * a2 * a3) -
+        (a1c * a2c * b3c + a1c * b2c * a3c + b1c * a2c * a3c) = J0 := by
+    dsimp [a1, a2, a3, b1, b2, b3, a1c, a2c, a3c, b1c, b2c, b3c, J0]
+    linear_combination
+      (V 0 0 * star (V 0 0) * star (V 1 0) * V 1 1 -
+        V 1 0 * star (V 1 0) * V 0 0 * star (V 0 1)) * hCol01 +
+      (V 1 0 * star (V 1 0) * V 0 0 * star (V 0 1) -
+        V 0 0 * star (V 0 0) * V 1 0 * star (V 1 1)) * hCol01c +
+      (star (V 0 0) * V 0 1 * V 1 0 * star (V 1 1) -
+        V 0 0 * star (V 0 1) * star (V 1 0) * V 1 1) * hCol0Norm
+  have hVdm :
+      (((d 0 - d 1) * (d 1 - d 2) * (d 2 - d 0) : ℝ) : ℂ) = -(x ^ 2 * y - x * y ^ 2) := by
+    push_cast
+    dsimp [x, y]
+    ring
+  have hRHS :
+      (V 0 0 * star (V 0 1) * star (V 1 0) * V 1 1 -
+        star (V 0 0) * V 0 1 * V 1 0 * star (V 1 1)) *
+        (((d 0 - d 1) * (d 1 - d 2) * (d 2 - d 0) : ℝ) : ℂ) =
+        J0 * (x ^ 2 * y - x * y ^ 2) := by
+    rw [hVdm]
+    dsimp [J0]
+    ring
+  rw [hRHS]
+  change familyCycleProduct B - familyCycleReverse B = _
+  simp only [familyCycleProduct, familyCycleReverse]
+  simp only [star_mul]
+  simp only [hsB01, hsB12, hsB20]
+  simp only [hB01, hB12, hB20, hB10, hB21, hB02]
+  linear_combination
+    x ^ 3 * hC30 + y ^ 3 * hC03 + (x * y ^ 2) * hC12_sum -
+      (x * y ^ 2) * hC30 - (x * y ^ 2) * hC03 + (x ^ 2 * y - x * y ^ 2) * hC21
+
 /-- The three-cycle skew part of the CKM-generated down-mass operator.
 
 The formula is the spectral form of the Jarlskog relation: its imaginary
@@ -141,11 +313,101 @@ theorem downMassOperator_cycle_skew_formula
       familyCycleReverse (downMassOperator p d) =
       (((p.c12 * p.s12 * p.c23 * p.s23 * p.c13 ^ 2 * p.s13 : ℝ) : ℂ) *
         (p.phase - star p.phase)) * (massVandermonde d : ℂ) := by
-  simp [downMassOperator, spectralConjugate, sumFamily,
-    familyCycleProduct, familyCycleReverse, massVandermonde, matrix,
-    p.norm12, p.norm23, p.norm13, p.phaseUnit, phaseUnitRight,
-    star_add, star_mul, mul_comm, mul_left_comm, mul_assoc]
+  have hstar_conj (z : ℂ) : starRingEnd ℂ z = star z := by simp
+  have hph : p.phase * star p.phase = 1 := by
+    have h := p.phaseUnit
+    simp only [hstar_conj] at h
+    first | linear_combination h | linear_combination -h
+  have hph_ne : p.phase ≠ 0 := by
+    intro h
+    rw [h, zero_mul] at hph
+    exact zero_ne_one hph
+  have hstar_ph_conj : starRingEnd ℂ p.phase = 1 / p.phase := by
+    rw [hstar_conj p.phase]
+    exact eq_one_div_of_mul_eq_one_right hph
+  have hs12_2 : (p.s12 : ℂ) ^ 2 = 1 - (p.c12 : ℂ) ^ 2 := by
+    have h := congrArg ((↑) : ℝ → ℂ) p.norm12
+    push_cast at h
+    first | linear_combination h | linear_combination -h
+  have hs12_3 : (p.s12 : ℂ) ^ 3 = (p.s12 : ℂ) * (1 - (p.c12 : ℂ) ^ 2) := by
+    linear_combination (p.s12 : ℂ) * hs12_2
+  have hs12_4 : (p.s12 : ℂ) ^ 4 = (1 - (p.c12 : ℂ) ^ 2) ^ 2 := by
+    linear_combination ((p.s12 : ℂ) ^ 2 + 1 - (p.c12 : ℂ) ^ 2) * hs12_2
+  have hs23_2 : (p.s23 : ℂ) ^ 2 = 1 - (p.c23 : ℂ) ^ 2 := by
+    have h := congrArg ((↑) : ℝ → ℂ) p.norm23
+    push_cast at h
+    first | linear_combination h | linear_combination -h
+  have hs23_3 : (p.s23 : ℂ) ^ 3 = (p.s23 : ℂ) * (1 - (p.c23 : ℂ) ^ 2) := by
+    linear_combination (p.s23 : ℂ) * hs23_2
+  have hs23_4 : (p.s23 : ℂ) ^ 4 = (1 - (p.c23 : ℂ) ^ 2) ^ 2 := by
+    linear_combination ((p.s23 : ℂ) ^ 2 + 1 - (p.c23 : ℂ) ^ 2) * hs23_2
+  have hs13_2 : (p.s13 : ℂ) ^ 2 = 1 - (p.c13 : ℂ) ^ 2 := by
+    have h := congrArg ((↑) : ℝ → ℂ) p.norm13
+    push_cast at h
+    first | linear_combination h | linear_combination -h
+  have hs13_3 : (p.s13 : ℂ) ^ 3 = (p.s13 : ℂ) * (1 - (p.c13 : ℂ) ^ 2) := by
+    linear_combination (p.s13 : ℂ) * hs13_2
+  have hs13_4 : (p.s13 : ℂ) ^ 4 = (1 - (p.c13 : ℂ) ^ 2) ^ 2 := by
+    linear_combination ((p.s13 : ℂ) ^ 2 + 1 - (p.c13 : ℂ) ^ 2) * hs13_2
+  have hRow01 :
+      matrix p 0 0 * star (matrix p 1 0) + matrix p 0 1 * star (matrix p 1 1) +
+        matrix p 0 2 * star (matrix p 1 2) = 0 := by
+    simp [matrix]
+    push_cast
+    simp only [hstar_ph_conj]
+    field_simp [hph_ne]
+    ring_nf
+    simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
+    ring
+  have hRow12 :
+      matrix p 1 0 * star (matrix p 2 0) + matrix p 1 1 * star (matrix p 2 1) +
+        matrix p 1 2 * star (matrix p 2 2) = 0 := by
+    simp [matrix]
+    push_cast
+    simp only [hstar_ph_conj]
+    field_simp [hph_ne]
+    ring_nf
+    simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
+    ring
+  have hRow20 :
+      matrix p 2 0 * star (matrix p 0 0) + matrix p 2 1 * star (matrix p 0 1) +
+        matrix p 2 2 * star (matrix p 0 2) = 0 := by
+    simp [matrix]
+    push_cast
+    simp only [hstar_ph_conj]
+    field_simp [hph_ne]
+    ring_nf
+    simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
+    ring
+  have hCol01 :
+      matrix p 0 0 * star (matrix p 0 1) + matrix p 1 0 * star (matrix p 1 1) +
+        matrix p 2 0 * star (matrix p 2 1) = 0 := by
+    simp [matrix]
+    push_cast
+    simp only [hstar_ph_conj]
+    field_simp [hph_ne]
+    ring_nf
+    simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
+    ring
+  have hCol0Norm :
+      matrix p 0 0 * star (matrix p 0 0) + matrix p 1 0 * star (matrix p 1 0) +
+        matrix p 2 0 * star (matrix p 2 0) = 1 := by
+    simp [matrix]
+    push_cast
+    simp only [hstar_ph_conj]
+    field_simp [hph_ne]
+    ring_nf
+    simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
+    ring
+  change familyCycleProduct (spectralConjugate (matrix p) d) -
+      familyCycleReverse (spectralConjugate (matrix p) d) = _
+  rw [skew_cycle_of_orth (matrix p) d hRow01 hRow12 hRow20 hCol01 hCol0Norm]
+  simp [matrix, massVandermonde]
   push_cast
+  simp only [hstar_ph_conj]
+  field_simp [hph_ne]
+  ring_nf
+  simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
   ring
 
 /-- For pairwise-distinct down-sector masses, the Jarlskog scalar extracted

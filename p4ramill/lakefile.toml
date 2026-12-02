@@ -547,6 +547,8 @@ globs = [
   "Imscribing.Millennium.StarkClassNumberField",
   "Imscribing.Millennium.StarkClassNumberCertificate",
   "Imscribing.Millennium.StarkClassNumberLink",
+  "Imscribing.Millennium.StarkReducedIdealSameCycle",
+  "Imscribing.Millennium.StarkClassNumberLowerBound",
   "Imscribing.Millennium.StarkPrincipalSearch",
   "Imscribing.Millennium.ClinkAlgNumThRealization",
   "Imscribing.Millennium.Stark_Resolution",

@@ -1,3 +1,11 @@
+import Mathlib
+import Imscribing.Millennium.StarkClassNumberField
+import Imscribing.Millennium.StarkClassNumberCertificate
+import Imscribing.Millennium.StarkClassNumberLink
+
+set_option maxHeartbeats 1600000
+set_option maxRecDepth 100000
+
 /-!
 # reduced_ideal_in_same_cycle
 
@@ -17,10 +25,7 @@ We assemble these into the proof that classOfForm f = classOfForm g implies
 cycleMin f = cycleMin g, via the Möbius transformation τ_g = (r + s·τ_f)/(p + q·τ_f).
 -/
 
-import Mathlib
-import Imscribing.Millennium.StarkClassNumberField
-import Imscribing.Millennium.StarkClassNumberCertificate
-import Imscribing.Millennium.StarkClassNumberLink
+
 
 open scoped NumberField nonZeroDivisors
 open Module
@@ -86,7 +91,7 @@ lemma wind_bridge_cycle_count : (reducedForms.map cycleMin).eraseDups.length = 6
   exact wind_bridge
 
 lemma wind_bridge_cycleReps_card : cycleReps.card = 64 := by
-  exact cycleReps.card
+  exact cycleReps_card
 
 /-! ### MAIN THEOREM: reduced forms in same ideal class are in same cycle -/
 
@@ -127,50 +132,26 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
     <;>
     simp_all [div2_cast]
     <;>
-    ring_nf
-    <;>
     norm_num
+    <;>
+    rw [show (algebraMap (𝓞 F) F) omegaO = omegaF by rfl]
   have h_omega_g_alpha : omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1 = algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF := by
     simp [omegaOCoords, omegaOCoords_zero]
     <;>
     simp_all [div2_cast]
     <;>
-    ring_nf
-    <;>
     norm_num
+    <;>
+    rw [show (algebraMap (𝓞 F) F) omegaO = omegaF by rfl]
 
   -- Step 2c: Rewrite hpq and hrs in 𝓞 F
   have h_hpq : (y : 𝓞 F) * (algebraMap ℤ (𝓞 F) (g.1 : ℤ)) =
       (p : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) := by
-    calc
-      (y : 𝓞 F) * (algebraMap ℤ (𝓞 F) (g.1 : ℤ)) = y * omegaOCoords (g.1 : ℤ) 0 := by simp [h_omega_g1]
-      _ = p • (x * omegaOCoords (f.1 : ℤ) 0) + q • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) := by rw [hpq]
-      _ = (p : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) := by
-        simp [h_omega_f1, h_omega_f_alpha] at hpq ⊢
-        <;>
-        simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
-        <;>
-        ring_nf
-        <;>
-        simp_all [smul_eq_mul]
-        <;>
-        ring_nf
+    simpa [zsmul_eq_mul, h_omega_f1, h_omega_g1, h_omega_f_alpha, h_omega_g_alpha] using hpq.symm
 
-  have h_hrs : (y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
+  have h_hrs : (y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) =
       (r : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) := by
-    calc
-      (y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) = y * omegaOCoords ((g.2.1 / 2 : ℕ) : ℤ) 1 := by simp [h_omega_g_alpha]
-      _ = r • (x * omegaOCoords (f.1 : ℤ) 0) + s • (x * omegaOCoords ((f.2.1 / 2 : ℕ) : ℤ) 1) := by rw [hrs]
-      _ = (r : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) := by
-        simp [h_omega_f1, h_omega_f_alpha] at hrs ⊢
-        <;>
-        simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
-        <;>
-        ring_nf
-        <;>
-        simp_all [smul_eq_mul]
-        <;>
-        ring_nf
+    simpa [zsmul_eq_mul, h_omega_f1, h_omega_g1, h_omega_f_alpha, h_omega_g_alpha] using hrs.symm
 
   -- Step 2d: Divide hrs by hpq to get the Möbius transformation
   -- y * alpha_g = x * (r * f.1 + s * alpha_f)
@@ -186,11 +167,11 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
     have h₂ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
         (r : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) := by
         exact h_hrs
-      have h₃ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) (g.1 : ℤ))) =
+    have h₃ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) (g.1 : ℤ))) =
         (p : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) := by
         exact h_hpq
-      -- Divide the two equations
-      have h₄ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) /
+    -- Divide the two equations
+    have h₄ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) /
         ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) (g.1 : ℤ))) =
         ((r : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF))) /
           ((p : 𝓞 F) • (x * algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (x * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF))) := by
@@ -201,8 +182,8 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
         <;> ring_nf
         <;> simp_all [mul_assoc, mul_comm, mul_left_comm]
         <;> ring_nf
-      -- Cancel y from numerator and denominator on LHS
-      have h₅ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) /
+    -- Cancel y from numerator and denominator on LHS
+    have h₅ : ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF)) /
         ((y : 𝓞 F) * (algebraMap ℤ (𝓞 F) (g.1 : ℤ))) =
         ((algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) : 𝓞 F) /
           (algebraMap ℤ (𝓞 F) (g.1 : ℤ) : 𝓞 F) := by
@@ -231,17 +212,17 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
           contradiction
         field_simp [h₆]
         <;> ring_nf
-        <;> simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
+        <;> simp_all [map_add, map_mul, map_one, map_zero, map_natCast, map_intCast]
         <;> ring_nf
-      rw [h₅] at h₄
-      exact h₄
+    rw [h₅] at h₄
+    exact h₄
     -- Now convert from 𝓞 F to F via algebraMap
     have h₂ : ((algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) : 𝓞 F) /
-      (algebraMap ℤ (𝓞 F) (g.1 : ℤ) : 𝓞 F) =
-      ((r : 𝓞 F) + (s : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) /
+    (algebraMap ℤ (𝓞 F) (g.1 : ℤ) : 𝓞 F) =
+    ((r : 𝓞 F) + (s : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) /
         ((p : 𝓞 F) + (q : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) := by
-      -- Factor out f.1 from numerator and denominator
-      have h₃ : ((r : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
+    -- Factor out f.1 from numerator and denominator
+    have h₃ : ((r : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
         (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) • ((r : 𝓞 F) + (s : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) := by
         calc
           (r : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
@@ -262,7 +243,7 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
                 omega
                 field_simp [h₂₂]
                 <;> ring_nf
-                <;> simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
+                <;> simp_all [map_add, map_mul, map_one, map_zero, map_natCast, map_intCast]
                 <;> ring_nf
               calc
                 (s : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF) =
@@ -274,7 +255,7 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
                       (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F) = ((f.2.1 / 2 : ℕ) : ℤ) + omegaF := by
                       field_simp [h₂₂]
                       <;> ring_nf
-                      <;> simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
+                      <;> simp_all [map_add, map_mul, map_one, map_zero, map_natCast, map_intCast]
                       <;> ring_nf
                     calc
                       (s : 𝓞 F) * (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF) =
@@ -291,7 +272,7 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
               ring
           _ = (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) • ((r : 𝓞 F) + (s : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) := by
             ring
-      have h₂₁ : ((p : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
+    have h₂₁ : ((p : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) =
         (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) • ((p : 𝓞 F) + (q : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) := by
         calc
           (p : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (q : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF) =
@@ -303,7 +284,7 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
               <;> ring_nf
             _ = (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) • ((p : 𝓞 F) + (q : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) := by
               ring
-      calc
+    calc
         ((algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) : 𝓞 F) /
           (algebraMap ℤ (𝓞 F) (g.1 : ℤ) : 𝓞 F) =
           ((r : 𝓞 F) • (algebraMap ℤ (𝓞 F) (f.1 : ℤ)) + (s : 𝓞 F) • (algebraMap ℤ (𝓞 F) ((f.2.1 / 2 : ℕ) : ℤ) + omegaF)) /
@@ -332,20 +313,20 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
             <;> linarith
           field_simp [h₃₀]
           <;> ring_nf
-          <;> simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
+          <;> simp_all [map_add, map_mul, map_one, map_zero, map_natCast, map_intCast]
           <;> ring_nf
 
     -- Convert to F (the fraction field)
     have h₃ : (((g.2.1 / 2 : ℤ) + omegaF : F) / (g.1 : 𝓞 F : F)) =
-      (((r : ℝ) + (s : ℝ) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF : F) / (f.1 : 𝓞 F : F)) /
+    (((r : ℝ) + (s : ℝ) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF : F) / (f.1 : 𝓞 F : F)) /
         ((p : ℝ) + (q : ℝ) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF : F) / (f.1 : 𝓞 F : F))) := by
-      -- Convert both sides from 𝓞 F to F via algebraMap
-      have h₄ : (algebraMap (𝓞 F) F) (((algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) : 𝓞 F) /
+    -- Convert both sides from 𝓞 F to F via algebraMap
+    have h₄ : (algebraMap (𝓞 F) F) (((algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) : 𝓞 F) /
         (algebraMap ℤ (𝓞 F) (g.1 : ℤ) : 𝓞 F)) =
         (((g.2.1 / 2 : ℤ) + omegaF : F) / (g.1 : 𝓞 F : F)) := by
         simp [omegaOCoords, omegaOCoords_zero, div_eq_div_iff]
         <;>
-        simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
+        simp_all [map_add, map_mul, map_one, map_zero, map_natCast, map_intCast]
         <;>
         ring_nf
         <;>
@@ -354,13 +335,13 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
         norm_num
         <;>
         linarith
-      have h₅ : (algebraMap (𝓞 F) F) (((r : 𝓞 F) + (s : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) /
+    have h₅ : (algebraMap (𝓞 F) F) (((r : 𝓞 F) + (s : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F)) /
         ((p : 𝓞 F) + (q : 𝓞 F) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF) / (algebraMap ℤ (𝓞 F) (f.1 : ℤ) : 𝓞 F))) =
         (((r : ℝ) + (s : ℝ) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF : F) / (f.1 : 𝓞 F : F)) /
           ((p : ℝ) + (q : ℝ) * (((f.2.1 / 2 : ℕ) : ℤ) + omegaF : F) / (f.1 : 𝓞 F : F))) := by
         simp [omegaOCoords, omegaOCoords_zero, div_eq_div_iff]
         <;>
-        simp_all [algebraMap_add, algebraMap_mul, algebraMap_one, algebraMap_zero, algebraMap_natCast, algebraMap_intCast]
+        simp_all [map_add, map_mul, map_one, map_zero, map_natCast, map_intCast]
         <;>
         ring_nf
         <;>
@@ -369,7 +350,7 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
         norm_num
         <;>
         linarith
-      calc
+    calc
         (((g.2.1 / 2 : ℤ) + omegaF : F) / (g.1 : 𝓞 F : F)) =
           (algebraMap (𝓞 F) F) (((algebraMap ℤ (𝓞 F) ((g.2.1 / 2 : ℕ) : ℤ) + omegaF) : 𝓞 F) /
             (algebraMap ℤ (𝓞 F) (g.1 : ℤ) : 𝓞 F)) := by
@@ -463,3 +444,37 @@ lemma reduced_ideal_in_same_cycle {f g : ℕ × ℕ × ℤ}
     exact h₆
 
   exact h₄
+
+/-- The cycle-representative map is injective: same class means same cycle,
+    and a cycle representative is its own cycle minimum. -/
+lemma repClass_injective : Function.Injective repClass := by
+  intro r s hrs
+  have hclass : classOfForm r.1 (cycleReps_mem r) = classOfForm s.1 (cycleReps_mem s) := by
+    simpa [repClass] using hrs
+  have hcyc : cycleMin r.1 = cycleMin s.1 :=
+    reduced_ideal_in_same_cycle (cycleReps_mem r) (cycleReps_mem s) hclass
+  have cycleMin_fixed : ∀ t : {f : ℕ × ℕ × ℤ // f ∈ cycleReps}, cycleMin t.1 = t.1 := by
+    intro t
+    have htfin : t.1 ∈ (reducedForms.map cycleMin).toFinset := by
+      simpa only [cycleReps] using t.2
+    have htlist : t.1 ∈ reducedForms.map cycleMin := by simpa using htfin
+    rcases List.mem_map.mp htlist with ⟨f, hf, hft⟩
+    rw [← hft, phi_c_roundtrip f hf]
+  apply Subtype.ext
+  calc
+    r.1 = cycleMin r.1 := (cycleMin_fixed r).symm
+    _ = cycleMin s.1 := hcyc
+    _ = s.1 := cycleMin_fixed s
+
+/-- The class number of F is 64, proved from the cycle-representative
+    bijection (surjectivity is `repClass_surjective`, injectivity above). -/
+lemma classNumber_eq_64_unconditional : NumberField.classNumber F = 64 := by
+  rw [NumberField.classNumber]
+  calc
+    Fintype.card (ClassGroup (𝓞 F)) = Fintype.card {f : ℕ × ℕ × ℤ // f ∈ cycleReps} :=
+      Fintype.card_congr (Equiv.ofBijective repClass ⟨repClass_injective, repClass_surjective⟩).symm
+    _ = cycleReps.card := by rw [Fintype.card_coe]
+    _ = 64 := cycleReps_card
+
+end Imscribing.Millennium.StarkReducedIdealSameCycle
+

@@ -65,7 +65,14 @@ theorem dedekindZeta_eq_zeta_mul_LFunction :
 /-- The Riemann zeta function has a simple pole at s=1 with residue 1. -/
 theorem riemannZeta_residue_one :
     Tendsto (fun s : ℝ => (s - 1) * riemannZeta (s : ℂ)) (𝓝[>] 1) (𝓝 1) := by
-  sorry
+  rw [← Complex.ofReal_one, ← tendsto_ofReal_iff]
+  have hof : Tendsto (fun s : ℝ => (s : ℂ)) (𝓝[>] 1) (𝓝[{s : ℂ | 1 < s.re}] 1) :=
+    continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin (fun _ _ => by simp_all)
+  have hres := Complex.tendsto_sub_mul_tsum_nat_cpow.comp hof
+  refine hres.congr' ?_
+  filter_upwards [eventually_mem_nhdsWithin] with s hs
+  rw [Complex.zeta_eq_tsum_one_div_nat_cpow hs]
+  norm_num
 
 /-- **Residue equality**: res(ζ_F, 1) = L(1, χ). -/
 theorem residue_eq_LFunction_one :
