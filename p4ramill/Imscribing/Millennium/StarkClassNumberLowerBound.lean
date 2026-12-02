@@ -6,6 +6,8 @@ import Imscribing.Millennium.StarkClassNumberLink
 set_option maxHeartbeats 1600000
 set_option maxRecDepth 100000
 
+open Algebra
+
 /-!
 # The class-number lower bound at d = 2048
 
@@ -24,6 +26,7 @@ namespace Imscribing.Millennium.StarkClassNumberLowerBound
 
 open scoped NumberField nonZeroDivisors
 open NumberField
+open Algebra
 open Imscribing.Millennium.StarkClassNumberField
 open Imscribing.Millennium.StarkClassNumberCertificate
 open Imscribing.Millennium.StarkClassNumberLink
@@ -289,6 +292,7 @@ lemma transfer_det (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (z : F) (
         algebraMap (𝓞 F) F (aO f) by ring]
     rw [← h1']
     field_simp [hz]
+    ring
   have hlin1 := int_form_li f hf (m * m₂ + n * m₃ - 1) (m * n₂ + n * n₃) (by
     apply IsFractionRing.injective (𝓞 F) F
     simpa [map_add, map_zsmul] using hcompa)
@@ -308,6 +312,7 @@ lemma transfer_det (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (z : F) (
         algebraMap (𝓞 F) F (alphaO f) by ring]
     rw [← h2']
     field_simp [hz]
+    ring
   have hlin2 := int_form_li f hf (m' * m₂ + n' * m₃) (m' * n₂ + n' * n₃ - 1) (by
     apply IsFractionRing.injective (𝓞 F) F
     simpa [map_add, map_zsmul] using hcompb)
@@ -316,15 +321,73 @@ lemma transfer_det (f g : ℕ × ℕ × ℤ) (hf : f ∈ reducedForms) (z : F) (
   have hAB : A * B = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [A, B, Matrix.mul_apply]
-    · simpa using hlin1.1
-    · simpa using hlin1.2
-    · simpa using hlin2.1
-    · simpa using hlin2.2
+    · omega
+    · omega
+    · omega
+    · omega
   have hdet : A.det * B.det = 1 := by
     rw [← Matrix.det_mul, hAB, Matrix.det_one]
   have hdet' : (m * n' - n * m') * (m₂ * n₃ - n₂ * m₃) = 1 := by
     simpa [A, B, Matrix.det_fin_two] using hdet
-  exact Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet'
+  rcases (Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet') with ⟨h, _⟩ | ⟨h, _⟩
+  · exact Or.inl h
+  · exact Or.inr h
+
+
+
+
+/-- The integer coefficient `b/2` of a form. -/
+def Bcoef (f : ℕ × ℕ × ℤ) : ℤ := ((f.2.1 / 2 : ℕ) : ℤ)
+
+/-- The leading coefficient of `m·a(g) + n·α(g)`. -/
+def Xcoef (m n : ℤ) (g : ℕ × ℕ × ℤ) : ℤ := m * (g.1 : ℤ) + n * Bcoef g
+
+lemma coord_equations (f g : ℕ × ℕ × ℤ) (z : F) (_hf : f ∈ reducedForms) (m n m' n' : ℤ)
+    (h1 : z * algebraMap (𝓞 F) F (aO f) =
+      algebraMap (𝓞 F) F (m • aO g + n • alphaO g))
+    (h2 : z * algebraMap (𝓞 F) F (alphaO f) =
+      algebraMap (𝓞 F) F (m' • aO g + n' • alphaO g)) :
+    Xcoef m n g * Bcoef f + 1047551 * n =
+      (f.1 : ℤ) * (Xcoef m' n' g) ∧
+    Xcoef m n g + n * (Bcoef f + 1) = (f.1 : ℤ) * n' := by
+  have hcrossF :
+      algebraMap (𝓞 F) F (aO f * (m' • aO g + n' • alphaO g)) =
+      algebraMap (𝓞 F) F (alphaO f * (m • aO g + n • alphaO g)) := by
+    rw [map_mul, map_mul, ← h1, ← h2]
+    ring
+  have hcrossO :
+      aO f * (m' • aO g + n' • alphaO g) =
+      alphaO f * (m • aO g + n • alphaO g) :=
+    IsFractionRing.injective (𝓞 F) F hcrossF
+  have hlin (p q : ℤ) :
+      p • aO g + q • alphaO g = omegaOCoords (Xcoef p q g) q := by
+    apply Subtype.ext
+    change algebraMap (𝓞 F) F (p • aO g + q • alphaO g) =
+      algebraMap (𝓞 F) F (omegaOCoords (Xcoef p q g) q)
+    simp [aO, alphaO, Xcoef, Bcoef, map_add, map_zsmul, zsmul_eq_mul,
+      coe_omegaOCoords, omegaCoords]
+    ring
+  rw [hlin m' n', hlin m n] at hcrossO
+  change omegaOCoords (f.1 : ℤ) 0 * omegaOCoords (Xcoef m' n' g) n' =
+      omegaOCoords (Bcoef f) 1 * omegaOCoords (Xcoef m n g) n at hcrossO
+  rw [omegaOCoords_mul, omegaOCoords_mul] at hcrossO
+  have hdiff :
+      omegaOCoords
+        ((f.1 : ℤ) * Xcoef m' n' g - (Xcoef m n g * Bcoef f + 1047551 * n))
+        ((f.1 : ℤ) * n' - (Xcoef m n g + n * (Bcoef f + 1))) = 0 := by
+    have hsum :
+        omegaOCoords
+          ((f.1 : ℤ) * Xcoef m' n' g - (Xcoef m n g * Bcoef f + 1047551 * n))
+          ((f.1 : ℤ) * n' - (Xcoef m n g + n * (Bcoef f + 1))) +
+        omegaOCoords (Bcoef f * Xcoef m n g + 1047551 * 1 * n)
+          (Bcoef f * n + 1 * Xcoef m n g + 1 * n) =
+        omegaOCoords (Bcoef f * Xcoef m n g + 1047551 * 1 * n)
+          (Bcoef f * n + 1 * Xcoef m n g + 1 * n) := by
+      rw [omegaOCoords_add]
+      convert hcrossO using 2 <;> ring
+    exact add_right_eq_self.mp hsum
+  rcases omegaOCoords_eq_zero _ _ hdiff with ⟨h1z, h2z⟩
+  exact ⟨by linarith, by linarith⟩
 
 end
 

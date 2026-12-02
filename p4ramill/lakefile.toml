@@ -603,6 +603,7 @@ globs = [
   "Imscribing.Millennium.YM_Closure",
   "Imscribing.Primitives.LinearOrder",
   "Imscribing.Primitives.SacredVessel",
+  "Imscribing.Paraconsistent.PrimaLogicaAudit",
   "Imscribing.Paraconsistent.Init",
   "Imscribing.Paraconsistent.NonexistenceOfProbability",
   "Imscribing.Paraconsistent.Monism",
