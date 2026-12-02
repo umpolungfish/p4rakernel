@@ -545,6 +545,7 @@ globs = [
   "Imscribing.Millennium.StarkRungFiveDual",
   "Imscribing.Millennium.StarkRungFiveDualLimit",
   "Imscribing.Millennium.StarkClassNumberField",
+  "Imscribing.Millennium.StarkIdealCountCore",
   "Imscribing.Millennium.StarkClassNumberCertificate",
   "Imscribing.Millennium.StarkClassNumberLink",
   "Imscribing.Millennium.StarkReducedIdealSameCycle",
