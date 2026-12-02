@@ -1,3 +1,12 @@
+import Mathlib
+import Imscribing.Millennium.StarkClassNumberField
+import Imscribing.Millennium.StarkClassNumberCertificate
+
+open scoped NumberField nonZeroDivisors
+open NumberField
+open Imscribing.Millennium.StarkClassNumberField
+open Imscribing.Millennium.StarkCharacterD2048
+
 /-!
 # Zeta factorization for quadratic fields
 
@@ -9,15 +18,6 @@ Key steps:
 2. Dirichlet series convolution: `∑ a_n/n^s = (∑ 1/n^s)(∑ χ(d)/d^s) = ζ(s)·L(s,χ)`.
 3. Taking residues at s=1: `res(ζ_F,1) = res(ζ,1)·L(1,χ) = L(1,χ)`.
 -/
-
-import Mathlib
-import Imscribing.Millennium.StarkClassNumberField
-import Imscribing.Millennium.StarkClassNumberCertificate
-
-open scoped NumberField nonZeroDivisors
-open NumberField
-open Imscribing.Millennium.StarkClassNumberField
-open Imscribing.Millennium.StarkCharacterD2048
 
 noncomputable section
 

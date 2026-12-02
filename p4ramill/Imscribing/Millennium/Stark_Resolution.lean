@@ -6,6 +6,7 @@ import Imscribing.Millennium.SIC_D2048_StarkTheorem
 import Imscribing.Millennium.StarkRungFiveDualLimit
 import Imscribing.Millennium.StarkClassNumberField
 import Imscribing.Millennium.StarkClassNumberLink
+import Imscribing.Millennium.StarkReducedIdealSameCycle
 import Imscribing.ReEntryConstructions
 import Imscribing.Millennium.SIC_D2048_StarkGalois
 import Imscribing.Millennium.SIC_D2048_StarkGaloisAbelian
@@ -151,7 +152,7 @@ theorem stark_master_closure_unconditional :
   have hKNR : (∑ j : ZMod con, qcharR j *
         -(Real.log (2 * Real.sin (Real.pi * (j.val : ℝ) / (con : ℝ)))))
       = 2 * (((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048)) := by
-    exact Imscribing.Millennium.StarkClassNumberLink.knr_unconditional
+    exact Imscribing.Millennium.StarkReducedIdealSameCycle.knr_unconditional
   have hCNF : ((Real.sqrt (con : ℝ) : ℝ) : ℂ) * ZMod.LFunction qchar 1
       = (2 : ℂ) * ((((hField : ℕ) : ℝ) * Real.log (epsilonReal 2048) : ℝ) : ℂ) := by
     exact Imscribing.Millennium.StarkDualLimit.cnf_iff_kronecker.mpr hKNR

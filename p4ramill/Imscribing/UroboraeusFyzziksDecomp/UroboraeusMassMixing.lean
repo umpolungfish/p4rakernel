@@ -209,27 +209,27 @@ private lemma skew_cycle_of_orth
   let b3c := star (V 2 1) * V 0 1
   have hB01 : B 0 1 = a1 * x + b1 * y := by
     simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
-    dsimp [a1, b1, x, y]
+    simp only [a1, b1, x, y]
     linear_combination (d 2 : ℂ) * hRow01
   have hB12 : B 1 2 = a2 * x + b2 * y := by
     simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
-    dsimp [a2, b2, x, y]
+    simp only [a2, b2, x, y]
     linear_combination (d 2 : ℂ) * hRow12
   have hB20 : B 2 0 = a3 * x + b3 * y := by
     simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
-    dsimp [a3, b3, x, y]
+    simp only [a3, b3, x, y]
     linear_combination (d 2 : ℂ) * hRow20
   have hB10 : B 1 0 = a1c * x + b1c * y := by
     simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
-    dsimp [a1c, b1c, x, y]
+    simp only [a1c, b1c, x, y]
     linear_combination (d 2 : ℂ) * hRow01c
   have hB21 : B 2 1 = a2c * x + b2c * y := by
     simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
-    dsimp [a2c, b2c, x, y]
+    simp only [a2c, b2c, x, y]
     linear_combination (d 2 : ℂ) * hRow12c
   have hB02 : B 0 2 = a3c * x + b3c * y := by
     simp only [B, spectralConjugate, sumFamily, Fin.sum_univ_three]
-    dsimp [a3c, b3c, x, y]
+    simp only [a3c, b3c, x, y]
     linear_combination (d 2 : ℂ) * hRow20c
   have hsB01 : star (B 0 1) = a1c * x + b1c * y := by
     rw [hB01]
@@ -255,23 +255,23 @@ private lemma skew_cycle_of_orth
   have hC12_sum :
       (a1 + b1) * (a2 + b2) * (a3 + b3) - (a1c + b1c) * (a2c + b2c) * (a3c + b3c) = 0 := by
     have h1 : a1 + b1 = -(V 0 2 * star (V 1 2)) := by
-      dsimp [a1, b1]; linear_combination hRow01
+      simp only [a1, b1]; linear_combination hRow01
     have h2 : a2 + b2 = -(V 1 2 * star (V 2 2)) := by
-      dsimp [a2, b2]; linear_combination hRow12
+      simp only [a2, b2]; linear_combination hRow12
     have h3 : a3 + b3 = -(V 2 2 * star (V 0 2)) := by
-      dsimp [a3, b3]; linear_combination hRow20
+      simp only [a3, b3]; linear_combination hRow20
     have h1c : a1c + b1c = -(star (V 0 2) * V 1 2) := by
-      dsimp [a1c, b1c]; linear_combination hRow01c
+      simp only [a1c, b1c]; linear_combination hRow01c
     have h2c : a2c + b2c = -(star (V 1 2) * V 2 2) := by
-      dsimp [a2c, b2c]; linear_combination hRow12c
+      simp only [a2c, b2c]; linear_combination hRow12c
     have h3c : a3c + b3c = -(star (V 2 2) * V 0 2) := by
-      dsimp [a3c, b3c]; linear_combination hRow20c
+      simp only [a3c, b3c]; linear_combination hRow20c
     rw [h1, h2, h3, h1c, h2c, h3c]
     ring
   have hC21 :
       (a1 * a2 * b3 + a1 * b2 * a3 + b1 * a2 * a3) -
         (a1c * a2c * b3c + a1c * b2c * a3c + b1c * a2c * a3c) = J0 := by
-    dsimp [a1, a2, a3, b1, b2, b3, a1c, a2c, a3c, b1c, b2c, b3c, J0]
+    simp only [a1, a2, a3, b1, b2, b3, a1c, a2c, a3c, b1c, b2c, b3c, J0]
     linear_combination
       (V 0 0 * star (V 0 0) * star (V 1 0) * V 1 1 -
         V 1 0 * star (V 1 0) * V 0 0 * star (V 0 1)) * hCol01 +
@@ -295,7 +295,6 @@ private lemma skew_cycle_of_orth
   rw [hRHS]
   change familyCycleProduct B - familyCycleReverse B = _
   simp only [familyCycleProduct, familyCycleReverse]
-  simp only [star_mul]
   simp only [hsB01, hsB12, hsB20]
   simp only [hB01, hB12, hB20, hB10, hB21, hB02]
   linear_combination
@@ -374,7 +373,6 @@ theorem downMassOperator_cycle_skew_formula
         matrix p 2 2 * star (matrix p 0 2) = 0 := by
     simp [matrix]
     push_cast
-    simp only [hstar_ph_conj]
     field_simp [hph_ne]
     ring_nf
     simp only [hs12_4, hs12_3, hs12_2, hs23_4, hs23_3, hs23_2, hs13_4, hs13_3, hs13_2]
