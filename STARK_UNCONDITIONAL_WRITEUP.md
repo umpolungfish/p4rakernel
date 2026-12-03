@@ -1,7 +1,8 @@
 # The Unconditional Stark Resolution at d = 2048
 
-Field: F = ℚ(√4190205), discriminant D = 4190205 = 3 · 5 · 11 · 17 · 1493,
-D ≡ 5 (mod 8). Everything below is proved in Lean 4 + Mathlib in this
+Field: F = ℚ(√4190205), discriminant D = 4190205 = 3 · 5 · 409 · 683
+(squarefree, D ≡ 5 (mod 8); equivalently D = 2047² − 4 = (2048 + 1)(2048 − 3)).
+Everything below is proved in Lean 4 + Mathlib in this
 repository, with no `sorry`, no new axioms beyond the list in the axiom audit,
 and no domain-specific analytic hypotheses.
 
@@ -20,8 +21,13 @@ five unconditional statements:
    L'(0, χ) = 64 · log ε, derived from the Kronecker limit formula via
    `knr_unconditional` (below) and the class number formula
    √D · L(1, χ) = 2 h log ε with h = 64.
-4. Galois abelianity. Every two ℚ-automorphisms of the splitting field E
-   commute, the abelian condition of Hilbert's 12th problem at this d.
+4. Galois abelianity. Every two ℚ-automorphisms of E commute, where E is the
+   splitting field of X² − X − 1047551 over ℚ (so E = F and
+   Gal(E/ℚ) ≅ ℤ/2ℤ), the abelian condition of Hilbert's 12th problem for the
+   base field ℚ at this d. The statement is about Gal(E/ℚ); for later
+   extensions over F the analogous object is Gal(H/F), abelian with
+   Gal(H_F/F) ≅ Cl(F), while Gal(H/ℚ) over a real quadratic base with class
+   group of exponent 32 is generalized dihedral and non-abelian.
 5. Unconditional SIC-POVM orbit. The multi-lattice orbit at dimension 2048 has
    cardinality 4^11.
 
@@ -83,8 +89,11 @@ For n > 0 let idealCnt F n = |{I ideal of 𝓞 F : |𝓞 F/I| = n}|.
 
 - `dedekindZeta_eq_zeta_mul_LFunction`: ζ_F(s) = ζ(s) · L(s, χ) for 1 < Re s,
   from the L-series factorization of the divisor identity.
-- `residue_eq_LFunction_one`: Res_{s=1} ζ_F = L(1, χ), with r₁ = 1 real and
-  r₂ = 1 complex place, torsion order 2.
+- `residue_eq_LFunction_one`: Res_{s=1} ζ_F = L(1, χ). F is real quadratic, so
+  the signature is r₁ = 2 real and r₂ = 0 complex places (`nrRealPlaces_F = 2`,
+  `nrComplexPlaces_F = 0` in StarkClassNumberField), torsion order w_F = 2; the
+  residue formula gives 2^{r₁}(2π)^{r₂} h R_F / (w_F √D) = 2 h log ε / √D,
+  consistent with `knr_from_class_number_formula`.
 - `knr_from_class_number_formula`: √D · L(1, χ).re = 2 · 64 · log ε, given
   classNumber F = 64.
 - `knr_unconditional` (StarkReducedIdealSameCycle): the same identity with no
@@ -121,6 +130,35 @@ calls that certify finite computations by kernel-evaluated bytecode, among
 them `cycleReps_card : cycleReps.card = 64` and
 `no_bounded_generator_between_distinct_cycles`. Every proof in the chain is
 machine-checked; none contains `sorry`.
+
+## Independent computational verification
+
+An independent computational and algebraic verification (outside the Lean
+development) confirms the numerical, analytic and structural identities
+claimed here: the Gauss sum sign via the character decomposition
+χ = χ₃χ₅χ₄₀₉χ₆₈₃ and the CRT cross-factor, the Kronecker log-sine sum against
+2 · 64 · log ε numerically (975.888684417...), the four prime-power splitting
+regimes, and the functional equation route Λ(1−s,χ) = Λ(s,χ) giving
+L′(0, χ) = 64 log ε.
+
+Structural results of that verification which are computed externally and are
+not (yet) statements of the Lean development: the 796 reduced indefinite forms
+of discriminant D partition into 128 narrow ρ-cycles (narrow class number
+128), twin-cycle identification gives the 64 wide classes, and ideal
+composition fixes the group structures
+Cl(F) ≅ ℤ/32ℤ × ℤ/2ℤ and Cl⁺(F) ≅ ℤ/32ℤ × (ℤ/2ℤ)² (the latter consistent with
+the 2⁴⁻¹ = 8 narrow genera from the four prime factors of D). The principal
+and negative-norm cycles are disjoint, consistent with N(ε) = +1 and the
+absence of a norm −1 unit (a smaller unit u = (x + y√D)/2 with y = 1 would
+force x² = 2047² − 8, which lies strictly between 2046² and 2047²).
+
+Axiom-minimization option: the two nonstandard axioms in the audit
+(Lean.ofReduceBool, Lean.trustCompiler) enter only through the `native_decide`
+certifications of `cycleReps_card` and
+`no_bounded_generator_between_distinct_cycles`. They can be removed in a
+subsequent pass by replacing those finite checks with kernel-checked `decide`
+or explicit norm-bound interval elimination, without changing any module
+interfaces.
 
 ## Reproduction
 
