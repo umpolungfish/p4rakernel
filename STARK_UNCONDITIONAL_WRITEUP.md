@@ -21,13 +21,16 @@ five unconditional statements:
    L'(0, χ) = 64 · log ε, derived from the Kronecker limit formula via
    `knr_unconditional` (below) and the class number formula
    √D · L(1, χ) = 2 h log ε with h = 64.
-4. Galois abelianity. Every two ℚ-automorphisms of E commute, where E is the
-   splitting field of X² − X − 1047551 over ℚ (so E = F and
-   Gal(E/ℚ) ≅ ℤ/2ℤ), the abelian condition of Hilbert's 12th problem for the
-   base field ℚ at this d. The statement is about Gal(E/ℚ); for later
-   extensions over F the analogous object is Gal(H/F), abelian with
-   Gal(H_F/F) ≅ Cl(F), while Gal(H/ℚ) over a real quadratic base with class
-   group of exponent 32 is generalized dihedral and non-abelian.
+4. Galois abelianity. Every two ℚ-automorphisms of E commute, where
+   E = ℚ⟮√ε⟯ = ℚ(√2045, √2049) ⊃ F = ℚ(√D): the four real roots of the
+   annihilator X⁴ − 2047X² + 1 of √ε are ±√ε, ±1/√ε, all lying in E, and
+   √ε = (√2045 + √2049)/2 with √2045 · √2049 = √D, so E/ℚ is biquadratic
+   (Galois group {1, neg, inv, neg∘inv} ≅ ℤ/2ℤ × ℤ/2ℤ, `galois_card_le`,
+   `galois_abelian_trans`). This is the abelian condition of Hilbert's 12th
+   problem at this d. For later extensions over F the analogous object is
+   Gal(H/F), abelian with Gal(H_F/F) ≅ Cl(F), while Gal(H/ℚ) over a real
+   quadratic base with class group of exponent 32 is generalized dihedral
+   and non-abelian.
 5. Unconditional SIC-POVM orbit. The multi-lattice orbit at dimension 2048 has
    cardinality 4^11.
 

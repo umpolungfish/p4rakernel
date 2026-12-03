@@ -572,6 +572,7 @@ globs = [
   "Imscribing.BruceCodex.BooksOfJeu",
   "Imscribing.BruceCodex.UntitledText",
   "Imscribing.Millennium.Collatz",
+  "Imscribing.Millennium.AczelAFASemiprime",
   "Imscribing.Millennium.ImaginaryNumbers",
   "Imscribing.IGMorphism",
   "Imscribing.ConventionalRegister",
