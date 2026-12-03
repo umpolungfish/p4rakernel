@@ -605,3 +605,46 @@ counts. Each organism action that advances the task retains a task_operations
 record containing the observed SIXTEEN_3 cell, task snapshot and
 learner-context tokens. The top-level task snapshot is the complete current
 automaton state.
+
+## Frontend (organism_src)
+
+`organism_src/` is the React + TypeScript visualization console for the
+organism: the amoeba/colony views, the SIXTEEN_3 life view, the free-explore
+synthesis view, the factor feed and torus views, and the run-receipt modal.
+It is a self-contained Vite application and does not require the native
+organism build; all engine state is computed client-side by the engines in
+`organism_src/lib/`.
+
+One-time setup (Node 20.19+ or 22.12+ required):
+
+~~~sh
+cd organism/organism_src
+npm install
+~~~
+
+Start and run:
+
+~~~sh
+npm run dev        # development server with hot reload, http://localhost:5173
+npm run build      # typecheck (tsc --noEmit) then production build into dist/
+npm run preview    # serve the production build, http://localhost:4173
+~~~
+
+Both `dev` and `preview` accept standard Vite flags, e.g.
+`npm run dev -- --port 5199 --strictPort` or `npm run preview -- --host`.
+The production bundle is emitted to `organism_src/dist/` and is static: any
+file server pointed at `dist/` serves it.
+
+Source layout:
+
+~~~text
+organism_src/
+  main.tsx           entry, mounts <App /> on #root
+  App.tsx            tab shell: Amoeba / Free Explore / SIXTEEN_3 Life /
+                     Colony & Cycle / Feed & Torus
+  components/        AmoebaView, Organism3DCanvas (three.js), LifeView,
+                     ColonyDetailView, FreeExploreView, TorusFeedView,
+                     ReceiptModal
+  lib/               sixteen3, lifeEngine, explorerEngine, torusHornEngine,
+                     organismReceipt
+~~~
