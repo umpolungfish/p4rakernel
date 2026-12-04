@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - master
+      - p4rakernel
   workflow_dispatch:
 
 permissions:

@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Grid3X3, Terminal, Scale, Orbit, BookOpen, Layers, ExternalLink } from 'lucide-react';
+import { Grid3X3, Terminal, Scale, Orbit, BookOpen, Layers, ExternalLink, FolderGit2 } from 'lucide-react';
 import { Sixteen3Panel } from './components/Sixteen3Panel';
 import { ImasmPanel } from './components/ImasmPanel';
 import { BelnapPanel } from './components/BelnapPanel';
 import { OrganismPanel } from './components/OrganismPanel';
 import { CorpusPanel } from './components/CorpusPanel';
 import { ImscribingPanel } from './components/ImscribingPanel';
+import { FormalizationsPanel } from './components/FormalizationsPanel';
 
-type TabId = 'imscribing' | 'sixteen3' | 'imasm' | 'belnap' | 'organism' | 'corpus';
+type TabId = 'imscribing' | 'formalizations' | 'sixteen3' | 'imasm' | 'belnap' | 'organism' | 'corpus';
 
 const TABS: { id: TabId; label: React.ReactNode; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'imscribing', label: 'Imscribing', icon: Layers },
+  { id: 'formalizations', label: 'Formalizations', icon: FolderGit2 },
   { id: 'sixteen3', label: <>SIXTEEN<sub>3</sub></>, icon: Grid3X3 },
   { id: 'imasm', label: 'IMASM', icon: Terminal },
   { id: 'belnap', label: 'Belnap FOUR', icon: Scale },
@@ -80,6 +82,7 @@ export function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
         {activeTab === 'imscribing' && <ImscribingPanel />}
+        {activeTab === 'formalizations' && <FormalizationsPanel />}
         {activeTab === 'sixteen3' && <Sixteen3Panel />}
         {activeTab === 'imasm' && <ImasmPanel />}
         {activeTab === 'belnap' && <BelnapPanel />}
