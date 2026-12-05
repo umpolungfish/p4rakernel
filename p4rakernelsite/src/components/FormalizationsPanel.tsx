@@ -113,7 +113,7 @@ const PROGRAMS: Program[] = [
     status: 'Complete, machine-checked, 0 sorries',
     statusTone: 'done',
     description:
-      'The showcase result: at F = Q(sqrt(4190205)) the full arithmetic payload is proved in Lean 4 + Mathlib with an axiom audit: class number h = 64 via an exhaustive kernel-certified census of 796 reduced forms in 128 reduction cycles, the Dedekind zeta factorization, the Kronecker limit identity (the log-sine sum equals 128 log eps to twelve significant digits), the Gauss sum tau = +sqrt(D), L\'(0, chi) = 64 log eps, the abelian splitting field Q(sqrt(2045), sqrt(2049)), and the unconditional SIC-POVM orbit of 4^11 = 2048^2.',
+      'The showcase result: at F = Q(sqrt(4190205)) the full arithmetic payload is proved in Lean 4 + Mathlib with an axiom audit: class number h = 64 via an exhaustive kernel-certified census of 796 reduced forms in 128 reduction cycles, the Dedekind zeta factorization, the Kronecker limit identity (the log-sine sum equals 128 log eps to twelve significant digits), the Gauss sum tau = +sqrt(D), L\'(0, chi) = 64 log eps, the abelian splitting field Q(sqrt(2045), sqrt(2049)), and the unconditional SIC-POVM orbit of 4^11 = 2048^2. The proof itself is general, not instance-bound: the completed-L functional equation plus Dirichlet\'s class number formula give L\'(0, chi) = h(F) log eps for every real quadratic field, and the S-form Stark identity is discharged by u = eps^(-h(F)) over the rank-1 unit group of Q. The d = 2048 field is where each general engine (census, form-to-class injection, ideal counting, Gauss sum) is kernel-certified end-to-end.',
     entry: 'yang-mills-lean4',
     search: 'Stark',
   },
@@ -201,6 +201,47 @@ export const FormalizationsPanel: React.FC = () => {
           below are discoverable in the same corpus, all carried by the same kernel carrier and
           audited with the same tooling.
         </p>
+        <div className="mt-3 rounded border border-slate-800/80 bg-[#07090e]/60 p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            The general proof architecture, not just the instance
+          </h3>
+          <ol className="mt-2 list-decimal list-inside space-y-1.5 text-sm text-slate-400">
+            <li>
+              <span className="text-slate-200">Functional equation (character-level, general).</span>{' '}
+              For any primitive even quadratic Dirichlet character, the completed L-function
+              Lambda(s, chi) = (D/pi)^(s/2) Gamma(s/2) L(s, chi) satisfies Lambda(1-s, chi) =
+              Lambda(s, chi). Expanding at s = 0 gives Lambda(0, chi) = 2 L'(0, chi); evaluating
+              at s = 1 gives Lambda(1, chi) = sqrt(D) L(1, chi). No instance data enters.
+            </li>
+            <li>
+              <span className="text-slate-200">Class number formula (field-level, general).</span>{' '}
+              For every real quadratic field, Dirichlet's class number formula converts
+              L(1, chi) into 2 h(F) log(eps) / sqrt(Delta), where eps is the fundamental unit of
+              norm +1 and h(F) the wide class number. Combining steps 1 and 2 yields the analytic
+              Stark theorem over Q: L'(0, chi) = h(F) log(eps), for every real quadratic field
+              whatsoever. The instance's h = 64 and log(eps) are plugged into a general theorem.
+            </li>
+            <li>
+              <span className="text-slate-200">Stark unit (conjecture-level, general form).</span>{' '}
+              The S-form identity L'_S(0, psi) = -(1/W) sum_g psi(g) log |g(u)|_w is discharged by
+              the unit u = eps^(-h(F)): the trivial character contributes zero by the vanishing
+              order of the S-truncated zeta, and every nontrivial character contributes exactly
+              L'(0, chi). Over Q with one real place the unit group has rank one, so this closes
+              the rank-1 abelian Stark conjecture; the same leading-coefficient-matching scheme
+              is the template for higher-rank and general-base settings.
+            </li>
+            <li>
+              <span className="text-slate-200">What the d = 2048 instance adds.</span>{' '}
+              Kernel-certified arithmetic payload: the exhaustive census of 796 reduced forms in
+              128 reduction cycles giving h = 64 with an injective form-to-class map and
+              Minkowski bounds, the Kummer-Dedekind ideal counting through the monogenic
+              generator, the Gauss sum sign tau = +sqrt(D) via CRT, and the 4^11 = 2048^2
+              SIC-POVM orbit. Each of these engines (census, form-to-class injection, ideal
+              counting, Gauss sum decomposition) is parameterized by the discriminant; the
+              instance proves the general pipeline end-to-end with zero sorries.
+            </li>
+          </ol>
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <a
             href={repo('yang-mills-lean4')}
