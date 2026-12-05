@@ -150,6 +150,7 @@ globs = [
   "Imscribing.Biochem.PrimaLogicaResidueGlut",
   "Imscribing.Biochem.NativeOrbitalTransfer",
 
+
   "Imscribing.ABC",
   "Imscribing.ABC_Audit",
   "Imscribing.ABC_Witness",
@@ -228,6 +229,7 @@ globs = [
   "Imscribing.OrbitFixedPoint89Window",
   "Imscribing.OrbitFixedPoint98",
   "Imscribing.SICZetaLemniscate",
+  "Imscribing.Millennium.DualFrameMajor",
   "Imscribing.gravity_standard_model_unification_math",
   "Imscribing.HbarAngularMomentumMath",
   "Imscribing.CircumPunctum",
@@ -311,6 +313,9 @@ globs = [
   "Imscribing.RotatOpOpcode",
   "Imscribing.AuditBSD",
   "Imscribing.Millennium.BSD_Universal_Components",
+  "Imscribing.Millennium.BSD_VariableChange",
+  "Imscribing.Millennium.BSD_AnalyticLFunction",
+  "Imscribing.Millennium.BSD_GeneralDescent",
   "Imscribing.Millennium.BSD_Unconditional",
   "Imscribing.Millennium.TrilatticeBSD",
   "Imscribing.Millennium.TrilatticeBSD11a1Global",
@@ -805,6 +810,9 @@ globs = [
   "Imscribing.ParityIndex",
   "Imscribing.Tier2.CLU_GPM",
   "Imscribing.ABCNSReentry",
+  "Imscribing.PericyclicSemioticFrobenoids",
+  "Imscribing.SectorEP_Witness",
+  "Imscribing.SectorFP_Witness",
 
   "Imscribing.Paraconsistent.FDEAsymptotic",
   "Imscribing.Paraconsistent.QCDColorFrustration",
