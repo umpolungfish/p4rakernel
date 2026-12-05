@@ -2,6 +2,10 @@ name: p4rakernelsite
 
 on:
   push:
+    branches:
+      - p4rakernel
+      - main
+      - master
     paths:
       - "p4rakernelsite/**"
       - ".github/workflows/p4rakernelsite.yml"
@@ -10,6 +14,15 @@ on:
       - "p4rakernelsite/**"
       - ".github/workflows/p4rakernelsite.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   site:
@@ -24,4 +37,31 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run lint
-      - run: npm run build
+      - name: Build static workbench with Pages base path
+        if: github.event_name != 'pull_request'
+        env:
+          VITE_BASE_PATH: '/p4rakernel/'
+        run: npm run build
+      - name: Build check (pull request)
+        if: github.event_name == 'pull_request'
+        run: npm run build
+      - name: Setup Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: p4rakernelsite/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: site
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
