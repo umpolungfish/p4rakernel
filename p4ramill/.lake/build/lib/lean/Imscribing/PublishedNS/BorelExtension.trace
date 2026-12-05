@@ -6,7 +6,7 @@
   "c": "0e5354913a929517.c"},
  "log":
  [{"message":
-   ".> LEAN_PATH=/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/Cli/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/batteries/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/Qq/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/aesop/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/importGraph/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/plausible/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/mathlib/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/lib/lean /home/mrnob0dy666/imsgct/p4rakernel/build/stage1/bin/lean /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/Imscribing/PublishedNS/BorelExtension.lean -o /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/lib/lean/Imscribing/PublishedNS/BorelExtension.olean -i /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/lib/lean/Imscribing/PublishedNS/BorelExtension.ilean -c /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/ir/Imscribing/PublishedNS/BorelExtension.c --setup /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/ir/Imscribing/PublishedNS/BorelExtension.setup.json --json",
+   ".> LEAN_PATH=/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/Cli/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/batteries/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/Qq/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/aesop/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/importGraph/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/plausible/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/mathlib/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/SICs/.lake/build/lib/lean:/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/lib/lean /home/mrnob0dy666/imsgct/p4rakernel/build/stage1/bin/lean /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/Imscribing/PublishedNS/BorelExtension.lean -o /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/lib/lean/Imscribing/PublishedNS/BorelExtension.olean -i /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/lib/lean/Imscribing/PublishedNS/BorelExtension.ilean -c /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/ir/Imscribing/PublishedNS/BorelExtension.c --setup /home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/build/ir/Imscribing/PublishedNS/BorelExtension.setup.json --json",
    "level": "trace"}],
  "inputs":
  [["Imscribing.PublishedNS.BorelExtension:deps",
@@ -15,19 +15,19 @@
        [["@«imscribing-lean»:extraDep", "00000000000006bb"]]],
       ["imports",
        [["Imscribing.PublishedNS.SmoothCutoffs transitive imports (legacy)",
-         "5025515b90c05b03"],
+         "54fe7d0a2ffa183a"],
         ["Imscribing.PublishedNS.SmoothCutoffs:importAllArts",
          "e62a5715e8e944e3"],
         ["Imscribing.PublishedNS.DiagonalScale transitive imports (legacy)",
-         "149d77ed4c76bd1d"],
+         "face3bdfab7d72a1"],
         ["Imscribing.PublishedNS.DiagonalScale:importAllArts",
          "f46bd6acbea69077"],
         ["Mathlib.Analysis.Calculus.SmoothSeries transitive imports (legacy)",
-         "5b018992068aba10"],
+         "a4950ecb8d61cffb"],
         ["Mathlib.Analysis.Calculus.SmoothSeries:importAllArts",
          "a5f9f49d3f7b89b6"],
         ["Mathlib.Analysis.Calculus.Deriv.Pow transitive imports (legacy)",
-         "9cfad01b0a964df1"],
+         "14ec3b6a0f10ead7"],
         ["Mathlib.Analysis.Calculus.Deriv.Pow:importAllArts",
          "9c008c78d4b875a3"]]]]],
     ["libs",
@@ -55,4 +55,4 @@
     ["-Dweak.linter.unusedTactic=false", "2c0c91147b5951fc"],
     ["-Dweak.linter.unreachableTactic=false", "2355f8e03e0a6acc"]]],
   ["Module.leanArgs: #[]", "00000000000006bb"]],
- "depHash": "a2af4b517e84788f"}
+ "depHash": "994dcd57d90f170e"}

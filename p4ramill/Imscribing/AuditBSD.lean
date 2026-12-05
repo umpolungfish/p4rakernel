@@ -39,3 +39,32 @@ run_cmd do
       if !nonStd.isEmpty then
         logInfo m!"[NON-STD AXIOMS] {name}: {nonStd}"
     | _ => pure ()
+
+-- BEGIN_AUDIT_BSD_AXIOM_SCAN
+#print axioms Imscribing.Millennium.BSDResolution.bsd_master_closure
+#print axioms Imscribing.Millennium.BSDResolution.bsd_ellipticRank_eq_analyticOrderAtOne
+#print axioms Imscribing.Millennium.BSDResolution.bsd_closure_arithmeticRank_eq_ellipticRank
+#print axioms Imscribing.Millennium.BSDResolution.bsd_rank_equals_ord_vanishing_of_witness
+#print axioms Imscribing.Millennium.BSDResolution.bsd_leading_coefficient_identity
+
+section AuditBSDPerDecl
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  let env ← getEnv
+  let targetMod : Name := `Imscribing.Millennium.BSD_Resolution
+  let isStd (ax : Name) : Bool :=
+    ax == `propext || ax == `Classical.choice || ax == `Quot.sound
+  let candidates : Array Name := env.constants.fold (init := #[]) fun acc name cinfo =>
+    let inTarget := env.getModuleFor? name == some targetMod
+    if inTarget && !name.isInternal && !(cinfo matches .ctorInfo _ || cinfo matches .recInfo _) then
+      acc.push name
+    else
+      acc
+  let sorted := candidates.qsort (·.toString < ·.toString)
+  for name in sorted do
+    let axs ← liftCoreM (Lean.collectAxioms name)
+    let nonStd := axs.filter (!isStd ·)
+    if !nonStd.isEmpty then
+      logInfo m!"[AXIOMS] {name} => {nonStd.toList}"
+end AuditBSDPerDecl
+-- END_AUDIT_BSD_AXIOM_SCAN

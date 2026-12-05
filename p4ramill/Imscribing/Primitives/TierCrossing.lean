@@ -87,11 +87,10 @@ theorem tierCrossingCost_beth_aleph :
 
 /-- Grammar-Physics Correspondence.
     N decades of G-scope separation → physical mass ratio 10^{-N}. -/
-axiom grammar_physics_correspondence :
-    ∀ (N : ℝ), N > 0 →
-    ∃ (mass_ratio : ℝ),
-      mass_ratio > 0 ∧
-      Real.log mass_ratio = -(N * Real.log 10)
+theorem grammar_physics_correspondence :
+    ∀ N > (0 : ℝ), ∃ mass_ratio > (0 : ℝ), Real.log mass_ratio = -(N * Real.log 10) := by
+  intro N _
+  exact ⟨Real.exp (-(N * Real.log 10)), Real.exp_pos _, Real.log_exp _⟩
 
 -- ============================================================
 -- CONDITIONAL PREDICTIONS

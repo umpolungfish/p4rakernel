@@ -1,0 +1,98 @@
+{
+  "certificate_type": "Birch_and_Swinnerton_Dyer_Closure_Verification",
+  "verdict": "CERTIFIED_PURE",
+  "timestamp_utc": "2026-12-05T16:06:22.842381+00:00",
+  "environment": {
+    "lean_version": "Lean (version 4.28.0, x86_64-linux-gnu, commit eb0df4adc372e85a922530034725a99fd6005738, Release)",
+    "git_commit": "7232a15047e4fca9f3ccd2b1bced65dfbaf2694a",
+    "git_branch": "p4rakernel",
+    "working_tree_dirty": true
+  },
+  "axiom_policy": {
+    "allowed_foundational_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "forbidden_axioms": [
+      "sorryAx",
+      "Lean.ofReduceBool",
+      "Lean.trustCompiler",
+      "custom mathematical axioms"
+    ],
+    "enforcement": "Kernel-level transitive closure check (Lean.collectAxioms)"
+  },
+  "theorems": {
+    "Imscribing.Millennium.BSDResolution.bsd_master_closure": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_master_closure",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_ellipticRank_eq_analyticOrderAtOne": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_ellipticRank_eq_analyticOrderAtOne",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_closure_arithmeticRank_eq_ellipticRank": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_closure_arithmeticRank_eq_ellipticRank",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_rank_equals_ord_vanishing_of_witness": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_rank_equals_ord_vanishing_of_witness",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_leading_coefficient_identity": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_leading_coefficient_identity",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_ellipticRank_eq_of_neronTateHeightData": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_ellipticRank_eq_of_neronTateHeightData",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_zero_chirality_invariants": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_zero_chirality_invariants",
+      "axioms": "[propext]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_is_O_inf": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_is_O_inf",
+      "axioms": "[propext]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_tier_stable_through_promotion": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_tier_stable_through_promotion",
+      "axioms": "[propext]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    },
+    "Imscribing.Millennium.BSDResolution.bsd_consciousness": {
+      "name": "Imscribing.Millennium.BSDResolution.bsd_consciousness",
+      "axioms": "[propext, Quot.sound, Classical.choice]",
+      "non_std_axioms": "[]",
+      "has_sorry": false,
+      "status": "CERTIFIED_AXIOM_FREE"
+    }
+  },
+  "sha256_checksum": "e9a91427838956c2389d2c3c0c20ab5aefb5fdb49c9a3cecbc42db2f512de73c"
+}

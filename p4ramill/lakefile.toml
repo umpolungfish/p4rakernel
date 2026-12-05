@@ -34,6 +34,10 @@ weak.linter.flexible = false
 name = "mathlib"
 path = ".lake/packages/mathlib"
 
+[[require]]
+name = "SICs"
+path = ".lake/packages/SICs"
+
 [[lean_lib]]
 name = "Imscribing"
 root = "Imscribing"
@@ -306,7 +310,8 @@ globs = [
   "Imscribing.SixCoeffFrobenius",
   "Imscribing.RotatOpOpcode",
   "Imscribing.AuditBSD",
-
+  "Imscribing.Millennium.BSD_Universal_Components",
+  "Imscribing.Millennium.BSD_Unconditional",
   "Imscribing.Millennium.TrilatticeBSD",
   "Imscribing.Millennium.TrilatticeBSD11a1Global",
   "Imscribing.Millennium.TrilatticeBSDCoreProofs",
@@ -522,6 +527,7 @@ globs = [
   "Imscribing.Millennium.WKExpand",
   "Imscribing.Millennium.WienerKhinchinFull",
   "Imscribing.Millennium.SIC_D2048_WKBridge",
+  "Imscribing.Millennium.SIC_D2048_GhostMatrix",
   "Imscribing.Millennium.SIC_D2048_StarkTheorem",
   "Imscribing.Millennium.SIC_D2048_StarkAbelianity",
   "Imscribing.Millennium.SIC_D2048_StarkGalois",
