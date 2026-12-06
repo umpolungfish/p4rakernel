@@ -514,14 +514,13 @@ private lemma chord_cubic_identity {L : Type*} [Field L] [CharZero L] [Decidable
         ((3 * x₁ ^ 2 + (A : L)) * (e - x₁) + 2 * y₁ ^ 2) ^ 2 / (2 * y₁) ^ 2 := by
       have h1 : (3 * x₁ ^ 2 + (A : L)) / (2 * y₁) * (e - x₁) + y₁ =
           ((3 * x₁ ^ 2 + (A : L)) * (e - x₁) + 2 * y₁ ^ 2) / (2 * y₁) := by
-        field_simp [hy1_ne]
-        ring
+        field_simp [hy_ne, hy1_ne]
       rw [h1, div_pow]
     have hlhs : (x₁ - e) * (x₁ - e) * (((3 * x₁ ^ 2 + (A : L)) / (2 * y₁)) ^ 2 - 2 * x₁ - e) =
         ((x₁ - e) * (x₁ - e) * ((3 * x₁ ^ 2 + (A : L)) ^ 2 - (2 * x₁ + e) * (2 * y₁) ^ 2)) / (2 * y₁) ^ 2 := by
       rw [hdiv_eq]
       ring
-    rw [hx3, hlam, hlhs, hid_num, hrhs_div]
+    rw [hx3, hlam, hlhs, hid_num, ← hrhs_div]
   · have hlam : lam = (y₁ - y₂) / (x₁ - x₂) := by
       dsimp only [lam]
       exact WeierstrassCurve.Affine.slope_of_X_ne hx12
@@ -534,15 +533,12 @@ private lemma chord_cubic_identity {L : Type*} [Field L] [CharZero L] [Decidable
     have hdx_ne : x₁ - x₂ ≠ 0 := sub_ne_zero.mpr hx12
     let N₁ : L := (y₁ - y₂) ^ 2 - (x₁ + x₂ + e) * (x₁ - x₂) ^ 2
     let N₂ : L := (y₁ - y₂) * (e - x₁) + y₁ * (x₁ - x₂)
-    have hpoly : (x₁ - e) * (x₂ - e) * N₁ - N₂ ^ 2 =
-        ((e - x₁) * (e - x₂) - (e - x₂) ^ 2) * y₁ ^ 2 +
-        ((e - x₁) * (e - x₂) - (e - x₂) ^ 2) * y₂ ^ 2 -
-        (e - x₁) * (e - x₂) * (x₁ + x₂ + e) * (x₁ - x₂) ^ 2 := by
-      dsimp only [N₁, N₂]
-      ring
     have hid_num : (x₁ - e) * (x₂ - e) * N₁ = N₂ ^ 2 := by
-      rw [← sub_eq_zero, hpoly, hy1_sq, hy2_sq, hB]
-      ring
+      dsimp only [N₁, N₂]
+      linear_combination
+        (x₂ - e) * (x₁ - x₂) * hy1_sq -
+        (x₁ - e) * (x₁ - x₂) * hy2_sq -
+        (x₁ - x₂) ^ 2 * hB
     rw [hx3, hlam]
     calc
       (x₁ - e) * (x₂ - e) * (((y₁ - y₂) / (x₁ - x₂)) ^ 2 - x₁ - x₂ - e)
@@ -597,8 +593,7 @@ private lemma torsion_cubic_identity {L : Type*} [Field L] [CharZero L] [Decidab
   have h3e : 3 * e ^ 2 + (A : L) =
       ((3 * e ^ 2 + (A : L)) * (e - x₂) ^ 2) / (e - x₂) ^ 2 := by
     field_simp [hne]
-  rw [hx3, hlam, hfrac, h3e]
-  rw [hid_num]
+  rw [hx3, hlam, hfrac, h3e, hid_num]
 
 private lemma phiRoot_add_torsion {L : Type*} [Field L] [CharZero L] [DecidableEq L]
     (A B : ℤ) (hD : 4 * A ^ 3 + 27 * B ^ 2 ≠ 0)
@@ -610,7 +605,7 @@ private lemma phiRoot_add_torsion {L : Type*} [Field L] [CharZero L] [DecidableE
     let E := (⟨0, 0, 0, A, B⟩ : WeierstrassCurve ℤ).baseChange L
     phiRoot A B hD e he (WeierstrassCurve.Affine.Point.some h₁ + .some h₂) =
       phiRoot A B hD e he (.some h₁) * phiRoot A B hD e he (.some h₂) := by
-  intro E
+  let E := (⟨0, 0, 0, A, B⟩ : WeierstrassCurve ℤ).baseChange L
   have ha1 : E.a₁ = 0 := shortCurve_baseChange_a₁ A B
   have ha2 : E.a₂ = 0 := shortCurve_baseChange_a₂ A B
   have ha3 : E.a₃ = 0 := shortCurve_baseChange_a₃ A B
@@ -752,7 +747,7 @@ private lemma phiRoot_add {L : Type*} [Field L] [CharZero L] [DecidableEq L]
                 _ = -(-y₁) := by rw [h1]
                 _ = y₁ := neg_neg y₁
             rw [sub_zero, ← h4]
-            exact mul_div_cancel_right₀ lam hx1_ne
+            exact (mul_div_cancel_right₀ lam hx1_ne).symm
           have hdvd : 3 * e ^ 2 + (A : L) = (x₁ - e) * (x₂ - e) := by
             have htor := torsion_cubic_identity A B e he h₁.1 hx1
             dsimp only [E] at htor

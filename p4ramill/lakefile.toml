@@ -619,6 +619,7 @@ globs = [
   "Imscribing.Millennium.YM_Closure",
   "Imscribing.Primitives.LinearOrder",
   "Imscribing.Primitives.SacredVessel",
+  "Imscribing.Paraconsistent.BHolez",
   "Imscribing.Paraconsistent.PrimaLogicaBridge",
   "Imscribing.Paraconsistent.PrimaLogicaAudit",
   "Imscribing.Paraconsistent.Init",
@@ -813,6 +814,7 @@ globs = [
   "Imscribing.PericyclicSemioticFrobenoids",
   "Imscribing.SectorEP_Witness",
   "Imscribing.SectorFP_Witness",
+  "Imscribing.BSDFinalAudit",
 
   "Imscribing.Paraconsistent.FDEAsymptotic",
   "Imscribing.Paraconsistent.QCDColorFrustration",
