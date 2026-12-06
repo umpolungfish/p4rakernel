@@ -60,20 +60,20 @@ def twoAdicBarrier : Belnap := .B
 /-- The BSD barrier: the L-function BOTH vanishes at s=1 to the correct
     order AND the 2-adic descent obstruction prevents verification. -/
 theorem bsd_dialetheic_containment : band .B (bnot .B) = .B := by
-  native_decide
+  decide
 
 /-- The 2-adic Selmer group is a dialetheic object:
     it BOTH contains all information about the rank AND is
     structurally obstructed by the Cassels-Tate pairing. -/
 theorem bsd_selmer_dialetheia (E : EllipticCurve) :
     band (bsdValue E) (bnot (bsdValue E)) = bsdValue E := by
-  unfold bsdValue; native_decide
+  unfold bsdValue; decide
 
 /-- The Hasse-Weil bound |a_p| ≤ 2√p creates a dialetheic constraint:
     BOTH the L-function converges (proving analytic properties) AND
     the error terms prevent precise vanishing order computation. -/
 theorem bsd_hasse_weil_dialetheia : band twoAdicBarrier (bnot twoAdicBarrier) = twoAdicBarrier := by
-  unfold twoAdicBarrier; native_decide
+  unfold twoAdicBarrier; decide
 
 end BSD
 

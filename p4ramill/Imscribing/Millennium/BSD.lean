@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.TensorProduct.Basic
 import Imscribing.Millennium.TrilatticeBSDCoreProofs
+import Imscribing.Millennium.BSD_AnalyticBase
 
 set_option linter.unusedVariables false
 
@@ -166,15 +167,8 @@ noncomputable def TorsionSubgroup.finite (W : WeierstrassCurve ℚ) [W.IsEllipti
 
 open scoped Classical
 
-/-- The L-function L(E,s): the Dirichlet series encoding arithmetic of E modulo p.
-    Constructively defined from the curve's minimal model Hasse–Weil Dirichlet series. -/
 noncomputable def LFunction (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℂ → ℂ :=
-  LSeries (Imscribing.Millennium.TrilatticeBSD.unconditionalHasseWeilDirichlet W
-    (Classical.choice (Imscribing.Millennium.TrilatticeBSD.exists_globalMinimalModel W))).coeff
-
-/-- The analytic rank: the order of vanishing of L(E,s) at s = 1.
-    Defined as the Taylor vanishing order `r` in the local expansion
-    `L(1+z) = z^r (a + z R(z))` with `a ≠ 0`. -/
+  Imscribing.Millennium.BSDResolution.continuedLFunction W
 noncomputable def analyticRank (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℕ :=
   if h : ∃ (r : ℕ) (a : ℂ), Nonempty (Imscribing.Millennium.TrilatticeBSD.EllipticLeadingTermNormalForm W
     (Classical.choice (Imscribing.Millennium.TrilatticeBSD.exists_globalMinimalModel W)) (LFunction W) r a) then
@@ -362,32 +356,16 @@ theorem bsd_threshold : BSDRankConjecture ↔
 
     This is the first instance of BSD proved for an infinite family.
     It is a MathlibGap: proved in mathematics, not in Mathlib. -/
-/-- Coates-Wiles theorem axiom (MathlibGap).
-    For CM elliptic curves with L(E,1) ≠ 0: E(ℚ) is finite.
-    Proved: Coates-Wiles (1977). Not in Mathlib (Iwasawa theory, p-adic L-functions). -/
 axiom coates_wiles_axiom (W : WeierstrassCurve ℚ) [W.IsElliptic]
-    (_ : True) (_ : True) : BSDRankCertificate W
-
-/-- Gross-Zagier + Kolyvagin theorem axiom (MathlibGap).
-    For elliptic curves with analytic rank ≤ 1: algebraic rank = analytic rank.
-    Proved: Gross-Zagier (1983) + Kolyvagin (1988). Not in Mathlib. -/
+    (hCM : Imscribing.Millennium.BSDResolution.HasCM W)
+    (hL : LFunction W 1 ≠ 0) : BSDRankCertificate W
 axiom gross_zagier_kolyvagin_axiom (W : WeierstrassCurve ℚ) [W.IsElliptic]
     (_ : analyticRank W ≤ 1) : BSDRankCertificate W
 
 theorem bsd_rank_zero_cm (W : WeierstrassCurve ℚ) [W.IsElliptic]
-    (h_cm : True) (h_L : True)
-    : BSDRankCertificate W :=
-  coates_wiles_axiom W h_cm h_L
-
-/- **Rank ≤ 1 case** (Gross-Zagier + Kolyvagin 1983/1988 — MathlibGap).
-
-    For any elliptic curve E over ℚ with analytic rank 0 or 1:
-    algebraic rank = analytic rank AND |Ш(E/ℚ)| is finite.
-
-    This covers all curves with analytic rank ≤ 1 — the majority of known curves.
-    Cases with analytic rank ≥ 2 are genuinely open (no proof method available).
-
-    MathlibGap: proved, not in Mathlib. Requires modular forms + Heegner points + Euler systems. -/
+    (hCM : Imscribing.Millennium.BSDResolution.HasCM W)
+    (hL : LFunction W 1 ≠ 0) : BSDRankCertificate W :=
+  coates_wiles_axiom W hCM hL
 theorem bsd_rank_at_most_one (W : WeierstrassCurve ℚ) [W.IsElliptic]
     (h : analyticRank W ≤ 1) :
     BSDRankCertificate W :=

@@ -68,15 +68,14 @@ theorem dualOdd_term4 (hQ0 : Q % 4 = 0) (t : ℝ) (ht : 0 < t) (n : ℕ) :
   rw [hvs, mul_add, mul_add, Complex.exp_add, Complex.exp_add]
   rw [exp_I_two_pi_natneg (Q * (n * (n + 1))), one_mul]
   have hint2 : cexp (I * (Complex.ofReal (-(π * (Q : ℝ) / 2)))) = 1 := by
-    have hsplit : (-(π * (Q : ℝ) / 2) : ℝ)
+    have h7 : Q = 4 * (Q / 4) := by omega
+    have heq : (-(π * (Q : ℝ) / 2) : ℝ)
         = (((-((Q / 4 : ℕ) : ℤ)) : ℝ) * 2 * π) := by
-      have hq : (Q : ℝ) = 4 * (((Q / 4 : ℕ) : ℝ)) := by
-        have h7 : Q = 4 * (Q / 4) := by omega
-        exact_mod_cast h7
-      rw [hq]
-      field_simp
+      rw [Int.cast_natCast]
+      have h1' : (Q : ℝ) = 4 * ((Q / 4 : ℕ) : ℝ) := by exact_mod_cast h7
+      rw [h1']
       ring
-    rw [hsplit, Complex.ofReal_mul, mul_assoc, exp_I_two_pi_natneg (Q / 4), one_mul]
+    rw [heq, exp_I_two_pi_natneg (Q / 4)]
   rw [hint2]
   ring_nf
   push_cast
@@ -105,9 +104,22 @@ theorem dualOdd_eq4 (hQ0 : Q % 4 = 0) (t : ℝ) (ht : 0 < t) :
           / (2 * (t ^ 2 + 4))) : ℂ)) - 1)) :=
     Summable.congr
       (Summable.mul_left (I : ℂ) (dualOdd_dev_summable Q t ht)) (fun n => by
-        simp only [mul_assoc]
-        rw [Complex.I_mul_I]
-        ring)
+        calc (I : ℂ) * ((I : ℂ) * cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                  * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+              * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                / (2 * (t ^ 2 + 4))) : ℂ))))
+            = ((I : ℂ) * (I : ℂ)) * (cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                  * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+                * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                  / (2 * (t ^ 2 + 4))) : ℂ)))) := by ring
+          _ = -(cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                  * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+                * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                  / (2 * (t ^ 2 + 4))) : ℂ)))) := by rw [Complex.I_mul_I]; ring
+          _ = cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                  * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+                * (cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                  / (2 * (t ^ 2 + 4))) : ℂ)) - 1) := by ring)
   have hsplit : (∑' n : ℕ, dualTerm Q t ((2 * n + 1 : ℕ) : ℤ))
       = (∑' n : ℕ, cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
             * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ))
@@ -166,7 +178,9 @@ theorem dualOdd_limit4 (hQ0 : Q % 4 = 0) :
       cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4)) * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
         * (cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
           / (2 * (t ^ 2 + 4))) : ℂ)) - 1)))) (𝓝[>] 0) (𝓝 0) := by
-    refine Tendsto.congr' ?_ ((dualOdd_dev_limit Q).const_mul (I : ℂ))
+    have hdevT := (dualOdd_dev_limit Q).const_mul (I : ℂ)
+    rw [mul_zero] at hdevT
+    refine Tendsto.congr' ?_ hdevT
     filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
     have hts : (∑' n : ℕ, cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
             * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
@@ -176,11 +190,26 @@ theorem dualOdd_limit4 (hQ0 : Q % 4 = 0) :
               * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
             * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
               / (2 * (t ^ 2 + 4))) : ℂ)))) := by
+      rw [tsum_congr (fun n : ℕ => by
+        calc cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+              * (cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                / (2 * (t ^ 2 + 4))) : ℂ)) - 1)
+            = -(cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+              * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                / (2 * (t ^ 2 + 4))) : ℂ)))) := by ring
+          _ = ((I : ℂ) * (I : ℂ)) * (cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                  * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+              * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                / (2 * (t ^ 2 + 4))) : ℂ)))) := by
+                rw [Complex.I_mul_I]
+                ring
+          _ = (I : ℂ) * ((I : ℂ) * cexp ((-π * ((Q : ℝ) * t / (t ^ 2 + 4))
+                  * (((2 * n + 1 : ℕ) : ℝ) ^ 2)) : ℂ)
+              * (1 - cexp (I * ((π * (Q : ℝ) * (((2 * n + 1 : ℕ) : ℝ) ^ 2) * t ^ 2
+                / (2 * (t ^ 2 + 4))) : ℂ)))) := by ring)]
       rw [Summable.tsum_mul_left (I : ℂ) (dualOdd_dev_summable Q t ht.1)]
-      exact tsum_congr fun n => by
-        simp only [mul_assoc]
-        rw [Complex.I_mul_I]
-        ring
     rw [hts]
     push_cast
     ring
@@ -226,7 +255,7 @@ theorem sqrt_t_chirp_theta_tendsto_one_plusI (hQ0 : Q % 4 = 0) :
     exact one_div_mul_cancel (ne_of_gt hsq)
   have hfin : ((1 / Real.sqrt (Q : ℝ) : ℝ) : ℂ)
       * ((Real.sqrt (Q : ℝ) : ℂ) * (1 + I)) = (1 + I : ℂ) := by
-    rw [mul_assoc, hcanc, one_mul]
+    rw [← mul_assoc, hcanc, one_mul]
   rw [hfin] at hconst
   refine Tendsto.congr' ?_ hconst
   filter_upwards [Ioo_mem_nhdsGT (show (0:ℝ) < 1 by norm_num)] with t ht
@@ -286,7 +315,7 @@ theorem chirpPhaseSum_eq (hQ0 : Q % 4 = 0) :
     simpa [Complex.ofReal_ne_zero] using hz
   have hsqrtD : ((Real.sqrt (Q : ℝ) : ℝ) : ℂ) * ((1 / Real.sqrt (Q : ℝ) : ℝ) : ℂ) = 1 := by
     rw [← Complex.ofReal_mul, mul_one_div_cancel hsne, Complex.ofReal_one]
-  exact mul_right_cancel₀ hc0 (by rw [← hlim, mul_assoc, hsqrtD, one_mul])
+  exact mul_right_cancel₀ hc0 (by rw [← hlim, mul_assoc, hsqrtD, mul_one])
 
 /-- The real part of the even quadratic Weyl sum is `+√Q > 0`. -/
 theorem chirpPhaseSum_re_pos (hQ0 : Q % 4 = 0) :
@@ -294,8 +323,10 @@ theorem chirpPhaseSum_re_pos (hQ0 : Q % 4 = 0) :
   rw [chirpPhaseSum_eq Q hQ0]
   have hQ : (0 : ℝ) < (Q : ℝ) := by exact_mod_cast (NeZero.pos Q)
   have hexp : (((1 : ℂ) + I) * ((Real.sqrt (Q : ℝ) : ℝ) : ℂ)).re = Real.sqrt (Q : ℝ) := by
-    rw [Complex.mul_re, Complex.one_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
-      Complex.ofReal_im]
+    have hsplit : (((1 : ℂ) + I) * ((Real.sqrt (Q : ℝ) : ℝ) : ℂ))
+        = ((Real.sqrt (Q : ℝ) : ℝ) : ℂ) + ((Real.sqrt (Q : ℝ) : ℝ) : ℂ) * I := by ring
+    rw [hsplit, Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.I_re, Complex.I_im]
     ring
   rw [hexp]
   exact Real.sqrt_pos.2 hQ

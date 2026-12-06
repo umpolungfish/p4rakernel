@@ -1,42 +1,10 @@
 import Imscribing.Millennium.BSD_Universal_Components
+import Imscribing.Millennium.BSD_AnalyticBase
 
 namespace Imscribing.Millennium.BSDResolution
 
 open Millennium.BSD
 open Imscribing.Millennium.TrilatticeBSD
-
-structure ModularContinuationData (W : WeierstrassCurve ℚ) [W.IsElliptic] where
-  L : ℂ → ℂ
-  entire : Differentiable ℂ L
-  matches_LSeries :
-    ∀ s : ℂ, (3 / 2 : ℝ) < s.re →
-      L s = LSeries (unconditionalHasseWeilDirichlet W
-        (Classical.choice (exists_globalMinimalModel W))).coeff s
-  conductor : ℕ
-  conductor_pos : 0 < conductor
-  rootNumber : ℂ
-  rootNumber_sq : rootNumber = 1 ∨ rootNumber = -1
-  functional_equation :
-    ∀ s : ℂ,
-      (conductor : ℂ) ^ (s / 2) * ((2 * Real.pi : ℂ) ^ (-s)) * Complex.Gamma s * L s =
-        rootNumber *
-          ((conductor : ℂ) ^ ((2 - s) / 2) * ((2 * Real.pi : ℂ) ^ (-(2 - s))) *
-            Complex.Gamma (2 - s) * L (2 - s))
-noncomputable def continuedLFunction (W : WeierstrassCurve ℚ) [W.IsElliptic] : ℂ → ℂ := by
-  classical
-  exact if h : Nonempty (ModularContinuationData W) then (Classical.choice h).L else LFunction W
-
-theorem continuedLFunction_eq_LSeries_of_re_gt
-    (W : WeierstrassCurve ℚ) [W.IsElliptic]
-    (s : ℂ) (hs : (3 / 2 : ℝ) < s.re) :
-    continuedLFunction W s =
-      LSeries (unconditionalHasseWeilDirichlet W
-        (Classical.choice (exists_globalMinimalModel W))).coeff s := by
-  classical
-  dsimp [continuedLFunction]
-  split_ifs with h
-  · exact (Classical.choice h).matches_LSeries s hs
-  · rfl
 
 end Imscribing.Millennium.BSDResolution
 

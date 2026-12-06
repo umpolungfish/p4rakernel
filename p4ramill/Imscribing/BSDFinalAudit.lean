@@ -26,6 +26,11 @@ import Imscribing.Millennium.TrilatticeBSDLeadingTerm
 import Imscribing.Millennium.TrilatticeBSDResolution
 import Imscribing.Millennium.TrilatticeBSDUnconditional
 import Imscribing.MillenniumParaconsistent.ParaconsistentBSD
+import Imscribing.Millennium.BSD_AnalyticBase
+import Imscribing.Millennium.BSD_LSeriesBugAudit
+import Imscribing.Millennium.BSD_ArithmeticStrict
+import Imscribing.Millennium.BSD_W11a1_ModularityBridge
+import Imscribing.Millennium.BSD_GeneralDescentBridge
 
 open Lean Elab Command in
 run_cmd do

@@ -1,0 +1,15 @@
+{
+  "created": [
+    "Imscribing/Millennium/BSD_AnalyticBase.lean",
+    "Imscribing/Millennium/BSD_LSeriesBugAudit.lean",
+    "Imscribing/Millennium/BSD_ArithmeticStrict.lean",
+    "Imscribing/Millennium/BSD_W11a1_ModularityBridge.lean",
+    "Imscribing/Millennium/BSD_GeneralDescentBridge.lean"
+  ],
+  "modified": [
+    "Imscribing/MillenniumParaconsistent/ParaconsistentBSD.lean",
+    "Imscribing/Millennium/BSD_AnalyticLFunction.lean",
+    "Imscribing/Millennium/BSD.lean",
+    "Imscribing/BSDFinalAudit.lean"
+  ]
+}
