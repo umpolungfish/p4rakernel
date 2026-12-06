@@ -1,5 +1,6 @@
 import Imscribing.UroboraeusFyzziksDecomp.Uroboraeus
 import Imscribing.UroboraeusFyzziksDecomp.UroboraeusD3GeneralCP
+import Imscribing.UroboraeusFyzziksDecomp.MathematicalGarden
 
 /-!
 Top-level module for the UroboraeusFyzziksDecomp decomposition.  The first

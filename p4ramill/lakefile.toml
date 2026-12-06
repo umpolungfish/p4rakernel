@@ -567,6 +567,10 @@ globs = [
   "Imscribing.Millennium.StarkPrincipalSearch",
   "Imscribing.Millennium.ClinkAlgNumThRealization",
   "Imscribing.Millennium.Stark_Resolution",
+  "Imscribing.Millennium.StarkDualLimitGeneral",
+  "Imscribing.Millennium.StarkQuadraticGeneral",
+  "Imscribing.Millennium.StarkChirpGaussGeneral",
+  "Imscribing.Millennium.StarkQuadraticGeneralSign",
   "Imscribing.Millennium.SIC_D16_Moduli",
   "Imscribing.Millennium.SIC_D20_Moduli",
   "Imscribing.Millennium.SIC_Moduli_Report",
@@ -1240,6 +1244,7 @@ globs = [
 
   "Imscribing.UroboraeusFyzziksDecomp",
   "Imscribing.UroboraeusFyzziksDecomp.+",
+  "Imscribing.SemiprimeOrbit",
 ]
 
 [[lean_lib]]
@@ -1286,6 +1291,10 @@ roots = ["Imscribing.Paraconsistent.QuquartMembraneReentry", "Imscribing.Paracon
 [[lean_exe]]
 name = "divisor_reentry"
 root = "Imscribing.Paraconsistent.DivisorReentryAudit"
+
+[[lean_exe]]
+name = "semiprime_orbit"
+root = "Imscribing.SemiprimeOrbitCLI"
 
 [[lean_exe]]
 name = "kernel_bridge"
