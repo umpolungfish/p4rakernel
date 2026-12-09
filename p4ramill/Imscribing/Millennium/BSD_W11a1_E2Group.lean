@@ -314,4 +314,244 @@ lemma weil2_silverman (h2 : (2:K) ≠ 0) (x₁ x₂ u v yh : K)
 
 end Weil2
 
+section Weil2Pair
+
+variable {K : Type*} [Field K] [DecidableEq K]
+
+/-! ### Pure cubic lemmas -/
+
+omit [DecidableEq K] in
+/-- Trichotomy for roots of the 2-torsion cubic. -/
+lemma cubic_x_cases (h2 : (2:K) ≠ 0) (u x₁ x₂ : K)
+    (hu : 4 * u ^ 3 - 4 * u ^ 2 + 1 = 0) (h₁ : 4 * x₁ ^ 3 - 4 * x₁ ^ 2 + 1 = 0)
+    (h₂ : 4 * x₂ ^ 3 - 4 * x₂ ^ 2 + 1 = 0) (hd₁₂ : x₁ ≠ x₂) :
+    u = x₁ ∨ u = x₂ ∨ u = 1 - x₁ - x₂ := by
+  have hprod := eval_prod4 h2 x₁ x₂ u h₁ h₂ hd₁₂
+  rw [hu] at hprod
+  have h0 : (u - x₁) * ((u - x₂) * (u - (1 - x₁ - x₂))) = 0 := by
+    rcases mul_eq_zero.mp hprod with h4 | hp
+    · exact absurd h4 (four_ne_zero' h2)
+    · exact hp
+  rcases mul_eq_zero.mp h0 with hu1 | h0'
+  · exact Or.inl (sub_eq_zero.mp hu1)
+  rcases mul_eq_zero.mp h0' with hu2 | hu3
+  · exact Or.inr (Or.inl (sub_eq_zero.mp hu2))
+  · exact Or.inr (Or.inr (sub_eq_zero.mp hu3))
+
+omit [DecidableEq K] in
+/-- Pigeonhole for the 2-torsion cubic: a root lands among any three distinct roots. -/
+lemma cubic_root_pigeonhole (h2 : (2:K) ≠ 0) {a b c u : K}
+    (ha : 4 * a ^ 3 - 4 * a ^ 2 + 1 = 0) (hb : 4 * b ^ 3 - 4 * b ^ 2 + 1 = 0)
+    (hc : 4 * c ^ 3 - 4 * c ^ 2 + 1 = 0) (hu : 4 * u ^ 3 - 4 * u ^ 2 + 1 = 0)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    u = a ∨ u = b ∨ u = c := by
+  rcases cubic_x_cases h2 u a b hu ha hb hab with hu1 | hu1 | hu1
+  · exact Or.inl hu1
+  · exact Or.inr (Or.inl hu1)
+  · have hc3 : c = 1 - a - b := by
+      rcases cubic_x_cases h2 c a b hc ha hb hab with h1 | h1 | h1
+      · exact absurd h1 (Ne.symm hac)
+      · exact absurd h1 (Ne.symm hbc)
+      · exact h1
+    exact Or.inr (Or.inr (hu1.trans hc3.symm))
+
+omit [DecidableEq K] in
+/-- The y-value at a 2-torsion x-root is determined by the cubic relation. -/
+lemma yEq_of_cubic (h2 : (2:K) ≠ 0) {x y : K}
+    (hc : 2 * y + 1 = 0) (h₁ : 4 * x ^ 3 - 4 * x ^ 2 + 1 = 0) : y * y + y = x ^ 3 - x ^ 2 := by
+  have hs : (2 * y + 1) ^ 2 = 0 := by rw [hc]; ring
+  have e1 : 4 * (y * y + y) = -1 := by linear_combination (norm := ring_nf) hs
+  have e2 : 4 * (x ^ 3 - x ^ 2) = -1 := by linear_combination (norm := ring_nf) h₁
+  have e3 : 4 * (y * y + y) = 4 * (x ^ 3 - x ^ 2) := by rw [e1, e2]
+  exact mul_left_cancel₀ (four_ne_zero' h2) e3
+
+/-! ### Point-level helpers -/
+
+/-- A 2-torsion point satisfies the y-condition `2y + 1 = 0`. -/
+lemma torsion2_y_of_add {u w : K} {hC : (w11a1K K).toAffine.Nonsingular u w}
+    (hC2 : Point.some hC + Point.some hC = 0) : 2 * w + 1 = 0 := by
+  by_contra hne
+  have hxy : ¬(u = u ∧ w = (w11a1K K).toAffine.negY u w) := fun hh =>
+    hne ((torsion2_negY u w).mp hh.2)
+  have hsum := Point.add_some hxy (h₁ := hC) (h₂ := hC)
+  rw [hC2] at hsum
+  exact Point.some_ne_zero _ hsum.symm
+
+omit [DecidableEq K] in
+/-- The curve equation at a point, w11a1 form. -/
+lemma equation_w11a1 {u w : K} (hC : (w11a1K K).toAffine.Nonsingular u w) :
+    w * w + w = u ^ 3 - u ^ 2 := by
+  have he := (WeierstrassCurve.Affine.nonsingular_iff' u w).mp hC |>.left
+  rw [WeierstrassCurve.Affine.equation_iff'] at he
+  rw [a1_w11a1, a3_w11a1, a4_w11a1, a6_w11a1, a2_w11a1] at he
+  linear_combination (norm := ring_nf) he
+
+/-- A 2-torsion point's x satisfies the cubic. -/
+lemma torsion2_x_cubic {u w : K} {hC : (w11a1K K).toAffine.Nonsingular u w}
+    (hC2 : Point.some hC + Point.some hC = 0) : 4 * u ^ 3 - 4 * u ^ 2 + 1 = 0 :=
+  curveKey K u w (equation_w11a1 hC) (torsion2_y_of_add hC2)
+
+omit [DecidableEq K] in
+/-- 2-torsion points with the same x-coordinate are equal. -/
+lemma torsion2_some_eq_of_x (h2 : (2:K) ≠ 0) {xA xB yA yB : K}
+    {hA : (w11a1K K).toAffine.Nonsingular xA yA} {hB : (w11a1K K).toAffine.Nonsingular xB yB}
+    (hcA : 2 * yA + 1 = 0) (hcB : 2 * yB + 1 = 0) (hx : xA = xB) :
+    Point.some hA = Point.some hB := by
+  rw [Point.some.injEq]
+  exact ⟨hx, yEq_of_torsion2 h2 hcA hcB⟩
+
+/-- Enumeration: a nonzero 2-torsion point is one of `P₁`, `P₂`, `P₃`. -/
+lemma torsion2_point_cases (h2 : (2:K) ≠ 0) {u w : K}
+    {hC : (w11a1K K).toAffine.Nonsingular u w}
+    (hC2 : Point.some hC + Point.some hC = 0) (x₁ x₂ yh : K)
+    (h₁ : 4 * x₁ ^ 3 - 4 * x₁ ^ 2 + 1 = 0) (h₂ : 4 * x₂ ^ 3 - 4 * x₂ ^ 2 + 1 = 0)
+    (hd₁₂ : x₁ ≠ x₂) (hyh : 2 * yh + 1 = 0)
+    {hP₁ : (w11a1K K).toAffine.Nonsingular x₁ yh} {hP₂ : (w11a1K K).toAffine.Nonsingular x₂ yh}
+    {hP₃ : (w11a1K K).toAffine.Nonsingular (1 - x₁ - x₂) yh} :
+    Point.some hC = Point.some hP₁ ∨ Point.some hC = Point.some hP₂
+      ∨ Point.some hC = Point.some hP₃ := by
+  rcases cubic_x_cases h2 u x₁ x₂ (torsion2_x_cubic hC2) h₁ h₂ hd₁₂ with hu | hu | hu
+  · exact Or.inl (torsion2_some_eq_of_x h2 (torsion2_y_of_add hC2) hyh hu)
+  · exact Or.inr (Or.inl (torsion2_some_eq_of_x h2 (torsion2_y_of_add hC2) hyh hu))
+  · exact Or.inr (Or.inr (torsion2_some_eq_of_x h2 (torsion2_y_of_add hC2) hyh hu))
+
+/-! ### The pairing -/
+
+open Classical in
+/-- The Weil pairing on `E[2]`: `1` on the diagonal and against `O`, `-1` off it. -/
+noncomputable def weilE2 (A B : (w11a1K K).toAffine.Point) : K :=
+  if A = 0 ∨ B = 0 ∨ A = B then 1 else -1
+
+omit [DecidableEq K] in
+lemma weilE2_zero_left (B : (w11a1K K).toAffine.Point) : weilE2 0 B = 1 :=
+  if_pos (Or.inl rfl)
+
+omit [DecidableEq K] in
+lemma weilE2_zero_right (A : (w11a1K K).toAffine.Point) : weilE2 A 0 = 1 :=
+  if_pos (Or.inr (Or.inl rfl))
+
+omit [DecidableEq K] in
+lemma weilE2_self (A : (w11a1K K).toAffine.Point) : weilE2 A A = 1 :=
+  if_pos (Or.inr (Or.inr rfl))
+
+omit [DecidableEq K] in
+lemma weilE2_of_ne {A B : (w11a1K K).toAffine.Point} (hA : A ≠ 0) (hB : B ≠ 0) (hAB : A ≠ B) :
+    weilE2 A B = -1 :=
+  if_neg (by rintro (h | h | h); exacts [hA h, hB h, hAB h])
+
+omit [DecidableEq K] in
+lemma weilE2_sq (A C : (w11a1K K).toAffine.Point) : weilE2 A C * weilE2 A C = 1 := by
+  unfold weilE2
+  by_cases h : A = 0 ∨ C = 0 ∨ A = C
+  · rw [if_pos h]; ring
+  · rw [if_neg h]; ring
+
+omit [DecidableEq K] in
+lemma weilE2_symm (A B : (w11a1K K).toAffine.Point) : weilE2 A B = weilE2 B A := by
+  unfold weilE2
+  by_cases h : A = 0 ∨ B = 0 ∨ A = B
+  · have h' : B = 0 ∨ A = 0 ∨ B = A := by
+      rcases h with h | h | h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inr h.symm)
+    rw [if_pos h, if_pos h']
+  · have h' : ¬(B = 0 ∨ A = 0 ∨ B = A) := by
+      rintro (h1 | h1 | h1)
+      · exact h (Or.inr (Or.inl h1))
+      · exact h (Or.inl h1)
+      · exact h (Or.inr (Or.inr h1.symm))
+    rw [if_neg h, if_neg h']
+
+/-- Bilinearity of the Weil `2`-pairing (left slot). -/
+lemma weilE2_add_left (h2 : (2:K) ≠ 0) {A B C : (w11a1K K).toAffine.Point}
+    (hA2 : A + A = 0) (hB2 : B + B = 0) (hC2 : C + C = 0) :
+    weilE2 (A + B) C = weilE2 A C * weilE2 B C := by
+  rcases eq_or_ne A 0 with hA | hA
+  · rw [hA, zero_add]
+    simp only [weilE2_zero_left, one_mul]
+  rcases eq_or_ne B 0 with hB | hB
+  · rw [hB, add_zero]
+    simp only [weilE2_zero_left, mul_one]
+  rcases eq_or_ne A B with hab | hab
+  · rw [← hab, hA2, weilE2_zero_left, weilE2_sq]
+  · -- A, B distinct and nonzero: D := A + B is a third distinct nonzero point
+    have hD0 : A + B ≠ 0 := by
+      intro hD
+      exact hab (by
+        have hAn : A = -B := eq_neg_of_add_eq_zero_right (by rw [add_comm]; exact hD)
+        rw [hAn, neg_eq_iff_add_eq_zero.mpr hB2])
+    have hDA : A + B ≠ A := by
+      intro h
+      have h1 : -A + (A + B) = -A + A := by rw [h]
+      rw [neg_add_cancel_left, neg_add_cancel] at h1
+      exact hB h1
+    have hDB : A + B ≠ B := by
+      intro h
+      have h1 : (A + B) + -B = B + -B := by rw [h]
+      rw [add_neg_cancel_right, add_neg_cancel] at h1
+      exact hA h1
+    have hDBa : A + B + B = A := by rw [add_assoc, hB2, add_zero]
+    cases A with
+    | zero => exact absurd rfl hA
+    | @some xA yA hAs =>
+      cases B with
+      | zero => exact absurd rfl hB
+      | @some xB yB hBs =>
+        have hcA : 2 * yA + 1 = 0 := torsion2_y_of_add hA2
+        have hcB : 2 * yB + 1 = 0 := torsion2_y_of_add hB2
+        have hxAB : xA ≠ xB := fun hh => hab (torsion2_some_eq_of_x h2 hcA hcB hh)
+        obtain ⟨hD, hDsum⟩ := torsion2_add (hA := hAs) (hB := hBs) h2 hcA hcB hxAB
+        rw [hDsum] at hD0 hDA hDB ⊢
+        have hDne0 : Point.some hD ≠ 0 := hD0
+        have hAD : Point.some hAs ≠ Point.some hD := fun h => hDA h.symm
+        have hBD : Point.some hBs ≠ Point.some hD := fun h => hDB h.symm
+        have hBA : Point.some hBs ≠ Point.some hAs := fun h => hab h.symm
+        rcases eq_or_ne C 0 with hC | hC
+        · rw [hC]
+          simp only [weilE2_zero_right, mul_one]
+        cases C with
+        | zero => exact absurd rfl hC
+        | @some xC yC hCs =>
+          have hcC : 2 * yC + 1 = 0 := torsion2_y_of_add hC2
+          have cubA := torsion2_x_cubic hA2
+          have cubB := torsion2_x_cubic hB2
+          have cubC := torsion2_x_cubic hC2
+          have cubD : 4 * (1 - xA - xB) ^ 3 - 4 * (1 - xA - xB) ^ 2 + 1 = 0 :=
+            third_root_eq h2 cubA cubB hxAB
+          have hxAD : xA ≠ 1 - xA - xB := by
+            intro hh
+            exact hAD (torsion2_some_eq_of_x h2 hcA hcA hh)
+          have hxBD : xB ≠ 1 - xA - xB := by
+            intro hh
+            exact hBD (torsion2_some_eq_of_x h2 hcB hcA hh)
+          rcases cubic_root_pigeonhole h2 cubA cubB cubD cubC hxAB hxAD hxBD
+              with hx | hx | hx
+          · -- C = A
+            have hCA : Point.some hCs = Point.some hAs :=
+              torsion2_some_eq_of_x h2 hcC hcA hx
+            rw [hCA, weilE2_of_ne hDne0 hA hDA, weilE2_self,
+              weilE2_of_ne hB hA hBA]
+            ring
+          · -- C = B
+            have hCB : Point.some hCs = Point.some hBs :=
+              torsion2_some_eq_of_x h2 hcC hcB hx
+            rw [hCB, weilE2_of_ne hDne0 hB hDB, weilE2_of_ne hA hB hab,
+              weilE2_self]
+            ring
+          · -- C = A + B
+            have hCD : Point.some hCs = Point.some hD :=
+              torsion2_some_eq_of_x h2 hcC hcA hx
+            rw [hCD, weilE2_self, weilE2_of_ne hA hDne0 hAD,
+              weilE2_of_ne hB hDne0 hBD]
+            ring
+
+/-- Bilinearity of the Weil `2`-pairing (right slot). -/
+lemma weilE2_add_right (h2 : (2:K) ≠ 0) {A B C : (w11a1K K).toAffine.Point}
+    (hA2 : A + A = 0) (hB2 : B + B = 0) (hC2 : C + C = 0) :
+    weilE2 A (B + C) = weilE2 A B * weilE2 A C := by
+  rw [weilE2_symm, weilE2_add_left h2 hB2 hC2 hA2, weilE2_symm (A := B) (B := A),
+    weilE2_symm (A := C) (B := A)]
+
+end Weil2Pair
 end Imscribing.Millennium.TrilatticeBSD
