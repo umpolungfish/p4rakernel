@@ -318,6 +318,7 @@ globs = [
   "Imscribing.Millennium.BSD_W11a1_HeckeUniform",
   "Imscribing.Millennium.BSD_W11a1_FrobKernel",
   "Imscribing.Millennium.BSD_W11a1_FunField",
+  "Imscribing.Millennium.BSD_W11a1_E2Group",
   "Imscribing.Millennium.BSD_W11a1_FormsBase",
   "Imscribing.Millennium.BSD_AnalyticBase",
   "Imscribing.Millennium.BSD_W11a1_HeckeBase",

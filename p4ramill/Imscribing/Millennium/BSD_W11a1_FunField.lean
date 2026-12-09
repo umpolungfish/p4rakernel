@@ -2076,4 +2076,182 @@ theorem millerDivXSub (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 *
     exact ordAt2_x_sub_of_ne K x₁ y₁ x₀ hon₁ hc₁
       (hFx_of_torsion K x₁ y₁ hon₁ hc₁ h11) hxne
 
+
+section WLine
+
+open Polynomial
+
+variable (K : Type*) [Field K] (x₀ y₀ x₁ y₁ : K)
+
+/-- The key cubic relation at a 2-torsion point: `4x₀³ − 4x₀² + 1 = 0`. -/
+lemma curveKey (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y₀ + 1 = 0) :
+    4 * x₀ ^ 3 - 4 * x₀ ^ 2 + 1 = 0 := by
+  linear_combination (norm := ring_nf) (2 * y₀ + 1) * hc - 4 * hon
+
+/-- Additivity of the chart-2 evaluation. -/
+lemma evFun2_add (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y₀ + 1 = 0)
+    (hFx : 3 * x₀ ^ 2 - 2 * x₀ ≠ 0) (a b : QExt (fw K)) :
+    evFun2 K x₀ y₀ hon hc hFx (a + b)
+      = evFun2 K x₀ y₀ hon hc hFx a + evFun2 K x₀ y₀ hon hc hFx b :=
+  map_add _ a b
+
+/-- The function `y − y₀` on the curve, at the 2-torsion point `y₀ = −1/2`. -/
+noncomputable def ysubTors : QExt (fw K) :=
+  (algebraMap (Polynomial K) (RatFunc K) (Polynomial.C (-y₀)),
+    algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 1))
+
+/-- The horizontal line function `1 + 2y` through all three 2-torsion points. -/
+noncomputable def hLine : QExt (fw K) :=
+  (algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 1),
+    algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 2))
+
+lemma hLine_eq (hc : 2 * y₀ + 1 = 0) : hLine K = ysubTors K y₀ + ysubTors K y₀ := by
+  have h1 : (1:K) = -y₀ + -y₀ := by linear_combination hc
+  have p1 : (Polynomial.C (1:K) : Polynomial K)
+      = Polynomial.C (-y₀) + Polynomial.C (-y₀) := by
+    rw [← map_add (Polynomial.C : K →+* Polynomial K)]
+    exact congrArg Polynomial.C h1
+  have p2 : (Polynomial.C (2:K) : Polynomial K)
+      = Polynomial.C 1 + Polynomial.C 1 := by
+    rw [← map_add (Polynomial.C : K →+* Polynomial K)]
+    exact congrArg Polynomial.C (show (2:K) = 1 + 1 by norm_num)
+  refine Prod.ext ?_ ?_
+  · show algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 1)
+      = algebraMap (Polynomial K) (RatFunc K) (Polynomial.C (-y₀))
+        + algebraMap (Polynomial K) (RatFunc K) (Polynomial.C (-y₀))
+    rw [← map_add (algebraMap (Polynomial K) (RatFunc K))]
+    exact congrArg (algebraMap (Polynomial K) (RatFunc K)) p1
+  · show algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 2)
+      = algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 1)
+        + algebraMap (Polynomial K) (RatFunc K) (Polynomial.C 1)
+    rw [← map_add (algebraMap (Polynomial K) (RatFunc K))]
+    exact congrArg (algebraMap (Polynomial K) (RatFunc K)) p2
+
+/-- The chart-2 evaluation of `y − y₀` is the uniformizer `t`. -/
+lemma evFun2_ysubTors (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y₀ + 1 = 0)
+    (hFx : 3 * x₀ ^ 2 - 2 * x₀ ≠ 0) :
+    evFun2 K x₀ y₀ hon hc hFx (ysubTors K y₀) = HahnSeries.single (1:ℤ) (1:K) := by
+  unfold evFun2 evPoint2 ysubTors
+  rw [RingHom.comp_apply, QExt.evalHom_apply, QExt.map_apply]
+  simp only [embRat2_algebraMap, embLaurent2, RingHom.comp_apply]
+  have hu : embPS2 K x₀ (Polynomial.C (-y₀)) = PowerSeries.C (-y₀) := by
+    simp only [embPS2, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
+  have hv : embPS2 K x₀ (Polynomial.C 1) = 1 := by
+    simp only [embPS2, map_one]
+  rw [hu, hv, map_one, one_mul, ← map_add, map_neg]
+  have hX : (-PowerSeries.C y₀ + yhat2 K y₀ : PowerSeries K) = PowerSeries.X := by
+    simp only [yhat2]
+    ring
+  rw [hX, HahnSeries.ofPowerSeries_X]
+
+/-- `ord_P(1 + 2y) = 1` at every 2-torsion point `P`. -/
+lemma ordAt2_hLine (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y₀ + 1 = 0)
+    (hFx : 3 * x₀ ^ 2 - 2 * x₀ ≠ 0) :
+    ordAt2 K x₀ y₀ hon hc hFx (hLine K) = 1 := by
+  have h2K : (2:K) ≠ 0 := by
+    intro h
+    rw [h] at hc
+    simp at hc
+  have hys := evFun2_ysubTors K x₀ y₀ hon hc hFx
+  unfold ordAt2
+  rw [hLine_eq K y₀ hc, evFun2_add K x₀ y₀ hon hc hFx, hys,
+    ← HahnSeries.single_add, show ((1:K) + 1 : K) = 2 from by norm_num,
+    HahnSeries.order_single h2K]
+
+/-- `ord_Q(1 + 2y) = 0` at every nonsingular affine point with `2y + 1 ≠ 0`. -/
+lemma ordAt_hLine (hon₁ : y₁ * y₁ + y₁ = x₁ ^ 3 - x₁ ^ 2) (hc₁ : 2 * y₁ + 1 ≠ 0) :
+    ordAt K hon₁ hc₁ (hLine K) = 0 := by
+  have hylin : PowerSeries.coeff 0 (yhat K x₁ y₁) = y₁ := by
+    rw [yhat, map_add, PowerSeries.coeff_zero_C, coeff_linRoot, linRootCoeff_zero, add_zero]
+  have hz : HahnSeries.order (evFun K hon₁ hc₁ (hLine K)) = 0 := by
+    unfold evFun evPoint hLine
+    rw [RingHom.comp_apply, QExt.evalHom_apply, QExt.map_apply]
+    simp only [evRat_algebraMap, embLaurent, RingHom.comp_apply]
+    have hu : embPS K x₁ (Polynomial.C 1) = PowerSeries.C 1 := by
+      simp only [embPS, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
+    have hv : embPS K x₁ (Polynomial.C 2) = PowerSeries.C 2 := by
+      simp only [embPS, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
+    rw [hu, hv, ← map_mul, ← map_add]
+    have hcc : PowerSeries.constantCoeff
+        (PowerSeries.C 1 + PowerSeries.C 2 * yhat K x₁ y₁) = 2 * y₁ + 1 := by
+      rw [map_add, map_mul, PowerSeries.constantCoeff_C, PowerSeries.constantCoeff_C,
+        ← PowerSeries.coeff_zero_eq_constantCoeff_apply, hylin]
+      ring
+    have hp : (PowerSeries.C 1 + PowerSeries.C 2 * yhat K x₁ y₁) ≠ 0 := by
+      intro h
+      rw [h, map_zero] at hcc
+      exact hc₁ hcc.symm
+    have hord : PowerSeries.order
+        (PowerSeries.C 1 + PowerSeries.C 2 * yhat K x₁ y₁) = 0 :=
+      PowerSeries.order_eq_nat.mpr
+        ⟨by rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hcc]; exact hc₁,
+          fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+    rw [hahnOrder_ofPowerSeries_eq hp 0 hord]
+    norm_num
+  exact hz
+
+/-- `ord_∞(1 + 2y) = −3`. -/
+lemma ordAtInf_hLine (h2 : (2:K) ≠ 0) : ordAtInf K (hLine K) = -3 := by
+  have hw1 : embLaurentInf K (Polynomial.C 1) = HahnSeries.C (1:K) := by
+    simp only [embLaurentInf, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
+  have hw2 : embLaurentInf K (Polynomial.C 2) = HahnSeries.C (2:K) := by
+    simp only [embLaurentInf, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C]
+  have hC1 : (HahnSeries.C (1:K) : LaurentSeries K) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C 1) :=
+    (HahnSeries.ofPowerSeries_C (1:K)).symm
+  have hC2 : (HahnSeries.C (2:K) : LaurentSeries K) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.C 2) :=
+    (HahnSeries.ofPowerSeries_C (2:K)).symm
+  have hX3 : HahnSeries.ofPowerSeries ℤ K (PowerSeries.X ^ 3 : PowerSeries K) = HahnSeries.single (3:ℤ) (1:K) := by
+    rw [HahnSeries.ofPowerSeries_X_pow]; norm_num
+  have hkey : HahnSeries.ofPowerSeries ℤ K (PowerSeries.C 1) + HahnSeries.ofPowerSeries ℤ K (PowerSeries.C 2) * infY K
+      = HahnSeries.single (-3:ℤ) (1:K)
+        * HahnSeries.ofPowerSeries ℤ K (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K) := by
+    rw [HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_C,
+      show HahnSeries.C (1:K) = HahnSeries.single (0:ℤ) (1:K) from rfl,
+      show HahnSeries.C (2:K) = HahnSeries.single (0:ℤ) (2:K) from rfl,
+      infY, ← mul_assoc, HahnSeries.single_mul_single,
+      show ((0:ℤ) + -3 : ℤ) = -3 from by norm_num, show ((2:K) * 1 : K) = 2 from by ring,
+      map_add, hX3, mul_add, HahnSeries.single_mul_single,
+      show ((-3:ℤ) + 3 : ℤ) = 0 from by norm_num, show ((1:K) * 1 : K) = 1 from by ring,
+      map_mul, HahnSeries.ofPowerSeries_C,
+      show HahnSeries.C (2:K) = HahnSeries.single (0:ℤ) (2:K) from rfl,
+      ← mul_assoc, HahnSeries.single_mul_single,
+      show ((-3:ℤ) + 0 : ℤ) = -3 from by norm_num, show ((1:K) * 2 : K) = 2 from by ring]
+  have hz : HahnSeries.order (evFunInf K (hLine K)) = -3 := by
+    unfold evFunInf hLine
+    rw [RingHom.comp_apply, QExt.evalHom_apply, QExt.map_apply]
+    simp only [embRatInf_algebraMap]
+    rw [hw1, hw2, hC1, hC2, hkey]
+    have hcc : PowerSeries.constantCoeff
+        (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K) = 2 := by
+      rw [map_add, map_mul, map_pow, PowerSeries.constantCoeff_X,
+        PowerSeries.constantCoeff_C, infW_const]
+      norm_num
+    have hBne : (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K : PowerSeries K) ≠ 0 := by
+      intro h0
+      rw [h0, map_zero] at hcc
+      exact h2 hcc.symm
+    have hBne2 : HahnSeries.ofPowerSeries ℤ K (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K) ≠ 0 := fun h =>
+      hBne (HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := K)
+        (h.trans (map_zero _).symm))
+    have horder0 : HahnSeries.order
+        (HahnSeries.ofPowerSeries ℤ K (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K)) = 0 := by
+      have h := hahnOrder_ofPowerSeries_eq hBne 0
+        (PowerSeries.order_eq_nat.mpr
+          ⟨by rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hcc]; exact h2,
+            fun i hi => absurd hi (Nat.not_lt_zero i)⟩)
+      rwa [Nat.cast_zero] at h
+    have h1 : HahnSeries.order
+        ((HahnSeries.single (-3:ℤ) (1:K) : LaurentSeries K)
+          * HahnSeries.ofPowerSeries ℤ K (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K))
+        = HahnSeries.order (HahnSeries.single (-3:ℤ) (1:K))
+          + HahnSeries.order (HahnSeries.ofPowerSeries ℤ K (PowerSeries.X ^ 3 + PowerSeries.C 2 * infW K)) :=
+      HahnSeries.order_mul (HahnSeries.single_ne_zero one_ne_zero) hBne2
+    have hs : HahnSeries.order (HahnSeries.single (-3:ℤ) (1:K)) = -3 :=
+      HahnSeries.order_single one_ne_zero
+    rw [horder0, hs] at h1
+    linarith
+  exact hz
+
+end WLine
+
 end Imscribing.Millennium.TrilatticeBSD
