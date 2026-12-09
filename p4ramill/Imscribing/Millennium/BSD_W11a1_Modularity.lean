@@ -958,6 +958,133 @@ theorem c11_matches_W11a1_small_primes :
   rw [c11_two, c11_three, c11_five, c11_seven, W11a1_a2, W11a1_a3, W11a1_a5, W11a1_a7]
   exact ⟨rfl, rfl, rfl, rfl⟩
 
+/-! ## General coefficient evaluation: the two-stream recursion
+
+`poly11Small` above only reaches coefficient `10` because it drops the
+`(1 - X^{11m})²` factor stream. `poly11Fun` tracks both streams and is exact at
+every index `≤ bound`, which makes `c11 p` computable for every prime `p`. -/
+
+/-- One application of the factor `(1 - X^m)²` to a coefficient vector. -/
+private def stepFun {n : ℕ} (m : ℕ) (f : Fin n → ℤ) : Fin n → ℤ := fun i =>
+  have hi := i.isLt
+  f i - 2 * (if m ≤ i.val then f ⟨i.val - m, by omega⟩ else 0) +
+    (if 2 * m ≤ i.val then f ⟨i.val - 2 * m, by omega⟩ else 0)
+
+/-- Iterated coefficient vector of `poly11 N`, tracked up to index `bound`. -/
+private def poly11Fun (bound : ℕ) : ℕ → Fin (bound + 1) → ℤ
+  | 0 => fun i => if i.val = 1 then 1 else 0
+  | N + 1 => stepFun (11 * (N + 1)) (stepFun (N + 1) (poly11Fun bound N))
+
+private lemma poly11Fun_coeff (bound : ℕ) :
+    ∀ (N : ℕ) (i : Fin (bound + 1)), (poly11 N).coeff i.val = poly11Fun bound N i := by
+  intro N
+  induction N with
+  | zero =>
+      intro i
+      have h0 : poly11 0 = Polynomial.X := by simp [poly11]
+      rw [h0, Polynomial.coeff_X]
+      by_cases hk1 : i.val = 1
+      · simp [poly11Fun, stepFun, hk1]
+      · simp [poly11Fun, stepFun, hk1, eq_comm]
+  | succ N ih =>
+      intro i
+      have hk := i.isLt
+      have hsucc : poly11 (N + 1) =
+          poly11 N * (1 - Polynomial.X ^ (N + 1)) * (1 - Polynomial.X ^ (N + 1)) *
+            (1 - Polynomial.X ^ (11 * (N + 1))) * (1 - Polynomial.X ^ (11 * (N + 1))) := by
+        dsimp [poly11]
+        rw [Finset.prod_range_succ, Finset.prod_range_succ]
+        ring
+      have hinner : ∀ j : Fin (bound + 1),
+          (poly11 N * (1 - Polynomial.X ^ (N + 1)) * (1 - Polynomial.X ^ (N + 1))).coeff j.val =
+            stepFun (N + 1) (poly11Fun bound N) j := by
+        intro j
+        have hj := j.isLt
+        rw [coeff_mul_one_sub_X_pow_sq]
+        rw [ih ⟨j.val, hj⟩, ih ⟨j.val - (N + 1), by omega⟩,
+          ih ⟨j.val - 2 * (N + 1), by omega⟩]
+        rfl
+      rw [hsucc, coeff_mul_one_sub_X_pow_sq]
+      rw [hinner ⟨i.val, hk⟩, hinner ⟨i.val - 11 * (N + 1), by omega⟩,
+        hinner ⟨i.val - 2 * (11 * (N + 1)), by omega⟩]
+      rfl
+
+theorem c11_eq_poly11Fun (n : ℕ) : c11 n = poly11Fun n n ⟨n, by omega⟩ :=
+  poly11Fun_coeff n n ⟨n, by omega⟩
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem c11_thirteen : c11 13 = 4 := by
+  rw [c11_eq_poly11Fun]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem c11_seventeen : c11 17 = -2 := by
+  rw [c11_eq_poly11Fun]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem c11_nineteen : c11 19 = 0 := by
+  rw [c11_eq_poly11Fun]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem c11_twenty_three : c11 23 = -1 := by
+  rw [c11_eq_poly11Fun]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem c11_twenty_nine : c11 29 = 0 := by
+  rw [c11_eq_poly11Fun]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem c11_thirty_one : c11 31 = 7 := by
+  rw [c11_eq_poly11Fun]
+  decide
+
+theorem W11a1_a13 : @frobeniusTraceAtPrime W11a1_int 13 ⟨by norm_num⟩ = 4 := by
+  rw [@W11a1_frobeniusTrace_eq_count 13 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a17 : @frobeniusTraceAtPrime W11a1_int 17 ⟨by norm_num⟩ = -2 := by
+  rw [@W11a1_frobeniusTrace_eq_count 17 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a19 : @frobeniusTraceAtPrime W11a1_int 19 ⟨by norm_num⟩ = 0 := by
+  rw [@W11a1_frobeniusTrace_eq_count 19 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a23 : @frobeniusTraceAtPrime W11a1_int 23 ⟨by norm_num⟩ = -1 := by
+  rw [@W11a1_frobeniusTrace_eq_count 23 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a29 : @frobeniusTraceAtPrime W11a1_int 29 ⟨by norm_num⟩ = 0 := by
+  rw [@W11a1_frobeniusTrace_eq_count 29 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a31 : @frobeniusTraceAtPrime W11a1_int 31 ⟨by norm_num⟩ = 7 := by
+  rw [@W11a1_frobeniusTrace_eq_count 31 inferInstance ⟨by norm_num⟩]
+  decide
+
+/-- Verification that `c11` matches the Frobenius traces of `W11a1` at
+`p = 13, 17, 19, 23, 29, 31`. -/
+theorem c11_matches_W11a1_primes_thirteen_to_thirty_one :
+    c11 13 = @frobeniusTraceAtPrime W11a1_int 13 ⟨by norm_num⟩ ∧
+    c11 17 = @frobeniusTraceAtPrime W11a1_int 17 ⟨by norm_num⟩ ∧
+    c11 19 = @frobeniusTraceAtPrime W11a1_int 19 ⟨by norm_num⟩ ∧
+    c11 23 = @frobeniusTraceAtPrime W11a1_int 23 ⟨by norm_num⟩ ∧
+    c11 29 = @frobeniusTraceAtPrime W11a1_int 29 ⟨by norm_num⟩ ∧
+    c11 31 = @frobeniusTraceAtPrime W11a1_int 31 ⟨by norm_num⟩ := by
+  rw [c11_thirteen, c11_seventeen, c11_nineteen, c11_twenty_three, c11_twenty_nine,
+    c11_thirty_one, W11a1_a13, W11a1_a17, W11a1_a19, W11a1_a23, W11a1_a29, W11a1_a31]
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- If `c11` agrees with `W11a1_dirichlet.coeff` (Eichler–Shimura), `K11_L11_eq_LSeries`
 directly supplies `mellin_matches_LSeries` for `W11a1`. -/
 theorem W11a1_mellin_matches_LSeries_of_coeff_eq

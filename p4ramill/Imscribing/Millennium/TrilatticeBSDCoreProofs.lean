@@ -3743,6 +3743,41 @@ noncomputable def W11a1_bsd_closure_no_dirichlet
   W11a1_bsd_closure_reduced W11a1_dirichlet mellin_matches_LSeries
     periodData hPeriod shaData hSha hTors selmerData hShaZero
 
+theorem W11a1_a11 : @frobeniusTraceAtPrime W11a1_int 11 ⟨by norm_num⟩ = 2 := by
+  rw [@W11a1_frobeniusTrace_eq_count 11 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_dirichlet_coeff_eleven_pow (k : ℕ) (hk : 1 ≤ k) :
+    W11a1_dirichlet.coeff (11 ^ k) = 1 := by
+  change hwCoeff W11a1_globalMinimal.minimalCurve W11a1_globalMinimal.badPrimes (11 ^ k) = 1
+  haveI : Fact (Nat.Prime 11) := ⟨by norm_num⟩
+  rw [hwCoeff_prime_pow]
+  have hbad : 11 ∈ W11a1_globalMinimal.badPrimes := by
+    rw [W11a1_globalMinimal_badPrimes]; simp
+  have ha11 : ∀ hinst : Fact (Nat.Prime 11),
+      ((@frobeniusTraceAtPrime W11a1_globalMinimal.minimalCurve 11 hinst : ℂ) - 1) = 1 := by
+    rintro ⟨hp11⟩
+    have h : @frobeniusTraceAtPrime W11a1_int 11 ⟨hp11⟩ = 2 := W11a1_a11
+    change ((@frobeniusTraceAtPrime W11a1_int 11 ⟨hp11⟩ : ℂ) - 1) = 1
+    rw [h]
+    norm_num
+  induction k with
+  | zero => omega
+  | succ k ih =>
+      cases k with
+      | zero =>
+          change hwPrimePower W11a1_globalMinimal.minimalCurve
+            W11a1_globalMinimal.badPrimes 11 1 = 1
+          dsimp [hwPrimePower]
+          rw [dif_pos (by norm_num : Nat.Prime 11), if_pos hbad]
+          exact ha11 _
+      | succ k' =>
+          change hwPrimePower W11a1_globalMinimal.minimalCurve
+            W11a1_globalMinimal.badPrimes 11 (k' + 2) = 1
+          dsimp [hwPrimePower]
+          rw [dif_pos (by norm_num : Nat.Prime 11), if_pos hbad, ha11 _, one_mul]
+          exact ih (by omega)
+
 end ConstructiveHasseWeilDirichlet
 
 end Imscribing.Millennium.TrilatticeBSD
