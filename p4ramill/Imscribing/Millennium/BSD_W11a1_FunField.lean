@@ -1928,4 +1928,152 @@ lemma yEq_of_curve (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y�
 
 end ChartInfPoint
 
+
+open Polynomial
+
+variable (K : Type*) [Field K] (x₀ y₀ x₁ y₁ x_c : K)
+
+/-- The function-field element `x − x_c`, as a pair `(x − x_c, 0)` over `K(x)`. -/
+noncomputable def xsub (x_c : K) : QExt (fw K) :=
+  (algebraMap (Polynomial K) (RatFunc K) ((X : Polynomial K) - Polynomial.C x_c),
+    (0 : RatFunc K))
+
+/-- At a nonsingular affine point `Q = (x₁, y₁)` with `x₁ ≠ x_c`, the function
+`x − x_c` is a unit: order `0`. -/
+lemma ordAt_x_sub_of_ne (hon₁ : y₁ * y₁ + y₁ = x₁ ^ 3 - x₁ ^ 2) (hc₁ : 2 * y₁ + 1 ≠ 0)
+    (hne : x₁ ≠ x_c) :
+    ordAt K hon₁ hc₁ (xsub K x_c) = 0 := by
+  have hz : HahnSeries.order (evFun K hon₁ hc₁ (xsub K x_c)) = 0 := by
+    unfold evFun evPoint xsub
+    rw [RingHom.comp_apply, QExt.evalHom_apply, QExt.map_apply]
+    simp only [map_zero, zero_mul, add_zero, evRat_algebraMap]
+    simp only [embLaurent, RingHom.comp_apply]
+    have hep : embPS K x₁ ((X : Polynomial K) - Polynomial.C x_c)
+        = PowerSeries.X + PowerSeries.C (x₁ - x_c) := by
+      simp only [embPS, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
+        Polynomial.eval₂_C, map_sub]
+      abel
+    have hcc : PowerSeries.constantCoeff (embPS K x₁ ((X : Polynomial K) - Polynomial.C x_c))
+        = x₁ - x_c := by
+      rw [hep, map_add, PowerSeries.constantCoeff_X, PowerSeries.constantCoeff_C, zero_add]
+    have hp : embPS K x₁ ((X : Polynomial K) - Polynomial.C x_c) ≠ 0 := by
+      intro h
+      rw [h, map_zero] at hcc
+      exact hne (sub_eq_zero.mp hcc.symm)
+    have hord : PowerSeries.order (embPS K x₁ ((X : Polynomial K) - Polynomial.C x_c)) = 0 :=
+      PowerSeries.order_eq_nat.mpr
+        ⟨by rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hcc];
+            exact sub_ne_zero_of_ne hne,
+          fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+    rw [hahnOrder_ofPowerSeries_eq hp 0 hord]
+    norm_num
+  exact hz
+
+/-- At a 2-torsion point `Q = (x₁, y₁)` with `x₁ ≠ x_c`, the function `x − x_c`
+is a unit: order `0`. -/
+lemma ordAt2_x_sub_of_ne (hon₁ : y₁ * y₁ + y₁ = x₁ ^ 3 - x₁ ^ 2) (hc₁ : 2 * y₁ + 1 = 0)
+    (hFx₁ : 3 * x₁ ^ 2 - 2 * x₁ ≠ 0) (hne : x₁ ≠ x_c) :
+    ordAt2 K x₁ y₁ hon₁ hc₁ hFx₁ (xsub K x_c) = 0 := by
+  have hz : HahnSeries.order (evFun2 K x₁ y₁ hon₁ hc₁ hFx₁ (xsub K x_c)) = 0 := by
+    unfold evFun2 evPoint2 xsub
+    rw [RingHom.comp_apply, QExt.evalHom_apply, QExt.map_apply]
+    simp only [map_zero, zero_mul, add_zero, embRat2_algebraMap]
+    simp only [embLaurent2, RingHom.comp_apply]
+    have hep : embPS2 K x₁ ((X : Polynomial K) - Polynomial.C x_c)
+        = PowerSeries.C (x₁ - x_c) + z2 K x₁ := by
+      simp only [embPS2, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
+        Polynomial.eval₂_C, map_sub]
+      abel
+    have hcc : PowerSeries.constantCoeff (embPS2 K x₁ ((X : Polynomial K) - Polynomial.C x_c))
+        = x₁ - x_c := by
+      rw [hep, map_add, PowerSeries.constantCoeff_C,
+        ← PowerSeries.coeff_zero_eq_constantCoeff_apply, z2_coeff_zero K x₁, add_zero]
+    have hp : embPS2 K x₁ ((X : Polynomial K) - Polynomial.C x_c) ≠ 0 := by
+      intro h
+      rw [h, map_zero] at hcc
+      exact hne (sub_eq_zero.mp hcc.symm)
+    have hord : PowerSeries.order (embPS2 K x₁ ((X : Polynomial K) - Polynomial.C x_c)) = 0 :=
+      PowerSeries.order_eq_nat.mpr
+        ⟨by rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hcc];
+            exact sub_ne_zero_of_ne hne,
+          fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+    rw [hahnOrder_ofPowerSeries_eq hp 0 hord]
+    norm_num
+  exact hz
+
+/-- A 2-torsion point of the curve is nonsingular in the `x`-direction,
+provided the characteristic is not `11` (in characteristic `11` the curve
+acquires a singularity at the 2-torsion point `x = 2/3`). -/
+lemma hFx_of_torsion (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y₀ + 1 = 0)
+    (h11 : (11:K) ≠ 0) : 3 * x₀ ^ 2 - 2 * x₀ ≠ 0 := by
+  intro h0
+  have h2 : (2:K) ≠ 0 := by
+    intro h
+    rw [h] at hc
+    simp at hc
+  -- the curve equation at `y₀ = −1/2` reads `4x₀³ − 4x₀² = −1`
+  have h2y : (2:K) * y₀ = -1 := by linear_combination hc
+  have key : (4:K) * (x₀ ^ 3 - x₀ ^ 2) = -1 := by
+    have h1 : (4:K) * (y₀ * y₀) + 4 * y₀ = (2:K) * y₀ * (2 * y₀) + 2 * (2 * y₀) := by ring
+    have h2c : (2:K) * y₀ * (2 * y₀) + 2 * (2 * y₀) = -1 := by
+      rw [h2y]
+      norm_num
+    rw [← hon, mul_add, h1, h2c]
+  rcases mul_eq_zero.mp (show x₀ * (3 * x₀ - 2) = 0 by linear_combination h0) with hx | h3
+  · have key0 : (0:K) = -1 := by
+      rw [hx] at key
+      simpa using key
+    exact one_ne_zero (by linear_combination key0)
+  · have h3' : (3:K) * x₀ = 2 := by linear_combination h3
+    have h30 : (3:K) ≠ 0 := by
+      intro h30
+      rw [h30] at h3'
+      norm_num at h3'
+      exact h2 h3'.symm
+    have hx0 : x₀ = 2 / 3 := by
+      field_simp
+      linear_combination h3'
+    rw [hx0] at key
+    field_simp at key
+    have h1127 : (11:K) = 0 := by linear_combination key
+    exact h11 h1127
+
+
+open Polynomial
+
+variable (K : Type*) [Field K] (x₀ y₀ : K)
+
+/-- **The Miller divisor of `x − x₀` at 2-torsion.** Let `P = (x₀, y₀)` be a
+2-torsion point of the curve `y² + y = x³ − x²` over a field of characteristic
+`≠ 11`. The function `x − x₀` has order `2` at `P`, order `−2` at the point at
+infinity `O`, and order `0` at every other curve point: `div(x − x₀) = 2·P − 2·O`. -/
+theorem millerDivXSub (hon : y₀ * y₀ + y₀ = x₀ ^ 3 - x₀ ^ 2) (hc : 2 * y₀ + 1 = 0)
+    (h11 : (11:K) ≠ 0) :
+    ordAt2 K x₀ y₀ hon hc (hFx_of_torsion K x₀ y₀ hon hc h11) (xsub K x₀) = 2
+      ∧ ordAtInf K (xsub K x₀) = -2
+      ∧ (∀ (x₁ y₁ : K) (hon₁ : y₁ * y₁ + y₁ = x₁ ^ 3 - x₁ ^ 2) (hc₁ : 2 * y₁ + 1 ≠ 0),
+          (x₁, y₁) ≠ (x₀, y₀) → ordAt K hon₁ hc₁ (xsub K x₀) = 0)
+      ∧ (∀ (x₁ y₁ : K) (hon₁ : y₁ * y₁ + y₁ = x₁ ^ 3 - x₁ ^ 2) (hc₁ : 2 * y₁ + 1 = 0),
+          (x₁, y₁) ≠ (x₀, y₀) →
+          ordAt2 K x₁ y₁ hon₁ hc₁ (hFx_of_torsion K x₁ y₁ hon₁ hc₁ h11)
+            (xsub K x₀) = 0) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact ordAt2_x_sub K x₀ y₀ hon hc (hFx_of_torsion K x₀ y₀ hon hc h11)
+  · exact ordAtInf_x_sub K x₀
+  · intro x₁ y₁ hon₁ hc₁ hne
+    have hxne : x₁ ≠ x₀ := by
+      intro hxx
+      rw [hxx] at hon₁
+      have hyeq : y₁ = y₀ := yEq_of_curve K x₀ y₀ hon hc hon₁
+      exact hne (by rw [hxx, hyeq])
+    exact ordAt_x_sub_of_ne K x₁ y₁ x₀ hon₁ hc₁ hxne
+  · intro x₁ y₁ hon₁ hc₁ hne
+    have hxne : x₁ ≠ x₀ := by
+      intro hxx
+      rw [hxx] at hon₁
+      have hyeq : y₁ = y₀ := yEq_of_curve K x₀ y₀ hon hc hon₁
+      exact hne (by rw [hxx, hyeq])
+    exact ordAt2_x_sub_of_ne K x₁ y₁ x₀ hon₁ hc₁
+      (hFx_of_torsion K x₁ y₁ hon₁ hc₁ h11) hxne
+
 end Imscribing.Millennium.TrilatticeBSD
