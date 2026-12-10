@@ -1,11 +1,13 @@
 import Lean
 import Imscribing.Millennium.BSD_Resolution
+import Imscribing.Millennium.BSD_DualFrameClosure
 
 open Lean Elab Command
 
 run_cmd do
   let env ← getEnv
   let targetMod := `Imscribing.Millennium.BSD_Resolution
+  let dualMod := `Imscribing.Millennium.BSD_DualFrameClosure
   let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
   let entries := env.constants.fold (fun acc name ci =>
     match env.getModuleIdxFor? name with
@@ -16,8 +18,8 @@ run_cmd do
       else acc
     | none => acc) ([] : List (Name × Name × ConstantInfo))
 
-  let targetDecls := entries.filter (fun (m, _, _) => m == targetMod)
-  logInfo m!"{targetMod}: {targetDecls.length} declarations; Imscribing closure: {entries.length}"
+  let targetDecls := entries.filter (fun (m, _, _) => m == targetMod || m == dualMod)
+  logInfo m!"{targetMod} + {dualMod}: {targetDecls.length} declarations; Imscribing closure: {entries.length}"
 
   for (modName, name, ci) in entries do
     match ci with
@@ -46,16 +48,22 @@ run_cmd do
 #print axioms Imscribing.Millennium.BSDResolution.bsd_closure_arithmeticRank_eq_ellipticRank
 #print axioms Imscribing.Millennium.BSDResolution.bsd_rank_equals_ord_vanishing_of_witness
 #print axioms Imscribing.Millennium.BSDResolution.bsd_leading_coefficient_identity
+#print axioms Imscribing.Millennium.BSDDualFrameClosure.universalDataOfRows
+#print axioms Imscribing.Millennium.BSDDualFrameClosure.unconditional_rank_from_dual_frame_rows
+#print axioms Imscribing.Millennium.BSDDualFrameClosure.unconditional_full_from_dual_frame_rows
+#print axioms Imscribing.Millennium.TrilatticeBSD.W11a1_master_bsd_of_prime_congruence
 
 section AuditBSDPerDecl
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let targetMod : Name := `Imscribing.Millennium.BSD_Resolution
+  let dualMod : Name := `Imscribing.Millennium.BSD_DualFrameClosure
   let isStd (ax : Name) : Bool :=
     ax == `propext || ax == `Classical.choice || ax == `Quot.sound
   let candidates : Array Name := env.constants.fold (init := #[]) fun acc name cinfo =>
-    let inTarget := env.getModuleFor? name == some targetMod
+    let inTarget := env.getModuleFor? name == some targetMod ||
+      env.getModuleFor? name == some dualMod
     if inTarget && !name.isInternal && !(cinfo matches .ctorInfo _ || cinfo matches .recInfo _) then
       acc.push name
     else

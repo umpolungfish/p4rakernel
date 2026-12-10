@@ -1106,7 +1106,7 @@ private lemma hasSum_cauchy_of_ball {a b : ℕ → ℂ} {sa sb : ℂ}
       calc ((n + 1 : ℕ) : ℝ) * ρ ^ n
           = (((n + 1 : ℕ) : ℝ) * δ * ρ ^ n) / δ := by field_simp [hδ_pos.ne']
         _ ≤ ((u / ρ) * u ^ n) / δ := div_le_div_of_nonneg_right hmul hδ_pos.le
-        _ = (u / (δ * ρ)) * u ^ n := by ring
+        _ = (u / (δ * ρ)) * u ^ n := by ring_nf
     calc ‖(∑ j ∈ Finset.range (n + 1), a j * b (n - j)) * q ^ n‖
         ≤ ((n + 1 : ℕ) : ℝ) * (M₁ * M₂ * ρ ^ n) := hsum_le
       _ = (M₁ * M₂) * (((n + 1 : ℕ) : ℝ) * ρ ^ n) := by ring
@@ -1863,8 +1863,9 @@ private lemma hasSum_pnat_const_add {c₀ : ℂ} {a : ℕ → ℂ} (ha0 : a 0 = 
     (hsum : Summable (fun n : ℕ => a n * q ^ n))
     (hpnat : HasSum (fun n : ℕ+ => a (n : ℕ) * q ^ (n : ℕ)) S) :
     HasSum (fun n : ℕ => a n * q ^ n) (c₀ + S) := by
-  have hshift : HasSum (fun k : ℕ => a (k + 1) * q ^ (k + 1)) S :=
-    (Equiv.pnatEquivNat.symm.hasSum_iff).mpr (by simpa [Equiv.pnatEquivNat] using hpnat)
+  have hshift : HasSum (fun k : ℕ => a (k + 1) * q ^ (k + 1)) S := by
+    change HasSum ((fun n : ℕ+ => a (n : ℕ) * q ^ (n : ℕ)) ∘ Equiv.pnatEquivNat.symm) S
+    exact (Equiv.pnatEquivNat.symm.hasSum_iff).mpr hpnat
   have h1 := hsum.tsum_eq_zero_add
   rw [ha0, pow_zero, mul_one] at h1
   rw [hshift.tsum_eq] at h1
