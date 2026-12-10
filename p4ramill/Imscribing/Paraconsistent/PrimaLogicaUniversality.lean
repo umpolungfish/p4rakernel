@@ -70,3 +70,13 @@ theorem unifiedB_absorbs_i (x : Sixteen3) :
   cases n <;> cases t <;> cases f <;> cases b <;> rfl
 
 end Imscribing.PrimaLogica.Universality
+
+#print axioms Imscribing.PrimaLogica.Universality.unifiedB_full
+#print axioms Imscribing.PrimaLogica.Universality.unifiedB_ne_singletonB
+#print axioms Imscribing.PrimaLogica.Universality.singleton_injective
+#print axioms Imscribing.PrimaLogica.Universality.negation_commutes_with_singleton
+#print axioms Imscribing.PrimaLogica.Universality.negation_is_program
+#print axioms Imscribing.PrimaLogica.Universality.lattice_is_program
+#print axioms Imscribing.PrimaLogica.Universality.composition_is_program
+#print axioms Imscribing.PrimaLogica.Universality.join_singletonB_retains_B
+#print axioms Imscribing.PrimaLogica.Universality.unifiedB_absorbs_i

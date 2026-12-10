@@ -104,3 +104,13 @@ theorem four_member_stage :
   decide
 
 end Imscribing.PrimaLogica
+
+#print axioms Imscribing.PrimaLogica.L5_LP_terminal_is_unifiedB
+#print axioms Imscribing.PrimaLogica.gapIntoFour_injective
+#print axioms Imscribing.PrimaLogica.glutIntoFour_injective
+#print axioms Imscribing.PrimaLogica.definite_agrees_in_four
+#print axioms Imscribing.PrimaLogica.gap_values_exhaustive
+#print axioms Imscribing.PrimaLogica.glut_values_exhaustive
+#print axioms Imscribing.PrimaLogica.every_singleton_below_complete
+#print axioms Imscribing.PrimaLogica.three_member_stage
+#print axioms Imscribing.PrimaLogica.four_member_stage

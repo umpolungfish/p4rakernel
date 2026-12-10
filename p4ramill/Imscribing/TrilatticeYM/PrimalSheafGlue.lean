@@ -277,3 +277,42 @@ theorem same_overlap_same_constructions (v w : GlueInput) (h : v = w) (ω : ℝ)
   exact ⟨rfl, rfl, rfl⟩
 
 end Imscribing.TrilatticeYM.PrimalSheafGlue
+
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.compatible_iff_eq
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.sheaf_unique_glue
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.truth_and_falsity_need_paradox
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.mixed_locals_do_not_glue
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_family_has_overlap_B
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_global_section_unique
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_global_section_exists
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_global_section_folds_to_B
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_global_section_is_glut
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.overlap_lift_core_law
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.overlap_lift_idempotent
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.overlap_lift_reentry_fixed
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.overlap_lift_reentry_stays_paradox
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.glued_section_stable_under_reentry
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.glued_section_below_walk
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.glued_section_below_totality
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.glut_below_glued_section
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.glued_section_is_not_void
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.sic_uniform_contrast
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.sic_uniform_fixed
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.sic_contrast_gain
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_overlap_opens_frame
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.void_overlap_closes_frame
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.residue_cancels_iff_glue
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_residue_cancels
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.mixed_residue_survives
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_transfer_is_quadratic
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.mixed_transfer_has_linear_tail
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.frame_gain_and_residue_share_overlap
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.frame_input_is_gain
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.residue_input_paradox
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.residue_input_void
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.residue_input_off_axis
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.paradox_is_unique_maximal_gain_input
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.zero_residue_inputs
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.glue_constructions_factor
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.mixed_families_have_no_common_overlap
+#print axioms Imscribing.TrilatticeYM.PrimalSheafGlue.same_overlap_same_constructions

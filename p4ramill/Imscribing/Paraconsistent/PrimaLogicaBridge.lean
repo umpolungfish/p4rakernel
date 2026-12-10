@@ -194,3 +194,20 @@ theorem glut_escapes_meet_i :
   decide
 
 end Imscribing.PrimaLogica.Bridge
+
+#print axioms Imscribing.PrimaLogica.Bridge.ts_ns_roundtrip
+#print axioms Imscribing.PrimaLogica.Bridge.ns_ts_roundtrip
+#print axioms Imscribing.PrimaLogica.Bridge.tfClone_tf_determined
+#print axioms Imscribing.PrimaLogica.Bridge.wind_not_in_TFClone
+#print axioms Imscribing.PrimaLogica.Bridge.windComb_eq_wind
+#print axioms Imscribing.PrimaLogica.Bridge.stage_trilattice_trajectory
+#print axioms Imscribing.PrimaLogica.Bridge.ns_order_independence
+#print axioms Imscribing.PrimaLogica.Bridge.inc_noncommutative
+#print axioms Imscribing.PrimaLogica.Bridge.inc_diag_idempotent
+#print axioms Imscribing.PrimaLogica.Bridge.inc_diag_nonzero
+#print axioms Imscribing.PrimaLogica.Bridge.inc_complete_fixed
+#print axioms Imscribing.PrimaLogica.Bridge.mu_delta
+#print axioms Imscribing.PrimaLogica.Bridge.delta_mu_not_id
+#print axioms Imscribing.PrimaLogica.Bridge.stepOsc_paradox_nonhalting
+#print axioms Imscribing.PrimaLogica.Bridge.gap_escapes_join_i
+#print axioms Imscribing.PrimaLogica.Bridge.glut_escapes_meet_i

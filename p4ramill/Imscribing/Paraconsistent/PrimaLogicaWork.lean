@@ -74,3 +74,14 @@ theorem three_steps_fall_short :
     Nat.iterate wind 3 unmarked ≠ complete := by decide
 
 end Imscribing.PrimaLogica
+
+#print axioms Imscribing.PrimaLogica.work_unmarked
+#print axioms Imscribing.PrimaLogica.work_complete
+#print axioms Imscribing.PrimaLogica.work_le_four
+#print axioms Imscribing.PrimaLogica.work_eq_zero_iff_complete
+#print axioms Imscribing.PrimaLogica.work_pos_of_ne_complete
+#print axioms Imscribing.PrimaLogica.work_wind_step
+#print axioms Imscribing.PrimaLogica.work_wind_complete
+#print axioms Imscribing.PrimaLogica.work_wind_le
+#print axioms Imscribing.PrimaLogica.wind_reaches_in_work_steps
+#print axioms Imscribing.PrimaLogica.three_steps_fall_short

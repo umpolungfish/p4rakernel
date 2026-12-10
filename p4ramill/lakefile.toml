@@ -81,6 +81,13 @@ globs = [
   "Imscribing.Millennium.Erdos.Problems.E710",
   "Imscribing.OrganismKernelOracle",
   "Imscribing.NativeDialetheicOrganism",
+  "Imscribing.ThetaLatticeOperatorTheory",
+  "Imscribing.IUTTComponentsOperatorTheory",
+  "Imscribing.IUTTAnabelianGeometry",
+  "Imscribing.IUTTRingTheory",
+  "Imscribing.IUTTVolI_II",
+  "Imscribing.IUTTVolIII_IV",
+  "Imscribing.IUTTSectionMachinery",
   "Imscribing.ImaginaryNumber",
   "Imscribing.YangMills",
   "Imscribing.YangMills.Core",
@@ -320,7 +327,7 @@ globs = [
   "Imscribing.Millennium.BSD_W11a1_FunField",
   "Imscribing.Millennium.BSD_W11a1_FunFieldFrob",
   "Imscribing.Millennium.BSD_W11a1_E2Group",
-  "Imscribing.Millennium.BSD_W11a1_FormsBase",
+  #"Imscribing.Millennium.BSD_W11a1_FormsBase",
   "Imscribing.Millennium.BSD_AnalyticBase",
   "Imscribing.Millennium.BSD_W11a1_HeckeBase",
   "Imscribing.Millennium.BSD_LSeriesBugAudit",
@@ -1269,6 +1276,7 @@ globs = [
   "Imscribing.UroboraeusFyzziksDecomp",
   "Imscribing.UroboraeusFyzziksDecomp.+",
   "Imscribing.SemiprimeOrbit",
+  "Imscribing.ThetaLatticeOperatorTheory"
 ]
 
 [[lean_lib]]

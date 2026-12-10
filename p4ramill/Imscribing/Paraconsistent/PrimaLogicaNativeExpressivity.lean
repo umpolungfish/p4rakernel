@@ -72,3 +72,10 @@ theorem certified_composition (outer inner : Imscribing.Paraconsistent.Combinato
   after_apply outer inner x y z hi ho
 
 end Imscribing.PrimaLogica.NativeExpressivityRevised
+
+#print axioms Imscribing.PrimaLogica.NativeExpressivityRevised.lattice_T_local
+#print axioms Imscribing.PrimaLogica.NativeExpressivityRevised.native_negation_exchanges_T_F
+#print axioms Imscribing.PrimaLogica.NativeExpressivityRevised.lifted_negation_not_T_local
+#print axioms Imscribing.PrimaLogica.NativeExpressivityRevised.certified_negation
+#print axioms Imscribing.PrimaLogica.NativeExpressivityRevised.certified_lattice
+#print axioms Imscribing.PrimaLogica.NativeExpressivityRevised.certified_composition

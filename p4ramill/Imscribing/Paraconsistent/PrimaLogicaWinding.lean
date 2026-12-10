@@ -155,3 +155,29 @@ theorem singleton_B_is_not_complete : onlyB ≠ complete := by decide
 theorem terminal_stable_under_B_closure : heldClosure complete = complete := rfl
 
 end Imscribing.PrimaLogica
+
+#print axioms Imscribing.PrimaLogica.unifiedB_join_left
+#print axioms Imscribing.PrimaLogica.unifiedB_join_right
+#print axioms Imscribing.PrimaLogica.lpInclosure_unmarked
+#print axioms Imscribing.PrimaLogica.wind_unmarked
+#print axioms Imscribing.PrimaLogica.wind_stage_one
+#print axioms Imscribing.PrimaLogica.wind_stage_two
+#print axioms Imscribing.PrimaLogica.wind_stage_three
+#print axioms Imscribing.PrimaLogica.wind_stage_four
+#print axioms Imscribing.PrimaLogica.wind_four_from_unmarked
+#print axioms Imscribing.PrimaLogica.wind_four_from_any
+#print axioms Imscribing.PrimaLogica.L5_LP_inclosure_four_from_any
+#print axioms Imscribing.PrimaLogica.wind_extensive
+#print axioms Imscribing.PrimaLogica.wind_monotone
+#print axioms Imscribing.PrimaLogica.wind_fixed_iff_complete
+#print axioms Imscribing.PrimaLogica.stage_zero_le_one
+#print axioms Imscribing.PrimaLogica.stage_one_le_two
+#print axioms Imscribing.PrimaLogica.stage_two_le_three
+#print axioms Imscribing.PrimaLogica.stage_three_le_four
+#print axioms Imscribing.PrimaLogica.proper_stages_distinct
+#print axioms Imscribing.PrimaLogica.winding_commutes_with_native_closure
+#print axioms Imscribing.PrimaLogica.winding_eq_native_closure_iff
+#print axioms Imscribing.PrimaLogica.winding_agrees_with_native_closure_at_stage_three
+#print axioms Imscribing.PrimaLogica.winding_differs_from_B_closure_at_unmarked
+#print axioms Imscribing.PrimaLogica.singleton_B_is_not_complete
+#print axioms Imscribing.PrimaLogica.terminal_stable_under_B_closure

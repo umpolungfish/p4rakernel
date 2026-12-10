@@ -240,3 +240,22 @@ theorem primacy_of_glut :
          born_Glut_outcomes⟩
 
 end Imscribing.Paraconsistent
+
+#print axioms Imscribing.Paraconsistent.Glut_is_B
+#print axioms Imscribing.Paraconsistent.Glut_negation_fixed_point
+#print axioms Imscribing.Paraconsistent.split_fuse_id
+#print axioms Imscribing.Paraconsistent.Glut_is_negation_fixed_point
+#print axioms Imscribing.Paraconsistent.only_B_splits_to_TF
+#print axioms Imscribing.Paraconsistent.designated_Glut_is_one
+#print axioms Imscribing.Paraconsistent.designated_Glut_negation_invariant
+#print axioms Imscribing.Paraconsistent.designated_zero_on_F_N
+#print axioms Imscribing.Paraconsistent.truth_adjoint_b 
+#print axioms Imscribing.Paraconsistent.born_Glut_outcomes
+#print axioms Imscribing.Paraconsistent.born_Glut_negation_symmetric
+#print axioms Imscribing.Paraconsistent.Born_rule_Glut_T
+#print axioms Imscribing.Paraconsistent.Born_rule_Glut_F
+#print axioms Imscribing.Paraconsistent.Born_rule_certain_T
+#print axioms Imscribing.Paraconsistent.Born_rule_certain_F
+#print axioms Imscribing.Paraconsistent.Born_rule_vanishes_on_N_T
+#print axioms Imscribing.Paraconsistent.Born_rule_vanishes_on_N_F
+#print axioms Imscribing.Paraconsistent.primacy_of_glut
