@@ -3213,7 +3213,6 @@ theorem spinWordApprox_preserves_evenSector
 #print axioms commutator_sub_right_canonical
 #print axioms commutator_majoranaProduct
 #print axioms spinBivector_action_majorana
-#print axioms above
 #print axioms spinBivector_commutator
 #print axioms spinBivector_swap
 #print axioms spinBivector_self
