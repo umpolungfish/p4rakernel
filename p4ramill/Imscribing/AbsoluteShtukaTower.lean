@@ -1302,6 +1302,377 @@ theorem galois_card_2048 :
       Nat.card_congr walkPolarityEquivFin4,
       Nat.card_eq_fintype_card, Fintype.card_fin]
 
+/-! ## 10. Universal Dual Frame (`d = 4`, `d = 12`) & Diagonal `C₂` Collapse -/
+
+/-- Parity-coupled diagonal subgroup `Δ_dual = {1, σ_T ∘ σ_F} ≤ WalkPolarity`. -/
+def dualDiagonalSubgroup : Subgroup WalkPolarity where
+  carrier := { p : WalkPolarity | p.negT = p.negF }
+  one_mem' := rfl
+  mul_mem' {a b} ha hb := by
+    change xor a.negT b.negT = xor a.negF b.negF
+    change a.negT = a.negF at ha
+    change b.negT = b.negF at hb
+    rw [ha, hb]
+  inv_mem' {a} ha := ha
+
+def dualDiagonalEquivFin2 : dualDiagonalSubgroup ≃ Fin 2 where
+  toFun p := if p.1.negT then 1 else 0
+  invFun i := match i with
+    | 0 => ⟨⟨false, false⟩, rfl⟩
+    | 1 => ⟨⟨true, true⟩, rfl⟩
+  left_inv p := by
+    rcases p with ⟨⟨t, f⟩, hp⟩
+    change t = f at hp
+    cases t <;> cases f <;> first | rfl | exact absurd hp (by decide)
+  right_inv i := by
+    rcases i with ⟨n, hn⟩
+    rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl <;> rfl
+
+theorem dualDiagonal_card : Nat.card dualDiagonalSubgroup = 2 := by
+  rw [Nat.card_congr dualDiagonalEquivFin2, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+/-- Norm `-1` quadratic dual branch `X² - aX - 1` corresponding to `d - 3 = a²`. -/
+noncomputable def dualQuadIntPoly (a : ℕ) : ℤ[X] :=
+  X ^ 2 - C (a : ℤ) * X - 1
+
+noncomputable def dualQuadPoly (a : ℕ) : ℚ[X] :=
+  X ^ 2 - C (a : ℚ) * X - 1
+
+theorem map_dualQuadIntPoly (a : ℕ) :
+    Polynomial.map (Int.castRingHom ℚ) (dualQuadIntPoly a) = dualQuadPoly a := by
+  unfold dualQuadIntPoly dualQuadPoly
+  simp
+
+theorem dualQuadIntPoly_coeff_gt {a n : ℕ} (hn : 2 < n) :
+    (dualQuadIntPoly a).coeff n = 0 := by
+  unfold dualQuadIntPoly
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
+             Polynomial.coeff_X, Polynomial.coeff_one]
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  ring
+
+theorem dualQuadIntPoly_coeff_0 (a : ℕ) : (dualQuadIntPoly a).coeff 0 = -1 := by
+  unfold dualQuadIntPoly
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
+             Polynomial.coeff_X, Polynomial.coeff_one]
+  norm_num
+
+theorem dualQuadIntPoly_coeff_1 (a : ℕ) : (dualQuadIntPoly a).coeff 1 = -(a : ℤ) := by
+  unfold dualQuadIntPoly
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
+             Polynomial.coeff_X, Polynomial.coeff_one]
+  norm_num
+
+theorem dualQuadIntPoly_coeff_2 (a : ℕ) : (dualQuadIntPoly a).coeff 2 = 1 := by
+  unfold dualQuadIntPoly
+  simp only [Polynomial.coeff_sub, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
+             Polynomial.coeff_X, Polynomial.coeff_one]
+  norm_num
+
+theorem dualQuadIntPoly_natDegree (a : ℕ) : (dualQuadIntPoly a).natDegree = 2 := by
+  have hle : (dualQuadIntPoly a).natDegree ≤ 2 :=
+    Polynomial.natDegree_le_iff_coeff_eq_zero.mpr (fun _ hm => dualQuadIntPoly_coeff_gt hm)
+  have hc2 : (dualQuadIntPoly a).coeff 2 = 1 := dualQuadIntPoly_coeff_2 a
+  have hge : 2 ≤ (dualQuadIntPoly a).natDegree :=
+    Polynomial.le_natDegree_of_mem_supp 2
+      (Polynomial.mem_support_iff.mpr (by rw [hc2]; exact one_ne_zero))
+  omega
+
+theorem dualQuadIntPoly_monic (a : ℕ) : (dualQuadIntPoly a).Monic := by
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, dualQuadIntPoly_natDegree]
+  exact dualQuadIntPoly_coeff_2 a
+
+/-- Every dual quadratic branch `X² - aX - 1` (`a ≠ 0`) is irreducible over `ℚ`. -/
+theorem irreducible_dualQuadPoly {a : ℕ} (ha0 : a ≠ 0) :
+    Irreducible (dualQuadPoly a) := by
+  have hmonic : (dualQuadIntPoly a).Monic := dualQuadIntPoly_monic a
+  have hdeg2 : (dualQuadIntPoly a).natDegree = 2 := dualQuadIntPoly_natDegree a
+  rw [← map_dualQuadIntPoly a,
+      ← Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast hmonic.isPrimitive,
+      hmonic.irreducible_iff_natDegree']
+  refine ⟨?_, ?_⟩
+  · intro h1
+    rw [h1, Polynomial.natDegree_one] at hdeg2
+    omega
+  · intro f g hf hg hfg hmem
+    rw [hdeg2] at hmem
+    simp only [Finset.mem_Ioc] at hmem
+    have hg_deg : g.natDegree = 1 := by omega
+    have hmul_deg : f.natDegree + g.natDegree = 2 := by
+      rw [← hf.natDegree_mul hg, hfg, hdeg2]
+    have hf_deg : f.natDegree = 1 := by omega
+    have hf1 := monic_deg_one_eq hf hf_deg
+    have hg1 := monic_deg_one_eq hg hg_deg
+    set b : ℤ := f.coeff 0
+    set v : ℤ := g.coeff 0
+    have hprod : (X + C b) * (X + C v) = X ^ 2 + C (b + v) * X + C (b * v) := by
+      simp only [Polynomial.C_add, Polynomial.C_mul]
+      ring
+    have heq : X ^ 2 + C (b + v) * X + C (b * v) = dualQuadIntPoly a := by
+      rw [← hprod, ← hf1, ← hg1]
+      exact hfg
+    have hc0 : b * v = -1 := by
+      have h0 := congrArg (fun p : ℤ[X] => p.coeff 0) heq
+      simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
+                 Polynomial.coeff_X, Polynomial.coeff_C, dualQuadIntPoly_coeff_0] at h0
+      norm_num at h0
+      linear_combination h0
+    have hc1 : b + v = -(a : ℤ) := by
+      have h1 := congrArg (fun p : ℤ[X] => p.coeff 1) heq
+      simp only [Polynomial.coeff_add, Polynomial.coeff_X_pow, Polynomial.coeff_C_mul,
+                 Polynomial.coeff_X, Polynomial.coeff_C, dualQuadIntPoly_coeff_1] at h1
+      norm_num at h1
+      linear_combination h1
+    have hnat : b.natAbs * v.natAbs = 1 := by
+      rw [← Int.natAbs_mul, hc0]
+      rfl
+    have hb1 : b.natAbs = 1 := (nat_eq_one_of_mul_eq_one hnat).1
+    rcases Int.natAbs_eq b with hb | hb
+    · have hb_eq : b = 1 := by rw [hb, hb1]; rfl
+      have hv_eq : v = -1 := by rw [hb_eq] at hc0; linarith
+      rw [hb_eq, hv_eq] at hc1
+      omega
+    · have hb_eq : b = -1 := by rw [hb, hb1]; rfl
+      have hv_eq : v = 1 := by rw [hb_eq] at hc0; linarith
+      rw [hb_eq, hv_eq] at hc1
+      omega
+
+/-- Quadratic dual-frame witness at `d` with `d - 3 = a²` and diagonal involution `σ_TF`. -/
+structure QuadraticDualFrame (d a : ℕ) (E : Type*) [Field E] [Algebra ℚ E] where
+  alpha : E
+  alpha_ne_zero : alpha ≠ 0
+  alpha_quad : alpha ^ 2 - (a : E) * alpha - 1 = 0
+  branch_rel : (a : ℤ) ^ 2 = (d : ℤ) - 3
+  adjoin_eq_top : Algebra.adjoin ℚ ({alpha} : Set E) = ⊤
+  sigmaTF : E ≃ₐ[ℚ] E
+  sigmaTF_alpha : sigmaTF alpha = -alpha⁻¹
+
+/-- Every `QuadraticDualFrame` root embeds as a root of `P_d(X)` while `α⁻¹` and `-α`
+    lie on the opposite dual branch `X² + aX - 1 = 0`. -/
+theorem dual_branch_swap {d a : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (Q : QuadraticDualFrame d a E) :
+    (Q.alpha ^ 4 - ((d : E) - 1) * Q.alpha ^ 2 + 1 = 0) ∧
+    ((Q.alpha⁻¹) ^ 2 + (a : E) * Q.alpha⁻¹ - 1 = 0) ∧
+    ((-Q.alpha) ^ 2 + (a : E) * (-Q.alpha) - 1 = 0) := by
+  have hcast : (a : E) ^ 2 = (d : E) - 3 := by
+    have hc := congrArg (Int.cast : ℤ → E) Q.branch_rel
+    push_cast at hc
+    exact hc
+  refine ⟨?_, ?_, ?_⟩
+  · linear_combination (Q.alpha ^ 2 + (a : E) * Q.alpha - 1) * Q.alpha_quad +
+      Q.alpha ^ 2 * hcast
+  · apply mul_left_cancel₀ (pow_ne_zero 2 Q.alpha_ne_zero)
+    calc Q.alpha ^ 2 * ((Q.alpha⁻¹) ^ 2 + (a : E) * Q.alpha⁻¹ - 1)
+        = (Q.alpha * Q.alpha⁻¹) ^ 2 + (a : E) * Q.alpha * (Q.alpha * Q.alpha⁻¹) -
+          Q.alpha ^ 2 := by ring
+      _ = 1 + (a : E) * Q.alpha - Q.alpha ^ 2 := by
+          rw [mul_inv_cancel₀ Q.alpha_ne_zero]; ring
+      _ = -(Q.alpha ^ 2 - (a : E) * Q.alpha - 1) := by ring
+      _ = 0 := by rw [Q.alpha_quad, neg_zero]
+      _ = Q.alpha ^ 2 * 0 := by ring
+  · linear_combination Q.alpha_quad
+
+theorem dualAlgEquiv_ext_alpha {d a : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (Q : QuadraticDualFrame d a E) {g h : E ≃ₐ[ℚ] E}
+    (h_eq : g Q.alpha = h Q.alpha) : g = h := by
+  ext x
+  have hx : x ∈ Algebra.adjoin ℚ ({Q.alpha} : Set E) := by
+    rw [Q.adjoin_eq_top]; trivial
+  refine Algebra.adjoin_induction ?_ ?_ ?_ ?_ hx
+  · intro y hy; rw [Set.mem_singleton_iff] at hy; subst hy; exact h_eq
+  · intro r; simp [AlgEquiv.commutes]
+  · intro u v _ _ hu hv; simp [hu, hv]
+  · intro u v _ _ hu hv; simp [hu, hv]
+
+/-- Surjective and injective homomorphism `dualDiagonalSubgroup ≃* Gal(E_d / ℚ)`
+    collapsing `V₄` onto `C₂` on the dual quadratic frame. -/
+def dualDiagonalToGalois {d a : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (Q : QuadraticDualFrame d a E) :
+    dualDiagonalSubgroup →* (E ≃ₐ[ℚ] E) where
+  toFun p := if p.1.negT then Q.sigmaTF else AlgEquiv.refl
+  map_one' := by
+    apply dualAlgEquiv_ext_alpha Q
+    change AlgEquiv.refl Q.alpha = (1 : E ≃ₐ[ℚ] E) Q.alpha
+    rfl
+  map_mul' p1 p2 := by
+    apply dualAlgEquiv_ext_alpha Q
+    rcases p1 with ⟨⟨t1, f1⟩, _⟩
+    rcases p2 with ⟨⟨t2, f2⟩, _⟩
+    change (if xor t1 t2 then Q.sigmaTF else AlgEquiv.refl) Q.alpha =
+      ((if t1 then Q.sigmaTF else AlgEquiv.refl) *
+       (if t2 then Q.sigmaTF else AlgEquiv.refl)) Q.alpha
+    cases t1 <;> cases t2 <;> simp [AlgEquiv.mul_apply, Q.sigmaTF_alpha, inv_neg]
+
+theorem dualDiagonalToGalois_injective {d a : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (Q : QuadraticDualFrame d a E) :
+    Function.Injective (dualDiagonalToGalois Q) := by
+  have hne : Q.alpha ≠ -Q.alpha⁻¹ := by
+    intro h
+    have ha2 : Q.alpha ^ 2 = -1 := by
+      calc Q.alpha ^ 2 = Q.alpha * Q.alpha := sq Q.alpha
+        _ = Q.alpha * (-Q.alpha⁻¹) := by rw [← h]
+        _ = -1 := by simp [mul_inv_cancel₀ Q.alpha_ne_zero]
+    have hmul : (a : E) * Q.alpha = -2 := by linear_combination -(Q.alpha_quad - ha2)
+    have hsq : ((a : E) * Q.alpha) ^ 2 = 4 := by rw [hmul]; norm_num
+    have hcast : (a : E) ^ 2 = (d : E) - 3 := by
+      have hc := congrArg (Int.cast : ℤ → E) Q.branch_rel
+      push_cast at hc
+      exact hc
+    have hd0 : ((d + 1 : ℕ) : E) = ((0 : ℕ) : E) := by
+      push_cast
+      linear_combination -(hsq - (a : E) ^ 2 * ha2 + hcast)
+    have hd_eq : d + 1 = 0 := Nat.cast_injective hd0
+    omega
+  intro p1 p2 h_eq
+  have hval : (dualDiagonalToGalois Q p1) Q.alpha =
+              (dualDiagonalToGalois Q p2) Q.alpha := by rw [h_eq]
+  rcases p1 with ⟨⟨t1, f1⟩, hp1⟩
+  rcases p2 with ⟨⟨t2, f2⟩, hp2⟩
+  change t1 = f1 at hp1
+  change t2 = f2 at hp2
+  change (if t1 then Q.sigmaTF else AlgEquiv.refl) Q.alpha =
+         (if t2 then Q.sigmaTF else AlgEquiv.refl) Q.alpha at hval
+  cases t1 <;> cases f1 <;> cases t2 <;> cases f2
+  all_goals
+    first
+    | exact absurd hp1 (by decide)
+    | exact absurd hp2 (by decide)
+    | rfl
+    | (simp [Q.sigmaTF_alpha] at hval;
+       first | exact absurd hval hne | exact absurd hval hne.symm)
+
+theorem dualDiagonalToGalois_surjective {d a : ℕ}
+    {E : Type*} [Field E] [Algebra ℚ E]
+    (Q : QuadraticDualFrame d a E) :
+    Function.Surjective (dualDiagonalToGalois Q) := by
+  intro g
+  have hroot : (g Q.alpha) ^ 2 - (a : E) * (g Q.alpha) - 1 = 0 := by
+    calc (g Q.alpha) ^ 2 - (a : E) * (g Q.alpha) - 1
+        = g (Q.alpha ^ 2 - (a : E) * Q.alpha - 1) := by
+            simp [map_sub, map_mul, map_pow, map_natCast, map_one]
+      _ = g 0 := by rw [Q.alpha_quad]
+      _ = 0 := map_zero g
+  have hdiff : Q.alpha - Q.alpha⁻¹ = (a : E) := by
+    apply mul_left_cancel₀ Q.alpha_ne_zero
+    calc Q.alpha * (Q.alpha - Q.alpha⁻¹)
+        = Q.alpha ^ 2 - Q.alpha * Q.alpha⁻¹ := by ring
+      _ = Q.alpha ^ 2 - 1 := by rw [mul_inv_cancel₀ Q.alpha_ne_zero]
+      _ = (a : E) * Q.alpha := by linear_combination Q.alpha_quad
+      _ = Q.alpha * (a : E) := by ring
+  have hfac : (g Q.alpha - Q.alpha) * (g Q.alpha + Q.alpha⁻¹) = 0 := by
+    calc (g Q.alpha - Q.alpha) * (g Q.alpha + Q.alpha⁻¹)
+        = (g Q.alpha) ^ 2 - (Q.alpha - Q.alpha⁻¹) * g Q.alpha -
+          Q.alpha * Q.alpha⁻¹ := by ring
+      _ = (g Q.alpha) ^ 2 - (a : E) * (g Q.alpha) - 1 := by
+          rw [hdiff, mul_inv_cancel₀ Q.alpha_ne_zero]
+      _ = 0 := hroot
+  rcases mul_eq_zero.mp hfac with h1 | h2
+  · refine ⟨⟨⟨false, false⟩, rfl⟩, dualAlgEquiv_ext_alpha Q ?_⟩
+    simp [dualDiagonalToGalois, sub_eq_zero.mp h1]
+  · refine ⟨⟨⟨true, true⟩, rfl⟩, dualAlgEquiv_ext_alpha Q ?_⟩
+    simp [dualDiagonalToGalois, Q.sigmaTF_alpha, add_eq_zero_iff_eq_neg.mp h2]
+
+noncomputable def dualDiagonalMulEquiv {d a : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (Q : QuadraticDualFrame d a E) :
+    dualDiagonalSubgroup ≃* (E ≃ₐ[ℚ] E) :=
+  MulEquiv.ofBijective (dualDiagonalToGalois Q)
+    ⟨dualDiagonalToGalois_injective hd Q, dualDiagonalToGalois_surjective Q⟩
+
+theorem aeval_dualQuadPoly {a : ℕ} {E : Type*} [CommRing E] [Algebra ℚ E] (x : E) :
+    aeval x (dualQuadPoly a) = x ^ 2 - (a : E) * x - 1 := by
+  simp [dualQuadPoly]
+
+noncomputable def buildDualQuadFrame (d a : ℕ) (hrel : (a : ℤ) ^ 2 = (d : ℤ) - 3)
+    [Fact (Irreducible (dualQuadPoly a))] :
+    QuadraticDualFrame d a (AdjoinRoot (dualQuadPoly a)) := by
+  let α : AdjoinRoot (dualQuadPoly a) := AdjoinRoot.root (dualQuadPoly a)
+  have h0 : aeval α (dualQuadPoly a) = 0 := by
+    change aeval (AdjoinRoot.root (dualQuadPoly a)) (dualQuadPoly a) = 0
+    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  have hquad : α ^ 2 - (a : AdjoinRoot (dualQuadPoly a)) * α - 1 = 0 := by
+    rwa [aeval_dualQuadPoly] at h0
+  have ha0 : α ≠ 0 := by
+    intro h; rw [h] at hquad; norm_num at hquad
+  have h_aeval_TF : aeval (-α⁻¹) (dualQuadPoly a) = 0 := by
+    rw [aeval_dualQuadPoly]
+    apply mul_left_cancel₀ (pow_ne_zero 2 ha0)
+    calc α ^ 2 * ((-α⁻¹) ^ 2 - (a : AdjoinRoot (dualQuadPoly a)) * (-α⁻¹) - 1)
+        = (α * α⁻¹) ^ 2 + (a : AdjoinRoot (dualQuadPoly a)) * α * (α * α⁻¹) -
+          α ^ 2 := by ring
+      _ = 1 + (a : AdjoinRoot (dualQuadPoly a)) * α - α ^ 2 := by
+          rw [mul_inv_cancel₀ ha0]; ring
+      _ = -(α ^ 2 - (a : AdjoinRoot (dualQuadPoly a)) * α - 1) := by ring
+      _ = 0 := by rw [hquad, neg_zero]
+      _ = α ^ 2 * 0 := by ring
+  have h_ofId : (↑(Algebra.ofId ℚ (AdjoinRoot (dualQuadPoly a))) :
+      ℚ →+* AdjoinRoot (dualQuadPoly a)) =
+      algebraMap ℚ (AdjoinRoot (dualQuadPoly a)) := by
+    ext r; rfl
+  have h_eval_TF : eval₂ (↑(Algebra.ofId ℚ (AdjoinRoot (dualQuadPoly a)))) (-α⁻¹)
+      (dualQuadPoly a) = 0 := by
+    rw [h_ofId, ← Polynomial.aeval_def]
+    exact h_aeval_TF
+  let homTF : AdjoinRoot (dualQuadPoly a) →ₐ[ℚ] AdjoinRoot (dualQuadPoly a) :=
+    AdjoinRoot.liftAlgHom (dualQuadPoly a)
+      (Algebra.ofId ℚ (AdjoinRoot (dualQuadPoly a))) (-α⁻¹) h_eval_TF
+  have h1 : homTF (AdjoinRoot.root (dualQuadPoly a)) = -α⁻¹ :=
+    AdjoinRoot.liftAlgHom_root (dualQuadPoly a) _ (-α⁻¹) h_eval_TF
+  have h1' : homTF α = -α⁻¹ := h1
+  have hTFTF : homTF.comp homTF = AlgHom.id ℚ (AdjoinRoot (dualQuadPoly a)) := by
+    apply AdjoinRoot.algHom_ext
+    have h_mul : α⁻¹ * homTF (α⁻¹) = -1 := by
+      calc α⁻¹ * homTF (α⁻¹)
+          = -(homTF α) * homTF (α⁻¹) := by rw [h1', neg_neg]
+        _ = -(homTF α * homTF (α⁻¹)) := by ring
+        _ = -homTF (α * α⁻¹) := by rw [← map_mul homTF α (α⁻¹)]
+        _ = -homTF 1 := by rw [mul_inv_cancel₀ ha0]
+        _ = -1 := by rw [map_one homTF]
+    have h_inv : homTF (α⁻¹) = -α := by
+      apply mul_left_cancel₀ (inv_ne_zero ha0)
+      calc α⁻¹ * homTF (α⁻¹) = -1 := h_mul
+        _ = -(α⁻¹ * α) := by rw [inv_mul_cancel₀ ha0]
+        _ = α⁻¹ * (-α) := by ring
+    change homTF (homTF (AdjoinRoot.root (dualQuadPoly a))) = α
+    rw [h1, map_neg, h_inv, neg_neg]
+  exact
+    { alpha := α
+      alpha_ne_zero := ha0
+      alpha_quad := hquad
+      branch_rel := hrel
+      adjoin_eq_top := AdjoinRoot.adjoinRoot_eq_top
+      sigmaTF := AlgEquiv.ofAlgHom homTF homTF hTFTF hTFTF
+      sigmaTF_alpha := h1 }
+
+instance instFactIrreducibleDualQuad1 : Fact (Irreducible (dualQuadPoly 1)) :=
+  ⟨irreducible_dualQuadPoly (by decide)⟩
+
+instance instFactIrreducibleDualQuad3 : Fact (Irreducible (dualQuadPoly 3)) :=
+  ⟨irreducible_dualQuadPoly (by decide)⟩
+
+noncomputable def dualFrame4 :
+    QuadraticDualFrame 4 1 (AdjoinRoot (dualQuadPoly 1)) :=
+  buildDualQuadFrame 4 1 (by decide)
+
+noncomputable def dualFrame12 :
+    QuadraticDualFrame 12 3 (AdjoinRoot (dualQuadPoly 3)) :=
+  buildDualQuadFrame 12 3 (by decide)
+
+theorem galois_card_dual_4 :
+    Nat.card ((AdjoinRoot (dualQuadPoly 1)) ≃ₐ[ℚ] (AdjoinRoot (dualQuadPoly 1))) = 2 := by
+  rw [← Nat.card_congr (dualDiagonalMulEquiv (by decide) dualFrame4).toEquiv, dualDiagonal_card]
+
+theorem galois_card_dual_12 :
+    Nat.card ((AdjoinRoot (dualQuadPoly 3)) ≃ₐ[ℚ] (AdjoinRoot (dualQuadPoly 3))) = 2 := by
+  rw [← Nat.card_congr (dualDiagonalMulEquiv (by decide) dualFrame12).toEquiv, dualDiagonal_card]
+
+#print axioms dualDiagonal_card
+#print axioms irreducible_dualQuadPoly
+#print axioms dual_branch_swap
+#print axioms dualDiagonalMulEquiv
+#print axioms galois_card_dual_4
+#print axioms galois_card_dual_12
 #print axioms generalStarkPoly_irreducible_iff
 #print axioms no_concreteStarkTowerField_of_reducible
 #print axioms starkUnit_norm_one
