@@ -456,4 +456,16 @@ lemma shortXS_one_xW {x y : F} (heq : y ^ 2 = x ^ 3 + a * x + b)
   · simp
   · simp
 
+lemma shortXS_two_xW {x y : F} (heq : y ^ 2 = x ^ 3 + a * x + b)
+    (h : (shortCurve a b).toAffine.Nonsingular x y)
+    (h2 : (2 : F) * y ≠ 0) :
+    shortXS a b x y h 2 = xW (x := x) (fun k => ((shortCurve a b).ψ k).evalEval x y) 2 := by
+  rw [shortXS_two a b h h2]
+  rw [short_x_add_self a b h h2]
+  have hcand : xCand a b x 2 = ((shortCurve a b).Φ 2).eval x / ((shortCurve a b).Ψ₂Sq).eval x := by
+    unfold xCand
+    rw [ΨSq_two]
+  rw [← hcand]
+  exact xCand_eq_xW a b heq 2 (by rw [shortCurve_ψ₂_evalEval a b x y]; exact h2)
+
 end Imscribing.Millennium.BSDDivisionEval

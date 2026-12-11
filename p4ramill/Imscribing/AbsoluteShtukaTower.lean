@@ -1725,4 +1725,360 @@ theorem galois_card_dual_12 :
 #print axioms no_concreteStarkTowerField_4
 #print axioms no_concreteStarkTowerField_12
 
+
+/-! ## 11. Full Operational Tuple `M = ⟨S, ≤_t, ≤_f, ≤_i, Inc, μ, δ, W⟩` -/
+
+namespace Sixteen3
+
+/-- The Total maximal state `[B] = (both, both)`. -/
+def total : Sixteen3 := (.both, .both)
+
+/-- The Void unmarked state `∅ = (neither, neither)`. -/
+def void : Sixteen3 := (.neither, .neither)
+
+/-- Truth order `≤_t` on `Sixteen3`. -/
+def leT (p q : Sixteen3) : Bool :=
+  p.1.leT q.1 && p.2.leT q.2
+
+/-- Falsity order `≤_f` on `Sixteen3`. -/
+def leF (p q : Sixteen3) : Bool :=
+  p.1.leF q.1 && p.2.leF q.2
+
+/-- Information order `≤_i` on `Sixteen3`. -/
+def leI (p q : Sixteen3) : Bool :=
+  p.1.leI q.1 && p.2.leI q.2
+
+/-- Componentwise Inclosure operator `Inc(p)`. -/
+def inc (p : Sixteen3) : Sixteen3 :=
+  (p.1.inc, p.2.inc)
+
+/-- Non-commutative re-entry step `Inc(p → q)`. -/
+def incStep (p q : Sixteen3) : Sixteen3 :=
+  (p.1.incStep q.1, p.2.incStep q.2)
+
+/-- Componentwise Re-entry idempotency operator `R`. -/
+def reentryR (p : Sixteen3) : Sixteen3 :=
+  (p.1.reentryR, p.2.reentryR)
+
+/-- Monotonic information-gain transition on `BelnapVal`. -/
+def valWalk (v : BelnapVal) : BelnapVal :=
+  match v with
+  | .neither => .t
+  | .t       => .both
+  | .f       => .both
+  | .both    => .both
+
+/-- The Informational Walk `W : Sixteen3 → Sixteen3`. -/
+def walk (p : Sixteen3) : Sixteen3 :=
+  (valWalk p.1, valWalk p.2)
+
+/-- Distinction Axiom: The operator applied to itself never collapses to the Void. -/
+theorem inc_self_ne_void : inc (inc void) ≠ void := by
+  decide
+
+/-- Non-Commutative Re-entry: `Inc(A → B) ≠ Inc(B → A)`. -/
+theorem incStep_noncommutative :
+    incStep (.t, .neither) (.neither, .t) ≠ incStep (.neither, .t) (.t, .neither) := by
+  decide
+
+/-- Fixed Point Mandate: The observer observing itself at Totality. -/
+theorem inc_total_fixed : inc total = total := by
+  decide
+
+/-- Re-entry Idempotency: `R(R(x)) = R(x)`. -/
+theorem reentryR_idempotent (p : Sixteen3) : reentryR (reentryR p) = reentryR p := by
+  rcases p with ⟨v1, v2⟩
+  cases v1 <;> cases v2 <;> rfl
+
+/-- Monotonic Information Increase: Every step of the walk preserves information (`p ≤_i W(p)`). -/
+theorem walk_monotone (p : Sixteen3) : leI p (walk p) = true := by
+  rcases p with ⟨v1, v2⟩
+  cases v1 <;> cases v2 <;> rfl
+
+/-- Strict Information Gain: Away from Totality, the walk strictly gains distinctions. -/
+theorem walk_strict_progress (p : Sixteen3) (hp : p ≠ total) : walk p ≠ p := by
+  rcases p with ⟨v1, v2⟩
+  cases v1 <;> cases v2 <;> first | decide | intro _; exact hp rfl
+
+/-- Convergence to Totality: From any state, the walk terminates at `[B]` in at most 2 steps. -/
+theorem walk_converges_to_total (p : Sixteen3) : walk (walk p) = total := by
+  rcases p with ⟨v1, v2⟩
+  cases v1 <;> cases v2 <;> rfl
+
+/-- Terminal Fixed Point: Totality is invariant under the informational walk. -/
+theorem walk_total_fixed : walk total = total := by
+  decide
+
+/-- Order Independence: `≤_t`, `≤_f`, and `≤_i` are mutually distinct partial orders. -/
+theorem order_independence :
+    (∃ p q : Sixteen3, leI p q = true ∧ leT p q = false) ∧
+    (∃ p q : Sixteen3, leT p q = true ∧ leI p q = false) ∧
+    (∃ p q : Sixteen3, leF p q = true ∧ leT p q = false) := by
+  refine ⟨⟨(.neither, .neither), (.f, .f), by decide, by decide⟩,
+          ⟨(.f, .f), (.neither, .neither), by decide, by decide⟩,
+          ⟨(.neither, .neither), (.f, .f), by decide, by decide⟩⟩
+
+/-- Paraconsistency: The GLUT state `{T, F}` is an explicit state and does not collapse. -/
+theorem paraconsistent_both_distinct :
+    (BelnapVal.both, BelnapVal.neither) ≠ (.neither, .neither) ∧
+    (BelnapVal.both, BelnapVal.neither) ≠ (.t, .neither) ∧
+    (BelnapVal.both, BelnapVal.neither) ≠ (.f, .neither) := by
+  decide
+
+end Sixteen3
+
+#print axioms Sixteen3.inc_self_ne_void
+#print axioms Sixteen3.incStep_noncommutative
+#print axioms Sixteen3.inc_total_fixed
+#print axioms Sixteen3.reentryR_idempotent
+#print axioms Sixteen3.walk_monotone
+#print axioms Sixteen3.walk_strict_progress
+#print axioms Sixteen3.walk_converges_to_total
+#print axioms Sixteen3.order_independence
+#print axioms Sixteen3.paraconsistent_both_distinct
+
+/-! ## 12. Diagonal Comparison: Factorization through `clinkToStarkMulEquiv` -/
+
+/-- The diagonal Galois homomorphism `dualDiagonalSubgroup →* Gal(E_d/ℚ)`
+    factoring through `clinkToStarkGalois S`. -/
+def starkDiagonalGaloisHom {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    dualDiagonalSubgroup →* (E ≃ₐ[ℚ] E) :=
+  (clinkToStarkGalois S).comp (Subgroup.subtype dualDiagonalSubgroup)
+
+/-- **Comparison Theorem**: `starkDiagonalGaloisHom` factors definitionally through
+    `clinkToStarkMulEquiv` via the canonical inclusion `dualDiagonalSubgroup ≤ WalkPolarity`. -/
+theorem starkDiagonal_factors_through_clinkToStarkMulEquiv {d : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    starkDiagonalGaloisHom S =
+      (clinkToStarkMulEquiv hd S : WalkPolarity →* (E ≃ₐ[ℚ] E)).comp
+        (Subgroup.subtype dualDiagonalSubgroup) :=
+  rfl
+
+theorem starkDiagonalGaloisHom_eq_comp {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    starkDiagonalGaloisHom S =
+      (clinkToStarkGalois S).comp (Subgroup.subtype dualDiagonalSubgroup) :=
+  rfl
+
+/-- Evaluation of `starkDiagonalGaloisHom` on the generator `α_d`. -/
+theorem starkDiagonalGaloisHom_apply_alpha {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) (p : dualDiagonalSubgroup) :
+    (starkDiagonalGaloisHom S p) S.alpha =
+      if p.1.negT then -S.alpha⁻¹ else S.alpha := by
+  rcases p with ⟨⟨t, f⟩, hp⟩
+  change t = f at hp
+  unfold starkDiagonalGaloisHom clinkToStarkGalois
+  simp only [MonoidHom.coe_comp, Subgroup.coe_subtype, Function.comp_apply]
+  cases t <;> cases f <;>
+  simp_all [S.sigmaT_alpha, S.sigmaF_alpha, inv_neg]
+
+/-- Injectivity of the factored diagonal homomorphism. -/
+theorem starkDiagonalGaloisHom_injective {d : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    Function.Injective (starkDiagonalGaloisHom S) :=
+  (clinkToStarkGalois_injective hd S).comp Subtype.val_injective
+
+/-- Image subgroup of the diagonal embedding in `Gal(E_d/ℚ)`. -/
+def starkDiagonalRange {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) : Subgroup (E ≃ₐ[ℚ] E) :=
+  (starkDiagonalGaloisHom S).range
+
+/-- Isomorphism between `dualDiagonalSubgroup` and its image in `Gal(E_d/ℚ)`. -/
+noncomputable def starkDiagonalMulEquivRange {d : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    dualDiagonalSubgroup ≃* starkDiagonalRange S :=
+  MulEquiv.ofBijective ((starkDiagonalGaloisHom S).rangeRestrict)
+    ⟨fun x y h => (starkDiagonalGaloisHom_injective hd S) (congrArg Subtype.val h),
+     fun ⟨y, hy⟩ => by
+       rcases hy with ⟨x, rfl⟩
+       exact ⟨x, rfl⟩⟩
+
+theorem starkDiagonalRange_card {d : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    Nat.card (starkDiagonalRange S) = 2 := by
+  rw [← Nat.card_congr (starkDiagonalMulEquivRange hd S).toEquiv,
+      dualDiagonal_card]
+
+/-- Concrete factorization of the diagonal action through `clinkToStark2048` at `d = 2048`. -/
+theorem starkDiagonal_factors_2048 :
+    starkDiagonalGaloisHom starkTower2048 =
+      (clinkToStark2048 : WalkPolarity →*
+        (AdjoinRoot (generalStarkPoly 2048) ≃ₐ[ℚ]
+         AdjoinRoot (generalStarkPoly 2048))).comp
+          (Subgroup.subtype dualDiagonalSubgroup) :=
+  rfl
+
+theorem starkDiagonal_2048_apply_alpha (p : dualDiagonalSubgroup) :
+    (starkDiagonalGaloisHom starkTower2048 p) starkTower2048.alpha =
+      if p.1.negT then -starkTower2048.alpha⁻¹ else starkTower2048.alpha :=
+  starkDiagonalGaloisHom_apply_alpha starkTower2048 p
+
+theorem starkDiagonalRange_card_2048 :
+    Nat.card (starkDiagonalRange starkTower2048) = 2 :=
+  starkDiagonalRange_card (by decide) starkTower2048
+
+#print axioms starkDiagonalGaloisHom_eq_comp
+#print axioms starkDiagonal_factors_through_clinkToStarkMulEquiv
+#print axioms starkDiagonalGaloisHom_injective
+#print axioms starkDiagonalRange_card
+#print axioms starkDiagonal_factors_2048
+#print axioms starkDiagonal_2048_apply_alpha
+#print axioms starkDiagonalRange_card_2048
+
+/-! ## 13. Subfield Galois Tower & Stark Unit Biquadratic Splitting -/
+
+namespace StarkSubfieldTower
+
+/-- The `√d-3` generator `β_d = α_d - α_d⁻¹`. -/
+def beta {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) : E :=
+  S.alpha - S.alpha⁻¹
+
+/-- The `√d+1` generator `γ_d = α_d + α_d⁻¹`. -/
+def gamma {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) : E :=
+  S.alpha + S.alpha⁻¹
+
+/-- The `√Δ(d)` generator `δ_d = α_d² - α_d⁻²`. -/
+def delta {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) : E :=
+  S.alpha ^ 2 - (S.alpha⁻¹) ^ 2
+
+theorem hsum {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    S.alpha ^ 2 + (S.alpha⁻¹) ^ 2 = (d : E) - 1 := by
+  have ha2 : S.alpha ^ 2 ≠ 0 := pow_ne_zero 2 S.alpha_ne_zero
+  have hinv2 : S.alpha ^ 2 * (S.alpha⁻¹) ^ 2 = 1 := by
+    rw [← mul_pow, mul_inv_cancel₀ S.alpha_ne_zero, one_pow]
+  apply mul_left_cancel₀ ha2
+  calc S.alpha ^ 2 * (S.alpha ^ 2 + (S.alpha⁻¹) ^ 2)
+      = S.alpha ^ 4 + S.alpha ^ 2 * (S.alpha⁻¹) ^ 2 := by ring
+    _ = S.alpha ^ 4 + 1 := by rw [hinv2]
+    _ = ((d : E) - 1) * S.alpha ^ 2 := by linear_combination S.alpha_minpoly
+    _ = S.alpha ^ 2 * ((d : E) - 1) := by ring
+
+theorem beta_sq {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    (beta S) ^ 2 = (d : E) - 3 := by
+  unfold beta
+  have hinv : S.alpha * S.alpha⁻¹ = 1 := mul_inv_cancel₀ S.alpha_ne_zero
+  calc (S.alpha - S.alpha⁻¹) ^ 2
+      = S.alpha ^ 2 + (S.alpha⁻¹) ^ 2 - 2 * (S.alpha * S.alpha⁻¹) := by ring
+    _ = (d : E) - 1 - 2 * 1 := by rw [hsum S, hinv]
+    _ = (d : E) - 3 := by ring
+
+theorem gamma_sq {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    (gamma S) ^ 2 = (d : E) + 1 := by
+  unfold gamma
+  have hinv : S.alpha * S.alpha⁻¹ = 1 := mul_inv_cancel₀ S.alpha_ne_zero
+  calc (S.alpha + S.alpha⁻¹) ^ 2
+      = S.alpha ^ 2 + (S.alpha⁻¹) ^ 2 + 2 * (S.alpha * S.alpha⁻¹) := by ring
+    _ = (d : E) - 1 + 2 * 1 := by rw [hsum S, hinv]
+    _ = (d : E) + 1 := by ring
+
+theorem beta_mul_gamma {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    beta S * gamma S = delta S := by
+  unfold beta gamma delta
+  ring
+
+theorem delta_sq {d : ℕ} (hd : 4 ≤ d) {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    (delta S) ^ 2 = (sicDiscriminant d : E) := by
+  have hbg : (delta S) ^ 2 = (beta S) ^ 2 * (gamma S) ^ 2 := by
+    rw [← beta_mul_gamma S, mul_pow]
+  rw [hbg, beta_sq S, gamma_sq S]
+  unfold sicDiscriminant
+  have hsub : ((d - 3 : ℕ) : E) = (d : E) - 3 := Nat.cast_sub (by omega)
+  push_cast
+  rw [hsub]
+
+/-- `β_d = √d-3` is negated by `σ_T` and `σ_F`, and fixed by `σ_TF`. -/
+theorem sigma_beta {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    S.sigmaT (beta S) = -beta S ∧
+    S.sigmaF (beta S) = -beta S ∧
+    (S.sigmaT.trans S.sigmaF) (beta S) = beta S := by
+  unfold beta
+  have hT : S.sigmaT (S.alpha - S.alpha⁻¹) = -(S.alpha - S.alpha⁻¹) := by
+    simp only [map_sub, S.sigmaT_alpha, map_inv₀, inv_inv]
+    ring
+  have hF : S.sigmaF (S.alpha - S.alpha⁻¹) = -(S.alpha - S.alpha⁻¹) := by
+    simp only [map_sub, S.sigmaF_alpha, map_inv₀, inv_neg]
+    ring
+  have hTF : (S.sigmaT.trans S.sigmaF) (S.alpha - S.alpha⁻¹) = S.alpha - S.alpha⁻¹ := by
+    simp only [AlgEquiv.trans_apply, hT, map_neg, hF, neg_neg]
+  exact ⟨hT, hF, hTF⟩
+
+/-- `γ_d = √d+1` is fixed by `σ_T`, and negated by `σ_F` and `σ_TF`. -/
+theorem sigma_gamma {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    S.sigmaT (gamma S) = gamma S ∧
+    S.sigmaF (gamma S) = -gamma S ∧
+    (S.sigmaT.trans S.sigmaF) (gamma S) = -gamma S := by
+  unfold gamma
+  have hT : S.sigmaT (S.alpha + S.alpha⁻¹) = S.alpha + S.alpha⁻¹ := by
+    simp only [map_add, S.sigmaT_alpha, map_inv₀, inv_inv]
+    ring
+  have hF : S.sigmaF (S.alpha + S.alpha⁻¹) = -(S.alpha + S.alpha⁻¹) := by
+    simp only [map_add, S.sigmaF_alpha, map_inv₀, inv_neg]
+    ring
+  have hTF : (S.sigmaT.trans S.sigmaF) (S.alpha + S.alpha⁻¹) = -(S.alpha + S.alpha⁻¹) := by
+    simp only [AlgEquiv.trans_apply, hT, hF]
+  exact ⟨hT, hF, hTF⟩
+
+/-- `δ_d = √Δ(d)` is negated by `σ_T`, fixed by `σ_F`, and negated by `σ_TF`. -/
+theorem sigma_delta {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    S.sigmaT (delta S) = -delta S ∧
+    S.sigmaF (delta S) = delta S ∧
+    (S.sigmaT.trans S.sigmaF) (delta S) = -delta S := by
+  unfold delta
+  have hT : S.sigmaT (S.alpha ^ 2 - (S.alpha⁻¹) ^ 2) = -(S.alpha ^ 2 - (S.alpha⁻¹) ^ 2) := by
+    simp only [map_sub, map_pow, S.sigmaT_alpha, map_inv₀, inv_inv]
+    ring
+  have hF : S.sigmaF (S.alpha ^ 2 - (S.alpha⁻¹) ^ 2) = S.alpha ^ 2 - (S.alpha⁻¹) ^ 2 := by
+    simp only [map_sub, map_pow, S.sigmaF_alpha, map_inv₀, neg_sq, inv_neg]
+  have hTF : (S.sigmaT.trans S.sigmaF) (S.alpha ^ 2 - (S.alpha⁻¹) ^ 2) =
+      -(S.alpha ^ 2 - (S.alpha⁻¹) ^ 2) := by
+    simp only [AlgEquiv.trans_apply, hT, map_neg, hF]
+  exact ⟨hT, hF, hTF⟩
+
+/-- Stark Biquadratic Tower Identity: `E_d = F_d(√ε_d)`. -/
+theorem starkUnit_eq_sq {d : ℕ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    starkUnit S = S.alpha ^ 2 := rfl
+
+/-- Concrete algebraic subfield invariants at `d = 2048`. -/
+theorem stark_subfield_2048_certified :
+    (beta starkTower2048) ^ 2 = 2045 ∧
+    (gamma starkTower2048) ^ 2 = 2049 ∧
+    (delta starkTower2048) ^ 2 = 4190205 ∧
+    beta starkTower2048 * gamma starkTower2048 = delta starkTower2048 ∧
+    (2045 : ℤ) * 2049 = 4190205 := by
+  have hb := beta_sq starkTower2048
+  have hg := gamma_sq starkTower2048
+  have hd := delta_sq (by decide) starkTower2048
+  have hmul := beta_mul_gamma starkTower2048
+  norm_num at hb hg hd
+  exact ⟨hb, hg, hd, hmul, by norm_num⟩
+
+end StarkSubfieldTower
+
+#print axioms StarkSubfieldTower.beta_sq
+#print axioms StarkSubfieldTower.gamma_sq
+#print axioms StarkSubfieldTower.delta_sq
+#print axioms StarkSubfieldTower.beta_mul_gamma
+#print axioms StarkSubfieldTower.sigma_beta
+#print axioms StarkSubfieldTower.sigma_gamma
+#print axioms StarkSubfieldTower.sigma_delta
+#print axioms StarkSubfieldTower.stark_subfield_2048_certified
+
+
 end Imscribing.Millennium.AbsoluteShtukaTower
