@@ -222,3 +222,11 @@ import Imscribing.ABC_Window70_FromOS
 #print axioms Imscribing.ABC.Window70E1_10.enclosure
 #print axioms Imscribing.ABC.Window70E1_10.witness
 #print axioms Imscribing.ABC.Window70E1_10.witness_is_B
+
+#check @Imscribing.ABC.iuttAsymptoticWitness
+#print axioms Imscribing.ABC.iuttAsymptoticWitness
+#check @Imscribing.ABC.abc_of_held_verdict
+#check @Imscribing.ABC.conjecture_iff_standard
+#print Imscribing.ABC.AsymptoticClosure
+#print Imscribing.ABC.TailCertificate
+#print Imscribing.ABC.IUTTAsymptoticReading

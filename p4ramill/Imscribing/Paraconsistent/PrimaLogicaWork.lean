@@ -11,8 +11,6 @@ register has work to do, and each winding step does exactly one unit of it.
 
 Same method as PrimaLogicaWinding: exhaust the four Boolean coordinates of
 the native Sixteen3 carrier. No new axiom.
-
-NOTE: written without access to a Lean toolchain. Build before relying on it.
 -/
 
 namespace Imscribing.PrimaLogica

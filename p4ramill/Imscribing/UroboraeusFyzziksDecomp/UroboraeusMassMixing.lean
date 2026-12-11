@@ -476,3 +476,18 @@ theorem ckmSpectralBridge_holds
   downSectorJarlskog_eq_ckm p d hDown
 
 end Uroboraeus.Physics.MassMixing
+
+#print axioms Uroboraeus.Physics.MassMixing.spectralConjugate_hermitian
+#print axioms Uroboraeus.Physics.MassMixing.downMassOperator_hermitian
+#print axioms Uroboraeus.Physics.MassMixing.unitPhases_mul_star
+#print axioms Uroboraeus.Physics.MassMixing.spectralConjugate_rephase_covariant
+#print axioms Uroboraeus.Physics.MassMixing.spectralConjugate_cycle_rephase_invariant
+#print axioms Uroboraeus.Physics.MassMixing.spectralConjugate_reverseCycle_rephase_invariant
+#print axioms Uroboraeus.Physics.MassMixing.spectralConjugate_jarlskog_rephase_invariant
+#print axioms Uroboraeus.Physics.MassMixing.downMassOperator_jarlskog_trace_factorization
+#print axioms Uroboraeus.Physics.MassMixing.downMassOperator_cycle_skew_formula
+#print axioms Uroboraeus.Physics.MassMixing.downSectorJarlskog_eq_ckm
+#print axioms Uroboraeus.Physics.MassMixing.downMassOperator_ckm_trace_factorization
+#print axioms Uroboraeus.Physics.MassMixing.downSectorJarlskog_rephase_invariant
+#print axioms Uroboraeus.Physics.MassMixing.ckmQuartetInvariant_isReal
+#print axioms Uroboraeus.Physics.MassMixing.ckmSpectralBridge_holds

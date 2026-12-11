@@ -192,3 +192,28 @@ theorem nine_entry_reconstruction_ring :
   exact alien_crt_card (show Nat.Coprime 2 3 by norm_num)
 
 end Imscribing.IUTTRingTheory
+
+#print axioms Imscribing.IUTTRingTheory.frob_apply
+#print axioms Imscribing.IUTTRingTheory.frob_id_prime
+#print axioms Imscribing.IUTTRingTheory.frob_add
+#print axioms Imscribing.IUTTRingTheory.frob_mul
+#print axioms Imscribing.IUTTRingTheory.frob_comm_ringHom
+#print axioms Imscribing.IUTTRingTheory.int_ringHom_unique
+#print axioms Imscribing.IUTTRingTheory.transpose_mul_realize
+#print axioms Imscribing.IUTTRingTheory.transpose_transpose_realize
+#print axioms Imscribing.IUTTRingTheory.alien_crt
+#print axioms Imscribing.IUTTRingTheory.alien_crt_card
+#print axioms Imscribing.IUTTRingTheory.det_Z
+#print axioms Imscribing.IUTTRingTheory.det_X
+#print axioms Imscribing.IUTTRingTheory.trace_X_zero
+#print axioms Imscribing.IUTTRingTheory.trace_Z_zero
+#print axioms Imscribing.IUTTRingTheory.frobenioids_ring
+#print axioms Imscribing.IUTTRingTheory.diophantine_ring
+#print axioms Imscribing.IUTTRingTheory.hodge_theaters_ring
+#print axioms Imscribing.IUTTRingTheory.log_theta_lattice_ring
+#print axioms Imscribing.IUTTRingTheory.theta_link_ring
+#print axioms Imscribing.IUTTRingTheory.log_link_ring
+#print axioms Imscribing.IUTTRingTheory.anabelian_geometry_ring
+#print axioms Imscribing.IUTTRingTheory.iutt_naive_composite_ring
+#print axioms Imscribing.IUTTRingTheory.alien_rings_ring
+#print axioms Imscribing.IUTTRingTheory.nine_entry_reconstruction_ring

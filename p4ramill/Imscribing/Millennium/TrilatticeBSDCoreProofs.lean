@@ -3660,6 +3660,457 @@ private theorem hwCoeff_prime_pow
       rw [hfact, Finsupp.support_single_ne_zero p hk]
     rw [hwCoeff, if_neg hpk, hsupp, Finset.prod_singleton, hfact, Finsupp.single_eq_same]
 
+theorem hw_card_point_le (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] :
+    Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point ≤ p ^ 2 + 1 := by
+  classical
+  haveI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  let W' := M.map (Int.castRingHom (ZMod p))
+  let inj : W'.toAffine.Point → Option (ZMod p × ZMod p) :=
+    fun P => match P with
+      | .zero => none
+      | .some (x := x) (y := y) _ => some (x, y)
+  have hinj : Function.Injective inj := by
+    intro P Q h
+    cases P with
+    | zero =>
+      cases Q with
+      | zero => rfl
+      | some hQ => simp [inj] at h
+    | some hP =>
+      cases Q with
+      | zero => simp [inj] at h
+      | some hQ =>
+        simp only [inj, Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        rfl
+  calc Nat.card W'.toAffine.Point
+      ≤ Nat.card (Option (ZMod p × ZMod p)) := Nat.card_le_card_of_injective inj hinj
+    _ = p ^ 2 + 1 := by
+        rw [Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_prod, ZMod.card]
+        ring
+
+theorem hw_card_point_le_two (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] :
+    Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point ≤ 2 * p + 1 := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  haveI : NeZero p := ⟨hpprime.ne_zero⟩
+  let W' := M.map (Int.castRingHom (ZMod p))
+  let inj : W'.toAffine.Point → Option (ZMod p × ZMod p) :=
+    fun P => match P with
+      | .zero => none
+      | .some (x := x) (y := y) _ => some (x, y)
+  have hinj : Function.Injective inj := by
+    intro P Q h
+    cases P with
+    | zero =>
+      cases Q with
+      | zero => rfl
+      | some hQ => simp [inj] at h
+    | some hP =>
+      cases Q with
+      | zero => simp [inj] at h
+      | some hQ =>
+        simp only [inj, Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        rfl
+  letI : Fintype W'.toAffine.Point := Fintype.ofInjective inj hinj
+  set S : Finset (ZMod p × ZMod p) :=
+    Finset.univ.filter (fun xy => W'.toAffine.Equation xy.1 xy.2) with hS_def
+  have hS2 : S.card ≤ 2 * p := by
+    have hmaps : ∀ a ∈ S, Prod.fst a ∈ (Finset.univ : Finset (ZMod p)) :=
+      fun _ _ => Finset.mem_univ _
+    have hfiber : ∀ b ∈ (Finset.univ : Finset (ZMod p)),
+        (S.filter (fun a => Prod.fst a = b)).card ≤ 2 := by
+      intro b _
+      let P : Polynomial (ZMod p) := Polynomial.X ^ 2 +
+        Polynomial.C (W'.a₁ * b + W'.a₃) * Polynomial.X -
+        Polynomial.C (b ^ 3 + W'.a₂ * b ^ 2 + W'.a₄ * b + W'.a₆)
+      have hcoeff2 : P.coeff 2 = 1 := by
+        show (Polynomial.X ^ 2 + Polynomial.C (W'.a₁ * b + W'.a₃) * Polynomial.X -
+          Polynomial.C (b ^ 3 + W'.a₂ * b ^ 2 + W'.a₄ * b + W'.a₆)).coeff 2 = 1
+        rw [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_X_pow,
+          Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_C]
+        norm_num
+      have hPne : P ≠ 0 := by
+        intro h0
+        rw [h0] at hcoeff2
+        simp at hcoeff2
+      have hdeg : P.natDegree ≤ 2 := by
+        rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+        intro m hm
+        have hm2 : m ≠ 2 := by omega
+        have hm1 : m ≠ 1 := by omega
+        have hm0 : m ≠ 0 := by omega
+        show (Polynomial.X ^ 2 + Polynomial.C (W'.a₁ * b + W'.a₃) * Polynomial.X -
+          Polynomial.C (b ^ 3 + W'.a₂ * b ^ 2 + W'.a₄ * b + W'.a₆)).coeff m = 0
+        simp only [Polynomial.coeff_sub, Polynomial.coeff_add, Polynomial.coeff_X_pow,
+          Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_C, if_neg hm2,
+          if_neg hm0, if_neg (show ¬((1 : ℕ) = m) by omega), mul_zero, add_zero, sub_zero]
+      have hroots : ∀ a ∈ S.filter (fun a => Prod.fst a = b),
+          Prod.snd a ∈ P.roots.toFinset := by
+        intro a ha
+        rw [Finset.mem_filter] at ha
+        obtain ⟨haS, hab⟩ := ha
+        rw [hS_def, Finset.mem_filter] at haS
+        have heq : W'.toAffine.Equation a.1 a.2 := haS.2
+        rw [WeierstrassCurve.Affine.equation_iff] at heq
+        dsimp only [WeierstrassCurve.toAffine] at heq
+        rw [hab] at heq
+        rw [Multiset.mem_toFinset, Polynomial.mem_roots hPne]
+        show Polynomial.IsRoot P a.2
+        rw [Polynomial.IsRoot.def]
+        simp only [P, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
+          Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+        linear_combination heq
+      calc (S.filter (fun a => Prod.fst a = b)).card
+          ≤ P.roots.toFinset.card := by
+            refine Finset.card_le_card_of_injOn Prod.snd hroots (fun a ha c hc h => ?_)
+            rw [Finset.mem_coe, Finset.mem_filter] at ha hc
+            exact Prod.ext (ha.2.trans hc.2.symm) h
+        _ ≤ P.roots.card := Multiset.toFinset_card_le _
+        _ ≤ 2 := (Polynomial.card_roots' P).trans hdeg
+    calc S.card ≤ 2 * (Finset.univ : Finset (ZMod p)).card :=
+          Finset.card_le_mul_card_image_of_maps_to hmaps 2 hfiber
+      _ = 2 * p := by simp [ZMod.card p]
+  have hmaps2 : ∀ P ∈ (Finset.univ : Finset W'.toAffine.Point),
+      inj P ∈ insert none (S.image some) := by
+    intro P hmem
+    cases P with
+    | zero => simp [inj]
+    | some hP =>
+      rename_i x y
+      have heq : W'.toAffine.Equation x y :=
+        (WeierstrassCurve.Affine.nonsingular_iff x y).mp hP |>.1
+      have hmem : (x, y) ∈ S := by
+        rw [hS_def, Finset.mem_filter]
+        exact ⟨Finset.mem_univ _, heq⟩
+      show some (x, y) ∈ insert none (S.image some)
+      exact Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨(x, y), hmem, rfl⟩)
+  calc Nat.card W'.toAffine.Point
+      = (Finset.univ : Finset W'.toAffine.Point).card := by
+        rw [Nat.card_eq_fintype_card, Finset.card_univ]
+    _ ≤ (insert none (S.image some)).card :=
+        Finset.card_le_card_of_injOn inj hmaps2 hinj.injOn
+    _ ≤ 1 + S.card := by
+        refine (Finset.card_insert_le _ _).trans ?_
+        have := Finset.card_image_le (f := some) (s := S)
+        omega
+    _ ≤ 1 + 2 * p := by omega
+    _ = 2 * p + 1 := by ring
+
+theorem hw_frobeniusTrace_norm_le (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] :
+    ‖(frobeniusTraceAtPrime M p : ℂ)‖ ≤ (p : ℝ) ^ 2 := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  haveI : NeZero p := ⟨hpprime.ne_zero⟩
+  have hcard1 : 1 ≤ Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point := by
+    haveI : Nonempty (M.map (Int.castRingHom (ZMod p))).toAffine.Point := ⟨0⟩
+    haveI : Finite (M.map (Int.castRingHom (ZMod p))).toAffine.Point :=
+      Finite.of_injective (fun P : (M.map (Int.castRingHom (ZMod p))).toAffine.Point =>
+        match P with
+        | .zero => (none : Option (ZMod p × ZMod p))
+        | .some (x := x) (y := y) _ => some (x, y)) (by
+        intro P Q h
+        cases P with
+        | zero => cases Q with
+          | zero => rfl
+          | some hQ => simp at h
+        | some hP => cases Q with
+          | zero => simp at h
+          | some hQ =>
+            simp only [Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            rfl)
+    exact Nat.card_pos
+  have hcard2 := hw_card_point_le M p
+  have hp2 : 2 ≤ p := hpprime.two_le
+  have ht : frobeniusTraceAtPrime M p =
+      (p : ℤ) + 1 - (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) := rfl
+  have hcard1r : (1 : ℝ) ≤ (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℝ) := by
+    exact_mod_cast hcard1
+  have hcard2r : (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℝ) ≤
+      (p : ℝ) ^ 2 + 1 := by
+    exact_mod_cast hcard2
+  have hp2r : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp2
+  have hpple : (p : ℝ) ≤ (p : ℝ) ^ 2 := by
+    have hnn : (0 : ℝ) ≤ (p : ℝ) * ((p : ℝ) - 1) :=
+      mul_nonneg (by linarith) (by linarith)
+    nlinarith
+  have hbound : |(frobeniusTraceAtPrime M p : ℝ)| ≤ (p : ℝ) ^ 2 := by
+    rw [ht]
+    push_cast
+    rw [abs_le]
+    constructor <;> linarith
+  calc ‖(frobeniusTraceAtPrime M p : ℂ)‖
+      = |(frobeniusTraceAtPrime M p : ℝ)| := Complex.norm_intCast _
+    _ ≤ (p : ℝ) ^ 2 := hbound
+
+theorem hw_frobeniusTrace_norm_le_two (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] :
+    ‖(frobeniusTraceAtPrime M p : ℂ)‖ ≤ (p : ℝ) := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  haveI : NeZero p := ⟨hpprime.ne_zero⟩
+  have hcard1 : 1 ≤ Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point := by
+    haveI : Nonempty (M.map (Int.castRingHom (ZMod p))).toAffine.Point := ⟨0⟩
+    haveI : Finite (M.map (Int.castRingHom (ZMod p))).toAffine.Point :=
+      Finite.of_injective (fun P : (M.map (Int.castRingHom (ZMod p))).toAffine.Point =>
+        match P with
+        | .zero => (none : Option (ZMod p × ZMod p))
+        | .some (x := x) (y := y) _ => some (x, y)) (by
+        intro P Q h
+        cases P with
+        | zero =>
+          cases Q with
+          | zero => rfl
+          | some hQ => simp at h
+        | some hP =>
+          cases Q with
+          | zero => simp at h
+          | some hQ =>
+            simp only [Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            rfl)
+    exact Nat.card_pos
+  have hcard2 := hw_card_point_le_two M p
+  have ht : frobeniusTraceAtPrime M p =
+      (p : ℤ) + 1 - (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) := rfl
+  have hcard1r : (1 : ℝ) ≤ (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℝ) := by
+    exact_mod_cast hcard1
+  have hcard2r : (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℝ) ≤
+      2 * (p : ℝ) + 1 := by
+    have h : (Nat.card (M.map (Int.castRingHom (ZMod p))).toAffine.Point : ℝ) ≤
+        ((2 * p + 1 : ℕ) : ℝ) := by exact_mod_cast hcard2
+    push_cast at h ⊢
+    linarith [h]
+  have hbound : |(frobeniusTraceAtPrime M p : ℝ)| ≤ (p : ℝ) := by
+    rw [ht]
+    push_cast
+    rw [abs_le]
+    constructor <;> linarith
+  calc ‖(frobeniusTraceAtPrime M p : ℂ)‖
+      = |(frobeniusTraceAtPrime M p : ℝ)| := Complex.norm_intCast _
+    _ ≤ (p : ℝ) := hbound
+
+theorem hwPrimePower_norm_le (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (k : ℕ) :
+    ‖hwPrimePower M bad p k‖ ≤ (3 * (p : ℝ) ^ 2) ^ k := by
+  have hpprime : p.Prime := Fact.out
+  have hp2r : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.two_le
+  have ht := hw_frobeniusTrace_norm_le M p
+  have hB : (0 : ℝ) ≤ 3 * (p : ℝ) ^ 2 := by positivity
+  induction k using Nat.twoStepInduction with
+  | zero => simp [hwPrimePower]
+  | one =>
+    by_cases hbad : p ∈ bad
+    · simp only [hwPrimePower, dif_pos hpprime, if_pos hbad]
+      calc ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖
+          ≤ ‖(frobeniusTraceAtPrime M p : ℂ)‖ + 1 := by
+            have h := norm_sub_le (frobeniusTraceAtPrime M p : ℂ) (1 : ℂ)
+            simpa using h
+        _ ≤ (p : ℝ) ^ 2 + 1 := by linarith [ht]
+        _ ≤ 3 * (p : ℝ) ^ 2 := by nlinarith [sq_nonneg ((p : ℝ) - 1)]
+        _ ≤ (3 * (p : ℝ) ^ 2) ^ 1 := by simp
+    · simp only [hwPrimePower, dif_pos hpprime, if_neg hbad]
+      calc ‖(frobeniusTraceAtPrime M p : ℂ)‖ ≤ (p : ℝ) ^ 2 := ht
+        _ ≤ 3 * (p : ℝ) ^ 2 := by nlinarith [sq_nonneg (p : ℝ)]
+        _ ≤ (3 * (p : ℝ) ^ 2) ^ 1 := by simp
+  | more k ih1 ih2 =>
+    by_cases hbad : p ∈ bad
+    · simp only [hwPrimePower, dif_pos hpprime, if_pos hbad]
+      calc ‖((frobeniusTraceAtPrime M p : ℂ) - 1) * hwPrimePower M bad p (k + 1)‖
+          = ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖ * ‖hwPrimePower M bad p (k + 1)‖ :=
+            norm_mul _ _
+        _ ≤ (3 * (p : ℝ) ^ 2) * (3 * (p : ℝ) ^ 2) ^ (k + 1) := by
+            refine mul_le_mul ?_ ih2 (norm_nonneg _) hB
+            calc ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖
+                  ≤ ‖(frobeniusTraceAtPrime M p : ℂ)‖ + 1 := by
+                    have h := norm_sub_le (frobeniusTraceAtPrime M p : ℂ) (1 : ℂ)
+                    simpa using h
+                _ ≤ (p : ℝ) ^ 2 + 1 := by linarith [ht]
+                _ ≤ 3 * (p : ℝ) ^ 2 := by nlinarith [sq_nonneg ((p : ℝ) - 1)]
+        _ = (3 * (p : ℝ) ^ 2) ^ (k + 2) :=
+            (pow_succ' (3 * (p : ℝ) ^ 2) (k + 1)).symm
+    · simp only [hwPrimePower, dif_pos hpprime, if_neg hbad]
+      calc ‖(frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1) -
+              (p : ℂ) * hwPrimePower M bad p k‖
+          ≤ ‖(frobeniusTraceAtPrime M p : ℂ)‖ * ‖hwPrimePower M bad p (k + 1)‖ +
+              (p : ℝ) * ‖hwPrimePower M bad p k‖ := by
+            refine (norm_sub_le _ _).trans ?_
+            simp only [norm_mul, Complex.norm_natCast]
+            exact add_le_add_left le_rfl _
+        _ ≤ (p : ℝ) ^ 2 * (3 * (p : ℝ) ^ 2) ^ (k + 1) +
+              (p : ℝ) * (3 * (p : ℝ) ^ 2) ^ k := by
+            exact add_le_add (mul_le_mul ht ih2 (norm_nonneg _) (by positivity))
+              (mul_le_mul_of_nonneg_left ih1 (by positivity))
+        _ ≤ (3 * (p : ℝ) ^ 2) ^ (k + 2) := by
+            have hcoef : (p : ℝ) ^ 2 * (3 * (p : ℝ) ^ 2) + (p : ℝ) ≤ (3 * (p : ℝ) ^ 2) ^ 2 := by
+              have h6 : (0 : ℝ) ≤ (p : ℝ) * (6 * (p : ℝ) ^ 3 - 1) :=
+                mul_nonneg (by positivity) (by nlinarith [hp2r, sq_nonneg ((p : ℝ) - 1)])
+              nlinarith [h6]
+            calc (p : ℝ) ^ 2 * (3 * (p : ℝ) ^ 2) ^ (k + 1) + (p : ℝ) * (3 * (p : ℝ) ^ 2) ^ k
+                = (3 * (p : ℝ) ^ 2) ^ k * ((p : ℝ) ^ 2 * (3 * (p : ℝ) ^ 2) + (p : ℝ)) := by
+                  rw [pow_succ]; ring
+              _ ≤ (3 * (p : ℝ) ^ 2) ^ k * (3 * (p : ℝ) ^ 2) ^ 2 :=
+                  mul_le_mul_of_nonneg_left hcoef (by positivity)
+              _ = (3 * (p : ℝ) ^ 2) ^ (k + 2) := by rw [← pow_add]
+
+
+theorem hwPrimePower_norm_le_two (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (k : ℕ) :
+    ‖hwPrimePower M bad p k‖ ≤ (2 * (p : ℝ)) ^ k := by
+  have hpprime : p.Prime := Fact.out
+  have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.one_le
+  have ht := hw_frobeniusTrace_norm_le_two M p
+  have ht1 : ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖ ≤ (p : ℝ) + 1 := by
+    calc ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖
+        ≤ ‖(frobeniusTraceAtPrime M p : ℂ)‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
+      _ ≤ (p : ℝ) + 1 := by
+            rw [norm_one]
+            exact add_le_add ht le_rfl
+  have hB : (0 : ℝ) ≤ 2 * (p : ℝ) := by positivity
+  induction k using Nat.twoStepInduction with
+  | zero => simp [hwPrimePower]
+  | one =>
+    by_cases hbad : p ∈ bad
+    · simp only [hwPrimePower, dif_pos hpprime, if_pos hbad]
+      calc ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖ ≤ (p : ℝ) + 1 := ht1
+        _ ≤ 2 * (p : ℝ) := by linarith
+        _ = (2 * (p : ℝ)) ^ 1 := by simp
+    · simp only [hwPrimePower, dif_pos hpprime, if_neg hbad]
+      calc ‖(frobeniusTraceAtPrime M p : ℂ)‖ ≤ (p : ℝ) := ht
+        _ ≤ 2 * (p : ℝ) := by linarith
+        _ = (2 * (p : ℝ)) ^ 1 := by simp
+  | more k ih1 ih2 =>
+    by_cases hbad : p ∈ bad
+    · simp only [hwPrimePower, dif_pos hpprime, if_pos hbad]
+      calc ‖((frobeniusTraceAtPrime M p : ℂ) - 1) * hwPrimePower M bad p (k + 1)‖
+          = ‖(frobeniusTraceAtPrime M p : ℂ) - 1‖ * ‖hwPrimePower M bad p (k + 1)‖ :=
+            norm_mul _ _
+        _ ≤ ((p : ℝ) + 1) * (2 * (p : ℝ)) ^ (k + 1) :=
+            mul_le_mul ht1 ih2 (norm_nonneg _) (by positivity)
+        _ ≤ (2 * (p : ℝ)) ^ (k + 2) := by
+            have hle : ((p : ℝ) + 1) * (2 * (p : ℝ)) ^ (k + 1) ≤
+                (2 * (p : ℝ)) * (2 * (p : ℝ)) ^ (k + 1) :=
+              mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+            refine hle.trans_eq ?_
+            exact (pow_succ' _ _).symm
+    · simp only [hwPrimePower, dif_pos hpprime, if_neg hbad]
+      calc ‖(frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1) -
+              (p : ℂ) * hwPrimePower M bad p k‖
+          ≤ ‖(frobeniusTraceAtPrime M p : ℂ)‖ * ‖hwPrimePower M bad p (k + 1)‖ +
+              (p : ℝ) * ‖hwPrimePower M bad p k‖ := by
+            refine (norm_sub_le _ _).trans ?_
+            simp only [norm_mul, Complex.norm_natCast]
+            exact add_le_add_left le_rfl _
+        _ ≤ (p : ℝ) * (2 * (p : ℝ)) ^ (k + 1) + (p : ℝ) * (2 * (p : ℝ)) ^ k :=
+            add_le_add (mul_le_mul ht ih2 (norm_nonneg _) (by positivity))
+              (mul_le_mul_of_nonneg_left ih1 (by positivity))
+        _ ≤ (2 * (p : ℝ)) ^ (k + 2) := by
+            have hpsq : (p : ℝ) ≤ (p : ℝ) ^ 2 := by
+              have h := mul_nonneg (show (0 : ℝ) ≤ (p : ℝ) by positivity)
+                (show (0 : ℝ) ≤ (p : ℝ) - 1 by linarith)
+              nlinarith [h]
+            have hcoef : 2 * (p : ℝ) ^ 2 + (p : ℝ) ≤ (2 * (p : ℝ)) ^ 2 := by nlinarith [hpsq]
+            calc (p : ℝ) * (2 * (p : ℝ)) ^ (k + 1) + (p : ℝ) * (2 * (p : ℝ)) ^ k
+                = (2 * (p : ℝ)) ^ k * (2 * (p : ℝ) ^ 2 + (p : ℝ)) := by
+                  rw [pow_succ]; ring
+              _ ≤ (2 * (p : ℝ)) ^ k * (2 * (p : ℝ)) ^ 2 :=
+                  mul_le_mul_of_nonneg_left hcoef (by positivity)
+              _ = (2 * (p : ℝ)) ^ (k + 2) := by rw [← pow_add]
+
+theorem hwCoeff_norm_le (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (n : ℕ) :
+    ‖hwCoeff M bad n‖ ≤ (n : ℝ) ^ 4 + 1 := by
+  classical
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp [hwCoeff]
+  · have hprod : ∏ p ∈ n.factorization.support, (p : ℝ) ^ (n.factorization p) = (n : ℝ) := by
+      have h := Nat.factorization_prod_pow_eq_self hn0
+      rw [Finsupp.prod] at h
+      exact_mod_cast h
+    have hΩ : (2 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p) ≤ (n : ℝ) := by
+      rw [← Finset.prod_pow_eq_pow_sum]
+      rw [← hprod]
+      apply Finset.prod_le_prod
+      · intro p _
+        positivity
+      · intro p hp
+        have hpprime : p.Prime := by
+          rw [Nat.support_factorization] at hp
+          exact Nat.prime_of_mem_primeFactors hp
+        exact pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hpprime.two_le) _
+    have h3Ω : (3 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p) ≤ (n : ℝ) ^ 2 := by
+      calc (3 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p)
+          ≤ (4 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p) :=
+            pow_le_pow_left₀ (by norm_num) (by norm_num) _
+        _ = ((2 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p)) ^ 2 := by
+            have h4 : (4 : ℝ) = 2 ^ 2 := by norm_num
+            rw [h4, ← pow_mul, ← pow_mul, mul_comm (2 : ℕ)]
+        _ ≤ (n : ℝ) ^ 2 := by gcongr
+    rw [hwCoeff, if_neg hn0]
+    calc ‖∏ p ∈ n.factorization.support, hwPrimePower M bad p (n.factorization p)‖
+        = ∏ p ∈ n.factorization.support, ‖hwPrimePower M bad p (n.factorization p)‖ :=
+          norm_prod _ _
+      _ ≤ ∏ p ∈ n.factorization.support, (3 * (p : ℝ) ^ 2) ^ (n.factorization p) := by
+          apply Finset.prod_le_prod
+          · intro p _
+            exact norm_nonneg _
+          · intro p hp
+            have hpprime : p.Prime := by
+              rw [Nat.support_factorization] at hp
+              exact Nat.prime_of_mem_primeFactors hp
+            haveI : Fact p.Prime := ⟨hpprime⟩
+            exact hwPrimePower_norm_le M bad p _
+      _ = (3 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p) * (n : ℝ) ^ 2 := by
+          rw [← hprod]
+          simp only [mul_pow, ← pow_mul, mul_comm (2 : ℕ) _, Finset.prod_mul_distrib,
+            ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_pow]
+      _ ≤ (n : ℝ) ^ 2 * (n : ℝ) ^ 2 := by
+          apply mul_le_mul_of_nonneg_right h3Ω
+          positivity
+      _ ≤ (n : ℝ) ^ 4 + 1 := by
+          have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn0
+          nlinarith [sq_nonneg ((n : ℝ) ^ 2 - 1)]
+
+theorem hwCoeff_norm_le_two (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (n : ℕ) :
+    ‖hwCoeff M bad n‖ ≤ (n : ℝ) ^ 2 := by
+  classical
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp [hwCoeff]
+  · have hprod : ∏ p ∈ n.factorization.support, (p : ℝ) ^ (n.factorization p) = (n : ℝ) := by
+      have h := Nat.factorization_prod_pow_eq_self hn0
+      rw [Finsupp.prod] at h
+      exact_mod_cast h
+    have hΩ : (2 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p) ≤ (n : ℝ) := by
+      rw [← Finset.prod_pow_eq_pow_sum]
+      rw [← hprod]
+      apply Finset.prod_le_prod
+      · intro p _
+        positivity
+      · intro p hp
+        have hpprime : p.Prime := by
+          rw [Nat.support_factorization] at hp
+          exact Nat.prime_of_mem_primeFactors hp
+        exact pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hpprime.two_le) _
+    rw [hwCoeff, if_neg hn0]
+    calc ‖∏ p ∈ n.factorization.support, hwPrimePower M bad p (n.factorization p)‖
+        = ∏ p ∈ n.factorization.support, ‖hwPrimePower M bad p (n.factorization p)‖ :=
+          norm_prod _ _
+      _ ≤ ∏ p ∈ n.factorization.support, (2 * (p : ℝ)) ^ (n.factorization p) := by
+          apply Finset.prod_le_prod
+          · intro p _
+            exact norm_nonneg _
+          · intro p hp
+            have hpprime : p.Prime := by
+              rw [Nat.support_factorization] at hp
+              exact Nat.prime_of_mem_primeFactors hp
+            haveI : Fact p.Prime := ⟨hpprime⟩
+            exact hwPrimePower_norm_le_two M bad p _
+      _ = (2 : ℝ) ^ (∑ p ∈ n.factorization.support, n.factorization p) * (n : ℝ) := by
+          rw [← hprod]
+          simp only [mul_pow, Finset.prod_mul_distrib, ← Finset.prod_pow_eq_pow_sum]
+      _ ≤ (n : ℝ) * (n : ℝ) := mul_le_mul_of_nonneg_right hΩ (by positivity)
+      _ = (n : ℝ) ^ 2 := by ring
+
 /-- Unconditional constructive `HasseWeilDirichletData W minimal` for **every**
 elliptic curve `W / ℚ` and global minimal model `minimal`. -/
 noncomputable def unconditionalHasseWeilDirichlet
@@ -3721,6 +4172,706 @@ noncomputable def unconditionalHasseWeilDirichlet
       rw [hfact, Finsupp.add_apply, hpm0, zero_add]
 
 /-- Unconditional Hasse–Weil Dirichlet data on `W11a1_globalMinimal`. -/
+
+
+private theorem hwPrimePower_intCast (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ) :
+    ∀ k : ℕ, ∃ m : ℤ, hwPrimePower M bad p k = (m : ℂ) := by
+  intro k
+  induction k using Nat.twoStepInduction with
+  | zero => exact ⟨1, by simp [hwPrimePower]⟩
+  | one =>
+    by_cases hp : Nat.Prime p
+    · haveI : Fact p.Prime := ⟨hp⟩
+      by_cases hbad : p ∈ bad
+      · refine ⟨frobeniusTraceAtPrime M p - 1, ?_⟩
+        simp [hwPrimePower, dif_pos hp, if_pos hbad]
+      · refine ⟨frobeniusTraceAtPrime M p, ?_⟩
+        simp [hwPrimePower, dif_pos hp, if_neg hbad]
+    · exact ⟨0, by simp [hwPrimePower, dif_neg hp]⟩
+  | more k ih1 ih2 =>
+    obtain ⟨m1, hm1⟩ := ih1
+    obtain ⟨m2, hm2⟩ := ih2
+    by_cases hp : Nat.Prime p
+    · haveI : Fact p.Prime := ⟨hp⟩
+      by_cases hbad : p ∈ bad
+      · refine ⟨(frobeniusTraceAtPrime M p - 1) * m2, ?_⟩
+        simp only [hwPrimePower, dif_pos hp, if_pos hbad, hm2]
+        push_cast
+        ring
+      · refine ⟨frobeniusTraceAtPrime M p * m2 - (p : ℤ) * m1, ?_⟩
+        simp only [hwPrimePower, dif_pos hp, if_neg hbad, hm1, hm2]
+        push_cast
+        ring
+    · exact ⟨0, by simp [hwPrimePower, dif_neg hp]⟩
+
+theorem unconditionalHasseWeilDirichlet_coeff_prime_pow_eq
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W)
+    (p : ℕ) [Fact p.Prime] (k : ℕ) :
+    (unconditionalHasseWeilDirichlet W m).coeff (p ^ k) =
+      hwPrimePower m.minimalCurve m.badPrimes p k :=
+  hwCoeff_prime_pow m.minimalCurve m.badPrimes p k
+
+theorem unconditionalHasseWeilDirichlet_coeff_intCast
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W) (n : ℕ) :
+    ∃ k : ℤ, (unconditionalHasseWeilDirichlet W m).coeff n = (k : ℂ) := by
+  classical
+  rcases eq_or_ne n 0 with rfl | hn0
+  · exact ⟨0, by simp [unconditionalHasseWeilDirichlet, hwCoeff]⟩
+  · have hex : ∀ p : ℕ, ∃ k : ℤ, hwPrimePower m.minimalCurve m.badPrimes p
+        (n.factorization p) = (k : ℂ) :=
+      fun p => hwPrimePower_intCast _ _ p _
+    choose f hf using hex
+    refine ⟨∏ p ∈ n.factorization.support, f p, ?_⟩
+    show hwCoeff m.minimalCurve m.badPrimes n = _
+    rw [hwCoeff, if_neg hn0, Int.cast_prod]
+    exact Finset.prod_congr rfl fun p _ => hf p
+
+theorem unconditionalHasseWeilDirichlet_coeff_im_zero
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W) (n : ℕ) :
+    ((unconditionalHasseWeilDirichlet W m).coeff n).im = 0 := by
+  obtain ⟨k, hk⟩ := unconditionalHasseWeilDirichlet_coeff_intCast W m n
+  rw [hk]
+  simp
+
+theorem hwPrimePower_add_two (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (k : ℕ) :
+    hwPrimePower M bad p (k + 2) =
+      if p ∈ bad then
+        ((frobeniusTraceAtPrime M p : ℂ) - 1) * hwPrimePower M bad p (k + 1)
+      else
+        (frobeniusTraceAtPrime M p : ℂ) * hwPrimePower M bad p (k + 1) -
+          (p : ℂ) * hwPrimePower M bad p k := by
+  have hpprime : p.Prime := Fact.out
+  simp [hwPrimePower, dif_pos hpprime]
+
+theorem sum_pow_mul_pow_recurrence (α β : ℂ) (k : ℕ) :
+    (∑ i ∈ Finset.range (k + 3), α ^ (k + 2 - i) * β ^ i) =
+      (α + β) * (∑ i ∈ Finset.range (k + 2), α ^ (k + 1 - i) * β ^ i) -
+        α * β * (∑ i ∈ Finset.range (k + 1), α ^ (k - i) * β ^ i) := by
+  have hB : (∑ i ∈ Finset.range (k + 3), α ^ (k + 2 - i) * β ^ i) =
+      (∑ i ∈ Finset.range (k + 2), α ^ (k + 2 - i) * β ^ i) + β ^ (k + 2) := by
+    rw [Finset.sum_range_succ]
+    simp
+  have hα : α * (∑ i ∈ Finset.range (k + 2), α ^ (k + 1 - i) * β ^ i) =
+      (∑ i ∈ Finset.range (k + 3), α ^ (k + 2 - i) * β ^ i) - β ^ (k + 2) := by
+    rw [Finset.mul_sum, hB, add_sub_cancel_right]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [Finset.mem_range] at hi
+    have hik : k + 2 - i = (k + 1 - i) + 1 := by omega
+    rw [hik, pow_succ]
+    ring
+  have hβ : β * (∑ i ∈ Finset.range (k + 2), α ^ (k + 1 - i) * β ^ i) =
+      (∑ i ∈ Finset.range (k + 3), α ^ (k + 2 - i) * β ^ i) - α ^ (k + 2) := by
+    have hB2 : (∑ i ∈ Finset.range (k + 3), α ^ (k + 2 - i) * β ^ i) =
+        α ^ (k + 2) + ∑ i ∈ Finset.range (k + 2), α ^ (k + 1 - i) * β ^ (i + 1) := by
+      rw [Finset.sum_range_succ', add_comm]
+      congr 1
+      · simp
+      · refine Finset.sum_congr rfl fun i hi => ?_
+        rw [Finset.mem_range] at hi
+        have hik : k + 2 - (i + 1) = k + 1 - i := by omega
+        rw [hik]
+    rw [Finset.mul_sum, hB2, add_sub_cancel_left]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [pow_succ]
+    ring
+  have hαβ : α * β * (∑ i ∈ Finset.range (k + 1), α ^ (k - i) * β ^ i) =
+      β * (∑ i ∈ Finset.range (k + 2), α ^ (k + 1 - i) * β ^ i) - β ^ (k + 2) := by
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_range_succ (fun i => β * (α ^ (k + 1 - i) * β ^ i)) (k + 1)]
+    simp only [Nat.sub_self, pow_zero, mul_one, one_mul, ← pow_succ']
+    rw [add_sub_cancel_right]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [Finset.mem_range] at hi
+    have hik : k + 1 - i = (k - i) + 1 := by omega
+    rw [hik, pow_succ]
+    ring
+  rw [add_mul, hαβ, hα, hβ]
+  ring
+
+theorem hwPrimePower_eq_sum_good (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∉ bad) (α β : ℂ)
+    (hαβ : α + β = (frobeniusTraceAtPrime M p : ℂ)) (hαβ' : α * β = (p : ℂ)) (k : ℕ) :
+    hwPrimePower M bad p k = ∑ i ∈ Finset.range (k + 1), α ^ (k - i) * β ^ i := by
+  have hpprime : p.Prime := Fact.out
+  induction k using Nat.twoStepInduction with
+  | zero =>
+    simp [hwPrimePower, Finset.sum_range_succ]
+  | one =>
+    simp only [hwPrimePower, dif_pos hpprime, if_neg hbad]
+    simp [Finset.sum_range_succ, hαβ]
+  | more k ih1 ih2 =>
+    rw [hwPrimePower_add_two, if_neg hbad, ih2, ih1, ← hαβ, ← hαβ']
+    exact (sum_pow_mul_pow_recurrence α β k).symm
+
+theorem hwPrimePower_norm_le_of_roots (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∉ bad) (α β : ℂ)
+    (hαβ : α + β = (frobeniusTraceAtPrime M p : ℂ)) (hαβ' : α * β = (p : ℂ))
+    (B : ℝ) (hα : ‖α‖ ≤ B) (hβ : ‖β‖ ≤ B) (k : ℕ) :
+    ‖hwPrimePower M bad p k‖ ≤ ((k + 1 : ℕ) : ℝ) * B ^ k := by
+  rw [hwPrimePower_eq_sum_good M bad p hbad α β hαβ hαβ' k]
+  calc ‖∑ i ∈ Finset.range (k + 1), α ^ (k - i) * β ^ i‖
+      ≤ ∑ i ∈ Finset.range (k + 1), ‖α ^ (k - i) * β ^ i‖ := norm_sum_le _ _
+    _ = ∑ i ∈ Finset.range (k + 1), ‖α‖ ^ (k - i) * ‖β‖ ^ i := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [norm_mul, norm_pow, norm_pow]
+    _ ≤ ∑ i ∈ Finset.range (k + 1), B ^ k := by
+        refine Finset.sum_le_sum fun i hi => ?_
+        rw [Finset.mem_range] at hi
+        have hik : k - i + i = k := by omega
+        calc ‖α‖ ^ (k - i) * ‖β‖ ^ i ≤ B ^ (k - i) * B ^ i :=
+              mul_le_mul (pow_le_pow_left₀ (norm_nonneg α) hα _)
+                (pow_le_pow_left₀ (norm_nonneg β) hβ _) (by positivity)
+                (pow_nonneg (le_trans (norm_nonneg α) hα) _)
+          _ = B ^ k := by rw [← pow_add, hik]
+    _ = ((k + 1 : ℕ) : ℝ) * B ^ k := by
+        simp [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+theorem exists_frobenius_roots (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] :
+    ∃ α β : ℂ, α + β = (frobeniusTraceAtPrime M p : ℂ) ∧ α * β = (p : ℂ) ∧
+      ‖α‖ ≤ (p : ℝ) ∧ ‖β‖ ≤ (p : ℝ) ∧
+      ((frobeniusTraceAtPrime M p : ℝ) ^ 2 ≤ 4 * (p : ℝ) →
+        ‖α‖ ≤ Real.sqrt (p : ℝ) ∧ ‖β‖ ≤ Real.sqrt (p : ℝ)) := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  haveI : NeZero p := ⟨hpprime.ne_zero⟩
+  set t : ℤ := frobeniusTraceAtPrime M p with ht_def
+  have hppos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hpprime.pos
+  have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.one_le
+  have htabs : |(t : ℝ)| ≤ (p : ℝ) := by
+    have h := hw_frobeniusTrace_norm_le_two M p
+    rwa [Complex.norm_intCast] at h
+  by_cases hdisc : (0 : ℝ) ≤ (t : ℝ) ^ 2 - 4 * (p : ℝ)
+  · set s : ℝ := Real.sqrt ((t : ℝ) ^ 2 - 4 * (p : ℝ)) with hs_def
+    have hs2 : s ^ 2 = (t : ℝ) ^ 2 - 4 * (p : ℝ) := Real.sq_sqrt hdisc
+    have hs_nonneg : 0 ≤ s := Real.sqrt_nonneg _
+    refine ⟨(((t : ℝ) + s) / 2 : ℝ), (((t : ℝ) - s) / 2 : ℝ), ?_, ?_, ?_, ?_, ?_⟩
+    · push_cast
+      ring
+    · have hreal : (((t : ℝ) + s) / 2) * (((t : ℝ) - s) / 2) = (p : ℝ) := by
+        linear_combination -hs2 / 4
+      simp only [← Complex.ofReal_mul, hreal]
+      exact Complex.ofReal_natCast p
+    · have hsle : s ≤ |(t : ℝ)| := by
+        have h1 : ((t : ℝ) ^ 2 - 4 * (p : ℝ)) ≤ (t : ℝ) ^ 2 := by
+          nlinarith [hppos.le]
+        calc s = Real.sqrt ((t : ℝ) ^ 2 - 4 * (p : ℝ)) := rfl
+          _ ≤ Real.sqrt ((t : ℝ) ^ 2) := Real.sqrt_le_sqrt h1
+          _ = |(t : ℝ)| := Real.sqrt_sq_eq_abs _
+      rw [Complex.norm_real]
+      calc |((t : ℝ) + s) / 2| = |(t : ℝ) + s| / 2 := by
+            rw [abs_div]
+            norm_num
+        _ ≤ (|(t : ℝ)| + s) / 2 := by
+            gcongr
+            refine (abs_add_le _ _).trans_eq ?_
+            rw [abs_of_nonneg hs_nonneg]
+        _ ≤ |(t : ℝ)| := by linarith [hsle, abs_nonneg (t : ℝ)]
+        _ ≤ (p : ℝ) := htabs
+    · have hsle : s ≤ |(t : ℝ)| := by
+        have h1 : ((t : ℝ) ^ 2 - 4 * (p : ℝ)) ≤ (t : ℝ) ^ 2 := by
+          nlinarith [hppos.le]
+        calc s = Real.sqrt ((t : ℝ) ^ 2 - 4 * (p : ℝ)) := rfl
+          _ ≤ Real.sqrt ((t : ℝ) ^ 2) := Real.sqrt_le_sqrt h1
+          _ = |(t : ℝ)| := Real.sqrt_sq_eq_abs _
+      rw [Complex.norm_real]
+      calc |((t : ℝ) - s) / 2| = |(t : ℝ) - s| / 2 := by
+            rw [abs_div]
+            norm_num
+        _ ≤ (|(t : ℝ)| + s) / 2 := by
+            gcongr
+            calc |(t : ℝ) - s| ≤ |(t : ℝ)| + |s| := abs_sub _ _
+              _ = |(t : ℝ)| + s := by rw [abs_of_nonneg hs_nonneg]
+        _ ≤ |(t : ℝ)| := by linarith [hsle, abs_nonneg (t : ℝ)]
+        _ ≤ (p : ℝ) := htabs
+    · intro ht2
+      have hdisc0 : (t : ℝ) ^ 2 - 4 * (p : ℝ) = 0 := by linarith [hdisc, ht2]
+      have hs0 : s = 0 := by
+        rw [hs_def, hdisc0, Real.sqrt_zero]
+      have htbound : |(t : ℝ)| ≤ 2 * Real.sqrt (p : ℝ) := by
+        have h1 : |(t : ℝ)| = Real.sqrt ((t : ℝ) ^ 2) := (Real.sqrt_sq_eq_abs _).symm
+        have h2 : Real.sqrt ((t : ℝ) ^ 2) ≤ Real.sqrt (4 * (p : ℝ)) :=
+          Real.sqrt_le_sqrt ht2
+        have h3 : Real.sqrt (4 * (p : ℝ)) = 2 * Real.sqrt (p : ℝ) := by
+          rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
+          norm_num [show Real.sqrt (4 : ℝ) = 2 from by
+            rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
+        linarith [h1, h2, h3.le]
+      constructor
+      · rw [hs0, Complex.norm_real, Real.norm_eq_abs]
+        simp only [add_zero, abs_div, abs_two]
+        linarith [htbound]
+      · rw [hs0, Complex.norm_real, Real.norm_eq_abs]
+        simp only [sub_zero, abs_div, abs_two]
+        linarith [htbound]
+  · push_neg at hdisc
+    set s : ℝ := Real.sqrt (4 * (p : ℝ) - (t : ℝ) ^ 2) with hs_def
+    have hs2 : s ^ 2 = 4 * (p : ℝ) - (t : ℝ) ^ 2 :=
+      Real.sq_sqrt (by linarith)
+    have hreal : (t : ℝ) ^ 2 + s ^ 2 = 4 * (p : ℝ) := by linarith [hs2]
+    refine ⟨(((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) / 2,
+      (((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2, ?_, ?_, ?_, ?_, ?_⟩
+    · push_cast
+      ring
+    · have hI : ((s : ℂ) * Complex.I) ^ 2 = -((s ^ 2 : ℝ) : ℂ) := by
+        rw [mul_pow, Complex.I_sq, ← Complex.ofReal_pow, mul_neg, mul_one]
+      have hprod : (((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) *
+          (((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) =
+            (((t : ℝ) : ℂ)) ^ 2 + ((s : ℂ)) ^ 2 := by
+        have hexp : (((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) *
+            (((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) =
+            (((t : ℝ) : ℂ)) ^ 2 - (((s : ℂ) * Complex.I)) ^ 2 := by ring
+        rw [hexp, hI]
+        push_cast
+        ring
+      rw [div_mul_div_comm, hprod]
+      have hcast : (((t : ℝ) : ℂ)) ^ 2 + ((s : ℂ)) ^ 2 = ((4 * (p : ℝ) : ℝ) : ℂ) := by
+        simp only [← Complex.ofReal_pow, ← Complex.ofReal_add, hreal]
+      rw [hcast]
+      push_cast
+      ring
+    · have hnormsq : ‖(((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) / 2‖ ^ 2 = (p : ℝ) := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_div, Complex.normSq_add_mul_I, hreal,
+          show Complex.normSq (2 : ℂ) = 4 by rw [Complex.normSq_apply]; norm_num]
+        ring
+      have hnorm : ‖(((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) / 2‖ = Real.sqrt (p : ℝ) := by
+        rw [← Real.sqrt_sq (norm_nonneg _), hnormsq]
+      rw [hnorm]
+      calc Real.sqrt (p : ℝ) ≤ Real.sqrt ((p : ℝ) ^ 2) := by
+            refine Real.sqrt_le_sqrt ?_
+            nlinarith [mul_nonneg hppos.le (show (0 : ℝ) ≤ (p : ℝ) - 1 by linarith)]
+        _ = (p : ℝ) := Real.sqrt_sq hppos.le
+    · have hnormsq : ‖(((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2‖ ^ 2 = (p : ℝ) := by
+        rw [← Complex.normSq_eq_norm_sq]
+        have hform : (((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2 =
+            (((t : ℝ) : ℂ) + ((-s : ℝ) : ℂ) * Complex.I) / 2 := by
+          push_cast
+          ring
+        rw [hform, Complex.normSq_div, Complex.normSq_add_mul_I,
+          show (-s) ^ 2 = s ^ 2 by ring, hreal,
+          show Complex.normSq (2 : ℂ) = 4 by rw [Complex.normSq_apply]; norm_num]
+        ring
+      have hnorm : ‖(((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2‖ = Real.sqrt (p : ℝ) := by
+        rw [← Real.sqrt_sq (norm_nonneg _), hnormsq]
+      rw [hnorm]
+      calc Real.sqrt (p : ℝ) ≤ Real.sqrt ((p : ℝ) ^ 2) := by
+            refine Real.sqrt_le_sqrt ?_
+            nlinarith [mul_nonneg hppos.le (show (0 : ℝ) ≤ (p : ℝ) - 1 by linarith)]
+        _ = (p : ℝ) := Real.sqrt_sq hppos.le
+    · intro _
+      have hnormsqα : ‖(((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) / 2‖ ^ 2 = (p : ℝ) := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_div, Complex.normSq_add_mul_I, hreal,
+          show Complex.normSq (2 : ℂ) = 4 by rw [Complex.normSq_apply]; norm_num]
+        ring
+      have hnormsqβ : ‖(((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2‖ ^ 2 = (p : ℝ) := by
+        rw [← Complex.normSq_eq_norm_sq]
+        have hform : (((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2 =
+            (((t : ℝ) : ℂ) + ((-s : ℝ) : ℂ) * Complex.I) / 2 := by
+          push_cast
+          ring
+        rw [hform, Complex.normSq_div, Complex.normSq_add_mul_I,
+          show (-s) ^ 2 = s ^ 2 by ring, hreal,
+          show Complex.normSq (2 : ℂ) = 4 by rw [Complex.normSq_apply]; norm_num]
+        ring
+      constructor
+      · have hnorm : ‖(((t : ℝ) : ℂ) + (s : ℂ) * Complex.I) / 2‖ = Real.sqrt (p : ℝ) := by
+          rw [← Real.sqrt_sq (norm_nonneg _), hnormsqα]
+        rw [hnorm]
+      · have hnorm : ‖(((t : ℝ) : ℂ) - (s : ℂ) * Complex.I) / 2‖ = Real.sqrt (p : ℝ) := by
+          rw [← Real.sqrt_sq (norm_nonneg _), hnormsqβ]
+        rw [hnorm]
+
+theorem hwPrimePower_norm_le_good (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∉ bad) (k : ℕ) :
+    ‖hwPrimePower M bad p k‖ ≤ ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k := by
+  obtain ⟨α, β, hαβ, hαβ', hα, hβ, _⟩ := exists_frobenius_roots M p
+  exact hwPrimePower_norm_le_of_roots M bad p hbad α β hαβ hαβ' (p : ℝ) hα hβ k
+
+theorem hwPrimePower_norm_le_good_of_hasse (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∉ bad)
+    (ht2 : (frobeniusTraceAtPrime M p : ℝ) ^ 2 ≤ 4 * (p : ℝ)) (k : ℕ) :
+    ‖hwPrimePower M bad p k‖ ≤ ((k + 1 : ℕ) : ℝ) * (Real.sqrt (p : ℝ)) ^ k := by
+  obtain ⟨α, β, hαβ, hαβ', _, _, hsqrt⟩ := exists_frobenius_roots M p
+  obtain ⟨hα, hβ⟩ := hsqrt ht2
+  exact hwPrimePower_norm_le_of_roots M bad p hbad α β hαβ hαβ' _ hα hβ k
+
+theorem hwLocalFactor_good (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∉ bad) (x : ℝ) (hx : (5 : ℝ) / 2 < x) :
+    ∑' e, hwPrimePower M bad p e * ((p : ℂ) ^ (-(x : ℂ))) ^ e =
+      (1 - (frobeniusTraceAtPrime M p : ℂ) * (p : ℂ) ^ (-(x : ℂ)) +
+        (p : ℂ) * ((p : ℂ) ^ (-(x : ℂ))) ^ 2)⁻¹ := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  set z : ℂ := (p : ℂ) ^ (-(x : ℂ)) with hz_def
+  set t : ℂ := (frobeniusTraceAtPrime M p : ℂ) with ht_def
+  set u : ℕ → ℂ := fun e => hwPrimePower M bad p e * z ^ e with hu_def
+  have hz_norm : ‖z‖ = (p : ℝ) ^ (-x) := by
+    have e1 : ((p : ℂ)) = ((p : ℝ) : ℂ) := by push_cast; ring
+    have e2 : (-((x : ℝ) : ℂ)) = ((-x : ℝ) : ℂ) := by push_cast; ring
+    rw [hz_def, e1, e2, ← Complex.ofReal_cpow (Nat.cast_nonneg p)]
+    simp [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos
+      (Nat.cast_pos.mpr hpprime.pos) _)]
+  have hratio : 2 * (p : ℝ) * (p : ℝ) ^ (-x) < 1 := by
+    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.two_le
+    have hppos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hpprime.pos
+    have h1 : 2 * (p : ℝ) < (p : ℝ) ^ ((5 : ℝ) / 2) := by
+      have hsqrt : (1 : ℝ) < Real.sqrt (p : ℝ) := by
+        rw [Real.lt_sqrt (by norm_num : (0 : ℝ) ≤ 1)]
+        have h1p : (1 : ℝ) < (p : ℝ) := by linarith
+        simpa using h1p
+      have h2p : 2 * (p : ℝ) ≤ (p : ℝ) ^ 2 := by
+        nlinarith [mul_nonneg hppos.le (show (0 : ℝ) ≤ (p : ℝ) - 2 by linarith)]
+      have heq : (p : ℝ) ^ ((5 : ℝ) / 2) = (p : ℝ) ^ 2 * Real.sqrt (p : ℝ) := by
+        rw [show ((5 : ℝ) / 2) = ((2 : ℕ) : ℝ) + 1 / 2 by norm_num, Real.rpow_add hppos,
+          Real.rpow_natCast, Real.sqrt_eq_rpow]
+      rw [heq]
+      calc 2 * (p : ℝ) ≤ (p : ℝ) ^ 2 := h2p
+        _ < (p : ℝ) ^ 2 * Real.sqrt (p : ℝ) := by
+            have h := mul_lt_mul_of_pos_left hsqrt (pow_pos hppos 2)
+            simpa using h
+    have h2 : (p : ℝ) ^ ((5 : ℝ) / 2) ≤ (p : ℝ) ^ x :=
+      Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hpprime.one_le) (le_of_lt hx)
+    have h3 : (0 : ℝ) < (p : ℝ) ^ x := Real.rpow_pos_of_pos (by exact_mod_cast hpprime.pos) _
+    have h4 : (p : ℝ) ^ (-x) = ((p : ℝ) ^ x)⁻¹ := by rw [Real.rpow_neg (by positivity)]
+    rw [h4]
+    exact (div_lt_one h3).mpr (lt_of_lt_of_le h1 h2)
+  have hsum : Summable u := by
+    refine Summable.of_norm_bounded (g := fun e => (2 * (p : ℝ) * (p : ℝ) ^ (-x)) ^ e)
+      (summable_geometric_of_lt_one (mul_nonneg (by positivity) (Real.rpow_nonneg (Nat.cast_nonneg p) _)) hratio) (fun e => ?_)
+    rw [hu_def]
+    simp only [norm_mul, norm_pow, hz_norm]
+    have hb := hwPrimePower_norm_le_two M bad p e
+    calc ‖hwPrimePower M bad p e‖ * ((p : ℝ) ^ (-x)) ^ e
+        ≤ (2 * (p : ℝ)) ^ e * ((p : ℝ) ^ (-x)) ^ e :=
+          mul_le_mul_of_nonneg_right hb (by positivity)
+      _ = (2 * (p : ℝ) * (p : ℝ) ^ (-x)) ^ e := (mul_pow _ _ _).symm
+  have hS : HasSum u (∑' e, u e) := hsum.hasSum
+  -- shifted sequences
+  set f1 : ℕ → ℂ := fun e => if e = 0 then 0 else (t * z) * u (e - 1) with hf1_def
+  set f2 : ℕ → ℂ := fun e => if e < 2 then 0 else (p : ℂ) * z ^ 2 * u (e - 2) with hf2_def
+  have hf1 : HasSum f1 ((t * z) * ∑' e, u e) := by
+    have h2 := (hasSum_nat_add_iff' (f := f1) (g := (t * z) * ∑' e, u e) 1).mp ?_
+    · exact h2
+    · have heq : (fun n => f1 (n + 1)) = (fun n => (t * z) * u n) := by
+        funext n
+        simp [hf1_def]
+      rw [heq]
+      simpa [hf1_def] using hS.mul_left (t * z)
+  have hf2 : HasSum f2 (((p : ℂ) * z ^ 2) * ∑' e, u e) := by
+    have h2 := (hasSum_nat_add_iff' (f := f2) (g := ((p : ℂ) * z ^ 2) * ∑' e, u e) 2).mp ?_
+    · exact h2
+    · have heq : (fun n => f2 (n + 2)) = (fun n => ((p : ℂ) * z ^ 2) * u n) := by
+        funext n
+        simp [hf2_def]
+      rw [heq]
+      simpa [hf2_def, Finset.sum_range_succ] using hS.mul_left ((p : ℂ) * z ^ 2)
+  set v : ℕ → ℂ := fun e => u e - f1 e + f2 e with hv_def
+  have hv : HasSum v ((∑' e, u e) - (t * z) * ∑' e, u e + ((p : ℂ) * z ^ 2) * ∑' e, u e) :=
+    (hS.sub hf1).add hf2
+  have hv0 : ∀ e ≠ 0, v e = 0 := by
+    intro e he
+    rcases e with _ | _ | e
+    · exact absurd rfl he
+    · -- e = 1
+      have ha1 : hwPrimePower M bad p 1 = t := by
+        simp [hwPrimePower, dif_pos hpprime, if_neg hbad, ht_def]
+      simp [hv_def, hf1_def, hf2_def, hu_def, ha1, ht_def, hwPrimePower, dif_pos hpprime, if_neg hbad]
+    · have hrec := hwPrimePower_add_two M bad p e
+      rw [if_neg hbad] at hrec
+      simp only [hv_def, hf1_def, hf2_def, hu_def]
+      rw [show e = e + 2 - 2 from rfl]
+      simp only [Nat.add_sub_cancel]
+      rw [hrec]
+      simp [ht_def, hwPrimePower]
+      rw [if_neg (by omega : ¬ (e + 1 + 1 < 2))]
+      ring
+  have hv1 : HasSum v 1 := by
+    have h0 : v 0 = 1 := by simp [hv_def, hf1_def, hf2_def, hu_def, hwPrimePower]
+    rw [← h0]
+    exact hasSum_single 0 hv0
+  have hmul : (1 - t * z + (p : ℂ) * z ^ 2) * (∑' e, u e) = 1 := by
+    have huniq := hv.unique hv1
+    calc (1 - t * z + (p : ℂ) * z ^ 2) * (∑' e, u e)
+        = (∑' e, u e) - (t * z) * (∑' e, u e) + ((p : ℂ) * z ^ 2) * (∑' e, u e) := by ring
+      _ = 1 := huniq
+  exact eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact hmul)
+
+theorem hwLocalFactor_good_of_hasse (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∉ bad)
+    (ht2 : (frobeniusTraceAtPrime M p : ℝ) ^ 2 ≤ 4 * (p : ℝ))
+    (x : ℝ) (hx : (3 : ℝ) / 2 < x) :
+    ∑' e, hwPrimePower M bad p e * ((p : ℂ) ^ (-(x : ℂ))) ^ e =
+      (1 - (frobeniusTraceAtPrime M p : ℂ) * (p : ℂ) ^ (-(x : ℂ)) +
+        (p : ℂ) * ((p : ℂ) ^ (-(x : ℂ))) ^ 2)⁻¹ := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  set z : ℂ := (p : ℂ) ^ (-(x : ℂ)) with hz_def
+  set t : ℂ := (frobeniusTraceAtPrime M p : ℂ) with ht_def
+  set u : ℕ → ℂ := fun e => hwPrimePower M bad p e * z ^ e with hu_def
+  have hz_norm : ‖z‖ = (p : ℝ) ^ (-x) := by
+    have e1 : ((p : ℂ)) = ((p : ℝ) : ℂ) := by push_cast; ring
+    have e2 : (-((x : ℝ) : ℂ)) = ((-x : ℝ) : ℂ) := by push_cast; ring
+    rw [hz_def, e1, e2, ← Complex.ofReal_cpow (Nat.cast_nonneg p)]
+    simp [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos
+      (Nat.cast_pos.mpr hpprime.pos) _)]
+  have hratio : 2 * Real.sqrt (p : ℝ) * (p : ℝ) ^ (-x) < 1 := by
+    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.two_le
+    have hppos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hpprime.pos
+    have h1 : 2 * Real.sqrt (p : ℝ) ≤ (p : ℝ) ^ ((3 : ℝ) / 2) := by
+      have heq : (p : ℝ) ^ ((3 : ℝ) / 2) = (p : ℝ) * Real.sqrt (p : ℝ) := by
+        rw [show ((3 : ℝ) / 2) = ((1 : ℕ) : ℝ) + 1 / 2 by norm_num, Real.rpow_add hppos,
+          Real.rpow_natCast, pow_one, Real.sqrt_eq_rpow]
+      rw [heq]
+      have hsqrtpos : 0 < Real.sqrt (p : ℝ) := Real.sqrt_pos.mpr hppos
+      exact mul_le_mul_of_nonneg_right hp2 hsqrtpos.le
+    have h2 : (p : ℝ) ^ ((3 : ℝ) / 2) < (p : ℝ) ^ x :=
+      Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hpprime.one_lt) hx
+    have h3 : (0 : ℝ) < (p : ℝ) ^ x := Real.rpow_pos_of_pos (by exact_mod_cast hpprime.pos) _
+    have h4 : (p : ℝ) ^ (-x) = ((p : ℝ) ^ x)⁻¹ := by rw [Real.rpow_neg (by positivity)]
+    rw [h4]
+    exact (div_lt_one h3).mpr (lt_of_le_of_lt h1 h2)
+  have hk1le : ∀ k : ℕ, ((k + 1 : ℕ) : ℝ) ≤ (2 : ℝ) ^ k := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have h1 : ((k + 1 + 1 : ℕ) : ℝ) = ((k + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
+      rw [h1]
+      have h2 : (1 : ℝ) ≤ (2 : ℝ) ^ k := one_le_pow₀ (by norm_num)
+      calc ((k + 1 : ℕ) : ℝ) + 1 ≤ (2 : ℝ) ^ k + (2 : ℝ) ^ k := by linarith [ih, h2]
+        _ = (2 : ℝ) ^ (k + 1) := by rw [pow_succ]; ring
+  have hsum : Summable u := by
+    refine Summable.of_norm_bounded (g := fun e => (2 * Real.sqrt (p : ℝ) * (p : ℝ) ^ (-x)) ^ e)
+      (summable_geometric_of_lt_one (mul_nonneg (by positivity) (Real.rpow_nonneg (Nat.cast_nonneg p) _)) hratio) (fun e => ?_)
+    rw [hu_def]
+    simp only [norm_mul, norm_pow, hz_norm]
+    have hb := hwPrimePower_norm_le_good_of_hasse M bad p hbad ht2 e
+    have hb2 : ‖hwPrimePower M bad p e‖ ≤ (2 * Real.sqrt (p : ℝ)) ^ e := by
+      calc ‖hwPrimePower M bad p e‖
+          ≤ ((e + 1 : ℕ) : ℝ) * (Real.sqrt (p : ℝ)) ^ e := hb
+        _ ≤ (2 : ℝ) ^ e * (Real.sqrt (p : ℝ)) ^ e := by
+            apply mul_le_mul_of_nonneg_right (hk1le e) (by positivity)
+        _ = (2 * Real.sqrt (p : ℝ)) ^ e := (mul_pow _ _ _).symm
+    calc ‖hwPrimePower M bad p e‖ * ((p : ℝ) ^ (-x)) ^ e
+        ≤ (2 * Real.sqrt (p : ℝ)) ^ e * ((p : ℝ) ^ (-x)) ^ e :=
+          mul_le_mul_of_nonneg_right hb2 (by positivity)
+      _ = (2 * Real.sqrt (p : ℝ) * (p : ℝ) ^ (-x)) ^ e := (mul_pow _ _ _).symm
+  have hS : HasSum u (∑' e, u e) := hsum.hasSum
+  -- shifted sequences
+  set f1 : ℕ → ℂ := fun e => if e = 0 then 0 else (t * z) * u (e - 1) with hf1_def
+  set f2 : ℕ → ℂ := fun e => if e < 2 then 0 else (p : ℂ) * z ^ 2 * u (e - 2) with hf2_def
+  have hf1 : HasSum f1 ((t * z) * ∑' e, u e) := by
+    have h2 := (hasSum_nat_add_iff' (f := f1) (g := (t * z) * ∑' e, u e) 1).mp ?_
+    · exact h2
+    · have heq : (fun n => f1 (n + 1)) = (fun n => (t * z) * u n) := by
+        funext n
+        simp [hf1_def]
+      rw [heq]
+      simpa [hf1_def] using hS.mul_left (t * z)
+  have hf2 : HasSum f2 (((p : ℂ) * z ^ 2) * ∑' e, u e) := by
+    have h2 := (hasSum_nat_add_iff' (f := f2) (g := ((p : ℂ) * z ^ 2) * ∑' e, u e) 2).mp ?_
+    · exact h2
+    · have heq : (fun n => f2 (n + 2)) = (fun n => ((p : ℂ) * z ^ 2) * u n) := by
+        funext n
+        simp [hf2_def]
+      rw [heq]
+      simpa [hf2_def, Finset.sum_range_succ] using hS.mul_left ((p : ℂ) * z ^ 2)
+  set v : ℕ → ℂ := fun e => u e - f1 e + f2 e with hv_def
+  have hv : HasSum v ((∑' e, u e) - (t * z) * ∑' e, u e + ((p : ℂ) * z ^ 2) * ∑' e, u e) :=
+    (hS.sub hf1).add hf2
+  have hv0 : ∀ e ≠ 0, v e = 0 := by
+    intro e he
+    rcases e with _ | _ | e
+    · exact absurd rfl he
+    · -- e = 1
+      have ha1 : hwPrimePower M bad p 1 = t := by
+        simp [hwPrimePower, dif_pos hpprime, if_neg hbad, ht_def]
+      simp [hv_def, hf1_def, hf2_def, hu_def, ha1, ht_def, hwPrimePower, dif_pos hpprime, if_neg hbad]
+    · have hrec := hwPrimePower_add_two M bad p e
+      rw [if_neg hbad] at hrec
+      simp only [hv_def, hf1_def, hf2_def, hu_def]
+      rw [show e = e + 2 - 2 from rfl]
+      simp only [Nat.add_sub_cancel]
+      rw [hrec]
+      simp [ht_def, hwPrimePower]
+      rw [if_neg (by omega : ¬ (e + 1 + 1 < 2))]
+      ring
+  have hv1 : HasSum v 1 := by
+    have h0 : v 0 = 1 := by simp [hv_def, hf1_def, hf2_def, hu_def, hwPrimePower]
+    rw [← h0]
+    exact hasSum_single 0 hv0
+  have hmul : (1 - t * z + (p : ℂ) * z ^ 2) * (∑' e, u e) = 1 := by
+    have huniq := hv.unique hv1
+    calc (1 - t * z + (p : ℂ) * z ^ 2) * (∑' e, u e)
+        = (∑' e, u e) - (t * z) * (∑' e, u e) + ((p : ℂ) * z ^ 2) * (∑' e, u e) := by ring
+      _ = 1 := huniq
+  exact eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact hmul)
+
+theorem hwLocalFactor_bad (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∈ bad) (x : ℝ) (hx : (5 : ℝ) / 2 < x) :
+    ∑' e, hwPrimePower M bad p e * ((p : ℂ) ^ (-(x : ℂ))) ^ e =
+      (1 - ((frobeniusTraceAtPrime M p : ℂ) - 1) * (p : ℂ) ^ (-(x : ℂ)))⁻¹ := by
+  classical
+  have hpprime : p.Prime := Fact.out
+  set z : ℂ := (p : ℂ) ^ (-(x : ℂ)) with hz_def
+  set t : ℂ := (frobeniusTraceAtPrime M p : ℂ) with ht_def
+  set u : ℕ → ℂ := fun e => hwPrimePower M bad p e * z ^ e with hu_def
+  have hz_norm : ‖z‖ = (p : ℝ) ^ (-x) := by
+    have e1 : ((p : ℂ)) = ((p : ℝ) : ℂ) := by push_cast; ring
+    have e2 : (-((x : ℝ) : ℂ)) = ((-x : ℝ) : ℂ) := by push_cast; ring
+    rw [hz_def, e1, e2, ← Complex.ofReal_cpow (Nat.cast_nonneg p)]
+    simp [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos
+      (Nat.cast_pos.mpr hpprime.pos) _)]
+  have hratio : 2 * (p : ℝ) * (p : ℝ) ^ (-x) < 1 := by
+    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.two_le
+    have hppos : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hpprime.pos
+    have h1 : 2 * (p : ℝ) < (p : ℝ) ^ ((5 : ℝ) / 2) := by
+      have hsqrt : (1 : ℝ) < Real.sqrt (p : ℝ) := by
+        rw [Real.lt_sqrt (by norm_num : (0 : ℝ) ≤ 1)]
+        have h1p : (1 : ℝ) < (p : ℝ) := by linarith
+        simpa using h1p
+      have h2p : 2 * (p : ℝ) ≤ (p : ℝ) ^ 2 := by
+        nlinarith [mul_nonneg hppos.le (show (0 : ℝ) ≤ (p : ℝ) - 2 by linarith)]
+      have heq : (p : ℝ) ^ ((5 : ℝ) / 2) = (p : ℝ) ^ 2 * Real.sqrt (p : ℝ) := by
+        rw [show ((5 : ℝ) / 2) = ((2 : ℕ) : ℝ) + 1 / 2 by norm_num, Real.rpow_add hppos,
+          Real.rpow_natCast, Real.sqrt_eq_rpow]
+      rw [heq]
+      calc 2 * (p : ℝ) ≤ (p : ℝ) ^ 2 := h2p
+        _ < (p : ℝ) ^ 2 * Real.sqrt (p : ℝ) := by
+            have h := mul_lt_mul_of_pos_left hsqrt (pow_pos hppos 2)
+            simpa using h
+    have h2 : (p : ℝ) ^ ((5 : ℝ) / 2) ≤ (p : ℝ) ^ x :=
+      Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hpprime.one_le) (le_of_lt hx)
+    have h3 : (0 : ℝ) < (p : ℝ) ^ x := Real.rpow_pos_of_pos (by exact_mod_cast hpprime.pos) _
+    have h4 : (p : ℝ) ^ (-x) = ((p : ℝ) ^ x)⁻¹ := by rw [Real.rpow_neg (by positivity)]
+    rw [h4]
+    exact (div_lt_one h3).mpr (lt_of_lt_of_le h1 h2)
+  have hsum : Summable u := by
+    refine Summable.of_norm_bounded (g := fun e => (2 * (p : ℝ) * (p : ℝ) ^ (-x)) ^ e)
+      (summable_geometric_of_lt_one (mul_nonneg (by positivity) (Real.rpow_nonneg (Nat.cast_nonneg p) _)) hratio) (fun e => ?_)
+    rw [hu_def]
+    simp only [norm_mul, norm_pow, hz_norm]
+    have hb := hwPrimePower_norm_le_two M bad p e
+    calc ‖hwPrimePower M bad p e‖ * ((p : ℝ) ^ (-x)) ^ e
+        ≤ (2 * (p : ℝ)) ^ e * ((p : ℝ) ^ (-x)) ^ e :=
+          mul_le_mul_of_nonneg_right hb (by positivity)
+      _ = (2 * (p : ℝ) * (p : ℝ) ^ (-x)) ^ e := (mul_pow _ _ _).symm
+  have hS : HasSum u (∑' e, u e) := hsum.hasSum
+  have hrec : ∀ e : ℕ, hwPrimePower M bad p (e + 1) =
+      ((frobeniusTraceAtPrime M p : ℂ) - 1) * hwPrimePower M bad p e := by
+    intro e
+    cases e with
+    | zero =>
+      simp [hwPrimePower, dif_pos hpprime, if_pos hbad]
+    | succ e =>
+      have h := hwPrimePower_add_two M bad p e
+      rw [if_pos hbad] at h
+      exact h
+  set f1 : ℕ → ℂ := fun e => if e = 0 then 0 else ((t - 1) * z) * u (e - 1) with hf1_def
+  have hf1 : HasSum f1 (((t - 1) * z) * ∑' e, u e) := by
+    have h2 := (hasSum_nat_add_iff' (f := f1) (g := ((t - 1) * z) * ∑' e, u e) 1).mp ?_
+    · exact h2
+    · have heq : (fun n => f1 (n + 1)) = (fun n => ((t - 1) * z) * u n) := by
+        funext n
+        simp [hf1_def]
+      rw [heq]
+      simpa [hf1_def] using hS.mul_left ((t - 1) * z)
+  set v : ℕ → ℂ := fun e => u e - f1 e with hv_def
+  have hv : HasSum v ((∑' e, u e) - ((t - 1) * z) * ∑' e, u e) := hS.sub hf1
+  have hv0 : ∀ e ≠ 0, v e = 0 := by
+    intro e he
+    have hstep : u (e) = ((t - 1) * z) * u (e - 1) := by
+      obtain ⟨e', rfl⟩ := Nat.exists_eq_succ_of_ne_zero he
+      simp only [hu_def, Nat.add_sub_cancel]
+      rw [hrec e']
+      simp [ht_def, pow_succ]
+      ring
+    simp [hv_def, hf1_def, he, hstep]
+  have hv1 : HasSum v 1 := by
+    have h0 : v 0 = 1 := by simp [hv_def, hf1_def, hu_def, hwPrimePower]
+    rw [← h0]
+    exact hasSum_single 0 hv0
+  have hmul : (1 - (t - 1) * z) * (∑' e, u e) = 1 := by
+    have huniq := hv.unique hv1
+    calc (1 - (t - 1) * z) * (∑' e, u e)
+        = (∑' e, u e) - ((t - 1) * z) * (∑' e, u e) := by ring
+      _ = 1 := huniq
+  exact eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact hmul)
+
+
+theorem unconditionalHasseWeilDirichlet_local_factor
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W)
+    (p : ℕ) [Fact p.Prime] (x : ℝ) (hx : (5 : ℝ) / 2 < x) :
+    ∑' e, (unconditionalHasseWeilDirichlet W m).coeff (p ^ e) *
+        ((p : ℂ) ^ (-(x : ℂ))) ^ e =
+      if p ∈ m.badPrimes then
+        (1 - ((frobeniusTraceAtPrime m.minimalCurve p : ℂ) - 1) *
+          (p : ℂ) ^ (-(x : ℂ)))⁻¹
+      else
+        (1 - (frobeniusTraceAtPrime m.minimalCurve p : ℂ) * (p : ℂ) ^ (-(x : ℂ)) +
+          (p : ℂ) * ((p : ℂ) ^ (-(x : ℂ))) ^ 2)⁻¹ := by
+  classical
+  have hterm : ∀ e : ℕ, (unconditionalHasseWeilDirichlet W m).coeff (p ^ e) *
+        ((p : ℂ) ^ (-(x : ℂ))) ^ e =
+      hwPrimePower m.minimalCurve m.badPrimes p e * ((p : ℂ) ^ (-(x : ℂ))) ^ e := by
+    intro e
+    show hwCoeff m.minimalCurve m.badPrimes (p ^ e) * _ = _
+    rw [hwCoeff_prime_pow]
+  rw [tsum_congr hterm]
+  by_cases hbad : p ∈ m.badPrimes
+  · simp only [if_pos hbad]
+    exact hwLocalFactor_bad _ _ _ hbad x hx
+  · simp only [if_neg hbad]
+    exact hwLocalFactor_good _ _ _ hbad x hx
+
+theorem unconditionalHasseWeilDirichlet_coeff_norm_le
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W) (n : ℕ) :
+    ‖(unconditionalHasseWeilDirichlet W m).coeff n‖ ≤ (n : ℝ) ^ 4 + 1 :=
+  hwCoeff_norm_le (m.minimalCurve) (m.badPrimes) n
+
+theorem unconditionalHasseWeilDirichlet_coeff_norm_le_two
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W) (n : ℕ) :
+    ‖(unconditionalHasseWeilDirichlet W m).coeff n‖ ≤ (n : ℝ) ^ 2 :=
+  hwCoeff_norm_le_two (m.minimalCurve) (m.badPrimes) n
+
+theorem unconditionalHasseWeilDirichlet_coeff_prime_pow_norm_le_good
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W)
+    (p : ℕ) [Fact p.Prime] (hbad : p ∉ m.badPrimes) (k : ℕ) :
+    ‖(unconditionalHasseWeilDirichlet W m).coeff (p ^ k)‖ ≤ ((k + 1 : ℕ) : ℝ) * (p : ℝ) ^ k := by
+  show ‖hwCoeff m.minimalCurve m.badPrimes (p ^ k)‖ ≤ _
+  rw [hwCoeff_prime_pow]
+  exact hwPrimePower_norm_le_good _ _ _ hbad k
+
+theorem unconditionalHasseWeilDirichlet_coeff_prime_pow_norm_le_good_of_hasse
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W)
+    (p : ℕ) [Fact p.Prime] (hbad : p ∉ m.badPrimes)
+    (ht2 : (frobeniusTraceAtPrime m.minimalCurve p : ℝ) ^ 2 ≤ 4 * (p : ℝ)) (k : ℕ) :
+    ‖(unconditionalHasseWeilDirichlet W m).coeff (p ^ k)‖ ≤
+      ((k + 1 : ℕ) : ℝ) * (Real.sqrt (p : ℝ)) ^ k := by
+  show ‖hwCoeff m.minimalCurve m.badPrimes (p ^ k)‖ ≤ _
+  rw [hwCoeff_prime_pow]
+  exact hwPrimePower_norm_le_good_of_hasse _ _ _ hbad ht2 k
+
+theorem hwPrimePower_bad_pow (M : WeierstrassCurve ℤ) (bad : Finset ℕ) (p : ℕ)
+    [Fact p.Prime] (hbad : p ∈ bad) (k : ℕ) :
+    hwPrimePower M bad p k = ((frobeniusTraceAtPrime M p : ℂ) - 1) ^ k := by
+  have hpprime : p.Prime := Fact.out
+  induction k using Nat.twoStepInduction with
+  | zero => simp [hwPrimePower]
+  | one => simp [hwPrimePower, dif_pos hpprime, if_pos hbad]
+  | more k ih1 ih2 =>
+    rw [hwPrimePower_add_two, if_pos hbad, ih2]
+    exact (pow_succ' _ _).symm
+
+theorem unconditionalHasseWeilDirichlet_coeff_bad_prime_pow
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (m : GlobalMinimalModel W)
+    (p : ℕ) [Fact p.Prime] (hbad : p ∈ m.badPrimes) (k : ℕ) :
+    (unconditionalHasseWeilDirichlet W m).coeff (p ^ k) =
+      ((frobeniusTraceAtPrime m.minimalCurve p : ℂ) - 1) ^ k := by
+  show hwCoeff m.minimalCurve m.badPrimes (p ^ k) = _
+  rw [hwCoeff_prime_pow]
+  exact hwPrimePower_bad_pow _ _ _ hbad k
+
 noncomputable def W11a1_dirichlet :
     HasseWeilDirichletData W11a1 W11a1_globalMinimal :=
   unconditionalHasseWeilDirichlet W11a1 W11a1_globalMinimal
