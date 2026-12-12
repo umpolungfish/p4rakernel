@@ -380,6 +380,25 @@ theorem nativeD3CoordinateCPPolynomial_at_witness :
   rw [← nativeCPTrace_eq_d3CoordinateCPPolynomial]
   exact nativeCPTrace_at_minus_one
 
+#print axioms d3MassMatrixOfCoordinates_d3MassCoordinatesOf
+#print axioms d3MassCommutator_eq_coordinateComponents
+#print axioms d3CoordinateCPPolynomial_eq_massCommutatorTrace
+#print axioms d3CoordinateCPPolynomial_eq_three_component_contraction
+#print axioms d3InvariantNormalForm_apply
+#print axioms sum3gen
+#print axioms unit3
+#print axioms triple_zero
+#print axioms commutatorCubeCore
+#print axioms d3InvariantNormalForm_commutatorCubeTrace_left
+#print axioms d3InvariantNormalForm_commutatorCubeTrace_right
+#print axioms d3InvariantFirst_commutatorCubeTrace_eq_zero
+#print axioms d3InvariantSecond_commutatorCubeTrace_eq_zero
+#print axioms nonzero_commutatorCubeTrace_forces_both_D3_breaking
+#print axioms cpMassCommutatorMatrix_eq_explicitMassMatrices
+#print axioms nativeCPTrace_eq_d3CoordinateCPPolynomial
+#print axioms nativeD3CoordinateCPPolynomial_eq_signCoordinate
+#print axioms nativeD3CoordinateCPPolynomial_at_witness
+
 end D3GeneralCP
 end Physics
 end Uroboraeus

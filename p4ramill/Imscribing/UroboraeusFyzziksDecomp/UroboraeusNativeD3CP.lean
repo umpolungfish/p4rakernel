@@ -424,6 +424,36 @@ theorem cpD3SignProjection_not_native120_channel :
   exact ⟨cpD3SignComponent_at_minus_one_zero,
     cpDown120_at_minus_one_ne_zero⟩
 
+#print axioms d3Next_order_three
+#print axioms d3Swap_order_two
+#print axioms d3_dihedral_relation
+#print axioms cpD3_isotypic_decomposition
+#print axioms d3InvariantAverage_cpMassCommutator
+#print axioms d3SignAverage_cpMassCommutator
+#print axioms d3StandardComponent_eq_residual
+#print axioms d3InvariantAverage_standard_zero
+#print axioms d3SignAverage_standard_zero
+#print axioms cpD3StandardComponent_isStandardIsotypic
+#print axioms cpD3Invariant_rotation_fixed
+#print axioms cpD3Invariant_reflection_fixed
+#print axioms cpD3Sign_rotation_fixed
+#print axioms cpD3Sign_reflection_anti
+#print axioms cpD3TraceSignSignInvariant_eq
+#print axioms cpD3TraceSignStandardStandard_eq
+#print axioms cpD3TraceInvariantStandardStandard_eq
+#print axioms cpD3TraceInvariantCube_eq
+#print axioms cpD3TraceStandardCube_eq
+#print axioms cpD3Trace_isotypic_decomposition
+#print axioms cpD3Trace_isotypic_polynomial
+#print axioms nativeCPTrace_eq_d3Isotypic
+#print axioms cpD3SignComponent_at_minus_one_zero
+#print axioms nativeCPTrace_at_minus_one_invariant_standard_only
+#print axioms cpD3TraceInvariantCube_at_minus_one
+#print axioms cpD3TraceInvariantStandardStandard_at_minus_one
+#print axioms cpD3TraceStandardCube_at_minus_one
+#print axioms nativeCPTrace_at_minus_one_from_D3_components
+#print axioms cpD3SignProjection_not_native120_channel
+
 end NativeD3CP
 end Physics
 end Uroboraeus

@@ -495,6 +495,44 @@ theorem cpDownD3MassAverage_minus_one_doublet_eigenvalue :
     Matrix.of_apply]
   norm_num
 
+#print axioms d3InvariantAverage_eq_normalForm
+#print axioms d3InvariantNormalForm_mul_comm
+#print axioms d3InvariantAverage_pair_commute
+#print axioms d3InvariantAverage_eq_self
+#print axioms d3InvariantMatrix_eq_normalForm
+#print axioms d3InvariantMatrices_commute
+#print axioms d3InvariantMatrices_commutator_eq_zero
+#print axioms d3InvariantMatrices_commutatorCubeTrace_eq_zero
+#print axioms commutator_add_add
+#print axioms cpUpMassSquared_eq_invariant_add_breaking
+#print axioms cpDownMassSquared_eq_invariant_add_breaking
+#print axioms cpMassCommutatorMatrix_eq_D3BreakingExpansion
+#print axioms d3SingletProjector_idempotent
+#print axioms d3DoubletProjector_idempotent
+#print axioms d3SingletDoubletProjectors_orthogonal
+#print axioms d3SingletDoubletProjectors_sum_eq_one
+#print axioms d3InvariantNormalForm_isD3Invariant
+#print axioms d3InvariantAverage_isD3Invariant
+#print axioms d3InvariantAverage_idempotent
+#print axioms HermitianD3MassOperator
+#print axioms d3InvariantNormalForm_eq_projector_decomposition
+#print axioms cpUpD3MassAverage_eq
+#print axioms cpDownD3MassAverage_eq
+#print axioms cpUpD3MassAverage_isHermitian
+#print axioms cpDownD3MassAverage_isHermitian
+#print axioms cpHermitianD3MassOperators_commute
+#print axioms cpAveragedMasses_commute
+#print axioms cpAveragedMassCommutator_eq_zero
+#print axioms cpAveragedMassCommutatorCubeTrace_eq_zero
+#print axioms cpUpMassSquared_not_D3Invariant
+#print axioms cpDownMassSquared_minus_one_not_D3Invariant
+#print axioms nativeCPWitness_massD3Breaking
+#print axioms nativeCPWitness_not_carried_by_invariant_cores
+#print axioms cpUpD3MassAverage_singlet_eigenvalue
+#print axioms cpUpD3MassAverage_doublet_eigenvalue
+#print axioms cpDownD3MassAverage_minus_one_singlet_eigenvalue
+#print axioms cpDownD3MassAverage_minus_one_doublet_eigenvalue
+
 end D3InvariantMasses
 end Physics
 end Uroboraeus

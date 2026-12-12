@@ -540,4 +540,34 @@ theorem jarlskogCKM_ne_zero_iff (p : Parameters) :
     apply h
     exact_mod_cast hzero
 
+#print axioms phaseUnitRight
+#print axioms phase_ne_zero
+#print axioms starPhase_eq_inv
+#print axioms phaseStarMul
+#print axioms starPhaseMul
+#print axioms rowPairing_swap
+#print axioms matrix_rowPairing_00
+#print axioms matrix_rowPairing_01
+#print axioms matrix_rowPairing_02
+#print axioms matrix_rowPairing_11
+#print axioms matrix_rowPairing_12
+#print axioms matrix_rowPairing_22
+#print axioms matrix_isUnitary
+#print axioms columnPairing_swap
+#print axioms matrix_columnPairing_00
+#print axioms matrix_columnPairing_01
+#print axioms matrix_columnPairing_02
+#print axioms matrix_columnPairing_11
+#print axioms matrix_columnPairing_12
+#print axioms matrix_columnPairing_22
+#print axioms matrix_hasOrthonormalColumns
+#print axioms matrix_biunitary
+#print axioms quartet_rephasing_invariant
+#print axioms jarlskogCKM_rephasing_invariant
+#print axioms quartet_skew_formula
+#print axioms jarlskogCKM_parameterization
+#print axioms jarlskogCKM_isReal
+#print axioms jarlskogCKM_zero_of_vanishing_factor
+#print axioms jarlskogCKM_ne_zero_iff
+
 end Uroboraeus.Physics.CKM
