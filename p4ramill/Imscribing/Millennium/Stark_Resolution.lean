@@ -4,6 +4,8 @@ import Imscribing.Primitives.Imscription
 import Imscribing.Millennium.ClinkStarkBridge
 import Imscribing.Millennium.SIC_D2048_StarkTheorem
 import Imscribing.Millennium.StarkRungFiveDualLimit
+import Imscribing.Millennium.StarkDualLimitEven4
+import Imscribing.Millennium.StarkChirpEven4
 import Imscribing.Millennium.StarkClassNumberField
 import Imscribing.Millennium.StarkClassNumberLink
 import Imscribing.Millennium.StarkReducedIdealSameCycle
@@ -168,6 +170,24 @@ theorem stark_master_closure_unconditional :
           h₁,
           galois_abelian_trans,
           sic_no_condition 11⟩
+
+/-- **Even-modulus chirp evaluation (general sign chain)**: at any
+`Q ≡ 0 (mod 4)`, `S_Q = (1+i)·√Q`, from `StarkDualLimitEven4`. This is the
+`Q ≡ 0 (mod 4)` branch of the general Gauss-sign chain whose
+`Q ≡ 3 (mod 4)` branch is `gaussSum_eq_sqrt_con_unconditional` above. -/
+theorem stark_chirp_eval_even_general (Q : ℕ) [NeZero Q] (hQ0 : Q % 4 = 0) :
+    Imscribing.Millennium.StarkDualLimitGeneral.chirpPhaseSum Q
+      = ((1 : ℂ) + I) * ((Real.sqrt (Q : ℝ) : ℝ) : ℂ) :=
+  Imscribing.Millennium.StarkDualLimitEven4.chirpPhaseSum_eq Q hQ0
+
+/-- **Odd Gauss-sign branch (`d ≡ 3 (mod 4)`)**: `τ(χ_d) = i·√d` for
+squarefree `d`, from `StarkChirpEven4` (via the `4d` parity split). -/
+theorem stark_gauss_odd_three_general (d : ℕ) [NeZero d] (hd3 : d % 4 = 3)
+    (hsq : Squarefree d) :
+    gaussSum (Imscribing.Millennium.StarkQuadraticGeneral.quadChar' d) (stdAddChar (N := d))
+      = I * ((Real.sqrt (d : ℝ) : ℝ) : ℂ) :=
+  Imscribing.Millennium.StarkChirpEven4.gaussSum_odd_three d hd3 hsq
+
 
 end Imscribing.Millennium.StarkResolution
 

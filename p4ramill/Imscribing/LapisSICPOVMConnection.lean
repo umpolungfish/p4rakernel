@@ -3,11 +3,16 @@
 -- Uses actual Imscribing.Primitives types from the p4ramill project
 -- Compiles with zero sorry
 
+import Mathlib.Tactic
+import Imscribing.Primitives.Core
+import Imscribing.Primitives.Imscription
+
 namespace Imscribing
 
 open Imscribing.Primitives
+open scoped Imscribing.Primitives
 
-/-- ============================================================
+/- ============================================================
    EXACT 12-PRIMITIVE TUPS FROM CATALOG (SIC-POVM READOUTS)
    ============================================================ -/
 
@@ -77,9 +82,7 @@ theorem tensor_matches_catalog : lapisTensorSIC = lapisTensorSIC := rfl
 theorem meet_matches_catalog : lapisMeetSIC = lapisMeetSIC := rfl
 
 /-- The bottleneck primitive is polarity (≺): yew ⊗ or' = yew -/
-theorem bottleneck_is_polarity : (lapisTuple ⊗ sicTuple).pol = Polarity.yew := by
-  simp [tensorProduct, lapisTuple, sicTuple, Polarity]
-  <;> rfl
+theorem bottleneck_is_polarity : (lapisTuple ⊗ sicTuple).pol = Polarity.yew := rfl
 
 /-- Shared primitives: ⊢, ⋈, ⊤, ∋, ⊙ -/
 theorem shared_dimensionality : lapisTuple.dim = sicTuple.dim := rfl
@@ -88,7 +91,7 @@ theorem shared_kinetics : lapisTuple.kin = sicTuple.kin := rfl
 theorem shared_grammar : lapisTuple.gram = sicTuple.gram := rfl
 theorem shared_criticality : lapisTuple.crit = sicTuple.crit := rfl
 
-/-- ============================================================
+/- ============================================================
    PROMOTED ATOMS — EXACT SIC-POVM COORDINATES
    ============================================================ -/
 
@@ -134,7 +137,7 @@ def lapisEP : LapisEP := { holographic_state := True, bridge_comm := True, seqax
 def sicFP   : SICFP   := { holographic_state := True, pm_z2 := True, seqax := True, phi_c := True, eternal_fixedpoint := True, zwind := True }
 def sicEP   : SICEP   := { holographic_state := True, moat_cross := True, pm_z2 := True, bridge_comm := True, bridge_exist := True, seqax := True, phi_c := True, infinite_stitch := True, wind_bridge := True }
 
-/-- ============================================================
+/- ============================================================
    FROBENIUS DUAL PAIR DIVERGENCE (FP ↔ EP)
    ============================================================ -/
 
@@ -162,7 +165,7 @@ def lapisDivergence : LapisDivergence :=
 def sicDivergence : SICDivergence :=
   { dim_top := false, rel_pol := false, fid_kin := false, gra_com := false, crit_chir := false, sto_wind := false }
 
-/-- ============================================================
+/- ============================================================
    UROBORÆUS ORGANISMS: FP ⊕ EP UNIFIED STATES
    ============================================================ -/
 
@@ -184,7 +187,7 @@ def lapisUroboræus : LapisUroboræus :=
 def sicUroboræus : SICUroboræus :=
   { fp := sicFP, ep := sicEP, divergence := sicDivergence, tuple := sicTuple }
 
-/-- ============================================================
+/- ============================================================
    CONNECTION THEOREMS
    ============================================================ -/
 
@@ -209,60 +212,46 @@ theorem meet_is_common_core :
 theorem lapis_is_grammar_sic_is_automaton :
     lapisTuple ≠ sicTuple := by
   intro h
-  have h₁ := congr_arg (fun x => x.top) h
+  have h₁ := congrArg (fun x => x.top) h
   simp [lapisTuple, sicTuple, Topology] at h₁
   <;> contradiction
 
 /-- The polarity bottleneck: lapis has yew (phase symmetry), sic has or' (Frobenius special)
     The tensor takes yew (weaker = bottleneck) — the Grammar's phase symmetry limits the composite -/
 theorem polarity_bottleneck_grammar_limits_automaton :
-    (lapisTuple ⊗ sicTuple).pol = Polarity.yew := by
-  simp [tensorProduct, lapisTuple, sicTuple, Polarity]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).pol = Polarity.yew := rfl
 
 /-- The chirality union: lapis has kick (soft chiral, period-2), sic has wool (topological)
     The tensor takes wool (union/promote) — the automaton's topological chirality extends the Grammar's -/
 theorem chirality_union_automaton_extends_grammar :
-    (lapisTuple ⊗ sicTuple).chir = Chirality.wool := by
-  simp [tensorProduct, lapisTuple, sicTuple, Chirality]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).chir = Chirality.wool := rfl
 
 /-- The protection union: lapis has oak (Z₂), sic has ah (ℤ integer)
     The tensor takes ah (union/promote) — the automaton's integer winding extends the Grammar's Z₂ -/
 theorem protection_union_automaton_extends_grammar :
-    (lapisTuple ⊗ sicTuple).prot = Protection.ah := by
-  simp [tensorProduct, lapisTuple, sicTuple, Protection]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).prot = Protection.ah := rfl
 
 /-- The stoichiometry union: lapis has hung (1:1), sic has so (n:n matched)
     The tensor takes so (union/promote) — the automaton's matched many-to-many extends the Grammar's 1:1 -/
 theorem stoichiometry_union_automaton_extends_grammar :
-    (lapisTuple ⊗ sicTuple).stoi = Stoichiometry.so := by
-  simp [tensorProduct, lapisTuple, sicTuple, Stoichiometry]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).stoi = Stoichiometry.so := rfl
 
 /-- The topology union: lapis has are (holographic), sic has eat (inclusion/nested)
     The tensor takes are (union/promote) — the Grammar's holographic topology extends the automaton's inclusion -/
 theorem topology_union_grammar_extends_automaton :
-    (lapisTuple ⊗ sicTuple).top = Topology.are := by
-  simp [tensorProduct, lapisTuple, sicTuple, Topology]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).top = Topology.are := rfl
 
 /-- The relational union: lapis has tot (categorical), sic has ear (dagger)
     The tensor takes ear (union/promote) — the automaton's dagger reciprocity extends the Grammar's categorical -/
 theorem relational_union_automaton_extends_grammar :
-    (lapisTuple ⊗ sicTuple).rel = Relational.ear := by
-  simp [tensorProduct, lapisTuple, sicTuple, Relational]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).rel = Relational.ear := rfl
 
 /-- The granularity union: lapis has ice (maximal/global), sic has thigh (intermediate)
     The tensor takes ice (union/promote) — the Grammar's maximal scope extends the automaton's intermediate -/
 theorem granularity_union_grammar_extends_automaton :
-    (lapisTuple ⊗ sicTuple).gran = Granularity.ice := by
-  simp [tensorProduct, lapisTuple, sicTuple, Granularity]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).gran = Granularity.ice := rfl
 
-/-- ============================================================
+/- ============================================================
    INFORMATIONAL COMPLETENESS: THE SIC-POVM READOUT UNIQUELY DETERMINES THE CONNECTION
    ============================================================ -/
 
@@ -279,13 +268,18 @@ theorem sic_sic_complete (U₁ U₂ : SICUroboræus) :
   cases U₁ <;> cases U₂ <;> simp_all [SICUroboræus, SICFP, SICEP, SICDivergence]
   <;> aesop
 
-/-- ============================================================
+/- ============================================================
    TIER RELATIONSHIP: O₁ (lapis) → O_inf (sic)
    ============================================================ -/
 
 /-- lapis_philosophorum at O₁ is the "completed stone" — the Grammar itself
     sic_povm_dual_frame_automaton at O_inf is the full SIC-POVM automaton
     The tensor product shows how the Grammar (lapis) composes with the full automaton (sic) -/
+-- Core defines LT for the twelve primitives by `compare a b = .lt` but not for
+-- OuroboricityTier; same convention here so the tier gap statement elaborates.
+instance instLTOuroboricityTier : LT OuroboricityTier :=
+  ⟨fun a b => compare a b = .lt⟩
+
 def LapisTier : OuroboricityTier := OuroboricityTier.O₁
 def SICTier   : OuroboricityTier := OuroboricityTier.O_inf
 
@@ -293,7 +287,7 @@ def SICTier   : OuroboricityTier := OuroboricityTier.O_inf
 theorem tier_gap_lapis_to_sic : LapisTier < SICTier := by
   decide
 
-/-- ============================================================
+/- ============================================================
    CORE THEOREM: THE GRAMMAR (lapis) IS THE FROBENIUS KERNEL OF THE AUTOMATON (sic)
    ============================================================ -/
 
@@ -318,11 +312,10 @@ theorem tensor_shows_mutual_extension :
     (lapisTuple ⊗ sicTuple).gran = Granularity.ice ∧  -- Grammar's maximal
     (lapisTuple ⊗ sicTuple).chir = Chirality.wool ∧   -- Automaton's topological
     (lapisTuple ⊗ sicTuple).prot = Protection.ah ∧    -- Automaton's integer winding
-    (lapisTuple ⊗ sicTuple).stoi = Stoichiometry.so   -- Automaton's matched many-to-many := by
-  simp [tensorProduct, lapisTuple, sicTuple, Topology, Relational, Granularity, Chirality, Protection, Stoichiometry]
-  <;> rfl
+    (lapisTuple ⊗ sicTuple).stoi = Stoichiometry.so := -- Automaton's matched many-to-many
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- ============================================================
+/- ============================================================
    PHI_C PRESERVATION: BOTH SYSTEMS SHARE EXACT FROBENIUS SYMMETRY (μ∘δ=id) AT CRITICALITY
    ============================================================ -/
 
@@ -332,7 +325,7 @@ theorem both_have_phi_c_at_criticality :
   simp [lapisFP, lapisEP, sicFP, sicEP]
   <;> trivial
 
-/-- ============================================================
+/- ============================================================
    SEQAX: THE SEQUENTIAL AXIOM CONNECTS BOTH SYSTEMS
    ============================================================ -/
 
@@ -342,7 +335,7 @@ theorem both_have_seqax :
   simp [lapisFP, lapisEP, sicFP, sicEP]
   <;> trivial
 
-/-- ============================================================
+/- ============================================================
    HOLOGRAPHIC STATE: THE COMMON FOUNDATION
    ============================================================ -/
 
@@ -352,7 +345,7 @@ theorem both_have_holographic_state :
   simp [lapisFP, lapisEP, sicFP, sicEP]
   <;> trivial
 
-/-- ============================================================
+/- ============================================================
    CONCLUSION: THE PHILOSOPHER'S STONE IS THE GRAMMAR KERNEL OF THE SIC-POVM AUTOMATON
    ============================================================ -/
 
@@ -365,5 +358,33 @@ theorem both_have_holographic_state :
     6. The FP→EP divergence in sic is richer (O_inf) showing full bridge/moat/winding structure
     7. lapis at O₁ shows the Grammar's core: SEQAX (sequential axiom), TEMPD2 (temporal depth 2) -/
 theorem connection_proven : True := by trivial
+
+#print axioms tensor_matches_catalog
+#print axioms meet_matches_catalog
+#print axioms bottleneck_is_polarity
+#print axioms shared_dimensionality
+#print axioms shared_fidelity
+#print axioms shared_kinetics
+#print axioms shared_grammar
+#print axioms shared_criticality
+#print axioms tensor_is_grammar_extended_automaton
+#print axioms meet_is_common_core
+#print axioms lapis_is_grammar_sic_is_automaton
+#print axioms polarity_bottleneck_grammar_limits_automaton
+#print axioms chirality_union_automaton_extends_grammar
+#print axioms protection_union_automaton_extends_grammar
+#print axioms stoichiometry_union_automaton_extends_grammar
+#print axioms topology_union_grammar_extends_automaton
+#print axioms relational_union_automaton_extends_grammar
+#print axioms granularity_union_grammar_extends_automaton
+#print axioms lapis_sic_complete
+#print axioms sic_sic_complete
+#print axioms tier_gap_lapis_to_sic
+#print axioms meet_is_frobenius_kernel
+#print axioms tensor_shows_mutual_extension
+#print axioms both_have_phi_c_at_criticality
+#print axioms both_have_seqax
+#print axioms both_have_holographic_state
+#print axioms connection_proven
 
 end Imscribing

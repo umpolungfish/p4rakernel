@@ -578,4 +578,156 @@ lemma shortXS_sum_of_point {xn yn x y : F}
   simpa [Ws, shortCurve, negY] using short_addX_sum a b
     (x := x) (y := y) (xn := xn) (yn := yn) heq heqn hxnx
 
+noncomputable def yCoord (Q : ((shortCurve a b).toAffine).Point) : F :=
+  match Q with
+  | .zero => 0
+  | @WeierstrassCurve.Affine.Point.some _ _ _ _ y _ => y
+
+lemma short_y_add_self {x y : F} (h : (shortCurve a b).toAffine.Nonsingular x y)
+    (h2 : (2 : F) * y ≠ 0) :
+    yCoord a b (WeierstrassCurve.Affine.Point.some h + WeierstrassCurve.Affine.Point.some h) =
+      ((shortCurve a b).ψ 4).evalEval x y / (2 * (((shortCurve a b).ψ 2).evalEval x y) ^ 4) := by
+  have hyneg : y ≠ -y := by
+    intro hy
+    apply h2
+    linear_combination hy
+  have hxy1 : ¬(x = x ∧ y = (shortCurve a b).toAffine.negY x y) := by
+    intro hp
+    apply hyneg
+    simpa [shortCurve, negY] using hp.2
+  have heq : y ^ 2 = x ^ 3 + a * x + b := by
+    have h1 := (Affine.equation_iff x y).mp h.1
+    simpa [shortCurve] using h1
+  have hslope : (shortCurve a b).toAffine.slope x x y y = (3 * x ^ 2 + a) / (2 * y) := by
+    simp [Affine.slope, shortCurve, negY, hyneg]
+    ring
+  have hpre : ((shortCurve a b).preΨ₄).eval x =
+      2 * x ^ 6 + 10 * a * x ^ 4 + 40 * b * x ^ 3 - 10 * a ^ 2 * x ^ 2 -
+        8 * a * b * x - 2 * a ^ 3 - 16 * b ^ 2 := by
+    simp [preΨ₄, b₂, b₄, b₆, b₈, shortCurve]
+    ring
+  have hψ2 : Polynomial.eval x (Polynomial.eval (C y) ((shortCurve a b).ψ 2)) = 2 * y := by
+    simpa only [evalEval] using shortCurve_ψ₂_evalEval a b x y
+  have hψ2' : Polynomial.eval x (Polynomial.eval (C y) (shortCurve a b).ψ₂) = 2 * y := by
+    simpa only [ψ_two] using hψ2
+  have hψ4 : ((shortCurve a b).ψ 4).evalEval x y =
+      (2 * y) * (2 * x ^ 6 + 10 * a * x ^ 4 + 40 * b * x ^ 3 - 10 * a ^ 2 * x ^ 2 -
+        8 * a * b * x - 2 * a ^ 3 - 16 * b ^ 2) := by
+    rw [ψ_four]
+    simp only [evalEval, eval_mul, eval_C]
+    rw [hpre, hψ2']
+    ring
+  have hy : y ≠ 0 := by
+    intro hy0
+    apply h2
+    rw [hy0]
+    ring
+  have htwo : (2 : F) ≠ 0 := by
+    intro hz
+    apply h2
+    rw [hz]
+    simp
+  have hfour : (4 : F) ≠ 0 := by
+    intro hz
+    apply htwo
+    exact mul_self_eq_zero.mp (by simpa [show (4 : F) = 2 * 2 by norm_num] using hz)
+  have hsixteen : (16 : F) ≠ 0 := by
+    intro hz
+    apply hfour
+    exact mul_self_eq_zero.mp (by simpa [show (16 : F) = 4 * 4 by norm_num] using hz)
+  rw [Affine.Point.add_some hxy1]
+  change (shortCurve a b).toAffine.addY x x y ((shortCurve a b).toAffine.slope x x y y) =
+    ((shortCurve a b).ψ 4).evalEval x y / (2 * (((shortCurve a b).ψ 2).evalEval x y) ^ 4)
+  rw [hψ4, shortCurve_ψ₂_evalEval a b x y, hslope]
+  simp [addY, negAddY, negY, shortCurve]
+  field_simp [h2, hy, htwo, hfour, hsixteen]
+  ring_nf
+  linear_combination (8 * (a * x - 2 * b + 7 * x ^ 3 - 2 * y ^ 2)) * heq
+
+
+theorem shortXS_sum_Ward {x y xn yn : F}
+    (h : (shortCurve a b).toAffine.Nonsingular x y)
+    (hn : (shortCurve a b).toAffine.Nonsingular xn yn)
+    (h2y : (2 : F) * y ≠ 0) (n : ℤ)
+    (hPn : n • shortP a b x y h = WeierstrassCurve.Affine.Point.some hn)
+    (hxn : xn = xW (x := x) (fun k => ((shortCurve a b).ψ k).evalEval x y) n)
+    (hyn : yn = ((shortCurve a b).ψ (2 * n)).evalEval x y /
+        (2 * (((shortCurve a b).ψ n).evalEval x y) ^ 4))
+    (hn0 : ((shortCurve a b).ψ n).evalEval x y ≠ 0)
+    (hn1 : ((shortCurve a b).ψ (n + 1)).evalEval x y ≠ 0)
+    (hn_1 : ((shortCurve a b).ψ (n - 1)).evalEval x y ≠ 0) :
+    shortXS a b x y h (n + 1) + shortXS a b x y h (n - 1) =
+      ((((shortCurve a b).ψ (2 * n)).evalEval x y) ^ 2 +
+        (((shortCurve a b).ψ 2).evalEval x y) ^ 2 *
+          (((shortCurve a b).ψ n).evalEval x y) ^ 8) /
+        (2 * (((shortCurve a b).ψ n).evalEval x y) ^ 4 *
+          (((shortCurve a b).ψ (n + 1)).evalEval x y) ^ 2 *
+            (((shortCurve a b).ψ (n - 1)).evalEval x y) ^ 2) -
+        4 * x + 2 * (((shortCurve a b).ψ (n + 1)).evalEval x y) *
+          (((shortCurve a b).ψ (n - 1)).evalEval x y) /
+          (((shortCurve a b).ψ n).evalEval x y) ^ 2 := by
+  have hxnsub : xn - x =
+      -((((shortCurve a b).ψ (n + 1)).evalEval x y) *
+          (((shortCurve a b).ψ (n - 1)).evalEval x y)) /
+        (((shortCurve a b).ψ n).evalEval x y) ^ 2 := by
+    rw [hxn]
+    exact xW_sub_x (fun k => ((shortCurve a b).ψ k).evalEval x y) n
+  have hxnx : xn ≠ x := by
+    intro hxx
+    apply div_ne_zero (neg_ne_zero.mpr (mul_ne_zero hn1 hn_1)) (pow_ne_zero 2 hn0)
+    rw [← hxnsub, hxx, sub_self]
+  have heq : y ^ 2 = x ^ 3 + a * x + b := by
+    have h1 := (Affine.equation_iff x y).mp h.1
+    simpa [shortCurve] using h1
+  have heqn : yn ^ 2 = xn ^ 3 + a * xn + b := by
+    have h1 := (Affine.equation_iff xn yn).mp hn.1
+    simpa [shortCurve] using h1
+  have htwo : (2 : F) ≠ 0 := by
+    intro hz
+    apply h2y
+    rw [hz]
+    simp
+  rw [shortXS_sum_of_point a b hn h n hPn hxnx]
+  rw [← heqn]
+  exact pointwise_sum_to_xW_sum a b (fun k => ((shortCurve a b).ψ k).evalEval x y) n
+    heq heqn hxn hyn (shortCurve_ψ₂_evalEval a b x y) hn0 hn1 hn_1 htwo
+
+
+/-- The `n = 2` anchor: the actual `y`-coordinate of `2P` is the Ward value. -/
+lemma shortXS_two_y {x y : F} (h : (shortCurve a b).toAffine.Nonsingular x y)
+    (h2 : (2 : F) * y ≠ 0) :
+    yCoord a b (2 • shortP a b x y h) =
+      ((shortCurve a b).ψ 4).evalEval x y /
+        (2 * (((shortCurve a b).ψ 2).evalEval x y) ^ 4) := by
+  change yCoord a b (((1 : ℤ) + 1) • shortP a b x y h) = _
+  rw [add_zsmul, one_zsmul]
+  exact short_y_add_self a b h h2
+
+/-- The `n = 2` anchor for `x`: the actual `x`-coordinate of `2P` is the Ward value. -/
+lemma shortXS_two_xW_anchor {x y : F} (heq : y ^ 2 = x ^ 3 + a * x + b)
+    (h : (shortCurve a b).toAffine.Nonsingular x y) (h2 : (2 : F) * y ≠ 0) :
+    shortXS a b x y h 2 =
+      xW (x := x) (fun k => ((shortCurve a b).ψ k).evalEval x y) 2 :=
+  shortXS_two_xW a b heq h h2
+
+
+lemma xCand_one : xCand a b x 1 = x := by
+  simp [xCand]
+
+lemma xCand_neg (n : ℤ) : xCand a b x (-n) = xCand a b x n := by
+  simp [xCand]
+
+lemma xW_neg {x : F} (W : ℤ → F) (hodd : ∀ n : ℤ, W (-n) = -W n) (n : ℤ) :
+    xW (x := x) W (-n) = xW (x := x) W n := by
+  unfold xW
+  have h1 : -n + 1 = -(n - 1) := by ring
+  have h2 : -n - 1 = -(n + 1) := by ring
+  rw [h1, h2, hodd (n - 1), hodd (n + 1), hodd n]
+  ring
+
+lemma xCand_odd_eval {x y : F} (n : ℤ) :
+    ((shortCurve a b).ψ (-n)).evalEval x y = -((shortCurve a b).ψ n).evalEval x y := by
+  simp
+
+
 end Imscribing.Millennium.BSDDivisionEval

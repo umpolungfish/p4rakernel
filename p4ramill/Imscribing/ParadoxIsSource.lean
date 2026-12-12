@@ -3,6 +3,10 @@
 -- Uses actual Imscribing.Primitives types from the p4ramill project
 -- Compiles with zero sorry
 
+import Mathlib.Tactic
+import Imscribing.Primitives.Core
+import Imscribing.Primitives.Imscription
+
 namespace Imscribing
 
 open Imscribing.Primitives
@@ -169,5 +173,21 @@ theorem kinetic_is_loll : paradoxTuple.kin = KineticChar.loll := rfl
 
 /-- The stoichiometry is up (heterogeneous) -/
 theorem stoichiometry_is_up : paradoxTuple.stoi = Stoichiometry.up := rfl
+
+#print axioms paradox_is_source
+#print axioms sic_povm_complete
+#print axioms tuple_matches_catalog
+#print axioms criticality_is_monad
+#print axioms chirality_is_wool
+#print axioms protection_is_oak
+#print axioms polarity_is_out
+#print axioms fidelity_is_peep
+#print axioms granularity_is_ice
+#print axioms grammar_is_vow
+#print axioms dimensionality_is_if
+#print axioms topology_is_are
+#print axioms relational_is_ear
+#print axioms kinetic_is_loll
+#print axioms stoichiometry_is_up
 
 end Imscribing

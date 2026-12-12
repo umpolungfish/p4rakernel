@@ -105,4 +105,19 @@ lemma yCand_eq_yW_shortψ {x y : F} (heq : y ^ 2 = x ^ 3 + a * x + b) (n : ℤ)
   · exact xCand_diff_shortψ a b heq n hn hn1 hn_1
   · exact xCand_sub_shortψ a b heq n hn
 
+/-- At `n = 2` the recovered Ward `y` and the actual group-law `y` agree. -/
+lemma yCand_two_eq_shortXS_two {x y : F}
+    (h : (shortCurve a b).toAffine.Nonsingular x y) (h2 : (2 : F) * y ≠ 0)
+    (h3 : ((shortCurve a b).ψ 3).evalEval x y ≠ 0) :
+    yCand a b x y 2 = yCoord a b (2 • shortP a b x y h) := by
+  rw [shortXS_two_y a b h h2]
+  have heq : y ^ 2 = x ^ 3 + a * x + b := by
+    have h1 := (Affine.equation_iff x y).mp h.1
+    simpa [shortCurve] using h1
+  apply yCand_eq_yW_shortψ a b heq 2 h2
+  · rw [shortCurve_ψ₂_evalEval a b x y]
+    exact h2
+  · exact h3
+  · simp
+
 end Imscribing.Millennium.BSDYWStep

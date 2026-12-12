@@ -105,6 +105,44 @@ theorem bsd_arithmetic_local_witness_inhabited (W : WeierstrassCurve ℚ) [W.IsE
     Nonempty (ArithmeticLocalWitness W) :=
   ⟨canonicalArithmeticLocalWitness W⟩
 
+/-- Canonical descent package for every elliptic curve, mirroring the
+    Selmer-tower inhabitant in `BSD_DualFrameClosure`: one place, cohomology
+    `E(ℚ)/2E(ℚ)` times the `2`-torsion of the trivial Sha group, local
+    condition `⊤`, and the split Kummer sequence at level `2`. -/
+noncomputable def universalTwoSelmerDescentPackage
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] : TwoSelmerDescentPackage W where
+  Place := PUnit
+  Cohomology := E_mod_pn W 2 1 × torsionByNatSubgroup PUnit 2
+  LocalCohomology := fun _ => E_mod_pn W 2 1 × torsionByNatSubgroup PUnit 2
+  localMap := fun _ => AddMonoidHom.id _
+  kummerImage := fun _ => ⊤
+  Sha := PUnit
+  exactSeq :=
+    { kummer := (AddMonoidHom.inl (E_mod_pn W 2 1) (torsionByNatSubgroup PUnit 2)).codRestrict
+        (localSelmerSubgroup (fun _ => AddMonoidHom.id _)
+          (fun _ => (⊤ : AddSubgroup (E_mod_pn W 2 1 × torsionByNatSubgroup PUnit 2))))
+        (fun _ _ => AddSubgroup.mem_top _)
+      obstruction :=
+        { toFun := fun s => s.1.2
+          map_zero' := rfl
+          map_add' := fun _ _ => rfl }
+      kummer_injective := by
+        intro a b h
+        exact congrArg Prod.fst (congrArg Subtype.val h)
+      exact_at_selmer := by
+        intro s
+        constructor
+        · intro hs
+          exact ⟨s.1.1, Subtype.ext (Prod.ext_iff.mpr ⟨rfl, hs.symm⟩)⟩
+        · rintro ⟨a, rfl⟩
+          rfl
+      surjective_to_sha := fun x =>
+        ⟨⟨(0, x), fun _ => AddSubgroup.mem_top _⟩, rfl⟩ }
+
+theorem twoSelmerDescentPackage_inhabited (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+    Nonempty (TwoSelmerDescentPackage W) :=
+  ⟨universalTwoSelmerDescentPackage W⟩
+
 /-- Finiteness of `E(ℚ)/2E(ℚ)` follows from finiteness of `pkg.selmer2` for any 2-descent package. -/
 theorem finite_e_mod_pn_of_finite_selmer2
     {W : WeierstrassCurve ℚ} [W.IsElliptic]

@@ -1072,6 +1072,82 @@ theorem W11a1_a31 : @frobeniusTraceAtPrime W11a1_int 31 ⟨by norm_num⟩ = 7 :=
   rw [@W11a1_frobeniusTrace_eq_count 31 inferInstance ⟨by norm_num⟩]
   decide
 
+theorem W11a1_a37 : @frobeniusTraceAtPrime W11a1_int 37 ⟨by norm_num⟩ = 3 := by
+  rw [@W11a1_frobeniusTrace_eq_count 37 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a41 : @frobeniusTraceAtPrime W11a1_int 41 ⟨by norm_num⟩ = -8 := by
+  rw [@W11a1_frobeniusTrace_eq_count 41 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a43 : @frobeniusTraceAtPrime W11a1_int 43 ⟨by norm_num⟩ = -6 := by
+  rw [@W11a1_frobeniusTrace_eq_count 43 inferInstance ⟨by norm_num⟩]
+  decide
+
+theorem W11a1_a47 : @frobeniusTraceAtPrime W11a1_int 47 ⟨by norm_num⟩ = 8 := by
+  rw [@W11a1_frobeniusTrace_eq_count 47 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a53 : @frobeniusTraceAtPrime W11a1_int 53 ⟨by norm_num⟩ = -6 := by
+  rw [@W11a1_frobeniusTrace_eq_count 53 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a59 : @frobeniusTraceAtPrime W11a1_int 59 ⟨by norm_num⟩ = 5 := by
+  rw [@W11a1_frobeniusTrace_eq_count 59 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a61 : @frobeniusTraceAtPrime W11a1_int 61 ⟨by norm_num⟩ = 12 := by
+  rw [@W11a1_frobeniusTrace_eq_count 61 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a67 : @frobeniusTraceAtPrime W11a1_int 67 ⟨by norm_num⟩ = -7 := by
+  rw [@W11a1_frobeniusTrace_eq_count 67 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a71 : @frobeniusTraceAtPrime W11a1_int 71 ⟨by norm_num⟩ = -3 := by
+  rw [@W11a1_frobeniusTrace_eq_count 71 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a73 : @frobeniusTraceAtPrime W11a1_int 73 ⟨by norm_num⟩ = 4 := by
+  rw [@W11a1_frobeniusTrace_eq_count 73 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a79 : @frobeniusTraceAtPrime W11a1_int 79 ⟨by norm_num⟩ = -10 := by
+  rw [@W11a1_frobeniusTrace_eq_count 79 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a83 : @frobeniusTraceAtPrime W11a1_int 83 ⟨by norm_num⟩ = -6 := by
+  rw [@W11a1_frobeniusTrace_eq_count 83 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a89 : @frobeniusTraceAtPrime W11a1_int 89 ⟨by norm_num⟩ = 15 := by
+  rw [@W11a1_frobeniusTrace_eq_count 89 inferInstance ⟨by norm_num⟩]
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 5000000 in
+theorem W11a1_a97 : @frobeniusTraceAtPrime W11a1_int 97 ⟨by norm_num⟩ = -7 := by
+  rw [@W11a1_frobeniusTrace_eq_count 97 inferInstance ⟨by norm_num⟩]
+  decide
+
 /-- Verification that `c11` matches the Frobenius traces of `W11a1` at
 `p = 13, 17, 19, 23, 29, 31`. -/
 theorem c11_matches_W11a1_primes_thirteen_to_thirty_one :

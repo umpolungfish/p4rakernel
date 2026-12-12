@@ -502,6 +502,87 @@ theorem taylor_factor {L : ℂ → ℂ} (hL : Differentiable ℂ L)
     show f z = z ^ r * (G 0 + z * dslope G 0 z)
     rw [hglob z, hGz]
 
+/-- Continuation existence alone yields a leading-term normal form for the
+    continued L-function, at some order `r` (the true vanishing order).
+    This extracts the `hcont` construction from `generalLeadingTermRow_proved`
+    at arbitrary order, without the rank identification. -/
+theorem exists_normalForm_of_continuation (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (hcont : Nonempty (ModularContinuationData W)) :
+    ∃ (r : ℕ) (a : ℂ), Nonempty (EllipticLeadingTermNormalForm W
+      (Classical.choice (exists_globalMinimalModel W))
+      (Millennium.BSD.LFunction W) r a) := by
+  classical
+  set M := Classical.choice hcont with hM_def
+  have hLeq : Millennium.BSD.LFunction W = M.L := by
+    unfold Millennium.BSD.LFunction BSDResolution.continuedLFunction
+    rw [dif_pos hcont]
+  have hne : ¬ ∀ᶠ z in 𝓝 0, M.L (1 + z) = 0 := by
+    intro h0near
+    have hev : ∀ᶠ w in 𝓝 (1 : ℂ), M.L w = 0 := by
+      rw [Metric.eventually_nhds_iff] at h0near ⊢
+      obtain ⟨ε, hε, h⟩ := h0near
+      refine ⟨ε, hε, fun w hw => ?_⟩
+      have hw' : dist (w - 1) 0 < ε := by
+        rw [dist_eq_norm] at hw ⊢
+        simpa using hw
+      have hz := h hw'
+      simpa using hz
+    have hzero : ∀ w : ℂ, M.L w = 0 := by
+      have hfun := AnalyticOnNhd.eq_of_eventuallyEq
+        (fun z _ => M.entire.analyticAt z)
+        (fun z _ => analyticAt_const) hev
+      intro w
+      exact congrFun hfun w
+    have habs : LSeries.abscissaOfAbsConv
+        (unconditionalHasseWeilDirichlet W
+          (Classical.choice (exists_globalMinimalModel W))).coeff < ⊤ := by
+      have hsum : LSeriesSummable
+          (unconditionalHasseWeilDirichlet W
+            (Classical.choice (exists_globalMinimalModel W))).coeff
+          ((6 : ℝ) : ℂ) := by
+        refine LSeriesSummable_of_le_const_mul_rpow (s := ((6 : ℝ) : ℂ)) (x := 5)
+          (by simp only [Complex.ofReal_re]; norm_num) ⟨2, fun n hn0 => ?_⟩
+        have hb := unconditionalHasseWeilDirichlet_coeff_norm_le W
+          (Classical.choice (exists_globalMinimalModel W)) n
+        have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn0
+        rw [show (5 : ℝ) - 1 = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+        have h1le : (1 : ℝ) ≤ (n : ℝ) ^ 4 := one_le_pow₀ hn1
+        linarith
+      refine lt_of_le_of_lt (LSeriesSummable.abscissaOfAbsConv_le hsum) ?_
+      simp
+    have htend := LSeries.tendsto_atTop (f :=
+      (unconditionalHasseWeilDirichlet W
+        (Classical.choice (exists_globalMinimalModel W))).coeff) habs
+    have hev0 : ∀ᶠ x in Filter.atTop,
+        LSeries (unconditionalHasseWeilDirichlet W
+          (Classical.choice (exists_globalMinimalModel W))).coeff
+          ((x : ℝ) : ℂ) = 0 := by
+      filter_upwards [Filter.eventually_gt_atTop (5 : ℝ)] with x hx
+      have hm := M.matches_LSeries ((x : ℝ) : ℂ) (by
+        simp only [Complex.ofReal_re]; linarith)
+      rw [hzero] at hm
+      exact hm.symm
+    have ht0 : Filter.Tendsto
+        (fun x : ℝ => LSeries (unconditionalHasseWeilDirichlet W
+          (Classical.choice (exists_globalMinimalModel W))).coeff
+          ((x : ℝ) : ℂ))
+        Filter.atTop (𝓝 0) :=
+      (tendsto_congr' hev0).mpr tendsto_const_nhds
+    have h1eq := tendsto_nhds_unique htend ht0
+    rw [(unconditionalHasseWeilDirichlet W
+      (Classical.choice (exists_globalMinimalModel W))).coeff_one] at h1eq
+    norm_num at h1eq
+  obtain ⟨r0, a, ha0, R, hRcont, hexp⟩ := taylor_factor M.entire hne
+  refine ⟨r0, a, ⟨?_⟩⟩
+  rw [hLeq]
+  exact { dirichlet := unconditionalHasseWeilDirichlet W
+            (Classical.choice (exists_globalMinimalModel W))
+          remainder := R
+          remainder_continuous := hRcont
+          leading_ne_zero := ha0
+          expansion := hexp
+          matches_LSeries := M.matches_LSeries }
+
 theorem differentiable_conj_comp {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
     Differentiable ℂ (fun z => starRingEnd ℂ (f (starRingEnd ℂ z))) := by
   intro z
@@ -1983,6 +2064,747 @@ theorem frobLinearCombo_one_neg_one_ker_card (M : WeierstrassCurve ℤ) (p : ℕ
   unfold frobeniusTraceAtPrime
   push_cast
   ring
+
+/-- Fiber of `ker(Φ+1)` above `x₀ ∈ 𝔽_p`. -/
+def twistFiber (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] (x0 : ZMod p) : Type :=
+  { y : AlgebraicClosure (ZMod p) //
+    y ^ 2 + algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+        ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y
+      = algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+        (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2
+          + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)
+    ∧ y ^ p = -y - algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+        ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) }
+
+/-- Fiber of `E(𝔽_p)` above `x₀ ∈ 𝔽_p`. -/
+def fpFiber (M : WeierstrassCurve ℤ) (p : ℕ) (x0 : ZMod p) : Type :=
+  { y : ZMod p //
+    y ^ 2 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0
+        + (M.map (Int.castRingHom (ZMod p))).a₃) * y
+      = x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2
+        + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆ }
+
+open Polynomial in
+theorem twistFiber_finite (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime]
+    (x0 : ZMod p) : Finite (twistFiber M p x0) := by
+  classical
+  set Q : (AlgebraicClosure (ZMod p))[X] :=
+    X ^ 2 + C (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+        ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) * X
+      - C (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+        (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2
+          + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) with hQ_def
+  have hne : Q ≠ 0 := by
+    rw [hQ_def]
+    intro h
+    have hc := congrArg (fun q => q.coeff 2) h
+    simp only [coeff_sub, coeff_add, coeff_X_pow, coeff_C_mul, coeff_X, coeff_C, coeff_zero] at hc
+    norm_num at hc
+  refine Finite.of_injective (fun y => (⟨y.1, ?_⟩ : {z // z ∈ Q.roots.toFinset})) ?_
+  · rw [Multiset.mem_toFinset, mem_roots hne, hQ_def]
+    simp only [Polynomial.IsRoot, eval_sub, eval_add, eval_pow, eval_mul, eval_C, eval_X]
+    exact sub_eq_zero.mpr y.2.1
+  · intro a b h
+    have h1 : a.1 = b.1 := congrArg (fun z : {z // z ∈ Q.roots.toFinset} => z.1) h
+    exact Subtype.ext h1
+
+theorem fpFiber_finite (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime]
+    [NeZero p] (x0 : ZMod p) : Finite (fpFiber M p x0) :=
+  Finite.of_injective Subtype.val Subtype.val_injective
+
+set_option maxHeartbeats 4000000 in
+open Polynomial in
+theorem fiber_add (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime] (hp2 : p ≠ 2)
+    (x0 : ZMod p) :
+    Nat.card (twistFiber M p x0) + Nat.card (fpFiber M p x0) = 2 := by
+  classical
+  haveI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  have hpprime : p.Prime := Fact.out
+  have hpodd : Odd p := hpprime.odd_of_ne_two hp2
+  have halg_inj : Function.Injective (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))) :=
+    FaithfulSMul.algebraMap_injective _ _
+  have h2p : ((2 : ℕ) : ZMod p) ≠ 0 := by
+    intro h
+    have hdvd : p ∣ 2 := (CharP.cast_eq_zero_iff (ZMod p) p 2).mp h
+    exact hp2 ((Nat.prime_dvd_prime_iff_eq hpprime (by norm_num)).mp hdvd)
+  have h2Z : (2 : ZMod p) ≠ 0 := by simpa using h2p
+  have h2K : (2 : AlgebraicClosure (ZMod p)) ≠ 0 := by
+    have e : (2 : AlgebraicClosure (ZMod p))
+        = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((2 : ℕ) : ZMod p) := by
+      rw [Nat.cast_ofNat, map_ofNat]
+    rw [e]
+    exact fun h => h2p (halg_inj (by simpa using h))
+  have hpow_fix : ∀ z : ZMod p,
+      (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) z) ^ p
+        = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) z := by
+    intro z
+    rw [← map_pow, ZMod.pow_card]
+  have hBp : (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) ^ p = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) := hpow_fix _
+  have h2pK : (2 : AlgebraicClosure (ZMod p)) ^ p = 2 := by
+    have e : (2 : AlgebraicClosure (ZMod p))
+        = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((2 : ℕ) : ZMod p) := by
+      rw [Nat.cast_ofNat, map_ofNat]
+    rw [e, ← map_pow, ZMod.pow_card]
+  have hDfix : (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) ^ p = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) := by
+    have e1 : algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) = algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+        (((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) := by
+      simp only [map_add, map_mul, map_pow, map_ofNat]
+    rw [e1, ← map_pow, ZMod.pow_card]
+  obtain ⟨s, hs⟩ : ∃ s : AlgebraicClosure (ZMod p), s ^ 2 = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) := by
+    have hdeg : (X ^ 2 - C (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) :
+        (AlgebraicClosure (ZMod p))[X]).degree = 2 := by compute_degree!
+    obtain ⟨s, hs0⟩ := IsAlgClosed.exists_root _ (by rw [hdeg]; norm_num)
+    refine ⟨s, ?_⟩
+    have h0 : s ^ 2 - (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) = 0 := by
+      have h1 := hs0
+      simp only [Polynomial.IsRoot, eval_sub, eval_pow, eval_X, eval_C] at h1
+      exact h1
+    linear_combination h0
+  have hfact_gen : ∀ (bb ff ss yy : AlgebraicClosure (ZMod p)), ss ^ 2 = bb ^ 2 + 4 * ff →
+      yy ^ 2 + bb * yy - ff = (yy - (-bb + ss) / 2) * (yy - (-bb - ss) / 2) := by
+    intro bb ff ss yy hss
+    field_simp
+    linear_combination hss
+  have hfact : ∀ y : AlgebraicClosure (ZMod p),
+      y ^ 2 + algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y - algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) = (y - (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2) * (y - (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2) := by
+    intro y
+    exact hfact_gen _ _ _ _ hs
+  have hrootK : ∀ y : AlgebraicClosure (ZMod p),
+      y ^ 2 + algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) ↔ y = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 ∨ y = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 := by
+    intro y
+    constructor
+    · intro h
+      have h0 : (y - (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2) * (y - (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2) = 0 := by
+        rw [← hfact]
+        linear_combination h
+      rcases mul_eq_zero.mp h0 with h1 | h1
+      · exact Or.inl (sub_eq_zero.mp h1)
+      · exact Or.inr (sub_eq_zero.mp h1)
+    · rintro (rfl | rfl)
+      · have h0 := hfact ((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2)
+        simp only [sub_self, mul_zero] at h0
+        linear_combination h0
+      · have h0 := hfact ((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2)
+        simp only [sub_self, mul_zero] at h0
+        linear_combination h0
+  have hdiff : (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 - (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 = s := by
+    field_simp
+    ring
+  have hneg_yp : -(((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2)) - algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 := by
+    field_simp
+    ring
+  have hneg_ym : -(((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2)) - algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 := by
+    field_simp
+    ring
+  have hyp_pow_eq : s ^ p = s →
+      ((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2) ^ p = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 := by
+    intro ht
+    rw [div_pow, add_pow_char, hpodd.neg_pow, hBp, ht, h2pK]
+  have hym_pow_eq : s ^ p = s →
+      ((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2) ^ p = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 := by
+    intro ht
+    rw [div_pow, sub_pow_char, hpodd.neg_pow, hBp, ht, h2pK]
+  have hsp_sq : (s ^ p) ^ 2 = s ^ 2 := by
+    calc (s ^ p) ^ 2 = (s ^ 2) ^ p := by rw [← pow_mul, mul_comm, pow_mul]
+    _ = s ^ 2 := by rw [hs, hDfix]
+  rcases eq_or_ne s 0 with hs0 | hs0
+  · -- `s = 0`: double root, one point in each fiber.
+    have hym_eq : (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 := by
+      rw [show (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2 by rw [hs0]; ring,
+        show (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2 by rw [hs0]; ring]
+    have hsp : s ^ p = s := by rw [hs0, zero_pow hpprime.ne_zero]
+    have hKcard : Nat.card (twistFiber M p x0) = 1 := by
+      rw [Nat.card_eq_one_iff_exists]
+      refine ⟨⟨(-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2, (hrootK _).mpr (Or.inl rfl), ?_⟩, ?_⟩
+      · rw [hyp_pow_eq hsp, hneg_yp, hym_eq]
+      · intro y
+        apply Subtype.ext
+        rcases (hrootK y.1).mp y.2.1 with h | h
+        · exact h
+        · exact h.trans hym_eq
+    have hD0 : ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) = 0 := by
+      have h1 : algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+          (((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) = 0 := by
+        have e : algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+            (((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)) = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) := by
+          simp only [map_add, map_mul, map_pow, map_ofNat]
+        rw [e, ← hs, hs0]
+        simp
+      exact halg_inj (by simpa using h1)
+    have hrootF : ∀ y : ZMod p, y ^ 2 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y = (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) ↔ y = (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2 := by
+      intro y
+      have hfact0 : y ^ 2 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y - (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) = (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2) * (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2) := by
+        have hgen : ∀ (bb ff yy : ZMod p), bb ^ 2 + 4 * ff = 0 →
+            yy ^ 2 + bb * yy - ff = (yy - (-bb) / 2) * (yy - (-bb) / 2) := by
+          intro bb ff yy hss
+          field_simp
+          linear_combination -hss
+        exact hgen _ _ _ hD0
+      constructor
+      · intro h
+        have h0 : (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2) * (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2) = 0 := by
+          rw [← hfact0]
+          linear_combination h
+        rcases mul_eq_zero.mp h0 with h1 | h1
+        · exact sub_eq_zero.mp h1
+        · exact sub_eq_zero.mp h1
+      · intro h
+        rw [h] at hfact0 ⊢
+        have h0 := hfact0
+        simp only [sub_self, mul_zero] at h0
+        linear_combination h0
+    have hFcard : Nat.card (fpFiber M p x0) = 1 := by
+      rw [Nat.card_eq_one_iff_exists]
+      exact ⟨⟨(-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) / 2, (hrootF _).mpr rfl⟩,
+        fun y => Subtype.ext ((hrootF y.1).mp y.2)⟩
+    rw [hKcard, hFcard]
+  · rcases (sq_eq_sq_iff_eq_or_eq_neg.mp hsp_sq) with hsp | hsp
+    · -- `s ≠ 0`, `s^p = s`: roots rational, twist fiber empty, `𝔽_p` fiber two points.
+      obtain ⟨s0, hs0alg⟩ := mem_primeField_of_pow_eq_self p s hsp
+      have hs0ne : s0 ≠ 0 := by
+        intro h
+        rw [h, map_zero] at hs0alg
+        exact hs0 hs0alg.symm
+      have hs0sq : s0 ^ 2 = ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) ^ 2 + 4 * (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) := by
+        apply halg_inj
+        rw [map_pow, hs0alg, hs]
+        simp only [map_add, map_mul, map_pow, map_ofNat]
+      have hrootF : ∀ y : ZMod p, y ^ 2 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y = (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆)
+          ↔ y = (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s0) / 2 ∨ y = (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s0) / 2 := by
+        intro y
+        have hfact0 : y ^ 2 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * y - (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) = (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s0) / 2) * (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s0) / 2) := by
+          field_simp
+          linear_combination hs0sq
+        constructor
+        · intro h
+          have h0 : (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s0) / 2) * (y - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s0) / 2) = 0 := by
+            rw [← hfact0]
+            linear_combination h
+          rcases mul_eq_zero.mp h0 with h1 | h1
+          · exact Or.inl (sub_eq_zero.mp h1)
+          · exact Or.inr (sub_eq_zero.mp h1)
+        · rintro (rfl | rfl)
+          · have h0 := hfact0
+            simp only [sub_self, mul_zero] at h0
+            linear_combination h0
+          · have h0 := hfact0
+            simp only [sub_self, mul_zero] at h0
+            linear_combination h0
+      have hyp0_ne : (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s0) / 2 ≠ (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s0) / 2 := by
+        intro h
+        have hdiff0 : (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s0) / 2 - (-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s0) / 2 = s0 := by
+          field_simp
+          ring
+        rw [h, sub_self] at hdiff0
+        exact hs0ne hdiff0.symm
+      have hKcard : Nat.card (twistFiber M p x0) = 0 := by
+        haveI : IsEmpty (twistFiber M p x0) := ⟨fun y => by
+          have hc := y.2.2
+          rcases (hrootK y.1).mp y.2.1 with h | h
+          · rw [h] at hc
+            rw [hyp_pow_eq hsp, hneg_yp] at hc
+            have : s = 0 := by
+              rw [← hdiff, hc, sub_self]
+            exact hs0 this
+          · rw [h] at hc
+            rw [hym_pow_eq hsp, hneg_ym] at hc
+            have : s = 0 := by
+              rw [← hdiff, hc, sub_self]
+            exact hs0 this⟩
+        exact Nat.card_of_isEmpty
+      have hFcard : Nat.card (fpFiber M p x0) = 2 := by
+        rw [Nat.card_eq_two_iff]
+        refine ⟨⟨(-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s0) / 2, (hrootF _).mpr (Or.inl rfl)⟩,
+          ⟨(-((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s0) / 2, (hrootF _).mpr (Or.inr rfl)⟩, ?_, ?_⟩
+        · intro h
+          exact hyp0_ne (Subtype.ext_iff.mp h)
+        · apply Set.eq_univ_of_forall
+          intro Q
+          rcases (hrootF Q.1).mp Q.2 with h | h
+          · left
+            exact Subtype.ext h
+          · right
+            exact Subtype.ext h
+      rw [hKcard, hFcard]
+    · -- `s^p = -s`: twist fiber two points, `𝔽_p` fiber empty.
+      have hyp_pow_neg : ((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2) ^ p = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 := by
+        rw [div_pow, add_pow_char, hpodd.neg_pow, hBp, hsp, h2pK]
+        ring_nf
+      have hym_pow_neg : ((-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2) ^ p = (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 := by
+        rw [div_pow, sub_pow_char, hpodd.neg_pow, hBp, hsp, h2pK]
+        ring_nf
+      have hyp_ne : (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2 ≠ (-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2 := by
+        intro h
+        rw [h, sub_self] at hdiff
+        exact hs0 hdiff.symm
+      have hKcard : Nat.card (twistFiber M p x0) = 2 := by
+        rw [Nat.card_eq_two_iff]
+        refine ⟨⟨(-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) + s) / 2, (hrootK _).mpr (Or.inl rfl), ?_⟩,
+          ⟨(-algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) - s) / 2, (hrootK _).mpr (Or.inr rfl), ?_⟩, ?_, ?_⟩
+        · rw [hyp_pow_neg, hneg_yp]
+        · rw [hym_pow_neg, hneg_ym]
+        · intro h
+          exact hyp_ne (Subtype.ext_iff.mp h)
+        · apply Set.eq_univ_of_forall
+          intro Q
+          rcases (hrootK Q.1).mp Q.2.1 with h | h
+          · left
+            exact Subtype.ext h
+          · right
+            exact Subtype.ext h
+      have hFcard : Nat.card (fpFiber M p x0) = 0 := by
+        haveI : IsEmpty (fpFiber M p x0) := ⟨fun y => by
+          have hyrootK : (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) y.1) ^ 2
+              + algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) * (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) y.1) = algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (x0 ^ 3 + (M.map (Int.castRingHom (ZMod p))).a₂ * x0 ^ 2 + (M.map (Int.castRingHom (ZMod p))).a₄ * x0 + (M.map (Int.castRingHom (ZMod p))).a₆) := by
+            have h2 := congrArg (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))) y.2
+            simp only [map_add, map_mul, map_pow] at h2 ⊢
+            exact h2
+          have hs_eq : s = algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+              (2 * y.1 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) ∨ s = algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+              (-(2 * y.1 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃))) := by
+            rcases (hrootK _).mp hyrootK with h | h
+            · left
+              have e : algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (2 * y.1 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃))
+                  = 2 * (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) y.1) + algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃) := by
+                simp only [map_add, map_mul, map_ofNat]
+              rw [e, h]
+              field_simp
+              ring
+            · right
+              have e : algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (-(2 * y.1 + ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)))
+                  = -(2 * (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) y.1) + algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) ((M.map (Int.castRingHom (ZMod p))).a₁ * x0 + (M.map (Int.castRingHom (ZMod p))).a₃)) := by
+                simp only [map_neg, map_add, map_mul, map_ofNat]
+              rw [e, h]
+              field_simp
+              ring
+          have hsp_eq : s ^ p = s := by
+            rcases hs_eq with h | h
+            · rw [h, ← map_pow, ZMod.pow_card]
+            · rw [h, ← map_pow, ZMod.pow_card]
+          have h2s : (2 : AlgebraicClosure (ZMod p)) * s = 0 := by
+            linear_combination hsp - hsp_eq
+          have hseq : s = 0 := (mul_eq_zero.mp h2s).resolve_left h2K
+          exact hs0 hseq⟩
+        exact Nat.card_of_isEmpty
+      rw [hKcard, hFcard]
+
+/-- Constructive inverse direction for `ker(Φ+1)`: a point of the twist
+    fiber assembles to a kernel point. -/
+noncomputable def twistRev (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime]
+    [((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).toAffine.IsElliptic]
+    (hΔp : ((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).Δ ≠ 0) :
+    Option (Σ x0 : ZMod p, twistFiber M p x0) → ↥(frobLinearCombo M p 1 1).ker :=
+  fun Q => match Q with
+  | none => ⟨0, by simp [frobLinearCombo]⟩
+  | some ⟨x0, y, hy1, hy2⟩ =>
+    ⟨WeierstrassCurve.Affine.Point.some
+      (x := algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) x0) (y := y) (by
+      apply (WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hΔp).mp
+      rw [WeierstrassCurve.Affine.equation_iff]
+      simp only [WeierstrassCurve.baseChange, WeierstrassCurve.map_a₁,
+        WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄,
+        WeierstrassCurve.map_a₆]
+      simp only [map_add, map_mul, map_pow, WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄, WeierstrassCurve.map_a₆] at hy1 ⊢
+      linear_combination hy1), by
+      simp only [AddMonoidHom.mem_ker, frobLinearCombo, AddMonoidHom.add_apply]
+      show frobPoint M p _ + _ = 0
+      have hΦ : frobPoint M p (WeierstrassCurve.Affine.Point.some
+          (show ((M.map (Int.castRingHom (ZMod p))).baseChange
+            (AlgebraicClosure (ZMod p))).toAffine.Nonsingular
+            (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) x0) y from by
+          apply (WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hΔp).mp
+          rw [WeierstrassCurve.Affine.equation_iff]
+          simp only [WeierstrassCurve.baseChange, WeierstrassCurve.map_a₁,
+            WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄,
+            WeierstrassCurve.map_a₆]
+          simp only [map_add, map_mul, map_pow, WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄, WeierstrassCurve.map_a₆] at hy1 ⊢
+          linear_combination hy1)) =
+          -WeierstrassCurve.Affine.Point.some
+          (show ((M.map (Int.castRingHom (ZMod p))).baseChange
+            (AlgebraicClosure (ZMod p))).toAffine.Nonsingular
+            (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) x0) y from by
+          apply (WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hΔp).mp
+          rw [WeierstrassCurve.Affine.equation_iff]
+          simp only [WeierstrassCurve.baseChange, WeierstrassCurve.map_a₁,
+            WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄,
+            WeierstrassCurve.map_a₆]
+          simp only [map_add, map_mul, map_pow, WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄, WeierstrassCurve.map_a₆] at hy1 ⊢
+          linear_combination hy1) := by
+        rw [frobPoint_some, WeierstrassCurve.Affine.Point.neg_some]
+        simp only [WeierstrassCurve.Affine.Point.some.injEq]
+        constructor
+        · show (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) x0) ^ p =
+            algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) x0
+          rw [← map_pow, ZMod.pow_card]
+        · rw [show (frobAlgHom p) y = y ^ p from rfl]
+          simp only [WeierstrassCurve.Affine.negY, WeierstrassCurve.baseChange,
+            WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₃]
+          simp only [map_add, map_mul, WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₃] at hy2 ⊢
+          linear_combination hy2
+      rw [hΦ]
+      simp⟩
+
+/-- Constructive inverse direction for `E(𝔽_p)` points. -/
+noncomputable def fpRev (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime]
+    (hΔ0 : (M.map (Int.castRingHom (ZMod p))).Δ ≠ 0) :
+    Option (Σ x0 : ZMod p, fpFiber M p x0) →
+      (M.map (Int.castRingHom (ZMod p))).toAffine.Point :=
+  fun Q => match Q with
+  | none => 0
+  | some ⟨x0, y, hy⟩ =>
+    WeierstrassCurve.Affine.Point.some (x := x0) (y := y) (by
+      apply (WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero hΔ0).mp
+      rw [WeierstrassCurve.Affine.equation_iff]
+      linear_combination hy)
+
+set_option maxHeartbeats 4000000 in
+theorem frobLinearCombo_one_one_ker_card (M : WeierstrassCurve ℤ) (p : ℕ)
+    [Fact p.Prime] (hp2 : p ≠ 2) (hpΔ : ((M.Δ : ℤ) : ZMod p) ≠ 0)
+    [((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).toAffine.IsElliptic] :
+    ((Nat.card (frobLinearCombo M p 1 1).ker : ℕ) : ℤ) =
+      (p : ℤ) * (1 : ℤ) ^ 2 + (frobeniusTraceAtPrime M p) * (1 : ℤ) * 1 + (1 : ℤ) ^ 2 := by
+  classical
+  haveI : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  have halg_inj : Function.Injective (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))) :=
+    FaithfulSMul.algebraMap_injective _ _
+  have hΔ0 : (M.map (Int.castRingHom (ZMod p))).Δ ≠ 0 := by
+    rw [WeierstrassCurve.map_Δ]
+    exact hpΔ
+  have hΔp : ((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).Δ ≠ 0 := by
+    have e : ((M.map (Int.castRingHom (ZMod p))).baseChange
+        (AlgebraicClosure (ZMod p))).Δ =
+        algebraMap (ZMod p) (AlgebraicClosure (ZMod p))
+          ((M.map (Int.castRingHom (ZMod p))).Δ) := by
+      simp [WeierstrassCurve.baseChange, WeierstrassCurve.map_Δ]
+    rw [e]
+    exact fun h => hΔ0 (halg_inj (by simpa using h))
+  haveI : ∀ x0 : ZMod p, Finite (twistFiber M p x0) := fun x0 => twistFiber_finite M p x0
+  haveI : ∀ x0 : ZMod p, Finite (fpFiber M p x0) := fun x0 => fpFiber_finite M p x0
+  have hbij1 : Function.Bijective (twistRev M p hΔp) := by
+    constructor
+    · intro a b hab
+      cases a with
+      | none =>
+        cases b with
+        | none => rfl
+        | some Q =>
+          obtain ⟨x1, y1, _, _⟩ := Q
+          exfalso
+          have hv := congrArg Subtype.val hab
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hv.symm
+      | some Q1 =>
+        cases b with
+        | none =>
+          obtain ⟨x1, y1, _, _⟩ := Q1
+          exfalso
+          have hv := congrArg Subtype.val hab
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hv
+        | some Q2 =>
+          obtain ⟨x1, y1, hy1a, hy1b⟩ := Q1
+          obtain ⟨x2, y2, hy2a, hy2b⟩ := Q2
+          have hv := congrArg Subtype.val hab
+          simp only [twistRev, WeierstrassCurve.Affine.Point.some.injEq] at hv
+          obtain ⟨hx, hy⟩ := hv
+          have hxx : x1 = x2 := halg_inj hx
+          subst hxx
+          have hyy : (⟨y1, hy1a, hy1b⟩ : twistFiber M p x1) = ⟨y2, hy2a, hy2b⟩ :=
+            Subtype.ext hy
+          rw [hyy]
+    · intro P
+      obtain ⟨P, hP⟩ := P
+      cases P with
+      | zero => exact ⟨none, Subtype.ext rfl⟩
+      | some h =>
+        rename_i x y
+        have h0 : frobPoint M p (WeierstrassCurve.Affine.Point.some h)
+            + WeierstrassCurve.Affine.Point.some h = 0 := by
+          have h1 := hP
+          simp only [AddMonoidHom.mem_ker, frobLinearCombo, AddMonoidHom.add_apply] at h1
+          exact h1
+        have hker : frobPoint M p (WeierstrassCurve.Affine.Point.some h)
+            = -WeierstrassCurve.Affine.Point.some h := eq_neg_of_add_eq_zero_left h0
+        rw [frobPoint_some, WeierstrassCurve.Affine.Point.neg_some] at hker
+        simp only [WeierstrassCurve.Affine.Point.some.injEq] at hker
+        obtain ⟨hx, hy⟩ := hker
+        have hx' : x ^ p = x := hx
+        obtain ⟨x0, hx0⟩ := mem_primeField_of_pow_eq_self p _ hx'
+        have heq := ((WeierstrassCurve.Affine.nonsingular_iff _ _).mp h).1
+        rw [WeierstrassCurve.Affine.equation_iff] at heq
+        rw [← hx0] at heq hy
+        refine ⟨some ⟨x0, y, ?_, ?_⟩, ?_⟩
+        · simp only [WeierstrassCurve.baseChange, WeierstrassCurve.map_a₁,
+            WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄,
+            WeierstrassCurve.map_a₆] at heq
+          simp only [map_add, map_mul, map_pow, WeierstrassCurve.map_a₁,
+            WeierstrassCurve.map_a₂, WeierstrassCurve.map_a₃, WeierstrassCurve.map_a₄,
+            WeierstrassCurve.map_a₆] at heq ⊢
+          linear_combination heq
+        · simp only [WeierstrassCurve.Affine.negY, WeierstrassCurve.baseChange,
+            WeierstrassCurve.map_a₁, WeierstrassCurve.map_a₃] at hy
+          rw [show (frobAlgHom p) y = y ^ p from rfl] at hy
+          simp only [map_add, map_mul, WeierstrassCurve.map_a₁,
+            WeierstrassCurve.map_a₃] at hy ⊢
+          linear_combination hy
+        · apply Subtype.ext
+          simp only [twistRev, WeierstrassCurve.Affine.Point.some.injEq]
+          exact ⟨hx0, trivial⟩
+  have hbij2 : Function.Bijective (fpRev M p hΔ0) := by
+    constructor
+    · intro a b hab
+      cases a with
+      | none =>
+        cases b with
+        | none => rfl
+        | some Q =>
+          obtain ⟨x1, y1, _⟩ := Q
+          exfalso
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hab.symm
+      | some Q1 =>
+        cases b with
+        | none =>
+          exfalso
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hab
+        | some Q2 =>
+          obtain ⟨x1, y1, hy1⟩ := Q1
+          obtain ⟨x2, y2, hy2⟩ := Q2
+          simp only [fpRev, WeierstrassCurve.Affine.Point.some.injEq] at hab
+          obtain ⟨hx, hy⟩ := hab
+          subst hx
+          have hyy : (⟨y1, hy1⟩ : fpFiber M p x1) = ⟨y2, hy2⟩ := Subtype.ext hy
+          rw [hyy]
+    · intro P
+      cases P with
+      | zero => exact ⟨none, rfl⟩
+      | some h =>
+        rename_i x y
+        have heq := ((WeierstrassCurve.Affine.nonsingular_iff _ _).mp h).1
+        rw [WeierstrassCurve.Affine.equation_iff] at heq
+        refine ⟨some ⟨x, y, ?_⟩, ?_⟩
+        · linear_combination heq
+        · simp only [fpRev, WeierstrassCurve.Affine.Point.some.injEq]
+  have hker_card : Nat.card (frobLinearCombo M p 1 1).ker
+      = (∑ x0 : ZMod p, Nat.card (twistFiber M p x0)) + 1 := by
+    rw [Nat.card_congr (Equiv.ofBijective (twistRev M p hΔp) hbij1).symm]
+    simp [Nat.card_sigma]
+  have hfp_card : Nat.card ((M.map (Int.castRingHom (ZMod p))).toAffine.Point)
+      = (∑ x0 : ZMod p, Nat.card (fpFiber M p x0)) + 1 := by
+    rw [Nat.card_congr (Equiv.ofBijective (fpRev M p hΔ0) hbij2).symm]
+    simp [Nat.card_sigma]
+  have hsum : (∑ x0 : ZMod p, Nat.card (twistFiber M p x0))
+      + (∑ x0 : ZMod p, Nat.card (fpFiber M p x0)) = 2 * p := by
+    rw [← Finset.sum_add_distrib]
+    simp only [fiber_add M p hp2]
+    rw [Finset.sum_const, Finset.card_univ, ZMod.card p, nsmul_eq_mul, mul_comm]
+    simp
+  have hkerZ : ((Nat.card (frobLinearCombo M p 1 1).ker : ℕ) : ℤ)
+      = ((∑ x0 : ZMod p, Nat.card (twistFiber M p x0) : ℕ) : ℤ) + 1 := by
+    exact_mod_cast hker_card
+  have hfpZ : ((Nat.card ((M.map (Int.castRingHom (ZMod p))).toAffine.Point) : ℕ) : ℤ)
+      = ((∑ x0 : ZMod p, Nat.card (fpFiber M p x0) : ℕ) : ℤ) + 1 := by
+    exact_mod_cast hfp_card
+  have hsumZ : ((∑ x0 : ZMod p, Nat.card (twistFiber M p x0) : ℕ) : ℤ)
+      + ((∑ x0 : ZMod p, Nat.card (fpFiber M p x0) : ℕ) : ℤ) = 2 * (p : ℤ) := by
+    exact_mod_cast hsum
+  unfold frobeniusTraceAtPrime
+  rw [hkerZ, hfpZ]
+  linear_combination hsumZ
+
+open Polynomial in
+noncomputable def twoTorsionRev (K : Type*) [Field K] [IsAlgClosed K]
+    (h2 : (2 : K) ≠ 0) (W : WeierstrassCurve K) [W.IsElliptic] :
+    Option ↥(W.twoTorsionPolynomial.toPoly.roots.toFinset) →
+      {P : W.toAffine.Point // (2 : ℕ) • P = 0} :=
+  fun Q => match Q with
+  | none => ⟨0, by simp⟩
+  | some ⟨x, hx⟩ =>
+    ⟨WeierstrassCurve.Affine.Point.some (x := x) (y := -(W.a₁ * x + W.a₃) / 2) (by
+      have hne : W.twoTorsionPolynomial.toPoly ≠ 0 := by
+        intro h
+        have hc := congrArg (fun q => q.coeff 3) h
+        simp [WeierstrassCurve.twoTorsionPolynomial, Cubic.toPoly] at hc
+        have h4 : (4 : K) ≠ 0 := by
+          have e : (4 : K) = 2 * 2 := by norm_num
+          rw [e]
+          exact mul_ne_zero h2 h2
+        exact h4 hc
+      have hx0 : W.twoTorsionPolynomial.toPoly.eval x = 0 := by
+        have h1 := hx
+        rw [Multiset.mem_toFinset, mem_roots hne] at h1
+        exact h1
+      rw [← WeierstrassCurve.Ψ₂Sq_eq, WeierstrassCurve.Ψ₂Sq] at hx0
+      simp only [eval_add, eval_pow, eval_mul, eval_C, eval_X,
+        WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆] at hx0
+      apply (WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero
+        W.isUnit_Δ.ne_zero).mp
+      rw [WeierstrassCurve.Affine.equation_iff]
+      have hy0 : (-(W.a₁ * x + W.a₃) / 2) ^ 2 + W.a₁ * x * (-(W.a₁ * x + W.a₃) / 2)
+          + W.a₃ * (-(W.a₁ * x + W.a₃) / 2) = -((W.a₁ * x + W.a₃) ^ 2) / 4 := by
+        have h4 : (4 : K) ≠ 0 := by
+          have e : (4 : K) = 2 * 2 := by norm_num
+          rw [e]
+          exact mul_ne_zero h2 h2
+        rw [eq_div_iff h4]
+        field_simp [h2]
+        ring
+      rw [hy0]
+      have h4 : (4 : K) ≠ 0 := by
+        have e : (4 : K) = 2 * 2 := by norm_num
+        rw [e]
+        exact mul_ne_zero h2 h2
+      field_simp [h4]
+      linear_combination -hx0), by
+      rw [two_nsmul]
+      have hneg : ∀ h : W.toAffine.Nonsingular x (-(W.a₁ * x + W.a₃) / 2),
+          WeierstrassCurve.Affine.Point.some h
+            = -WeierstrassCurve.Affine.Point.some h := by
+        intro h
+        rw [WeierstrassCurve.Affine.Point.neg_some]
+        simp only [WeierstrassCurve.Affine.Point.some.injEq,
+          WeierstrassCurve.Affine.negY]
+        refine ⟨trivial, ?_⟩
+        field_simp [h2]
+        ring
+      nth_rewrite 1 [hneg]
+      simp⟩
+
+
+open Polynomial in
+theorem card_two_torsion (K : Type*) [Field K] [IsAlgClosed K] (h2 : (2 : K) ≠ 0)
+    (W : WeierstrassCurve K) [W.IsElliptic] :
+    Nat.card {P : W.toAffine.Point // (2 : ℕ) • P = 0} = 4 := by
+  classical
+  have hΔ : W.Δ ≠ 0 := W.isUnit_Δ.ne_zero
+  have hdiscr : W.twoTorsionPolynomial.discr ≠ 0 := by
+    rw [WeierstrassCurve.twoTorsionPolynomial_discr]
+    have h16 : (16 : K) ≠ 0 := by
+      have e : (16 : K) = (2 : K) ^ 4 := by norm_num
+      rw [e]
+      exact pow_ne_zero 4 h2
+    exact mul_ne_zero h16 hΔ
+  have ha : W.twoTorsionPolynomial.a ≠ 0 := by
+    show (4 : K) ≠ 0
+    have e : (4 : K) = 2 * 2 := by norm_num
+    rw [e]
+    exact mul_ne_zero h2 h2
+  have hsplits : (W.twoTorsionPolynomial.toPoly.map (RingHom.id K)).Splits :=
+    IsAlgClosed.splits_codomain _
+  have hroots : (W.twoTorsionPolynomial.toPoly.roots.toFinset).card = 3 := by
+    have h := Cubic.card_roots_of_discr_ne_zero ha hsplits hdiscr
+    simpa using h
+  have hne : W.twoTorsionPolynomial.toPoly ≠ 0 := by
+    intro h
+    have hc := congrArg (fun q => q.coeff 3) h
+    simp [WeierstrassCurve.twoTorsionPolynomial, Cubic.toPoly] at hc
+    have h4 : (4 : K) ≠ 0 := by
+      have e : (4 : K) = 2 * 2 := by norm_num
+      rw [e]
+      exact mul_ne_zero h2 h2
+    exact h4 hc
+  have hbij : Function.Bijective (twoTorsionRev K h2 W) := by
+    constructor
+    · intro a b hab
+      cases a with
+      | none =>
+        cases b with
+        | none => rfl
+        | some Q =>
+          obtain ⟨x1, hx1⟩ := Q
+          exfalso
+          have hv := congrArg Subtype.val hab
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hv.symm
+      | some Q1 =>
+        cases b with
+        | none =>
+          obtain ⟨x1, hx1⟩ := Q1
+          exfalso
+          have hv := congrArg Subtype.val hab
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hv
+        | some Q2 =>
+          obtain ⟨x1, hx1⟩ := Q1
+          obtain ⟨x2, hx2⟩ := Q2
+          have hv := congrArg Subtype.val hab
+          simp only [twoTorsionRev, WeierstrassCurve.Affine.Point.some.injEq] at hv
+          obtain ⟨hx, hy⟩ := hv
+          subst hx
+          rfl
+    · intro P
+      obtain ⟨P, hP⟩ := P
+      cases P with
+      | zero => exact ⟨none, Subtype.ext rfl⟩
+      | some h =>
+        rename_i x y
+        have hneg : WeierstrassCurve.Affine.Point.some h
+            = -WeierstrassCurve.Affine.Point.some h := by
+          have h0 : (2 : ℕ) • WeierstrassCurve.Affine.Point.some h = 0 := hP
+          rw [two_nsmul] at h0
+          exact eq_neg_of_add_eq_zero_left h0
+        rw [WeierstrassCurve.Affine.Point.neg_some] at hneg
+        simp only [WeierstrassCurve.Affine.Point.some.injEq] at hneg
+        obtain ⟨_, hy⟩ := hneg
+        simp only [WeierstrassCurve.Affine.negY] at hy
+        have hψ2 : 2 * y + W.a₁ * x + W.a₃ = 0 := by linear_combination hy
+        have hyeq : y = -(W.a₁ * x + W.a₃) / 2 := by
+          rw [eq_div_iff h2]
+          linear_combination hψ2
+        have heq := ((WeierstrassCurve.Affine.nonsingular_iff x y).mp h).1
+        rw [WeierstrassCurve.Affine.equation_iff] at heq
+        have hx0 : W.twoTorsionPolynomial.toPoly.eval x = 0 := by
+          rw [← WeierstrassCurve.Ψ₂Sq_eq, WeierstrassCurve.Ψ₂Sq]
+          simp only [eval_add, eval_pow, eval_mul, eval_C, eval_X,
+            WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆]
+          have hψ2' : (W.a₁ * x + W.a₃) + 2 * y = 0 := by linear_combination hψ2
+          have heq0 : y ^ 2 + W.a₁ * x * y + W.a₃ * y
+              - (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆) = 0 := sub_eq_zero.mpr heq
+          have hΨid : (4 : K) * x ^ 3 + (W.a₁ ^ 2 + 4 * W.a₂) * x ^ 2
+                + 2 * (2 * W.a₄ + W.a₁ * W.a₃) * x + (W.a₃ ^ 2 + 4 * W.a₆)
+              = ((W.a₁ * x + W.a₃) + 2 * y) ^ 2
+                - 4 * (y ^ 2 + W.a₁ * x * y + W.a₃ * y
+                    - (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) := by ring
+          rw [hΨid, hψ2', heq0]
+          simp
+        have hmem : x ∈ W.twoTorsionPolynomial.toPoly.roots.toFinset := by
+          rw [Multiset.mem_toFinset, mem_roots hne]
+          exact hx0
+        refine ⟨some ⟨x, hmem⟩, ?_⟩
+        apply Subtype.ext
+        simp only [twoTorsionRev]
+        rw [WeierstrassCurve.Affine.Point.some.injEq]
+        exact ⟨rfl, hyeq.symm⟩
+  rw [Nat.card_congr (Equiv.ofBijective (twoTorsionRev K h2 W) hbij).symm,
+    Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_coe, hroots]
+
+
+open Polynomial in
+theorem psiThree_separable (K : Type*) [Field K] (h3 : (3 : K) ≠ 0)
+    (W : WeierstrassCurve K) [W.IsElliptic] : W.Ψ₃.Separable := by
+  classical
+  have hΔ : W.Δ ≠ 0 := W.isUnit_Δ.ne_zero
+  have hder : derivative W.Ψ₃
+      = 12 * X ^ 3 + C (3 * W.b₂) * X ^ 2 + C (6 * W.b₄) * X + C (3 * W.b₆) := by
+    simp [WeierstrassCurve.Ψ₃, derivative_add, derivative_sub, derivative_mul,
+      derivative_pow, derivative_C, derivative_X]
+    simp only [map_ofNat]
+    ring
+  have hbez : (C ((-144 : K)) * X^2 + C ((-24 : K) * W.a₁^2 + (-96 : K) * W.a₂) * X + C ((3 : K) * W.a₁^4 + (24 : K) * W.a₁^2 * W.a₂ + (-96 : K) * W.a₁ * W.a₃ + (48 : K) * W.a₂^2 + (-192 : K) * W.a₄)) * W.Ψ₃ + (C ((36 : K)) * X^3 + C ((9 : K) * W.a₁^2 + (36 : K) * W.a₂) * X^2 + C ((-1 : K) * W.a₁^4 + (-8 : K) * W.a₁^2 * W.a₂ + (42 : K) * W.a₁ * W.a₃ + (-16 : K) * W.a₂^2 + (84 : K) * W.a₄) * X + C ((-1 : K) * W.a₁^3 * W.a₃ + (-2 : K) * W.a₁^2 * W.a₄ + (-4 : K) * W.a₁ * W.a₂ * W.a₃ + (-8 : K) * W.a₂ * W.a₄ + (27 : K) * W.a₃^2 + (108 : K) * W.a₆)) * derivative W.Ψ₃ = C (-3 * W.Δ) := by
+    rw [hder]
+    simp only [WeierstrassCurve.Ψ₃, WeierstrassCurve.Δ,
+      WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
+      WeierstrassCurve.b₈]
+    simp only [map_add, map_mul, map_pow, map_sub, map_neg, map_ofNat, Polynomial.C_1]
+    ring
+  refine ⟨C ((-3 * W.Δ)⁻¹) * (C ((-144 : K)) * X^2 + C ((-24 : K) * W.a₁^2 + (-96 : K) * W.a₂) * X + C ((3 : K) * W.a₁^4 + (24 : K) * W.a₁^2 * W.a₂ + (-96 : K) * W.a₁ * W.a₃ + (48 : K) * W.a₂^2 + (-192 : K) * W.a₄)), C ((-3 * W.Δ)⁻¹) * (C ((36 : K)) * X^3 + C ((9 : K) * W.a₁^2 + (36 : K) * W.a₂) * X^2 + C ((-1 : K) * W.a₁^4 + (-8 : K) * W.a₁^2 * W.a₂ + (42 : K) * W.a₁ * W.a₃ + (-16 : K) * W.a₂^2 + (84 : K) * W.a₄) * X + C ((-1 : K) * W.a₁^3 * W.a₃ + (-2 : K) * W.a₁^2 * W.a₄ + (-4 : K) * W.a₁ * W.a₂ * W.a₃ + (-8 : K) * W.a₂ * W.a₄ + (27 : K) * W.a₃^2 + (108 : K) * W.a₆)), ?_⟩
+  calc C ((-3 * W.Δ)⁻¹) * (C ((-144 : K)) * X^2 + C ((-24 : K) * W.a₁^2 + (-96 : K) * W.a₂) * X + C ((3 : K) * W.a₁^4 + (24 : K) * W.a₁^2 * W.a₂ + (-96 : K) * W.a₁ * W.a₃ + (48 : K) * W.a₂^2 + (-192 : K) * W.a₄)) * W.Ψ₃
+        + C ((-3 * W.Δ)⁻¹) * (C ((36 : K)) * X^3 + C ((9 : K) * W.a₁^2 + (36 : K) * W.a₂) * X^2 + C ((-1 : K) * W.a₁^4 + (-8 : K) * W.a₁^2 * W.a₂ + (42 : K) * W.a₁ * W.a₃ + (-16 : K) * W.a₂^2 + (84 : K) * W.a₄) * X + C ((-1 : K) * W.a₁^3 * W.a₃ + (-2 : K) * W.a₁^2 * W.a₄ + (-4 : K) * W.a₁ * W.a₂ * W.a₃ + (-8 : K) * W.a₂ * W.a₄ + (27 : K) * W.a₃^2 + (108 : K) * W.a₆)) * derivative W.Ψ₃
+      = C ((-3 * W.Δ)⁻¹) * ((C ((-144 : K)) * X^2 + C ((-24 : K) * W.a₁^2 + (-96 : K) * W.a₂) * X + C ((3 : K) * W.a₁^4 + (24 : K) * W.a₁^2 * W.a₂ + (-96 : K) * W.a₁ * W.a₃ + (48 : K) * W.a₂^2 + (-192 : K) * W.a₄)) * W.Ψ₃ + (C ((36 : K)) * X^3 + C ((9 : K) * W.a₁^2 + (36 : K) * W.a₂) * X^2 + C ((-1 : K) * W.a₁^4 + (-8 : K) * W.a₁^2 * W.a₂ + (42 : K) * W.a₁ * W.a₃ + (-16 : K) * W.a₂^2 + (84 : K) * W.a₄) * X + C ((-1 : K) * W.a₁^3 * W.a₃ + (-2 : K) * W.a₁^2 * W.a₄ + (-4 : K) * W.a₁ * W.a₂ * W.a₃ + (-8 : K) * W.a₂ * W.a₄ + (27 : K) * W.a₃^2 + (108 : K) * W.a₆)) * derivative W.Ψ₃) := by ring
+    _ = C ((-3 * W.Δ)⁻¹) * C (-3 * W.Δ) := by rw [hbez]
+    _ = 1 := by
+        rw [← C_mul, inv_mul_cancel₀ (show (-3 * W.Δ) ≠ 0 from
+          mul_ne_zero (neg_ne_zero.mpr h3) hΔ), C_1]
+
 
 lemma log_abs_le_quarter (d : ℝ) (hlo : (1 : ℝ) / 4 ≤ d) (hhi : d ≤ 5 / 2) :
     |Real.log d| ≤ 4 * |d - 1| := by
@@ -3631,6 +4453,65 @@ noncomputable def universalDataOfRows (W : WeierstrassCurve ℚ) [W.IsElliptic]
     rw [← hLeq]; exact nf
   have him : a.im = 0 := nf_im_zero W M nf_M
   have hpos : 0 < a.re := positivityRow_proved W M nf_M (hnv M)
+  let periodData := Classical.choose (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him)
+  let shaData := Classical.choose (Classical.choose_spec (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him))
+  let tamagawaData := Classical.choose (Classical.choose_spec (Classical.choose_spec (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him)))
+  let hlead := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him)))
+  exact ⟨2, Millennium.BSD.ellipticRank W, tower, basis, hgen, hgram,
+    periodData, shaData, tamagawaData, a, nf, hlead⟩
+
+/-- Under the Hasse bound at good primes, the continued L-function is
+    nonzero at real points above `3/2`, from Euler-product positivity and
+    agreement with the Dirichlet series there. -/
+theorem modularL_ne_zero_of_gt_three_halves_of_hasse
+    (W : WeierstrassCurve ℚ) [W.IsElliptic] (M : ModularContinuationData W)
+    (hhasse : ∀ (q : ℕ) [Fact q.Prime],
+      q ∉ (Classical.choice (exists_globalMinimalModel W)).badPrimes →
+      (frobeniusTraceAtPrime
+        (Classical.choice (exists_globalMinimalModel W)).minimalCurve q : ℝ) ^ 2
+        ≤ 4 * (q : ℝ))
+    {s : ℝ} (hs : (3 : ℝ) / 2 < s) :
+    M.L ((s : ℝ) : ℂ) ≠ 0 := by
+  classical
+  have hpos := coeff_LSeries_pos_of_hasse W
+    (Classical.choice (exists_globalMinimalModel W)) s hs hhasse
+  have hm := M.matches_LSeries ((s : ℝ) : ℂ) (by
+    simp only [Complex.ofReal_re]; linarith)
+  rw [hm]
+  intro h0
+  rw [h0] at hpos
+  simp at hpos
+
+/-- Full universal data assembled from the refined rows, with the
+    nonvanishing hypothesis narrowed to `(1, 3/2]` under the Hasse bound
+    at good primes. -/
+noncomputable def universalDataOfRows_of_hasse (W : WeierstrassCurve ℚ) [W.IsElliptic]
+    (hcont : Nonempty (ModularContinuationData W))
+    (hhasse : ∀ (q : ℕ) [Fact q.Prime],
+      q ∉ (Classical.choice (exists_globalMinimalModel W)).badPrimes →
+      (frobeniusTraceAtPrime
+        (Classical.choice (exists_globalMinimalModel W)).minimalCurve q : ℝ) ^ 2
+        ≤ 4 * (q : ℝ))
+    (hnv : ∀ (M : ModularContinuationData W) (s : ℝ),
+      1 < s → s ≤ 3 / 2 → M.L ((s : ℝ) : ℂ) ≠ 0) :
+    UniversalBSDCurveData W := by
+  classical
+  let basis := Classical.choose (freeBasisRow_proved W)
+  let hgen := (Classical.choose_spec (freeBasisRow_proved W)).1
+  let hgram := (Classical.choose_spec (freeBasisRow_proved W)).2
+  let tower := Classical.choice (generalSelmerTowerRow_proved W)
+  let a := Classical.choose (generalLeadingTermRow_proved W hcont)
+  let nf := Classical.choice (Classical.choose_spec (generalLeadingTermRow_proved W hcont))
+  set M := Classical.choice hcont with hM_def
+  have hLeq : Millennium.BSD.LFunction W = M.L := by
+    unfold Millennium.BSD.LFunction BSDResolution.continuedLFunction
+    rw [dif_pos hcont]
+  have nf_M : EllipticLeadingTermNormalForm W
+      (Classical.choice (exists_globalMinimalModel W)) M.L
+      (Millennium.BSD.ellipticRank W) a := by
+    rw [← hLeq]; exact nf
+  have him : a.im = 0 := nf_im_zero W M nf_M
+  have hpos : 0 < a.re := positivityRow_proved_of_hasse W M nf_M hhasse (hnv M)
   let periodData := Classical.choose (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him)
   let shaData := Classical.choose (Classical.choose_spec (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him))
   let tamagawaData := Classical.choose (Classical.choose_spec (Classical.choose_spec (leadingCoeffIdentity_of_pos W basis hgen hgram tower a hpos him)))
