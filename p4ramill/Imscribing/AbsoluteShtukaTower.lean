@@ -4502,10 +4502,10 @@ theorem adelicFlow_nat_product_reciprocity {X : Type*} {k : ℕ}
         PosReal) =
       ⟨scaleProd ps (fun i => (m i : ℤ)) * r.1,
         mul_pos (scaleProd_pos ps hps (fun i => (m i : ℤ))) r.2⟩ :=
-    apply Subtype.ext
-    change ((∏ i : Fin k, ps i ^ m i : ℕ) : ℝ) * r.1 =
-      scaleProd ps (fun i => (m i : ℤ)) * r.1
-    rw [hcast]
+    Subtype.ext (by
+      change ((∏ i : Fin k, ps i ^ m i : ℕ) : ℝ) * r.1 =
+        scaleProd ps (fun i => (m i : ℤ)) * r.1
+      rw [hcast])
   rw [hsub]
   exact h
 
@@ -4530,11 +4530,7 @@ def appendFin {m n : ℕ} (u : Fin m → ℝ) (v : Fin n → ℝ) (i : Fin (m + 
 
 theorem appendFin_castAdd {m n : ℕ} (u : Fin m → ℝ) (v : Fin n → ℝ) (i : Fin m) :
     appendFin u v (Fin.castAdd n i) = u i := by
-  unfold appendFin
-  rw [dif_pos]
-  · rfl
-  · dsimp
-    exact i.isLt
+  simp [appendFin]
 
 theorem appendFin_natAdd {m n : ℕ} (u : Fin m → ℝ) (v : Fin n → ℝ) (j : Fin n) :
     appendFin u v (Fin.natAdd m j) = v j := by
