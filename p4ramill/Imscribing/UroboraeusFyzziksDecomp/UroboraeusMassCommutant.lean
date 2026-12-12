@@ -316,6 +316,19 @@ theorem nonzero_alternating_channel_forces_yukawa_mass_mixing
     (complex_symmetric_alternating_commutant_iff m S A hm hS hA).mp hcomm
   exact hAne hzero.1
 
+#print axioms massCommutator_apply
+#print axioms commute_iff_preservesMassBlocks
+#print axioms commute_iff_diagonal
+#print axioms nonzero_transition_forces_noncommutation
+#print axioms massCommutator_of_symmetric_isAlternating
+#print axioms massCommutator_of_alternating_isSymmetric
+#print axioms massCommutator_add
+#print axioms symmetric_alternating_eq_zero
+#print axioms commute_sum_iff_commute_each_channel
+#print axioms symmetric_alternating_commutant_iff
+#print axioms complex_symmetric_alternating_commutant_iff
+#print axioms nonzero_alternating_channel_forces_yukawa_mass_mixing
+
 end MassCommutant
 end Physics
 end Uroboraeus

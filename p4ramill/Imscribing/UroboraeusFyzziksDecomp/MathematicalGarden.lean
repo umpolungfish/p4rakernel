@@ -376,4 +376,20 @@ theorem uroboraeus_visualizer_core :
    primality_direction, parity_preserved_fixed,
    fp_ep_partition⟩
 
+#print axioms gnorm_mul
+#print axioms divGauss_iff_gDvd
+#print axioms gnorm_le_of_gDvd
+#print axioms proper_prime_factor_bounds
+#print axioms align_is_associate
+#print axioms gnorm_align
+#print axioms align_max_dot
+#print axioms primality_direction
+#print axioms primality_node_split
+#print axioms parity_preserved_fixed
+#print axioms conj_flip_gnorm
+#print axioms ep_conj_descent_gnorm
+#print axioms fp_ep_partition
+#print axioms fpCount_le
+#print axioms uroboraeus_visualizer_core
+
 end MathematicalGarden

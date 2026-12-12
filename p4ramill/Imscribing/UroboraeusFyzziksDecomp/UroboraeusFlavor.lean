@@ -207,4 +207,10 @@ theorem three_generation_weak_doublet_count_even :
     (3 * (3 + 1)) % 2 = 0 := by
   norm_num
 
+#print axioms gravitational_hypercharge_anomaly_all_generations
+#print axioms cubic_hypercharge_anomaly_all_generations
+#print axioms mixed_weak_hypercharge_anomaly_all_generations
+#print axioms three_generation_chiral_dimension
+#print axioms three_generation_weak_doublet_count_even
+
 end Uroboraeus.Physics.Anomaly

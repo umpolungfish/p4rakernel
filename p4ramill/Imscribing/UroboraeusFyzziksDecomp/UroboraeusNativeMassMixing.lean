@@ -342,6 +342,25 @@ theorem nativeMassSquared_commutes_iff_diagonal
     (MassCommutant.commute_iff_diagonal m
       (massBasisConjugate U (nativeSectorMassSquared W g)) hm)
 
+#print axioms nativeSymmetricChannel_isSymmetric
+#print axioms nativeAlternatingChannel_isAlternating
+#print axioms nativeCarrierYukawaMatrix_entries
+#print axioms nativeYukawa_commutant_iff_channels
+#print axioms nativeAlternatingChannel_eq_zero_iff
+#print axioms nativeSymmetricChannel_isDiagonal_iff
+#print axioms nativeYukawa_commutant_iff_coefficients
+#print axioms native120_forces_mass_mixing
+#print axioms native10_forces_mass_mixing
+#print axioms nativeSectorMassSquared_isHermitian
+#print axioms HuNative_isHermitian
+#print axioms HdNative_isHermitian
+#print axioms HeNative_isHermitian
+#print axioms HnuNative_isHermitian
+#print axioms massBasisConjugate_mul
+#print axioms massBasisConjugate_eq_iff
+#print axioms nativeMassSquared_commutes_iff_preservesMassBlocks
+#print axioms nativeMassSquared_commutes_iff_diagonal
+
 end NativeMassMixing
 end Physics
 end Uroboraeus

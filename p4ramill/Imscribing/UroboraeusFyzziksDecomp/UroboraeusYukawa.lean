@@ -338,4 +338,30 @@ theorem spin10_yukawa_channel_dimension_accounting :
     16 * 16 = 10 + 120 + 126 := by
   norm_num
 
+#print axioms symmetricPart_isSymmetric
+#print axioms alternatingPart_isAlternating
+#print axioms symmetricPart_add_alternatingPart
+#print axioms symmetricPart_eq_self
+#print axioms alternatingPart_eq_self
+#print axioms isSymmetric_iff_alternatingPart_eq_zero
+#print axioms isAlternating_iff_symmetricPart_eq_zero
+#print axioms symmetric_alternating_decomposition_unique
+#print axioms vector10_channel_symmetric
+#print axioms threeForm120_channel_alternating
+#print axioms fiveForm126_channel_symmetric
+#print axioms assembleFamilyYukawa_symmetricPart
+#print axioms assembleFamilyYukawa_alternatingPart
+#print axioms assembleFamilyYukawa_symmetric_of_v120_zero
+#print axioms assembleFamilyYukawa_alternating_of_symmetric_vevs_zero
+#print axioms assembleFamilyYukawa_symmetric_iff_v120_zero
+#print axioms symmetric_family_upper_triangle_count
+#print axioms alternating_family_strict_upper_triangle_count
+#print axioms symmetric_matrix_ext_of_upper_triangle
+#print axioms alternating_matrix_diagonal_zero
+#print axioms alternating_matrix_ext_of_strict_upper_triangle
+#print axioms spinor_symmetric_square_dimension
+#print axioms spinor_alternating_square_dimension
+#print axioms spinor_tensor_square_dimension_accounting
+#print axioms spin10_yukawa_channel_dimension_accounting
+
 end Uroboraeus.Physics.Yukawa

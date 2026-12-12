@@ -354,4 +354,27 @@ theorem ckm_downMassOperator_column_eigenvector_unconditional
   exact ckm_downMassOperator_column_eigenvector p d
     (ckm_matrix_columns_orthonormal p) j i
 
+#print axioms spectral_apply_regroup
+#print axioms spectralConjugate_diagonal_action
+#print axioms applyMatrix_spectralAmplitude_reconstructs
+#print axioms spectralConjugate_column_eigenvector
+#print axioms orthonormal_columns_linear_independent
+#print axioms orthonormal_columns_coordinates_unique
+#print axioms complexAbsSq_nonneg
+#print axioms star_mul_eq_complexAbsSq
+#print axioms spectralConjugate_trace_column_norms
+#print axioms spectralConjugate_trace
+#print axioms spectral_quadratic_form_factorization
+#print axioms spectral_quadratic_form_eq_real_energy
+#print axioms spectralConjugate_positive_semidefinite
+#print axioms ckm_downMassOperator_positive_semidefinite
+#print axioms ckm_matrix_columns_orthonormal
+#print axioms ckm_matrix_biunitary
+#print axioms ckm_downMassOperator_diagonal_action
+#print axioms ckm_downMassOperator_trace
+#print axioms ckm_matrix_coordinates_reconstruct
+#print axioms ckm_matrix_coordinates_unique
+#print axioms ckm_downMassOperator_column_eigenvector
+#print axioms ckm_downMassOperator_column_eigenvector_unconditional
+
 end Uroboraeus.Physics.Spectral

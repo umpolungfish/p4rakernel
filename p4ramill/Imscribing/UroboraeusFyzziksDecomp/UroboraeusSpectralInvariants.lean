@@ -360,4 +360,30 @@ theorem pmns_neutrinoMassSquaredOperator_trace_square
     (Uroboraeus.Physics.PMNS.matrix p) mν
     (Uroboraeus.Physics.CKM.matrix_hasOrthonormalColumns p)
 
+#print axioms rowOrthonormal_matrix_identity
+#print axioms columnOrthonormal_matrix_identity
+#print axioms spectralConjugate_eq_matrixProduct
+#print axioms spectralConjugate_eq_unitaryConjugate
+#print axioms spectralConjugate_determinant
+#print axioms spectralConjugate_charpoly
+#print axioms mul_reassoc
+#print axioms spectralConjugate_square_eq
+#print axioms matrixTrace_eq_Matrix_trace
+#print axioms spectralConjugate_trace_square
+#print axioms newton_first
+#print axioms newton_second
+#print axioms newton_third
+#print axioms spectralCharacteristicPolynomial_expansion
+#print axioms spectralConjugate_charpoly_eq_spectralPolynomial
+#print axioms familyProduct_eq_explicit
+#print axioms spectralConjugate_determinant_eq_elementarySymmetricThree
+#print axioms spectralConjugate_determinant_explicit
+#print axioms spectralConjugate_trace_square_eq_secondPowerSum
+#print axioms ckm_downMassOperator_determinant
+#print axioms ckm_downMassOperator_charpoly
+#print axioms ckm_downMassOperator_trace_square
+#print axioms pmns_neutrinoMassSquaredOperator_determinant
+#print axioms pmns_neutrinoMassSquaredOperator_charpoly
+#print axioms pmns_neutrinoMassSquaredOperator_trace_square
+
 end Uroboraeus.Physics.SpectralInvariants

@@ -175,4 +175,20 @@ theorem pmns_jarlskog_zero_of_vanishing_factor
   rw [jarlskog_parameterization]
   exact Complex.ofReal_eq_zero
 
+#print matrix_coordinates_reconstruct
+#print matrix_coordinates_unique
+#print matrix_isUnitary
+#print matrix_columns_orthonormal
+#print jarlskog_parameterization
+#print neutrinoMassSquaredOperator_diagonal_action
+#print neutrinoMassSquaredOperator_trace
+#print neutrinoMassSquaredOperator_hermitian
+#print neutrinoMassSquaredOperator_positive_semidefinite
+#print neutrinoMassSquaredOperator_column_eigenvector
+#print neutrinoMassSquaredOperator_column_eigenvector_unconditional
+#print neutrinoMassSquaredOperator_jarlskog_eq_pmns
+#print pmns_massCommutatorCube_factorization
+#print pmns_trace_zero_of_chargedLepton_degeneracy
+#print pmns_jarlskog_zero_of_vanishing_factor
+
 end Uroboraeus.Physics.PMNS

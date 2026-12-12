@@ -468,4 +468,114 @@ lemma shortXS_two_xW {x y : F} (heq : y ^ 2 = x ^ 3 + a * x + b)
   rw [← hcand]
   exact xCand_eq_xW a b heq 2 (by rw [shortCurve_ψ₂_evalEval a b x y]; exact h2)
 
+/-- The pointwise `x_{n+1} + x_{n-1}` formula, rewritten with the Ward
+    `x_n - x` and `y_n` expressions. This is the algebraic certificate for the
+    sum recurrence: the left side is exactly the right side of `short_addX_sum`,
+    the right side depends only on the Ward sequence values and `x`. -/
+lemma pointwise_sum_to_xW_sum {x y xn yn : F} (W : ℤ → F) (n : ℤ)
+    (heq : y ^ 2 = x ^ 3 + a * x + b) (heqn : yn ^ 2 = xn ^ 3 + a * xn + b)
+    (hxn : xn = xW W (x := x) n)
+    (hyn : yn = W (2 * n) / (2 * (W n) ^ 4))
+    (hW2 : W 2 = 2 * y)
+    (hn : W n ≠ 0) (hn1 : W (n + 1) ≠ 0) (hn_1 : W (n - 1) ≠ 0)
+    (h2 : (2 : F) ≠ 0) :
+    4 * yn ^ 2 / (xn - x) ^ 2 - 2 * (xn ^ 2 + xn * x + x ^ 2 + a) / (xn - x) - 2 * xn - 2 * x =
+      (W (2 * n) ^ 2 + (W 2) ^ 2 * (W n) ^ 8) /
+          (2 * (W n) ^ 4 * W (n + 1) ^ 2 * W (n - 1) ^ 2) -
+        4 * x + 2 * W (n + 1) * W (n - 1) / (W n) ^ 2 := by
+  have hxnsub : xn - x = -(W (n + 1) * W (n - 1)) / (W n) ^ 2 := by
+    rw [hxn]
+    exact xW_sub_x W n
+  have hxnsub_ne : xn - x ≠ 0 := by
+    rw [hxnsub]
+    exact div_ne_zero (neg_ne_zero.mpr (mul_ne_zero hn1 hn_1)) (pow_ne_zero 2 hn)
+  have hquad : xn ^ 2 + xn * x + x ^ 2 + a = (yn ^ 2 - y ^ 2) / (xn - x) := by
+    field_simp [hxnsub_ne]
+    linear_combination heq - heqn
+  have hxnexpr : xn = x - W (n + 1) * W (n - 1) / (W n) ^ 2 := by
+    calc
+      xn = (xn - x) + x := by ring
+      _ = -(W (n + 1) * W (n - 1)) / (W n) ^ 2 + x := by rw [hxnsub]
+      _ = x - W (n + 1) * W (n - 1) / (W n) ^ 2 := by ring
+  rw [hquad, hxnexpr, hyn, hW2]
+  field_simp [hn, hn1, hn_1, h2]
+  ring_nf
+
+/-- Recover the Ward `y`-coordinate `W_{2n} / (2 W_n^4)` from the `x`-difference
+    `x_{n+1} - x_{n-1}` and `x_n - x`. The inputs are the two `xCand` identities
+    already proved, so this isolates the `y`-step. -/
+lemma yCand_eq_yW_of_xCand_diff {x y : F} (W : ℤ → F) (n : ℤ)
+    (hW0 : W 0 = 0) (hW1 : W 1 = 1) (hW2 : W 2 = 2 * y)
+    (hn : W n ≠ 0) (hn1 : W (n + 1) ≠ 0) (hn_1 : W (n - 1) ≠ 0)
+    (h2y : 2 * y ≠ 0)
+    (hdiff : xCand a b x (n + 1) - xCand a b x (n - 1) =
+        -(W (2 * n) * W 2) / (W (n + 1) ^ 2 * W (n - 1) ^ 2))
+    (hsub : xCand a b x n - x = -(W (n + 1) * W (n - 1)) / (W n) ^ 2) :
+    yCand a b x y n = W (2 * n) / (2 * (W n) ^ 4) := by
+  have htwo : (2 : F) ≠ 0 := by
+    intro h
+    apply h2y
+    rw [h]
+    simp
+  have hy : y ≠ 0 := by
+    intro h
+    apply h2y
+    rw [h]
+    simp
+  have hfour : (4 : F) ≠ 0 := by
+    intro h
+    apply htwo
+    exact mul_self_eq_zero.mp (by simpa [show (4 : F) = 2 * 2 by norm_num] using h)
+  by_cases h1 : n = 1
+  · subst n
+    simp [yCand, hW2, hW1]
+    field_simp [htwo]
+  · by_cases h0 : n = 0
+    · subst n
+      simp [yCand, hW0]
+    · rw [yCand]
+      simp only [h1, ↓reduceIte, h0]
+      rw [hdiff, hsub, hW2]
+      field_simp [hn, hn1, hn_1, h2y, hy, htwo, hfour]
+      ring_nf
+
+/-- The group-law `x_{n+1} + x_{n-1}` identity for the actual scalar-multiplication
+    `x`-coordinate, with `n•P = (x_n, y_n)`. This is the left-hand side that the
+    Ward sum certificate evaluates. -/
+lemma shortXS_sum_of_point {xn yn x y : F}
+    (hn : (shortCurve a b).toAffine.Nonsingular xn yn)
+    (h : (shortCurve a b).toAffine.Nonsingular x y)
+    (n : ℤ)
+    (hPn : n • shortP a b x y h = WeierstrassCurve.Affine.Point.some hn)
+    (hxnx : xn ≠ x) :
+    shortXS a b x y h (n + 1) + shortXS a b x y h (n - 1) =
+      4 * (xn ^ 3 + a * xn + b) / (xn - x) ^ 2 -
+        2 * (xn ^ 2 + xn * x + x ^ 2 + a) / (xn - x) - 2 * xn - 2 * x := by
+  let Ws := (shortCurve a b).toAffine
+  have hXS1 : shortXS a b x y h (n + 1) =
+      xCoord a b (WeierstrassCurve.Affine.Point.some hn + WeierstrassCurve.Affine.Point.some h) := by
+    unfold shortXS
+    rw [add_zsmul, one_zsmul, hPn, show shortP a b x y h = WeierstrassCurve.Affine.Point.some h from rfl]
+  have hXS_1 : shortXS a b x y h (n - 1) =
+      xCoord a b (WeierstrassCurve.Affine.Point.some hn - WeierstrassCurve.Affine.Point.some h) := by
+    unfold shortXS
+    rw [sub_zsmul, one_zsmul, hPn, show shortP a b x y h = WeierstrassCurve.Affine.Point.some h from rfl]
+    simp only [← sub_eq_add_neg]
+  rw [hXS1, hXS_1]
+  have hxy1 : ¬(xn = x ∧ yn = Ws.negY x y) := fun hp => hxnx hp.1
+  have hxy2 : ¬(xn = x ∧ yn = Ws.negY x (Ws.negY x y)) := fun hp => hxnx hp.1
+  rw [Affine.Point.add_some hxy1]
+  rw [show WeierstrassCurve.Affine.Point.some hn - WeierstrassCurve.Affine.Point.some h =
+      WeierstrassCurve.Affine.Point.some hn + -WeierstrassCurve.Affine.Point.some h from
+        sub_eq_add_neg _ _, Affine.Point.neg_some, Affine.Point.add_some hxy2]
+  change Ws.addX xn x (Ws.slope xn x yn y) + Ws.addX xn x (Ws.slope xn x yn (Ws.negY x y)) = _
+  have heq : y ^ 2 = x ^ 3 + a * x + b := by
+    have h1 := (Affine.equation_iff x y).mp h.1
+    simpa [shortCurve] using h1
+  have heqn : yn ^ 2 = xn ^ 3 + a * xn + b := by
+    have h1 := (Affine.equation_iff xn yn).mp hn.1
+    simpa [shortCurve] using h1
+  simpa [Ws, shortCurve, negY] using short_addX_sum a b
+    (x := x) (y := y) (xn := xn) (yn := yn) heq heqn hxnx
+
 end Imscribing.Millennium.BSDDivisionEval

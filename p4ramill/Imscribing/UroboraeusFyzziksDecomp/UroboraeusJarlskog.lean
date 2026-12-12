@@ -216,4 +216,19 @@ theorem family_doublet_basis_coordinates_unique (a b : ℂ)
   · exact h0
   · linear_combination h2
 
+#print axioms massCommutatorCubeTrace_cycle_formula
+#print axioms jarlskog_trace_factorization
+#print axioms massCommutatorCubeTrace_zero_of_up_degeneracy
+#print axioms familyCycleReverse_eq_entrywise_conjugates
+#print axioms family_singlet_doublet_reconstruction
+#print axioms family_doubletPart_sum_zero
+#print axioms family_singletPart_rotate_invariant
+#print axioms family_singletPart_reflect_invariant
+#print axioms familyCoordinateSum_rotate
+#print axioms familyCoordinateSum_reflect
+#print axioms family_doubletPart_rotate_equivariant
+#print axioms family_doubletPart_reflect_equivariant
+#print axioms family_doublet_basis_coordinates
+#print axioms family_doublet_basis_coordinates_unique
+
 end Uroboraeus.Physics.Flavor

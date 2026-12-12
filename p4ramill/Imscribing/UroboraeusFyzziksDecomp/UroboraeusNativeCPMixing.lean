@@ -223,6 +223,21 @@ theorem nativeCPWitness_forces_up_down_mass_mixing :
   rw [nativeCPTrace_at_minus_one]
   exact mul_ne_zero (by norm_num) Complex.I_ne_zero
 
+#print axioms cpDown120Channel_eq_native
+#print axioms cpDown120Channel_eq_zero_iff
+#print axioms native_cpUpMassSquared_eq
+#print axioms native_cpDownMassSquared_eq
+#print axioms cpMassCommutator_eq
+#print axioms nativeCPTrace_eq
+#print axioms nativeCPTrace_eq_zero_of_down120_zero
+#print axioms nativeCPTrace_ne_zero_of_branch_conditions
+#print axioms nativeCPTrace_at_minus_one
+#print axioms nativeCPTrace_at_minus_one_ne_zero
+#print axioms nativeCPTrace_ne_zero_forces_mass_mixing
+#print axioms cpDown120_at_minus_one_ne_zero
+#print axioms nativeCPWitness_has_down120
+#print axioms nativeCPWitness_forces_up_down_mass_mixing
+
 end NativeCPMixing
 end Physics
 end Uroboraeus
