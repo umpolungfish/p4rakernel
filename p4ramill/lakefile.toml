@@ -620,6 +620,7 @@ globs = [
   "Imscribing.Millennium.StarkPrincipalSearch",
   "Imscribing.Millennium.ClinkAlgNumThRealization",
   "Imscribing.Millennium.Stark_Resolution",
+  "Imscribing.Millennium.HilbertTwelfthByShtukaBridge",
   "Imscribing.Millennium.SIC2kOrbit",
   "Imscribing.Millennium.ShintaniBarnesAnalytic",
   "Imscribing.Millennium.ShintaniBarnesLayer3",
