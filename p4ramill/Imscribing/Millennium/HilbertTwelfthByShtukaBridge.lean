@@ -173,3 +173,261 @@ theorem pgen_2048_eq_shtukaPlectic2048 :
     Pgen 2048 (by decide) ⟨1024, rfl⟩ = SpecZShtukaBridge.shtukaPlectic2048 := rfl
 
 end Imscribing.Millennium.HilbertTwelfthUniform
+
+/-!
+## All-parity extension: every `d ≥ 4`, odd levels included
+
+`buildSpecZShtuka` needs `Even d` for exactly one field: `legsProd`. For odd
+`d` both shifts `d - 3` and `d + 1` are even, so the filtered odd-leg lists
+`negShiftLegs`/`posShiftLegs` multiply to the odd part of
+`Δ(d) = (d - 3)(d + 1)`, missing its dyadic block `2 ^ (Δ(d)).factorization 2`.
+No other field of `buildSpecZShtuka` uses parity. The builder below therefore
+allocates the full dyadic block of `Δ(d)` to the negative side: the positive
+side's legs are all odd primes, so disjointness is preserved, and the leg
+product closes over `Δ(d)` at every `d ≥ 4`. The dyadic block is empty exactly
+at even `d`, where this reduces to the even builder's legs.
+-/
+
+namespace Imscribing.Millennium.HilbertTwelfthAllParity
+
+open Imscribing.Millennium.AbsoluteShtukaTower.SpecZShtukaBridge
+open Imscribing.Millennium.AbsoluteShtukaTower
+open Imscribing.Millennium.HilbertTwelfthUniform
+open CategoryTheory
+
+/-- The dyadic block of `Δ(d)`: the prime `2` repeated with the multiplicity
+of `2` in `Δ(d)`. Empty exactly when `Δ(d)` is odd, i.e. at even `d`. -/
+def dyadicBlock (d : ℕ) : List ℕ :=
+  List.replicate ((sicDiscriminant d).factorization 2) 2
+
+theorem prod_dyadicBlock (d : ℕ) :
+    (dyadicBlock d).prod = 2 ^ (sicDiscriminant d).factorization 2 := by
+  simp [dyadicBlock]
+
+/-- The odd prime factors of `n` times its dyadic block multiply back to `n`:
+the permutation underlying this is `parity`-free, a count at every prime. -/
+theorem prod_primeFactorsList_filter_ne_two {n : ℕ} (hn : n ≠ 0) :
+    (n.primeFactorsList.filter (fun p => p ≠ 2)).prod
+      * 2 ^ n.factorization 2 = n := by
+  have hperm : List.Perm
+      ((n.primeFactorsList.filter (fun p => p ≠ 2))
+        ++ List.replicate (n.factorization 2) 2)
+      n.primeFactorsList := by
+    rw [List.perm_iff_count]
+    intro p
+    rw [List.count_append]
+    by_cases hp : p = 2
+    · subst hp
+      have h1 : (n.primeFactorsList.filter (fun p => p ≠ 2)).count 2 = 0 := by
+        rw [List.count_eq_zero]
+        simp
+      rw [h1]
+      simp [Nat.primeFactorsList_count_eq]
+    · have h1 : (n.primeFactorsList.filter (fun p => p ≠ 2)).count p
+          = n.primeFactorsList.count p := by
+        simp [List.count_filter, hp]
+      have h2 : (List.replicate (n.factorization 2) 2).count p = 0 := by
+        rw [List.count_eq_zero]
+        intro hx
+        rw [List.mem_replicate] at hx
+        exact hp hx.2
+      rw [h1, h2, add_zero]
+  have hprod := hperm.prod_eq
+  rw [List.prod_append, List.prod_replicate, Nat.prod_primeFactorsList hn] at hprod
+  exact hprod
+
+/-- No natural square lies strictly between consecutive squares `k ^ 2` and
+`(k + 1) ^ 2`. -/
+theorem no_nat_sq_between {m k b : ℕ} (h1 : k ^ 2 < m) (h2 : m < (k + 1) ^ 2) :
+    b ^ 2 ≠ m := by
+  intro hb
+  have hb1 : b ≤ k := by
+    by_contra h
+    push_neg at h
+    have hle : (k + 1) ^ 2 ≤ b ^ 2 := Nat.pow_le_pow_left h 2
+    omega
+  have hb2 : k + 1 ≤ b := by
+    by_contra h
+    push_neg at h
+    have hle : b ^ 2 ≤ k ^ 2 := Nat.pow_le_pow_left (by omega) 2
+    omega
+  omega
+
+/-- No integer square equals a natural `m` strictly between consecutive
+squares. This is the no-square input to irreducibility at concrete levels. -/
+theorem no_int_sq_eq_of_between_nat {m k : ℕ} (h1 : k ^ 2 < m)
+    (h2 : m < (k + 1) ^ 2) :
+    ¬ ∃ a : ℤ, a ^ 2 = (m : ℤ) := by
+  rintro ⟨a, ha⟩
+  have hnat : a.natAbs ^ 2 = m := by
+    have h := congrArg Int.natAbs ha
+    simpa using h
+  exact no_nat_sq_between h1 h2 hnat
+
+/-- Negative legs at every parity: the odd prime factors of `d - 3`, followed
+by the full dyadic block of `Δ(d)`. At even `d` the block is empty and this is
+`negShiftLegs d`. -/
+def negLegsAll (d : ℕ) : List ℕ :=
+  negShiftLegs d ++ dyadicBlock d
+
+/-- Positive legs at every parity: the odd prime factors of `d + 1`. -/
+def posLegsAll (d : ℕ) : List ℕ :=
+  posShiftLegs d
+
+/-- The 2-adic valuation of `Δ(d)` splits over the two shifts. -/
+theorem factorization_two_sicDiscriminant (d : ℕ) (hd : 4 ≤ d) :
+    (sicDiscriminant d).factorization 2
+      = (d - 3).factorization 2 + (d + 1).factorization 2 := by
+  have h := Nat.factorization_mul (a := d - 3) (b := d + 1) (by omega) (by omega)
+  have h2 := congrArg (fun f => f 2) h
+  simpa [sicDiscriminant] using h2
+
+/-- Leg product at every parity: odd parts multiply over the shifts and the
+dyadic block supplies exactly the missing power of `2` in `Δ(d)`. -/
+theorem legsProd_all (d : ℕ) (hd : 4 ≤ d) :
+    (negLegsAll d).prod * (posLegsAll d).prod = sicDiscriminant d := by
+  have hneg := prod_primeFactorsList_filter_ne_two (n := d - 3) (by omega)
+  have hpos := prod_primeFactorsList_filter_ne_two (n := d + 1) (by omega)
+  unfold negLegsAll posLegsAll negShiftLegs posShiftLegs at *
+  rw [List.prod_append, prod_dyadicBlock, factorization_two_sicDiscriminant d hd, pow_add]
+  calc (((d - 3).primeFactorsList.filter (fun p => p ≠ 2)).prod
+        * (2 ^ (d - 3).factorization 2 * 2 ^ (d + 1).factorization 2))
+      * ((d + 1).primeFactorsList.filter (fun p => p ≠ 2)).prod
+      = (((d - 3).primeFactorsList.filter (fun p => p ≠ 2)).prod
+          * 2 ^ (d - 3).factorization 2)
+        * (((d + 1).primeFactorsList.filter (fun p => p ≠ 2)).prod
+          * 2 ^ (d + 1).factorization 2) := by ring
+    _ = (d - 3) * (d + 1) := by rw [hneg, hpos]
+    _ = sicDiscriminant d := rfl
+
+/-- Disjointness at every parity: the dyadic block contributes only the prime
+`2`, which never occurs among the positive odd legs. -/
+theorem negLegsAll_disjoint_pos (d : ℕ) (hd : 4 ≤ d) :
+    List.Disjoint (negLegsAll d) (posLegsAll d) := by
+  intro p hp_neg hp_pos
+  unfold negLegsAll at hp_neg
+  rw [List.mem_append] at hp_neg
+  rcases hp_neg with hp1 | hp1
+  · exact neg_pos_legs_disjoint d hd hp1 hp_pos
+  · obtain ⟨-, rfl⟩ := List.mem_replicate.mp hp1
+    unfold posLegsAll posShiftLegs at hp_pos
+    rw [List.mem_filter] at hp_pos
+    simp at hp_pos
+
+/-- The plectic Spec ℤ shtuka datum at every `d ≥ 4`, with no parity
+hypothesis: the even builder with `legsProd` proved by `legsProd_all`. -/
+noncomputable def buildSpecZShtukaAllParity {d : ℕ} (hd : 4 ≤ d)
+    {E : Type*} [Field E] [CharZero E] [Algebra ℚ E]
+    (S : ConcreteStarkTowerField d E) :
+    SpecZShtukaData d E where
+  shtuka := sixteen3Shtuka
+  tower := S
+  galoisIso := clinkToStarkMulEquiv hd S
+  galoisAbelian := stark_galois_abelian S
+  negLegs := negLegsAll d
+  posLegs := posLegsAll d
+  legsDisjoint := negLegsAll_disjoint_pos d hd
+  legsProd := legsProd_all d hd
+  ksGen := unitPolyDeriv d (starkUnit S)
+  ks_eq_deriv := rfl
+  ks_sq := unitPolyDeriv_sq hd S
+  ks_galois := unitPolyDeriv_galois_equivariance S
+  epsReal := epsilonReal d
+  epsConj := epsilonConjReal d
+  productBalance := (archimedean_unit_product_formula d hd).1
+  regulatorSandwich := regulator_half_disc_sandwich d hd
+
+/-- The generic plectic Spec ℤ shtuka at level `d`, every parity. -/
+noncomputable def PgenAll (d : ℕ) (hd : 4 ≤ d)
+    [Fact (Irreducible (generalStarkPoly d))] :
+    SpecZShtukaData d (AdjoinRoot (generalStarkPoly d)) :=
+  buildSpecZShtukaAllParity hd (buildAdjoinRootStarkField d hd)
+
+/-- **Hilbert's 12th problem (real quadratic family `E_d = ℚ(√ε_d)`) at every
+`d ≥ 4` with `generalStarkPoly d` irreducible, via the shtuka bridge, both
+parities.** No parity hypothesis: the leg product is closed by
+`legsProd_all`, with the full dyadic block of `Δ(d)` carried on the negative
+side. -/
+theorem hilbert12_all_ge_four (d : ℕ) (hd : 4 ≤ d)
+    [Fact (Irreducible (generalStarkPoly d))] :
+    Hilbert12Statement d (PgenAll d hd) := by
+  unfold Hilbert12Statement
+  refine ⟨(PgenAll d hd).tower.adjoin_eq_top, (PgenAll d hd).tower.alpha_ne_zero,
+    (PgenAll d hd).tower.alpha_minpoly, (PgenAll d hd).galoisAbelian, ?_,
+    starkUnit_minpoly _, starkUnit_norm_one _, (PgenAll d hd).ks_galois.1,
+    (PgenAll d hd).ks_galois.2.1, (PgenAll d hd).ks_sq, (PgenAll d hd).legsProd,
+    (PgenAll d hd).legsDisjoint, (PgenAll d hd).productBalance,
+    (PgenAll d hd).regulatorSandwich, (PgenAll d hd).shtuka.lossless⟩
+  intro g
+  exact ⟨(PgenAll d hd).galoisIso.symm g, by simp⟩
+
+/-- The same package with irreducibility spelled out by the complete
+dichotomy: it suffices that neither `d - 3` nor `d + 1` is an integer square,
+at every `d ≥ 4` of either parity. -/
+theorem hilbert12_all_ge_four_of_no_sq (d : ℕ) (hd : 4 ≤ d)
+    (h_neg : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) - 3)
+    (h_pos : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) + 1) :
+    @Hilbert12Statement d
+      ⟨generalStarkPoly_irreducible_of_no_sq d hd h_neg h_pos⟩
+      (@PgenAll d hd
+        ⟨generalStarkPoly_irreducible_of_no_sq d hd h_neg h_pos⟩) :=
+  @hilbert12_all_ge_four d hd
+    ⟨generalStarkPoly_irreducible_of_no_sq d hd h_neg h_pos⟩
+
+/-- Irreducibility at the odd level `d = 5`: neither `2` nor `6` is a square. -/
+instance instFactIrreducibleStark5 : Fact (Irreducible (generalStarkPoly 5)) :=
+  ⟨generalStarkPoly_irreducible_of_no_sq 5 (by norm_num)
+    (by simpa using no_int_sq_eq_of_between_nat (m := 2) (k := 1) (by norm_num) (by norm_num))
+    (by simpa using no_int_sq_eq_of_between_nat (m := 6) (k := 2) (by norm_num) (by norm_num))⟩
+
+/-- Irreducibility at the odd level `d = 9`: neither `6` nor `10` is a square. -/
+instance instFactIrreducibleStark9 : Fact (Irreducible (generalStarkPoly 9)) :=
+  ⟨generalStarkPoly_irreducible_of_no_sq 9 (by norm_num)
+    (by simpa using no_int_sq_eq_of_between_nat (m := 6) (k := 2) (by norm_num) (by norm_num))
+    (by simpa using no_int_sq_eq_of_between_nat (m := 10) (k := 3) (by norm_num) (by norm_num))⟩
+
+/-- Irreducibility at the odd level `d = 11`: neither `8` nor `12` is a square. -/
+instance instFactIrreducibleStark11 : Fact (Irreducible (generalStarkPoly 11)) :=
+  ⟨generalStarkPoly_irreducible_of_no_sq 11 (by norm_num)
+    (by simpa using no_int_sq_eq_of_between_nat (m := 8) (k := 2) (by norm_num) (by norm_num))
+    (by simpa using no_int_sq_eq_of_between_nat (m := 12) (k := 3) (by norm_num) (by norm_num))⟩
+
+/-- Irreducibility at the odd level `d = 13`: neither `10` nor `14` is a square. -/
+instance instFactIrreducibleStark13 : Fact (Irreducible (generalStarkPoly 13)) :=
+  ⟨generalStarkPoly_irreducible_of_no_sq 13 (by norm_num)
+    (by simpa using no_int_sq_eq_of_between_nat (m := 10) (k := 3) (by norm_num) (by norm_num))
+    (by simpa using no_int_sq_eq_of_between_nat (m := 14) (k := 3) (by norm_num) (by norm_num))⟩
+
+/-- Irreducibility at the odd level `d = 17`: neither `14` nor `18` is a square. -/
+instance instFactIrreducibleStark17 : Fact (Irreducible (generalStarkPoly 17)) :=
+  ⟨generalStarkPoly_irreducible_of_no_sq 17 (by norm_num)
+    (by simpa using no_int_sq_eq_of_between_nat (m := 14) (k := 3) (by norm_num) (by norm_num))
+    (by simpa using no_int_sq_eq_of_between_nat (m := 18) (k := 4) (by norm_num) (by norm_num))⟩
+
+/-- The odd level `d = 5`: the full Hilbert-12 package holds, dyadic block
+`[2, 2]` on the negative side, `Δ(5) = 12`. -/
+theorem hilbert12_odd_5 :
+    Hilbert12Statement 5 (PgenAll 5 (by norm_num)) :=
+  hilbert12_all_ge_four 5 (by norm_num)
+
+/-- The odd level `d = 9`: the full package holds with `Δ(9) = 60`. -/
+theorem hilbert12_odd_9 :
+    Hilbert12Statement 9 (PgenAll 9 (by norm_num)) :=
+  hilbert12_all_ge_four 9 (by norm_num)
+
+/-- The odd level `d = 11`: the full package holds with `Δ(11) = 96`. -/
+theorem hilbert12_odd_11 :
+    Hilbert12Statement 11 (PgenAll 11 (by norm_num)) :=
+  hilbert12_all_ge_four 11 (by norm_num)
+
+/-- The odd level `d = 13`: the full package holds with `Δ(13) = 140`. -/
+theorem hilbert12_odd_13 :
+    Hilbert12Statement 13 (PgenAll 13 (by norm_num)) :=
+  hilbert12_all_ge_four 13 (by norm_num)
+
+/-- The odd level `d = 17`: the full package holds with `Δ(17) = 252`. -/
+theorem hilbert12_odd_17 :
+    Hilbert12Statement 17 (PgenAll 17 (by norm_num)) :=
+  hilbert12_all_ge_four 17 (by norm_num)
+
+end Imscribing.Millennium.HilbertTwelfthAllParity
