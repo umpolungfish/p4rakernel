@@ -431,3 +431,760 @@ theorem hilbert12_odd_17 :
   hilbert12_all_ge_four 17 (by norm_num)
 
 end Imscribing.Millennium.HilbertTwelfthAllParity
+
+/-!
+## Degenerate quadratic levels: the square cases
+
+When `d - 3` or `d + 1` is an integer square, `generalStarkPoly d` is
+reducible (the tower file's `reducible_generalStarkPoly_of_neg_sq` /
+`_of_pos_sq`) and no biquadratic `ConcreteStarkTowerField` exists. The
+tower field at such a level is genuinely quadratic: `α` satisfies the
+factor quadratic `α² - aα - 1 = 0` (neg case, `a² = d - 3`) or
+`α² - aα + 1 = 0` (pos case, `a² = d + 1`), the quartic identity
+`α⁴ - (d - 1)α² + 1 = 0` still holds because the quartic is the product of
+the two factor quadratics, and the Galois group collapses from `V₄` to the
+order-two group `{1, conjugation}`. This section builds that degenerate
+package, so every `d ≥ 4` of either case now carries its Hilbert-12 data:
+irreducible levels by `hilbert12_all_ge_four`, square levels here.
+-/
+
+namespace Imscribing.Millennium.HilbertTwelfthDegenerate
+
+open Imscribing.Millennium.AbsoluteShtukaTower.SpecZShtukaBridge
+open Imscribing.Millennium.AbsoluteShtukaTower
+open Imscribing.Millennium.HilbertTwelfthAllParity
+open CategoryTheory
+open Polynomial
+
+/-- The negative-case factor quadratic `X² - aX - 1` (for `a² = d - 3`). -/
+noncomputable def quadNegPoly (a : ℚ) : ℚ[X] :=
+  X ^ 2 - C a * X - 1
+
+/-- The positive-case factor quadratic `X² - aX + 1` (for `a² = d + 1`). -/
+noncomputable def quadPosPoly (a : ℚ) : ℚ[X] :=
+  X ^ 2 - C a * X + 1
+
+theorem natDegree_quadNegPoly (a : ℚ) : (quadNegPoly a).natDegree = 2 := by
+  unfold quadNegPoly
+  compute_degree!
+
+theorem natDegree_quadPosPoly (a : ℚ) : (quadPosPoly a).natDegree = 2 := by
+  unfold quadPosPoly
+  compute_degree!
+
+theorem monic_quadNegPoly (a : ℚ) : (quadNegPoly a).Monic := by
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, natDegree_quadNegPoly]
+  simp only [quadNegPoly, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one]
+  norm_num
+
+theorem monic_quadPosPoly (a : ℚ) : (quadPosPoly a).Monic := by
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, natDegree_quadPosPoly]
+  simp only [quadPosPoly, coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X, coeff_one]
+  norm_num
+
+/-- No integer square equals `b² + 4` for `b ≥ 1`: it lies strictly between
+`b²` and `(b + 2)²` with no square in between. -/
+theorem not_int_sq_add_four {b : ℤ} (hb : 1 ≤ b) :
+    ¬ ∃ r : ℤ, r ^ 2 = b ^ 2 + 4 := by
+  rintro ⟨r, hr⟩
+  have h1 : b < |r| := by
+    by_contra h
+    push_neg at h
+    have hle : |r| ^ 2 ≤ b ^ 2 := pow_le_pow_left₀ (abs_nonneg r) h 2
+    rw [sq_abs] at hle
+    omega
+  have h2 : |r| < b + 2 := by
+    by_contra h
+    push_neg at h
+    have hle : (b + 2) ^ 2 ≤ |r| ^ 2 := pow_le_pow_left₀ (by omega) h 2
+    rw [sq_abs] at hle
+    nlinarith
+  rcases abs_cases r with ⟨hra, hr0⟩ | ⟨hra, hr0⟩
+  · rw [hra] at h1 h2
+    have hr1 : r = b + 1 := by omega
+    rw [hr1] at hr
+    ring_nf at hr
+    omega
+  · rw [hra] at h1 h2
+    have hr1 : r = -(b + 1) := by omega
+    rw [hr1] at hr
+    ring_nf at hr
+    omega
+
+/-- No integer square equals `b² - 4` for `b ≥ 3`: it lies strictly between
+`(b - 1)²` and `b²` with no square in between. -/
+theorem not_int_sq_sub_four {b : ℤ} (hb : 3 ≤ b) :
+    ¬ ∃ r : ℤ, r ^ 2 = b ^ 2 - 4 := by
+  rintro ⟨r, hr⟩
+  have h1 : b - 1 < |r| := by
+    by_contra h
+    push_neg at h
+    have hle : |r| ^ 2 ≤ (b - 1) ^ 2 :=
+      pow_le_pow_left₀ (abs_nonneg r) h 2
+    rw [sq_abs] at hle
+    nlinarith
+  have h2 : |r| < b := by
+    by_contra h
+    push_neg at h
+    have hle : b ^ 2 ≤ |r| ^ 2 := pow_le_pow_left₀ (by omega) h 2
+    rw [sq_abs] at hle
+    omega
+  rcases abs_cases r with ⟨hra, hr0⟩ | ⟨hra, hr0⟩
+  · rw [hra] at h1 h2
+    omega
+  · rw [hra] at h1 h2
+    omega
+
+/-- The unified factor quadratic `X² - aX + c` over `ℚ`: `c = -1` is the
+negative square case, `c = +1` the positive square case. -/
+noncomputable def quadPoly (a c : ℚ) : ℚ[X] :=
+  X ^ 2 - C a * X + C c
+
+theorem quadPoly_neg_eq (a : ℚ) : quadPoly a (-1) = quadNegPoly a := by
+  simp only [quadPoly, quadNegPoly, map_neg, map_one]
+  ring
+
+theorem quadPoly_pos_eq (a : ℚ) : quadPoly a 1 = quadPosPoly a := by
+  simp [quadPoly, quadPosPoly]
+
+theorem natDegree_quadPoly (a c : ℚ) : (quadPoly a c).natDegree = 2 := by
+  unfold quadPoly
+  compute_degree!
+
+theorem monic_quadPoly (a c : ℚ) : (quadPoly a c).Monic := by
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, natDegree_quadPoly]
+  simp only [quadPoly, coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X,
+    coeff_C]
+  norm_num
+
+theorem coeff0_quadPoly (a c : ℚ) : (quadPoly a c).coeff 0 = c := by
+  simp only [quadPoly, coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X,
+    coeff_C]
+  norm_num
+
+theorem coeff1_quadPoly (a c : ℚ) : (quadPoly a c).coeff 1 = -a := by
+  simp only [quadPoly, coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul, coeff_X,
+    coeff_C]
+  norm_num
+
+/-- A monic quadratic over `ℚ` is irreducible as soon as its discriminant
+`a² - 4c` is not a rational square: reducibility would exhibit rational roots
+`c₁, c₂` with `(c₁ - c₂)² = a² - 4c`. -/
+theorem irreducible_quadPoly_of_not_sq {a c : ℚ}
+    (h : ¬ IsSquare (a ^ 2 - 4 * c)) : Irreducible (quadPoly a c) := by
+  by_contra hred
+  obtain ⟨c₁, c₂, h0, h1⟩ :=
+    ((monic_quadPoly a c).not_irreducible_iff_exists_add_mul_eq_coeff
+      (natDegree_quadPoly a c)).mp hred
+  rw [coeff0_quadPoly] at h0
+  rw [coeff1_quadPoly] at h1
+  apply h
+  refine ⟨c₁ - c₂, ?_⟩
+  have hsq : (c₁ - c₂) ^ 2 = a ^ 2 - 4 * c := by
+    calc (c₁ - c₂) ^ 2 = (-a) ^ 2 - 4 * c := by rw [h0, h1]; ring
+      _ = a ^ 2 - 4 * c := by ring
+  rw [← hsq]; ring
+
+/-- `b² + 4` (`b ≥ 1`) is not a rational square, since a rational square root
+would descend to a natural square root and then to an integer square. -/
+theorem not_isSquare_rat_add_four {b : ℤ} (hb : 1 ≤ b) :
+    ¬ IsSquare ((b : ℚ) ^ 2 + 4) := by
+  intro h
+  have hcast : ((b.natAbs ^ 2 + 4 : ℕ) : ℚ) = (b : ℚ) ^ 2 + 4 := by
+    have hna : ((b.natAbs : ℚ)) ^ 2 = (b : ℚ) ^ 2 := by simp [sq_abs]
+    push_cast
+    exact congrArg (· + 4) hna
+  have hnat : IsSquare (b.natAbs ^ 2 + 4 : ℕ) := by
+    rw [← Rat.isSquare_natCast_iff, hcast]; exact h
+  obtain ⟨r, hr⟩ := hnat
+  apply not_int_sq_add_four hb
+  refine ⟨(r : ℤ), ?_⟩
+  have hzi : ((b.natAbs ^ 2 + 4 : ℕ) : ℤ) = (r : ℤ) * (r : ℤ) := by
+    rw [hr]; push_cast; ring
+  push_cast at hzi
+  rw [sq_abs] at hzi
+  rw [sq]; exact hzi.symm
+
+/-- `b² - 4` (`b ≥ 3`) is not a rational square, by the same descent. -/
+theorem not_isSquare_rat_sub_four {b : ℤ} (hb : 3 ≤ b) :
+    ¬ IsSquare ((b : ℚ) ^ 2 - 4) := by
+  intro h
+  have hbabs : 3 ≤ b.natAbs := by
+    have h3 : (3 : ℤ) ≤ (b.natAbs : ℤ) := by
+      rw [Int.cast_natAbs, abs_of_nonneg (by omega)]; exact hb
+    exact_mod_cast h3
+  have hcast : ((b.natAbs ^ 2 - 4 : ℕ) : ℚ) = (b : ℚ) ^ 2 - 4 := by
+    have hna : ((b.natAbs : ℚ)) ^ 2 = (b : ℚ) ^ 2 := by simp [sq_abs]
+    rw [Nat.cast_sub (by nlinarith : 4 ≤ b.natAbs ^ 2)]
+    push_cast
+    exact congrArg (· - 4) hna
+  have hnat : IsSquare (b.natAbs ^ 2 - 4 : ℕ) := by
+    rw [← Rat.isSquare_natCast_iff, hcast]; exact h
+  obtain ⟨r, hr⟩ := hnat
+  apply not_int_sq_sub_four hb
+  refine ⟨(r : ℤ), ?_⟩
+  have hzi : ((b.natAbs ^ 2 - 4 : ℕ) : ℤ) = (r : ℤ) * (r : ℤ) := by
+    rw [hr]; push_cast; ring
+  rw [Nat.cast_sub (by nlinarith : 4 ≤ b.natAbs ^ 2)] at hzi
+  push_cast at hzi
+  rw [sq_abs] at hzi
+  rw [sq]; exact hzi.symm
+
+/-- Irreducibility of the negative-case factor quadratic at a nonzero
+integer level `a` (`a² = d - 3`): its discriminant `a² + 4` is never a
+rational square. -/
+theorem irreducible_quadNegPoly_of_int_ne_zero {a : ℤ} (ha : a ≠ 0) :
+    Irreducible (quadNegPoly (a : ℚ)) := by
+  have hna : ¬ IsSquare (((a : ℚ)) ^ 2 - 4 * (-1)) := by
+    have h := not_isSquare_rat_add_four (b := |a|)
+      (by have := abs_pos.mpr ha; omega)
+    rw [Int.cast_abs, sq_abs] at h
+    convert h using 2; ring
+  have hirr := irreducible_quadPoly_of_not_sq (a := (a : ℚ)) (c := -1) hna
+  rwa [quadPoly_neg_eq] at hirr
+
+/-- Irreducibility of the positive-case factor quadratic when `a² = d + 1`,
+`d ≥ 4`, so `|a| ≥ 3`: its discriminant `a² - 4` is never a rational square. -/
+theorem irreducible_quadPosPoly_of_pos_sq {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) + 1) :
+    Irreducible (quadPosPoly (a : ℚ)) := by
+  have habs : 3 ≤ |a| := by
+    by_contra h
+    push_neg at h
+    have hle : |a| ^ 2 ≤ 4 := by
+      have : |a| ≤ 2 := by omega
+      calc |a| ^ 2 ≤ 2 ^ 2 := pow_le_pow_left₀ (abs_nonneg a) this 2
+        _ = 4 := by norm_num
+    rw [sq_abs] at hle
+    omega
+  have hna : ¬ IsSquare (((a : ℚ)) ^ 2 - 4 * 1) := by
+    have h := not_isSquare_rat_sub_four (b := |a|) habs
+    rw [Int.cast_abs, sq_abs] at h
+    convert h using 2; ring
+  have hirr := irreducible_quadPoly_of_not_sq (a := (a : ℚ)) (c := 1) hna
+  rwa [quadPoly_pos_eq] at hirr
+
+/-- Degenerate quadratic Stark tower field: `E = ℚ(α)` with
+`α² - aα + c = 0`, one conjugation involution `sigma` sending `α` to the
+other root `a - α`. At square levels the tower has no `σF`; the Galois group
+is the order-two group `{1, sigma}`. -/
+structure QuadraticStarkTowerField (a c : ℚ) (E : Type*) [Field E] [Algebra ℚ E] where
+  alpha : E
+  alpha_ne_zero : alpha ≠ 0
+  alpha_quad : alpha ^ 2 - (algebraMap ℚ E a) * alpha + (algebraMap ℚ E c) = 0
+  adjoin_eq_top : Algebra.adjoin ℚ ({alpha} : Set E) = ⊤
+  sigma : E ≃ₐ[ℚ] E
+  sigma_alpha : sigma alpha = (algebraMap ℚ E a) - alpha
+
+theorem aeval_quadPoly {a c : ℚ} {E : Type*} [CommRing E] [Algebra ℚ E] (x : E) :
+    aeval x (quadPoly a c)
+      = x ^ 2 - (algebraMap ℚ E a) * x + (algebraMap ℚ E c) := by
+  simp [quadPoly]
+
+/-- The explicit `AdjoinRoot` quadratic tower field of the factor quadratic. -/
+noncomputable def buildQuadraticAdjoinRootTower (a c : ℚ) (hc : c ≠ 0)
+    [Fact (Irreducible (quadPoly a c))] :
+    QuadraticStarkTowerField a c (AdjoinRoot (quadPoly a c)) := by
+  let α : AdjoinRoot (quadPoly a c) := AdjoinRoot.root (quadPoly a c)
+  have h0 : aeval α (quadPoly a c) = 0 := by
+    change aeval (AdjoinRoot.root (quadPoly a c)) (quadPoly a c) = 0
+    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  have hroot : α ^ 2 - (algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) * α
+      + (algebraMap ℚ (AdjoinRoot (quadPoly a c)) c) = 0 := by
+    rwa [aeval_quadPoly] at h0
+  have ha0 : α ≠ 0 := by
+    intro h
+    rw [h] at hroot
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
+      sub_zero, zero_add] at hroot
+    have hinj := RingHom.injective (algebraMap ℚ (AdjoinRoot (quadPoly a c)))
+    exact hc (hinj (by rw [hroot, map_zero]))
+  have h_aeval : aeval ((algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α)
+      (quadPoly a c) = 0 := by
+    rw [aeval_quadPoly]
+    linear_combination hroot
+  have h_ofId : (↑(Algebra.ofId ℚ (AdjoinRoot (quadPoly a c))) :
+      ℚ →+* AdjoinRoot (quadPoly a c)) =
+      algebraMap ℚ (AdjoinRoot (quadPoly a c)) := by
+    first
+    | (ext r; rfl)
+    | (ext r; simp [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply])
+  have h_eval : eval₂ (↑(Algebra.ofId ℚ (AdjoinRoot (quadPoly a c))))
+      ((algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α) (quadPoly a c) = 0 := by
+    rw [h_ofId, ← Polynomial.aeval_def]
+    exact h_aeval
+  let hom : AdjoinRoot (quadPoly a c) →ₐ[ℚ] AdjoinRoot (quadPoly a c) :=
+    AdjoinRoot.liftAlgHom (quadPoly a c)
+      (Algebra.ofId ℚ (AdjoinRoot (quadPoly a c)))
+      ((algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α) h_eval
+  have hSS : hom.comp hom = AlgHom.id ℚ (AdjoinRoot (quadPoly a c)) := by
+    apply AdjoinRoot.algHom_ext
+    have h1 : hom (AdjoinRoot.root (quadPoly a c))
+        = (algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α :=
+      AdjoinRoot.liftAlgHom_root (quadPoly a c) _
+        ((algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α) h_eval
+    change hom (hom (AdjoinRoot.root (quadPoly a c))) = α
+    rw [h1, map_sub, AlgHom.commutes, h1]
+    abel
+  exact
+    { alpha := α
+      alpha_ne_zero := ha0
+      alpha_quad := hroot
+      adjoin_eq_top := AdjoinRoot.adjoinRoot_eq_top
+      sigma := AlgEquiv.ofAlgHom hom hom hSS hSS
+      sigma_alpha := by
+        change hom (AdjoinRoot.root (quadPoly a c))
+          = (algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α
+        exact AdjoinRoot.liftAlgHom_root (quadPoly a c) _
+          ((algebraMap ℚ (AdjoinRoot (quadPoly a c)) a) - α) h_eval }
+
+/-- Two `ℚ`-algebra automorphisms of a quadratic Stark tower agreeing on
+`alpha` are identical. -/
+theorem quadAlgEquiv_ext {a c : ℚ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField a c E) {g h : E ≃ₐ[ℚ] E}
+    (h_eq : g S.alpha = h S.alpha) : g = h := by
+  ext x
+  have hx : x ∈ Algebra.adjoin ℚ ({S.alpha} : Set E) := by
+    rw [S.adjoin_eq_top]; trivial
+  refine Algebra.adjoin_induction ?_ ?_ ?_ ?_ hx
+  · intro y hy; rw [Set.mem_singleton_iff] at hy; subst hy; exact h_eq
+  · intro r; simp [AlgEquiv.commutes]
+  · intro u v _ _ hu hv; simp [hu, hv]
+  · intro u v _ _ hu hv; simp [hu, hv]
+
+/-- The conjugation is an involution. -/
+theorem quad_sigma_involution {a c : ℚ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField a c E) :
+    S.sigma.trans S.sigma = AlgEquiv.refl := by
+  apply quadAlgEquiv_ext S
+  change S.sigma (S.sigma S.alpha) = S.alpha
+  rw [S.sigma_alpha, map_sub, AlgEquiv.commutes, S.sigma_alpha]
+  abel
+
+/-- Galois classification at a degenerate level: every `ℚ`-automorphism is
+the identity or the conjugation, since `g(α)` is a root of the quadratic and
+hence is `α` or `a - α`. -/
+theorem quad_galois_classification {a c : ℚ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField a c E) (g : E ≃ₐ[ℚ] E) :
+    g = AlgEquiv.refl ∨ g = S.sigma := by
+  have hroot : (g S.alpha) ^ 2 - (algebraMap ℚ E a) * (g S.alpha)
+      + (algebraMap ℚ E c) = 0 := by
+    calc (g S.alpha) ^ 2 - (algebraMap ℚ E a) * (g S.alpha)
+          + (algebraMap ℚ E c)
+        = g (S.alpha ^ 2 - (algebraMap ℚ E a) * S.alpha
+            + (algebraMap ℚ E c)) := by
+          simp [map_sub, map_add, map_mul, map_pow, AlgEquiv.commutes]
+      _ = g 0 := by rw [S.alpha_quad]
+      _ = 0 := map_zero g
+  have hfac : (g S.alpha - S.alpha)
+      * (g S.alpha - ((algebraMap ℚ E a) - S.alpha)) = 0 := by
+    calc (g S.alpha - S.alpha)
+          * (g S.alpha - ((algebraMap ℚ E a) - S.alpha))
+        = ((g S.alpha) ^ 2 - (algebraMap ℚ E a) * (g S.alpha)
+            + (algebraMap ℚ E c))
+          - (S.alpha ^ 2 - (algebraMap ℚ E a) * S.alpha
+            + (algebraMap ℚ E c)) := by ring
+      _ = 0 := by rw [hroot, S.alpha_quad]; simp
+  rcases mul_eq_zero.mp hfac with h | h
+  · left
+    apply quadAlgEquiv_ext S
+    exact sub_eq_zero.mp h
+  · right
+    apply quadAlgEquiv_ext S
+    rw [S.sigma_alpha]
+    exact sub_eq_zero.mp h
+
+/-- The Galois group of a quadratic Stark tower is abelian: it has at most
+two elements. -/
+theorem quad_galois_abelian {a c : ℚ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField a c E) (g h : E ≃ₐ[ℚ] E) :
+    g.trans h = h.trans g := by
+  rcases quad_galois_classification S g with rfl | rfl <;>
+    rcases quad_galois_classification S h with rfl | rfl <;>
+    ext x <;> simp
+
+/-- The Stark unit `ε = α²` in a quadratic Stark tower. -/
+def quadStarkUnit {a c : ℚ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField a c E) : E :=
+  S.alpha ^ 2
+
+/-- The two roots multiply to `c`: `α (a - α) = c`. -/
+theorem quad_alpha_mul_conj {a c : ℚ} {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField a c E) :
+    S.alpha * ((algebraMap ℚ E a) - S.alpha) = algebraMap ℚ E c := by
+  linear_combination -S.alpha_quad
+
+/-- Norm one of the Stark unit when `c² = 1`: `ε · σ(ε) = (α(a - α))² = c² = 1`. -/
+theorem quadStarkUnit_norm_one {a c : ℚ} (hc : c ^ 2 = 1)
+    {E : Type*} [Field E] [Algebra ℚ E] (S : QuadraticStarkTowerField a c E) :
+    quadStarkUnit S * S.sigma (quadStarkUnit S) = 1 := by
+  unfold quadStarkUnit
+  rw [map_pow, S.sigma_alpha]
+  calc S.alpha ^ 2 * ((algebraMap ℚ E a) - S.alpha) ^ 2
+      = (S.alpha * ((algebraMap ℚ E a) - S.alpha)) ^ 2 := by ring
+    _ = (algebraMap ℚ E c) ^ 2 := by rw [quad_alpha_mul_conj]
+    _ = 1 := by rw [← map_pow, hc]; simp
+
+/-- The Kodaira-Spencer generator squares to the discriminant `Δ(d)` from
+the Pell equation alone: `(2T - (d - 1))² = (d - 1)² - 4`. -/
+theorem quad_ks_sq {d : ℕ} (hd : 4 ≤ d) {E : Type*} [Field E] [Algebra ℚ E]
+    {T : E} (hPell : T ^ 2 - ((d : E) - 1) * T + 1 = 0) :
+    (unitPolyDeriv d T) ^ 2 = ((sicDiscriminant d : ℕ) : E) := by
+  have hdisc : ((sicDiscriminant d : ℕ) : E) = ((d : E) - 1) ^ 2 - 4 := by
+    have hZ := sicDiscriminant_eq_sq_sub_four d hd
+    have h := congrArg (Int.cast : ℤ → E) hZ
+    push_cast at h
+    exact h
+  unfold unitPolyDeriv
+  rw [hdisc]
+  linear_combination 4 * hPell
+
+/-- Sign law of the Kodaira-Spencer generator under conjugation:
+`σ(2ε - (d - 1)) = -(2ε - (d - 1))`, since `σ(ε) = ε⁻¹` and
+`ε + ε⁻¹ = d - 1` by the Pell equation. -/
+theorem quad_ks_galois {d : ℕ} {a c : ℚ} (hc : c ^ 2 = 1)
+    {E : Type*} [Field E] [Algebra ℚ E] (S : QuadraticStarkTowerField a c E)
+    (hPell : (quadStarkUnit S) ^ 2 - ((d : E) - 1) * (quadStarkUnit S) + 1 = 0) :
+    S.sigma (unitPolyDeriv d (quadStarkUnit S))
+      = -unitPolyDeriv d (quadStarkUnit S) := by
+  have hT0 : quadStarkUnit S ≠ 0 := pow_ne_zero 2 S.alpha_ne_zero
+  have h2 : S.alpha ^ 2 * ((algebraMap ℚ E a) - S.alpha) ^ 2 = 1 := by
+    calc S.alpha ^ 2 * ((algebraMap ℚ E a) - S.alpha) ^ 2
+        = (S.alpha * ((algebraMap ℚ E a) - S.alpha)) ^ 2 := by ring
+      _ = (algebraMap ℚ E c) ^ 2 := by rw [quad_alpha_mul_conj]
+      _ = 1 := by rw [← map_pow, hc]; simp
+  have hsigT : S.sigma (quadStarkUnit S) = (quadStarkUnit S)⁻¹ := by
+    unfold quadStarkUnit
+    rw [map_pow, S.sigma_alpha]
+    exact eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact h2)
+  have hsum : quadStarkUnit S + S.sigma (quadStarkUnit S) = (d : E) - 1 := by
+    rw [hsigT]
+    apply mul_left_cancel₀ hT0
+    calc quadStarkUnit S * (quadStarkUnit S + (quadStarkUnit S)⁻¹)
+        = (quadStarkUnit S) ^ 2 + 1 := by
+          rw [mul_add, mul_inv_cancel₀ hT0]; ring
+      _ = quadStarkUnit S * ((d : E) - 1) := by linear_combination hPell
+  have h2sig : S.sigma (2 : E) = 2 := map_ofNat S.sigma 2
+  have hdsig : S.sigma ((d : E) - 1) = (d : E) - 1 := by
+    rw [map_sub, map_natCast, map_one]
+  unfold unitPolyDeriv
+  rw [map_sub, map_mul, h2sig, hdsig]
+  linear_combination 2 * hsum
+
+/-- The quartic identity at a negative square level (`a² = d - 3`): `α`
+satisfies `α² - aα - 1 = 0`, and the quartic is the product of the two
+factor quadratics, so `α⁴ - (d - 1)α² + 1 = 0` and the Pell equation for
+`ε = α²` hold. -/
+theorem quad_quartic_of_neg_sq {d : ℕ} {a : ℤ} (ha : a ^ 2 = (d : ℤ) - 3)
+    {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField (a : ℚ) (-1) E) :
+    S.alpha ^ 4 - ((d : E) - 1) * S.alpha ^ 2 + 1 = 0 ∧
+    (quadStarkUnit S) ^ 2 - ((d : E) - 1) * (quadStarkUnit S) + 1 = 0 := by
+  have hquad : S.alpha ^ 2 - (algebraMap ℚ E (a : ℚ)) * S.alpha - 1 = 0 := by
+    have h := S.alpha_quad
+    simp only [map_neg, map_one] at h
+    linear_combination h
+  have hcast : ((d : E) - 1) = (algebraMap ℚ E (a : ℚ)) ^ 2 + 2 := by
+    have haq : ((a : ℚ)) ^ 2 = (d : ℚ) - 3 := by exact_mod_cast ha
+    have h := congrArg (algebraMap ℚ E) haq
+    simp only [map_pow, map_sub, map_natCast, map_ofNat] at h
+    linear_combination -h
+  constructor
+  · rw [hcast]
+    linear_combination
+      (S.alpha ^ 2 + (algebraMap ℚ E (a : ℚ)) * S.alpha - 1) * hquad
+  · unfold quadStarkUnit
+    rw [hcast]
+    linear_combination
+      (S.alpha ^ 2 + (algebraMap ℚ E (a : ℚ)) * S.alpha - 1) * hquad
+
+/-- The quartic identity at a positive square level (`a² = d + 1`): `α`
+satisfies `α² - aα + 1 = 0`, and again the quartic is the product of the
+two factor quadratics. -/
+theorem quad_quartic_of_pos_sq {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) + 1)
+    {E : Type*} [Field E] [Algebra ℚ E]
+    (S : QuadraticStarkTowerField (a : ℚ) 1 E) :
+    S.alpha ^ 4 - ((d : E) - 1) * S.alpha ^ 2 + 1 = 0 ∧
+    (quadStarkUnit S) ^ 2 - ((d : E) - 1) * (quadStarkUnit S) + 1 = 0 := by
+  have hquad : S.alpha ^ 2 - (algebraMap ℚ E (a : ℚ)) * S.alpha + 1 = 0 := by
+    have h := S.alpha_quad
+    simp only [map_one] at h
+    linear_combination h
+  have hcast : ((d : E) - 1) = (algebraMap ℚ E (a : ℚ)) ^ 2 - 2 := by
+    have haq : ((a : ℚ)) ^ 2 = (d : ℚ) + 1 := by exact_mod_cast ha
+    have h := congrArg (algebraMap ℚ E) haq
+    simp only [map_pow, map_add, map_natCast, map_ofNat, map_one] at h
+    linear_combination -h
+  constructor
+  · rw [hcast]
+    linear_combination
+      (S.alpha ^ 2 + (algebraMap ℚ E (a : ℚ)) * S.alpha + 1) * hquad
+  · unfold quadStarkUnit
+    rw [hcast]
+    linear_combination
+      (S.alpha ^ 2 + (algebraMap ℚ E (a : ℚ)) * S.alpha + 1) * hquad
+
+/-- Plectic Spec ℤ shtuka interface at a degenerate quadratic level:
+the `SpecZShtukaData` fields with the `V₄` Galois cover replaced by the
+single conjugation involution of the quadratic tower. -/
+structure QuadSpecZData (d : ℕ) (a c : ℚ) (E : Type*) [Field E] [Algebra ℚ E] where
+  shtuka : TrilatticeShtuka Type
+  tower : QuadraticStarkTowerField a c E
+  negLegs : List ℕ
+  posLegs : List ℕ
+  legsDisjoint : List.Disjoint negLegs posLegs
+  legsProd : negLegs.prod * posLegs.prod = sicDiscriminant d
+  ksGen : E
+  ks_eq_deriv : ksGen = unitPolyDeriv d (quadStarkUnit tower)
+  ks_sq : ksGen ^ 2 = (sicDiscriminant d : E)
+  ks_galois : tower.sigma ksGen = -ksGen
+  epsReal : ℝ
+  epsConj : ℝ
+  productBalance : Real.log epsReal + Real.log epsConj = 0
+  regulatorSandwich :
+    Real.log (Real.sqrt (sicDiscriminant d)) < Real.log epsReal ∧
+    Real.log epsReal < Real.log ((d : ℝ) - 1)
+
+/-- The degenerate plectic datum from a quadratic Stark tower field whose
+Stark unit satisfies the Pell equation at level `d`, with `c² = 1`. -/
+noncomputable def buildQuadSpecZShtuka {d : ℕ} (hd : 4 ≤ d) {a c : ℚ} (hc2 : c ^ 2 = 1)
+    {E : Type*} [Field E] [Algebra ℚ E] (S : QuadraticStarkTowerField a c E)
+    (hPell : (quadStarkUnit S) ^ 2 - ((d : E) - 1) * (quadStarkUnit S) + 1 = 0) :
+    QuadSpecZData d a c E where
+  shtuka := sixteen3Shtuka
+  tower := S
+  negLegs := negLegsAll d
+  posLegs := posLegsAll d
+  legsDisjoint := negLegsAll_disjoint_pos d hd
+  legsProd := legsProd_all d hd
+  ksGen := unitPolyDeriv d (quadStarkUnit S)
+  ks_eq_deriv := rfl
+  ks_sq := quad_ks_sq hd hPell
+  ks_galois := quad_ks_galois hc2 S hPell
+  epsReal := epsilonReal d
+  epsConj := epsilonConjReal d
+  productBalance := (archimedean_unit_product_formula d hd).1
+  regulatorSandwich := regulator_half_disc_sandwich d hd
+
+/-- The Hilbert-12 package at a degenerate level, read off a
+`QuadSpecZData` datum `P`: generation by one generator satisfying its
+factor quadratic and the quartic, abelian order-two Galois group
+(classified, not merely covered), explicit Stark unit of norm one, the
+Kodaira-Spencer generator squaring to `Δ(d)` with the conjugation sign
+law, disjoint conductor legs with product `Δ(d)`, Archimedean balance
+inside the regulator sandwich, and losslessness of the trilattice shtuka. -/
+def Hilbert12DegenerateStatement (d : ℕ) (a c : ℚ) {E : Type*} [Field E]
+    [Algebra ℚ E] (P : QuadSpecZData d a c E) : Prop :=
+  Algebra.adjoin ℚ ({P.tower.alpha} : Set E) = ⊤ ∧
+  P.tower.alpha ≠ 0 ∧
+  P.tower.alpha ^ 2 - (algebraMap ℚ E a) * P.tower.alpha
+    + (algebraMap ℚ E c) = 0 ∧
+  P.tower.alpha ^ 4 - ((d : E) - 1) * P.tower.alpha ^ 2 + 1 = 0 ∧
+  (∀ g h : E ≃ₐ[ℚ] E, g.trans h = h.trans g) ∧
+  (∀ g : E ≃ₐ[ℚ] E, g = AlgEquiv.refl ∨ g = P.tower.sigma) ∧
+  (quadStarkUnit P.tower) ^ 2 - ((d : E) - 1) * (quadStarkUnit P.tower) + 1 = 0 ∧
+  quadStarkUnit P.tower * P.tower.sigma (quadStarkUnit P.tower) = 1 ∧
+  P.tower.sigma P.ksGen = -P.ksGen ∧
+  P.ksGen ^ 2 = ((sicDiscriminant d : ℕ) : E) ∧
+  P.negLegs.prod * P.posLegs.prod = sicDiscriminant d ∧
+  List.Disjoint P.negLegs P.posLegs ∧
+  Real.log P.epsReal + Real.log P.epsConj = 0 ∧
+  (Real.log (Real.sqrt (sicDiscriminant d : ℝ)) < Real.log P.epsReal ∧
+   Real.log P.epsReal < Real.log ((d : ℝ) - 1)) ∧
+  P.shtuka.comul ≫ P.shtuka.mul = 𝟙 P.shtuka.carrier
+
+/-- At a negative square level `a² = d - 3` with `d ≥ 4`, the square root
+`a` is nonzero. -/
+theorem quadNeg_ne_zero {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) - 3) : a ≠ 0 := by
+  intro h
+  rw [h] at ha
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at ha
+  have hdZ : (4 : ℤ) ≤ (d : ℤ) := by exact_mod_cast hd
+  omega
+
+/-- The irreducibility `Fact` at a negative square level, as a term usable
+inside binders. -/
+theorem factQuadNeg {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) - 3) :
+    Fact (Irreducible (quadPoly (a : ℚ) (-1))) :=
+  ⟨by rw [quadPoly_neg_eq]; exact irreducible_quadNegPoly_of_int_ne_zero (quadNeg_ne_zero hd ha)⟩
+
+/-- The irreducibility `Fact` at a positive square level, as a term usable
+inside binders. -/
+theorem factQuadPos {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) + 1) :
+    Fact (Irreducible (quadPoly (a : ℚ) 1)) :=
+  ⟨by rw [quadPoly_pos_eq]; exact irreducible_quadPosPoly_of_pos_sq hd ha⟩
+
+/-- The explicit degenerate datum at a negative square level `a² = d - 3`,
+over the `AdjoinRoot` quadratic tower field of `X² - aX - 1`. -/
+noncomputable def PdegNeg {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) - 3)
+    [Fact (Irreducible (quadPoly (a : ℚ) (-1)))] :
+    QuadSpecZData d (a : ℚ) (-1) (AdjoinRoot (quadPoly (a : ℚ) (-1))) := by
+  let S := buildQuadraticAdjoinRootTower (a : ℚ) (-1) (by norm_num)
+  exact buildQuadSpecZShtuka hd (by norm_num) S (quad_quartic_of_neg_sq ha S).2
+
+/-- The explicit degenerate datum at a positive square level `a² = d + 1`,
+over the `AdjoinRoot` quadratic tower field of `X² - aX + 1`. -/
+noncomputable def PdegPos {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) + 1)
+    [Fact (Irreducible (quadPoly (a : ℚ) 1))] :
+    QuadSpecZData d (a : ℚ) 1 (AdjoinRoot (quadPoly (a : ℚ) 1)) := by
+  let S := buildQuadraticAdjoinRootTower (a : ℚ) 1 (by norm_num)
+  exact buildQuadSpecZShtuka hd (by norm_num) S (quad_quartic_of_pos_sq hd ha S).2
+
+/-- **Hilbert's 12th problem at a negative square level** (`a² = d - 3`),
+via the shtuka bridge in its degenerate quadratic form. -/
+theorem hilbert12_of_neg_sq {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) - 3)
+    [Fact (Irreducible (quadPoly (a : ℚ) (-1)))] :
+    Hilbert12DegenerateStatement d (a : ℚ) (-1) (PdegNeg hd ha) := by
+  refine ⟨(PdegNeg hd ha).tower.adjoin_eq_top, (PdegNeg hd ha).tower.alpha_ne_zero,
+    (PdegNeg hd ha).tower.alpha_quad, (quad_quartic_of_neg_sq ha (PdegNeg hd ha).tower).1,
+    quad_galois_abelian (PdegNeg hd ha).tower,
+    fun g => quad_galois_classification (PdegNeg hd ha).tower g,
+    (quad_quartic_of_neg_sq ha (PdegNeg hd ha).tower).2,
+    quadStarkUnit_norm_one (by norm_num) (PdegNeg hd ha).tower, (PdegNeg hd ha).ks_galois,
+    (PdegNeg hd ha).ks_sq, (PdegNeg hd ha).legsProd, (PdegNeg hd ha).legsDisjoint,
+    (PdegNeg hd ha).productBalance, (PdegNeg hd ha).regulatorSandwich,
+    (PdegNeg hd ha).shtuka.lossless⟩
+
+/-- **Hilbert's 12th problem at a positive square level** (`a² = d + 1`),
+via the shtuka bridge in its degenerate quadratic form. -/
+theorem hilbert12_of_pos_sq {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) + 1)
+    [Fact (Irreducible (quadPoly (a : ℚ) 1))] :
+    Hilbert12DegenerateStatement d (a : ℚ) 1 (PdegPos hd ha) := by
+  refine ⟨(PdegPos hd ha).tower.adjoin_eq_top, (PdegPos hd ha).tower.alpha_ne_zero,
+    (PdegPos hd ha).tower.alpha_quad, (quad_quartic_of_pos_sq hd ha (PdegPos hd ha).tower).1,
+    quad_galois_abelian (PdegPos hd ha).tower,
+    fun g => quad_galois_classification (PdegPos hd ha).tower g,
+    (quad_quartic_of_pos_sq hd ha (PdegPos hd ha).tower).2,
+    quadStarkUnit_norm_one (by norm_num) (PdegPos hd ha).tower, (PdegPos hd ha).ks_galois,
+    (PdegPos hd ha).ks_sq, (PdegPos hd ha).legsProd, (PdegPos hd ha).legsDisjoint,
+    (PdegPos hd ha).productBalance, (PdegPos hd ha).regulatorSandwich,
+    (PdegPos hd ha).shtuka.lossless⟩
+
+instance instFactIrreducibleQuadNeg1 :
+    Fact (Irreducible (quadPoly ((1 : ℤ) : ℚ) (-1))) :=
+  ⟨by rw [quadPoly_neg_eq]; exact irreducible_quadNegPoly_of_int_ne_zero (by norm_num)⟩
+
+instance instFactIrreducibleQuadNeg2 :
+    Fact (Irreducible (quadPoly ((2 : ℤ) : ℚ) (-1))) :=
+  ⟨by rw [quadPoly_neg_eq]; exact irreducible_quadNegPoly_of_int_ne_zero (by norm_num)⟩
+
+instance instFactIrreducibleQuadNeg3 :
+    Fact (Irreducible (quadPoly ((3 : ℤ) : ℚ) (-1))) :=
+  ⟨by rw [quadPoly_neg_eq]; exact irreducible_quadNegPoly_of_int_ne_zero (by norm_num)⟩
+
+instance instFactIrreducibleQuadNeg4 :
+    Fact (Irreducible (quadPoly ((4 : ℤ) : ℚ) (-1))) :=
+  ⟨by rw [quadPoly_neg_eq]; exact irreducible_quadNegPoly_of_int_ne_zero (by norm_num)⟩
+
+instance instFactIrreducibleQuadPos3 :
+    Fact (Irreducible (quadPoly ((3 : ℤ) : ℚ) 1)) :=
+  ⟨by rw [quadPoly_pos_eq]; exact irreducible_quadPosPoly_of_pos_sq (d := 8) (a := (3 : ℤ)) (by norm_num) (by norm_num)⟩
+
+instance instFactIrreducibleQuadPos4 :
+    Fact (Irreducible (quadPoly ((4 : ℤ) : ℚ) 1)) :=
+  ⟨by rw [quadPoly_pos_eq]; exact irreducible_quadPosPoly_of_pos_sq (d := 15) (a := (4 : ℤ)) (by norm_num) (by norm_num)⟩
+
+instance instFactIrreducibleQuadPos5 :
+    Fact (Irreducible (quadPoly ((5 : ℤ) : ℚ) 1)) :=
+  ⟨by rw [quadPoly_pos_eq]; exact irreducible_quadPosPoly_of_pos_sq (d := 24) (a := (5 : ℤ)) (by norm_num) (by norm_num)⟩
+
+/-- The negative square level `d = 4` (`a = 1`, `Δ(4) = 5`): the full
+degenerate Hilbert-12 package holds. -/
+theorem hilbert12_d4 :
+    Hilbert12DegenerateStatement 4 (((1 : ℤ) : ℚ)) (-1)
+      (PdegNeg (by norm_num) (show (1 : ℤ) ^ 2 = ((4 : ℕ) : ℤ) - 3 by norm_num)) :=
+  hilbert12_of_neg_sq (by norm_num) (by norm_num)
+
+/-- The negative square level `d = 7` (`a = 2`, `Δ(7) = 24`). -/
+theorem hilbert12_d7 :
+    Hilbert12DegenerateStatement 7 (((2 : ℤ) : ℚ)) (-1)
+      (PdegNeg (by norm_num) (show (2 : ℤ) ^ 2 = ((7 : ℕ) : ℤ) - 3 by norm_num)) :=
+  hilbert12_of_neg_sq (by norm_num) (by norm_num)
+
+/-- The negative square level `d = 12` (`a = 3`, `Δ(12) = 117`). The tower
+field here is genuinely quadratic; the full degree-288 ray class field at
+`d = 12` is not claimed by this package. -/
+theorem hilbert12_d12 :
+    Hilbert12DegenerateStatement 12 (((3 : ℤ) : ℚ)) (-1)
+      (PdegNeg (by norm_num) (show (3 : ℤ) ^ 2 = ((12 : ℕ) : ℤ) - 3 by norm_num)) :=
+  hilbert12_of_neg_sq (by norm_num) (by norm_num)
+
+/-- The negative square level `d = 19` (`a = 4`, `Δ(19) = 320`). -/
+theorem hilbert12_d19 :
+    Hilbert12DegenerateStatement 19 (((4 : ℤ) : ℚ)) (-1)
+      (PdegNeg (by norm_num) (show (4 : ℤ) ^ 2 = ((19 : ℕ) : ℤ) - 3 by norm_num)) :=
+  hilbert12_of_neg_sq (by norm_num) (by norm_num)
+
+/-- The positive square level `d = 8` (`a = 3`, `Δ(8) = 35`). -/
+theorem hilbert12_d8 :
+    Hilbert12DegenerateStatement 8 (((3 : ℤ) : ℚ)) 1
+      (PdegPos (by norm_num) (show (3 : ℤ) ^ 2 = ((8 : ℕ) : ℤ) + 1 by norm_num)) :=
+  hilbert12_of_pos_sq (by norm_num) (by norm_num)
+
+/-- The positive square level `d = 15` (`a = 4`, `Δ(15) = 192`). -/
+theorem hilbert12_d15 :
+    Hilbert12DegenerateStatement 15 (((4 : ℤ) : ℚ)) 1
+      (PdegPos (by norm_num) (show (4 : ℤ) ^ 2 = ((15 : ℕ) : ℤ) + 1 by norm_num)) :=
+  hilbert12_of_pos_sq (by norm_num) (by norm_num)
+
+/-- The positive square level `d = 24` (`a = 5`, `Δ(24) = 525`). -/
+theorem hilbert12_d24 :
+    Hilbert12DegenerateStatement 24 (((5 : ℤ) : ℚ)) 1
+      (PdegPos (by norm_num) (show (5 : ℤ) ^ 2 = ((24 : ℕ) : ℤ) + 1 by norm_num)) :=
+  hilbert12_of_pos_sq (by norm_num) (by norm_num)
+
+/-- The negative degenerate package, with the irreducibility `Fact` as an
+explicit instance binder so the package type is well formed under binders. -/
+theorem degeneratePackageNeg {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) - 3)
+    [Fact (Irreducible (quadPoly (a : ℚ) (-1)))] :
+    Hilbert12DegenerateStatement d (a : ℚ) (-1) (PdegNeg hd ha) :=
+  hilbert12_of_neg_sq hd ha
+
+/-- The positive degenerate package, with the irreducibility `Fact` as an
+explicit instance binder so the package type is well formed under binders. -/
+theorem degeneratePackagePos {d : ℕ} (hd : 4 ≤ d) {a : ℤ}
+    (ha : a ^ 2 = (d : ℤ) + 1)
+    [Fact (Irreducible (quadPoly (a : ℚ) 1))] :
+    Hilbert12DegenerateStatement d (a : ℚ) 1 (PdegPos hd ha) :=
+  hilbert12_of_pos_sq hd ha
+
+/-- **Complete classification at every `d ≥ 4`:** either `generalStarkPoly d`
+is irreducible and the biquadratic package `hilbert12_all_ge_four` holds, or
+`d - 3` is an integer square and the negative degenerate package holds, or
+`d + 1` is an integer square and the positive degenerate package holds. The
+dichotomy is the tower file's `generalStarkPoly_irreducible_iff`: at square
+levels no `ConcreteStarkTowerField` exists, and the quadratic tower above
+is the tower field. -/
+theorem hilbert12_all_cases (d : ℕ) (hd : 4 ≤ d) :
+    (∃ h : Irreducible (generalStarkPoly d),
+      @Imscribing.Millennium.HilbertTwelfthUniform.Hilbert12Statement d ⟨h⟩
+        (@PgenAll d hd ⟨h⟩)) ∨
+    (∃ (a : ℤ) (ha : a ^ 2 = (d : ℤ) - 3),
+      @Hilbert12DegenerateStatement d (a : ℚ) (-1)
+        (AdjoinRoot (quadPoly (a : ℚ) (-1)))
+        (@AdjoinRoot.instField ℚ inferInstance (quadPoly (a : ℚ) (-1)) (factQuadNeg hd ha)) _
+        (@PdegNeg d hd a ha (factQuadNeg hd ha))) ∨
+    (∃ (a : ℤ) (ha : a ^ 2 = (d : ℤ) + 1),
+      @Hilbert12DegenerateStatement d (a : ℚ) 1
+        (AdjoinRoot (quadPoly (a : ℚ) 1))
+        (@AdjoinRoot.instField ℚ inferInstance (quadPoly (a : ℚ) 1) (factQuadPos hd ha)) _
+        (@PdegPos d hd a ha (factQuadPos hd ha))) := by
+  by_cases hneg : ∃ a : ℤ, a ^ 2 = (d : ℤ) - 3
+  · obtain ⟨a, ha⟩ := hneg
+    exact Or.inr (Or.inl ⟨a, ha, @degeneratePackageNeg d hd a ha (factQuadNeg hd ha)⟩)
+  by_cases hpos : ∃ a : ℤ, a ^ 2 = (d : ℤ) + 1
+  · obtain ⟨a, ha⟩ := hpos
+    exact Or.inr (Or.inr ⟨a, ha, @degeneratePackagePos d hd a ha (factQuadPos hd ha)⟩)
+  · exact Or.inl ⟨generalStarkPoly_irreducible_of_no_sq d hd hneg hpos,
+      hilbert12_all_ge_four_of_no_sq d hd hneg hpos⟩
+
+end Imscribing.Millennium.HilbertTwelfthDegenerate
