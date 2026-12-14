@@ -58,4 +58,12 @@ theorem dark_energy_summary : darkEnergyDensity = 1
   ⟨de_density_value, de_phi_c, de_density_eq_reference, de_reference_one,
     de_floor_zero, de_stitch⟩
 
+#print axioms de_density_value
+#print axioms de_phi_c
+#print axioms de_density_eq_reference
+#print axioms de_reference_one
+#print axioms de_floor_zero
+#print axioms de_stitch
+#print axioms dark_energy_summary
+
 end Uroboraeus.Physics.DarkEnergy

@@ -90,6 +90,15 @@ theorem chiral_many_body_magnet_summary :
     cmm_moat_cross, cmm_infinite_ext, cmm_stitch_3, cmm_infinite_stitch,
     cmm_reference_one⟩
 
+#print axioms cmm_value
+#print axioms cmm_pos
+#print axioms cmm_floor_zero
+#print axioms cmm_reference_one
+#print axioms cmm_eternal_fixedpoint
+#print axioms cmm_moat_cross
+#print axioms cmm_infinite_ext
+#print axioms cmm_stitch_3
+#print axioms cmm_infinite_stitch
 #print axioms chiral_many_body_magnet_summary
 
 end Uroboraeus.Physics.ChiralManyBodyMagnet

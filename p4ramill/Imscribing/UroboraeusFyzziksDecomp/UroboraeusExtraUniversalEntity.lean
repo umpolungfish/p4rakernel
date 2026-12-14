@@ -60,6 +60,12 @@ theorem extrauniversal_entity_summary :
   ⟨eu_value, eu_pos, eu_seqax, eu_floor_zero, eu_infinite_ext,
     eu_reference_one⟩
 
+#print axioms eu_value
+#print axioms eu_pos
+#print axioms eu_floor_zero
+#print axioms eu_reference_one
+#print axioms eu_seqax
+#print axioms eu_infinite_ext
 #print axioms extrauniversal_entity_summary
 
 end Uroboraeus.Physics.ExtraUniversalEntity

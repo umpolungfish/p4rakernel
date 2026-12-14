@@ -55,4 +55,11 @@ theorem dark_matter_summary : referenceMassSq 1 = 1
   ⟨dm_reference_one, dm_floor_zero, dm_bridge_exist, dm_bridge_commutator,
     dm_stitch⟩
 
+#print axioms dm_reference_one
+#print axioms dm_floor_zero
+#print axioms dm_bridge_exist
+#print axioms dm_bridge_commutator
+#print axioms dm_stitch
+#print axioms dark_matter_summary
+
 end Uroboraeus.Physics.DarkMatter

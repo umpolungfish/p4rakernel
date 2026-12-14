@@ -131,6 +131,18 @@ theorem holographic_boundary_summary :
     hb_floor_zero, hb_bridge_comm, hb_infinite_stitch,
     hb_moat_bridge_type, hb_reference_one⟩
 
+#print axioms hb_value
+#print axioms hb_pos
+#print axioms hb_floor_zero
+#print axioms hb_reference_one
+#print axioms hb_holographic_state
+#print axioms hb_holobound
+#print axioms hb_broadcast_transcendence
+#print axioms hb_phi_c
+#print axioms hb_eternal_fixedpoint
+#print axioms hb_bridge_comm
+#print axioms hb_infinite_stitch
+#print axioms hb_moat_bridge_type
 #print axioms holographic_boundary_summary
 
 end Uroboraeus.Physics.HolographicBoundary

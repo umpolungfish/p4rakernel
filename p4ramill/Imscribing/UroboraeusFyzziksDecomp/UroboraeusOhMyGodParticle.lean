@@ -85,6 +85,13 @@ theorem oh_my_god_particle_summary : ohMyGodScale = 1
   ⟨omgp_value, omgp_pos, omgp_floor_zero, omgp_moat_cross,
     omgp_bridge_commutator, omgp_stitch, omgp_reference_one⟩
 
+#print axioms omgp_value
+#print axioms omgp_pos
+#print axioms omgp_floor_zero
+#print axioms omgp_reference_one
+#print axioms omgp_moat_cross
+#print axioms omgp_bridge_commutator
+#print axioms omgp_stitch
 #print axioms oh_my_god_particle_summary
 
 end Uroboraeus.Physics.OhMyGodParticle

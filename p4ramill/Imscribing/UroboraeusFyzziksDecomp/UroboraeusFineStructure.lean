@@ -122,4 +122,20 @@ theorem fine_structure_summary : fineStructureConstant = 1 / 137
     fs_bridge_commutator, fs_bridge_exist, fs_infinite_stitch,
     fs_moat_bridge_type⟩
 
+#print axioms fs_value
+#print axioms fs_pos
+#print axioms fs_below_one
+#print axioms fs_floor_zero
+#print axioms fs_holographic
+#print axioms fs_holobound
+#print axioms fs_broadcast
+#print axioms fs_eternal_fixedpoint
+#print axioms fs_below_electron
+#print axioms fs_bridge_commutator
+#print axioms fs_bridge_exist
+#print axioms fs_infinite_ext
+#print axioms fs_infinite_stitch
+#print axioms fs_moat_bridge_type
+#print axioms fine_structure_summary
+
 end Uroboraeus.Physics.FineStructure
