@@ -1,0 +1,3 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusNeutronBaryon
+
+#print axioms Uroboraeus.Physics.NeutronBaryon.neutron_baryon_summary

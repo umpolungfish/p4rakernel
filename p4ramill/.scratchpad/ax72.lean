@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusPlanck
+#print axioms Uroboraeus.Physics.Planck.planck_summary

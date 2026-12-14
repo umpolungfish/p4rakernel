@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusStrangeQuark
+#print axioms Uroboraeus.Physics.StrangeQuark.strange_quark_summary

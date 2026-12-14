@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusElectronGGen
+#print axioms Uroboraeus.Physics.ElectronGGen.electron_g_gen_summary

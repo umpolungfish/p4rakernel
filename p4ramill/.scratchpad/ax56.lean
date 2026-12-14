@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusZBoson
+#print axioms Uroboraeus.Physics.ZBoson.z_boson_summary

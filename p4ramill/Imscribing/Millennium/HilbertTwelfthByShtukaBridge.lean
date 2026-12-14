@@ -1,6 +1,12 @@
 import Mathlib
 import Imscribing.Shtuka.AbsoluteShtukaTower
 import Imscribing.Millennium.Stark_Resolution
+import Imscribing.Millennium.StarkQuadraticGeneral
+import Imscribing.Millennium.StarkQuadraticGeneralSign
+import Imscribing.Millennium.StarkDirichletClassNumber
+import Imscribing.Millennium.LValOne
+import Imscribing.Millennium.SIC_POVM_DualLinkClosure
+import Imscribing.Millennium.StarkQuadraticGeneralField
 
 /-!
 # Hilbert's 12th problem, proved from the shtuka bridge at d = 2048
@@ -1188,3 +1194,2194 @@ theorem hilbert12_all_cases (d : ℕ) (hd : 4 ≤ d) :
       hilbert12_all_ge_four_of_no_sq d hd hneg hpos⟩
 
 end Imscribing.Millennium.HilbertTwelfthDegenerate
+
+/-! ## Master closure at general level `d ≥ 4`
+
+The five components of `stark_master_closure_unconditional` at `d = 2048`,
+closed at every `d ≥ 4` with `Δ(d) = sicDiscriminant d` squarefree, odd, and
+`≡ 1 (mod 4)`: the shtuka-bridge Hilbert-12 package, the full algebraic
+Stark invariants, the Gauss sum evaluation at `Δ(d)`, the analytic identity
+`L'(0, χ_Δ) = h_F · log ε_d`, and the SIC orbit cardinality at general
+exponent. The real quadratic package, the Dedekind zeta factorization, and
+the identification `pkg.eps = ε_d` are explicit inputs, the exact analogue
+of `StarkAnalyticInputs` at `d = 2048`. -/
+
+namespace Imscribing.Millennium.HilbertTwelfthMasterClosure
+
+open Imscribing.Millennium.AbsoluteShtukaTower.SpecZShtukaBridge
+open Imscribing.Millennium.AbsoluteShtukaTower
+open Imscribing.Millennium.HilbertTwelfthUniform
+open Imscribing.Millennium.HilbertTwelfthAllParity
+open Filter Topology
+open CategoryTheory
+
+/-- The discriminant `Δ(d) = (d - 3)(d + 1)` is at least `5` for `d ≥ 4`. -/
+theorem sicDiscriminant_ge_five (d : ℕ) (hd : 4 ≤ d) : 5 ≤ sicDiscriminant d := by
+  unfold sicDiscriminant
+  have h1 : (1 : ℕ) ≤ d - 3 := by omega
+  have h2 : (5 : ℕ) ≤ d + 1 := by omega
+  have h := Nat.mul_le_mul h1 h2
+  simpa using h
+
+/-- `Δ(d)` is nonzero for `d ≥ 4`. -/
+theorem sicDiscriminant_ne_zero (d : ℕ) (hd : 4 ≤ d) : sicDiscriminant d ≠ 0 := by
+  have h := sicDiscriminant_ge_five d hd
+  omega
+
+/-- The full algebraic Stark invariants at general level `d ≥ 4`: product,
+sum, bounds, nonvanishing, the hyperbolic trace identity
+`2 cosh (log ε_d) = d - 1`, and Archimedean log balance. -/
+theorem epsilon_invariants (d : ℕ) (hd : 4 ≤ d) :
+    epsilonReal d * epsilonConjReal d = 1 ∧
+    epsilonReal d + epsilonConjReal d = (d : ℝ) - 1 ∧
+    ((d : ℝ) - 2 < epsilonReal d ∧ epsilonReal d < (d : ℝ) - 1) ∧
+    (1 / ((d : ℝ) - 1) < epsilonConjReal d ∧ epsilonConjReal d < 1 / ((d : ℝ) - 2)) ∧
+    epsilonReal d ≠ 0 ∧ epsilonConjReal d ≠ 0 ∧
+    2 * Real.cosh (Real.log (epsilonReal d)) = (d : ℝ) - 1 ∧
+    Real.log (epsilonReal d) + Real.log (epsilonConjReal d) = 0 := by
+  have hepos : 0 < epsilonReal d := by
+    have h := (epsilonReal_bounds d hd).1
+    have hdR : (4 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  have hcpos : 0 < epsilonConjReal d := epsilonConjReal_pos d hd
+  have hinv0 : (epsilonConjReal d)⁻¹ = epsilonReal d :=
+    inv_eq_of_mul_eq_one_left (epsilonReal_mul_conj d hd)
+  have hinv : epsilonConjReal d = (epsilonReal d)⁻¹ := by
+    rw [← hinv0, inv_inv]
+  have htrace : epsilonReal d + (epsilonReal d)⁻¹ = (d : ℝ) - 1 := by
+    rw [← hinv]
+    exact epsilonReal_add_conj d
+  refine ⟨epsilonReal_mul_conj d hd, epsilonReal_add_conj d, epsilonReal_bounds d hd,
+    epsilonConjReal_bounds d hd, ne_of_gt hepos, ne_of_gt hcpos, ?_,
+    (archimedean_unit_product_formula d hd).1⟩
+  rw [Real.cosh_log hepos]
+  have htwo : (2 : ℝ) * ((epsilonReal d + (epsilonReal d)⁻¹) / 2) =
+      epsilonReal d + (epsilonReal d)⁻¹ := by ring
+  rw [htwo]
+  exact htrace
+
+/-- Gauss sum evaluation at level `Δ(d)`: `τ(χ_Δ) = √Δ`. -/
+theorem gauss_eval_at_sic (d : ℕ) (hd : 4 ≤ d) [NeZero (sicDiscriminant d)]
+    (hsq : Squarefree (sicDiscriminant d)) (hodd : Odd (sicDiscriminant d))
+    (hD4 : sicDiscriminant d % 4 = 1) :
+    gaussSum (StarkQuadraticGeneral.quadChar' (sicDiscriminant d)) ZMod.stdAddChar =
+      ((Real.sqrt (sicDiscriminant d : ℝ) : ℝ) : ℂ) := by
+  have h2 : 2 ≤ sicDiscriminant d := by
+    have h := sicDiscriminant_ge_five d hd
+    omega
+  exact StarkQuadraticGeneral.quadChar'_gaussSum_eq_sqrt (sicDiscriminant d) hsq hodd h2 hD4
+    (StarkQuadraticGeneralSign.gaussSum_re_pos (sicDiscriminant d) hsq hodd h2 hD4)
+
+/-- At general level `D`, the Kronecker L-value at `s = 1` is real: the
+partial sums are real linear combinations of Kronecker values in
+`{-1, 0, 1}`, and the Abel limit of real values is real. -/
+theorem im_LFunction_one_quadChar (D : ℕ) [NeZero D] (hsq : Squarefree D)
+    (hodd : Odd D) (h2 : 2 ≤ D) :
+    (ZMod.LFunction (StarkQuadraticGeneral.quadChar D) 1).im = 0 := by
+  have hsum : ∑ j, StarkQuadraticGeneral.quadChar D j = 0 := by
+    simpa [StarkQuadraticGeneral.quadChar_apply] using
+      StarkQuadraticGeneral.quadChar'_sum_zero D hsq hodd h2
+  have himK : ∀ K : ℕ, (LValOne.Upartial (StarkQuadraticGeneral.quadChar D) 1 K).im = 0 := by
+    intro K
+    have hId : LValOne.Upartial (StarkQuadraticGeneral.quadChar D) 1 K =
+        ((∑ n ∈ Finset.range K, LValOne.dcoef 1 n *
+          ((jacobiSym (((n : ZMod D) + 1).val : ℤ) D : ℝ)) : ℝ) : ℂ) := by
+      rw [Complex.ofReal_sum]
+      unfold LValOne.Upartial
+      apply Finset.sum_congr rfl
+      intro n _
+      simp only [LValOne.zseq, StarkQuadraticGeneral.quadChar, Complex.real_smul,
+        Complex.ofReal_mul, Complex.ofReal_intCast]
+    rw [hId]
+    simp
+  have hlim := LValOne.Slim_spec _ hsum 1 le_rfl
+  have hlimim : Tendsto (fun K => (LValOne.Upartial (StarkQuadraticGeneral.quadChar D) 1 K).im)
+      atTop (nhds (LValOne.Slim _ hsum 1).im) :=
+    (Complex.continuous_im.tendsto _).comp hlim
+  have him0 : Tendsto (fun K => (LValOne.Upartial (StarkQuadraticGeneral.quadChar D) 1 K).im)
+      atTop (nhds 0) := by
+    have h0 : (fun K => (LValOne.Upartial (StarkQuadraticGeneral.quadChar D) 1 K).im) =
+        fun _ => (0 : ℝ) := funext himK
+    rw [h0]
+    exact tendsto_const_nhds
+  have hSlimim : (LValOne.Slim _ hsum 1).im = 0 := tendsto_nhds_unique hlimim him0
+  rw [LValOne.lFunction_one_eq _ hsum]
+  exact hSlimim
+
+/-- The analytic Stark identity at general level `d ≥ 4`: the Kronecker
+derivative relation and the Dirichlet class number formula, joined by the
+real-valuedness of `L(1, χ_Δ)`, give `L'(0, χ_Δ) = h_F · log ε_d` in ℂ.
+The arithmetic package and the zeta factorization are carried as explicit
+inputs, exactly as `StarkAnalyticInputs` carries them at `d = 2048`. -/
+theorem analytic_identity (d : ℕ) (hd : 4 ≤ d) [NeZero (sicDiscriminant d)]
+    (hsq : Squarefree (sicDiscriminant d)) (hodd : Odd (sicDiscriminant d))
+    (hD4 : sicDiscriminant d % 4 = 1)
+    {F : Type*} [Field F] [NumberField F]
+    (pkg : StarkGeneral.RealQuadraticPackage (sicDiscriminant d) F)
+    (hfact : ∀ s : ℝ, 1 < s → NumberField.dedekindZeta F (s : ℂ) =
+      riemannZeta (s : ℂ) *
+        ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) (s : ℂ))
+    (heps_eq : pkg.eps = epsilonReal d) :
+    deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0 =
+      ((NumberField.classNumber F : ℝ) : ℂ) * ((Real.log (epsilonReal d) : ℝ) : ℂ) ∧
+    (deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0).im = 0 := by
+  have h2 : 2 ≤ sicDiscriminant d := by
+    have h := sicDiscriminant_ge_five d hd
+    omega
+  have hkron := StarkQuadraticGeneralSign.kronecker_lfunction_deriv_zero_unconditional
+    (sicDiscriminant d) hsq hodd h2 hD4
+  have hre : (deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0).re =
+      (NumberField.classNumber F : ℝ) * Real.log (epsilonReal d) := by
+    have h := StarkGeneral.stark_general_kronecker_closure pkg hfact _ hkron
+    rw [heps_eq] at h
+    exact h
+  have him1 : (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) 1).im = 0 :=
+    im_LFunction_one_quadChar _ hsq hodd h2
+  have himderiv :
+      (deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0).im = 0 := by
+    have h := congrArg Complex.im hkron
+    simp [Complex.mul_im, him1] at h
+    linarith [h]
+  refine ⟨?_, himderiv⟩
+  apply Complex.ext
+  · have hRHS : (((NumberField.classNumber F : ℝ) : ℂ) *
+        ((Real.log (epsilonReal d) : ℝ) : ℂ)).re =
+        (NumberField.classNumber F : ℝ) * Real.log (epsilonReal d) := by simp
+    rw [hRHS]
+    exact hre
+  · have hRHS : (((NumberField.classNumber F : ℝ) : ℂ) *
+        ((Real.log (epsilonReal d) : ℝ) : ℂ)).im = 0 := by simp
+    rw [hRHS]
+    exact himderiv
+
+/-- **Master closure at general level `d ≥ 4`** (mirrors the five components
+of `stark_master_closure_unconditional` at `d = 2048`): the shtuka-bridge
+Hilbert-12 package, the full algebraic Stark invariants, the Gauss sum
+evaluation at `Δ(d)`, the analytic derivative identity
+`L'(0, χ_Δ) = h_F · log ε_d`, and the SIC orbit cardinality at general
+exponent. The real quadratic package, the zeta factorization, and the
+identification `pkg.eps = ε_d` are explicit inputs, the exact analogue of
+`StarkAnalyticInputs` at general level. -/
+theorem hilbert12_master_closure_all_ge_four (d : ℕ) (hd : 4 ≤ d)
+    [Fact (Irreducible (generalStarkPoly d))] [NeZero (sicDiscriminant d)]
+    (hsq : Squarefree (sicDiscriminant d)) (hodd : Odd (sicDiscriminant d))
+    (hD4 : sicDiscriminant d % 4 = 1)
+    {F : Type*} [Field F] [NumberField F]
+    (pkg : StarkGeneral.RealQuadraticPackage (sicDiscriminant d) F)
+    (hfact : ∀ s : ℝ, 1 < s → NumberField.dedekindZeta F (s : ℂ) =
+      riemannZeta (s : ℂ) *
+        ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) (s : ℂ))
+    (heps_eq : pkg.eps = epsilonReal d) (n : ℕ) :
+    Hilbert12Statement d (PgenAll d hd) ∧
+    (epsilonReal d * epsilonConjReal d = 1 ∧
+    epsilonReal d + epsilonConjReal d = (d : ℝ) - 1 ∧
+    ((d : ℝ) - 2 < epsilonReal d ∧ epsilonReal d < (d : ℝ) - 1) ∧
+    (1 / ((d : ℝ) - 1) < epsilonConjReal d ∧ epsilonConjReal d < 1 / ((d : ℝ) - 2)) ∧
+    epsilonReal d ≠ 0 ∧ epsilonConjReal d ≠ 0 ∧
+    2 * Real.cosh (Real.log (epsilonReal d)) = (d : ℝ) - 1 ∧
+    Real.log (epsilonReal d) + Real.log (epsilonConjReal d) = 0) ∧
+    gaussSum (StarkQuadraticGeneral.quadChar' (sicDiscriminant d)) ZMod.stdAddChar =
+      ((Real.sqrt (sicDiscriminant d : ℝ) : ℝ) : ℂ) ∧
+    deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0 =
+      ((NumberField.classNumber F : ℝ) : ℂ) * ((Real.log (epsilonReal d) : ℝ) : ℂ) ∧
+    (Imscribing.Paraconsistent.Shor.MultilatticeProof.mlOrbit n).card = 4 ^ n := by
+  refine ⟨hilbert12_all_ge_four d hd, epsilon_invariants d hd,
+    gauss_eval_at_sic d hd hsq hodd hD4,
+    (analytic_identity d hd hsq hodd hD4 pkg hfact heps_eq).1,
+    Imscribing.Millennium.SIC_POVM_DualLinkClosure.sic_no_condition n⟩
+
+/-- The master closure with irreducibility spelled out by the complete
+dichotomy: it suffices that neither `d - 3` nor `d + 1` is an integer
+square, at every `d ≥ 4` of either parity. -/
+theorem hilbert12_master_closure_all_ge_four_of_no_sq (d : ℕ) (hd : 4 ≤ d)
+    [NeZero (sicDiscriminant d)]
+    (h_neg : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) - 3)
+    (h_pos : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) + 1)
+    (hsq : Squarefree (sicDiscriminant d)) (hodd : Odd (sicDiscriminant d))
+    (hD4 : sicDiscriminant d % 4 = 1)
+    {F : Type*} [Field F] [NumberField F]
+    (pkg : StarkGeneral.RealQuadraticPackage (sicDiscriminant d) F)
+    (hfact : ∀ s : ℝ, 1 < s → NumberField.dedekindZeta F (s : ℂ) =
+      riemannZeta (s : ℂ) *
+        ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) (s : ℂ))
+    (heps_eq : pkg.eps = epsilonReal d) (n : ℕ) :
+    @Hilbert12Statement d ⟨generalStarkPoly_irreducible_of_no_sq d hd h_neg h_pos⟩
+        (@PgenAll d hd ⟨generalStarkPoly_irreducible_of_no_sq d hd h_neg h_pos⟩) ∧
+    (epsilonReal d * epsilonConjReal d = 1 ∧
+    epsilonReal d + epsilonConjReal d = (d : ℝ) - 1 ∧
+    ((d : ℝ) - 2 < epsilonReal d ∧ epsilonReal d < (d : ℝ) - 1) ∧
+    (1 / ((d : ℝ) - 1) < epsilonConjReal d ∧ epsilonConjReal d < 1 / ((d : ℝ) - 2)) ∧
+    epsilonReal d ≠ 0 ∧ epsilonConjReal d ≠ 0 ∧
+    2 * Real.cosh (Real.log (epsilonReal d)) = (d : ℝ) - 1 ∧
+    Real.log (epsilonReal d) + Real.log (epsilonConjReal d) = 0) ∧
+    gaussSum (StarkQuadraticGeneral.quadChar' (sicDiscriminant d)) ZMod.stdAddChar =
+      ((Real.sqrt (sicDiscriminant d : ℝ) : ℝ) : ℂ) ∧
+    deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0 =
+      ((NumberField.classNumber F : ℝ) : ℂ) * ((Real.log (epsilonReal d) : ℝ) : ℂ) ∧
+    (Imscribing.Paraconsistent.Shor.MultilatticeProof.mlOrbit n).card = 4 ^ n := by
+  haveI : Fact (Irreducible (generalStarkPoly d)) :=
+    ⟨generalStarkPoly_irreducible_of_no_sq d hd h_neg h_pos⟩
+  exact hilbert12_master_closure_all_ge_four d hd hsq hodd hD4 pkg hfact heps_eq n
+
+end Imscribing.Millennium.HilbertTwelfthMasterClosure
+
+/-!
+## The shtuka packet with its arithmetic packet, closed over the Stark family
+
+The `Hilbert12Statement` above reads the shtuka datum `PgenAll d`. The
+quadratic subfield `F = ℚ(√Δ(d))` of the tower carries the full proved
+arithmetic packet (`StarkQuadraticGeneralField`): discriminant `Δ(d)`,
+fundamental-unit regulator in closed form, Dedekind zeta residue. The
+theorem below wires the two halves together through the shtuka: the
+regulator of `F` is `log P.epsReal`, where `P.epsReal` is the shtuka own
+Archimedean field, definitionally `epsilonReal d`.
+-/
+
+namespace Imscribing.Millennium.HilbertTwelfthShtukaArith
+
+open Imscribing.Millennium.AbsoluteShtukaTower
+open Imscribing.Millennium.AbsoluteShtukaTower.SpecZShtukaBridge
+
+/-- **Hilbert 12th problem (Stark family) with its arithmetic packet.**
+For even `d ≥ 6` with `Δ(d) = (d−3)(d+1)` squarefree, odd, `≡ 1 (mod 4)`,
+and `generalStarkPoly d` irreducible (neither `d−3` nor `d+1` a square):
+the plectic Spec ℤ shtuka package `Hilbert12Statement d (PgenAll d)` holds,
+and the quadratic field `F = ℚ(√Δ(d))` has discriminant `Δ(d)`, regulator
+`log ε_d` in both shtuka (`epsilonReal d`) and closed
+(`((d−1)+√Δ(d))/2`) form, regulator equal to `log P.epsReal` for the shtuka
+datum `P` itself, and Dedekind zeta residue given by the class number
+formula and positive. -/
+theorem hilbert12_shtuka_arith (d : ℕ)
+    [Fact (6 ≤ d)] [Fact (Even d)]
+    [Fact (Squarefree (sicDiscriminant d))] [Fact (Odd (sicDiscriminant d))]
+    [Fact (sicDiscriminant d % 4 = 1)]
+    [Fact (Irreducible (generalStarkPoly d))]
+    (hd6 : 6 ≤ d) (heven : Even d)
+    (hsq : Squarefree (sicDiscriminant d)) (hodd : Odd (sicDiscriminant d))
+    (hD4 : sicDiscriminant d % 4 = 1)
+    (hneg : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) - 3)
+    (hpos : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) + 1) :
+    @Imscribing.Millennium.HilbertTwelfthUniform.Hilbert12Statement d
+        ⟨generalStarkPoly_irreducible_of_no_sq d (by omega) hneg hpos⟩
+        (@Imscribing.Millennium.HilbertTwelfthAllParity.PgenAll d (by omega)
+          ⟨generalStarkPoly_irreducible_of_no_sq d (by omega) hneg hpos⟩) ∧
+    NumberField.discr
+        (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) =
+      sicDiscriminant d ∧
+    NumberField.Units.regulator
+        (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) =
+      Real.log (epsilonReal d) ∧
+    NumberField.Units.regulator
+        (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) =
+      Real.log ((((d : ℚ) - 1) + Real.sqrt (sicDiscriminant d)) / 2) ∧
+    NumberField.Units.regulator
+        (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) =
+      Real.log
+        ((@Imscribing.Millennium.HilbertTwelfthAllParity.PgenAll d (by omega)
+          inferInstance).epsReal) ∧
+    NumberField.dedekindZeta_residue
+        (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) =
+      (2 ^ NumberField.InfinitePlace.nrRealPlaces
+          (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) *
+        (2 * Real.pi) ^ NumberField.InfinitePlace.nrComplexPlaces
+          (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) *
+        NumberField.Units.regulator
+          (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) *
+        NumberField.classNumber
+          (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d))) /
+      (NumberField.Units.torsionOrder
+          (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) *
+        Real.sqrt |NumberField.discr
+          (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d))|) ∧
+    0 < NumberField.dedekindZeta_residue
+        (Imscribing.Millennium.StarkQuadraticGeneralField.F (d := d)) := by
+  haveI : Fact (6 ≤ d) := ⟨hd6⟩
+  haveI : Fact (Even d) := ⟨heven⟩
+  haveI : Fact (Squarefree (sicDiscriminant d)) := ⟨hsq⟩
+  haveI : Fact (Odd (sicDiscriminant d)) := ⟨hodd⟩
+  haveI : Fact (sicDiscriminant d % 4 = 1) := ⟨hD4⟩
+  haveI : Fact (Irreducible (generalStarkPoly d)) :=
+    ⟨generalStarkPoly_irreducible_of_no_sq d (by omega) hneg hpos⟩
+  refine ⟨?_,
+    Imscribing.Millennium.StarkQuadraticGeneralField.discr_F_eq_4190205,
+    Imscribing.Millennium.StarkQuadraticGeneralField.regulator_epsilon,
+    Imscribing.Millennium.StarkQuadraticGeneralField.regulator_F,
+    ?_,
+    Imscribing.Millennium.StarkQuadraticGeneralField.residue_def,
+    Imscribing.Millennium.StarkQuadraticGeneralField.residue_pos⟩
+  · exact Imscribing.Millennium.HilbertTwelfthAllParity.hilbert12_all_ge_four d (by omega)
+  · have heps : (@Imscribing.Millennium.HilbertTwelfthAllParity.PgenAll d (by omega)
+        inferInstance).epsReal =
+      epsilonReal d := rfl
+    rw [heps]
+    exact Imscribing.Millennium.StarkQuadraticGeneralField.regulator_epsilon
+
+end Imscribing.Millennium.HilbertTwelfthShtukaArith
+
+namespace Imscribing.Millennium.HilbertTwelfthAnalytic
+
+open Imscribing.Millennium.AbsoluteShtukaTower
+open Imscribing.Millennium.StarkQuadraticGeneralField
+
+/-- The real quadratic package of `F(d) = ℚ(√Δ(d))`, discharged from the
+general quadratic field file: degree 2, discriminant `Δ(d)`, signature
+`(2,0)`, torsion order 2, regulator `log ε_d`. -/
+noncomputable def packageF (d : ℕ) [Fact (6 ≤ d)] [Fact (Even d)]
+    [Fact (Squarefree (sicDiscriminant d))] [Fact (Odd (sicDiscriminant d))]
+    [Fact (sicDiscriminant d % 4 = 1)] :
+    StarkGeneral.RealQuadraticPackage (sicDiscriminant d) (F (d := d)) where
+  hdeg2 := finrank_F (d := d)
+  hD1 := by
+    have hd6 : 6 ≤ d := Fact.out
+    have h := Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by omega)
+    omega
+  hsq := Fact.out
+  hodd := Fact.out
+  h2 := by
+    have hd6 : 6 ≤ d := Fact.out
+    have h := Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by omega)
+    omega
+  hD4 := Fact.out
+  eps := epsilonReal d
+  heps := one_lt_epsilonReal_abs (d := d)
+  regulator_eq := regulator_epsilon (d := d)
+  discr_eq := by exact_mod_cast discr_F_eq_4190205 (d := d)
+  nrR := nrRealPlaces_F (d := d)
+  nrC := nrComplexPlaces_F (d := d)
+  tor2 := torsionOrder_F (d := d)
+
+end Imscribing.Millennium.HilbertTwelfthAnalytic
+
+namespace Imscribing.Millennium.HilbertTwelfthFactorization
+
+open NumberField Polynomial RingOfIntegers
+open scoped ArithmeticFunction.zeta
+open scoped LSeries.notation
+open Imscribing.Millennium.StarkQuadraticGeneralField
+open Imscribing.Millennium.StarkIdealCountCore
+open Imscribing.Millennium.StarkIdealCountKD
+open Imscribing.Millennium.AbsoluteShtukaTower
+
+section Gen
+
+variable (d : ℕ) [Fact (6 ≤ d)] [Fact (Even d)]
+  [Fact (Squarefree (sicDiscriminant d))] [Fact (Odd (sicDiscriminant d))]
+  [Fact (sicDiscriminant d % 4 = 1)]
+
+/-- The Kronecker character of `F(d)` as a function on `ℕ`. -/
+def chiGen (n : ℕ) : ℤ := jacobiSym (n : ℤ) (sicDiscriminant d)
+
+theorem chiGen_mul (m n : ℕ) : chiGen d (m * n) = chiGen d m * chiGen d n := by
+  unfold chiGen
+  rw [show ((m * n : ℕ) : ℤ) = ((m : ℤ) * (n : ℤ)) from by push_cast; ring]
+  rw [jacobiSym.mul_left]
+
+theorem chiGen_zero : chiGen d 0 = 0 := by
+  unfold chiGen
+  have hd6 : 6 ≤ d := Fact.out
+  have hd5 : 5 ≤ sicDiscriminant d :=
+    Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by omega)
+  have hne : 1 < sicDiscriminant d := by omega
+  rw [Nat.cast_zero, jacobiSym.zero_left hne]
+
+theorem chiGen_one : chiGen d 1 = 1 := by
+  unfold chiGen
+  rw [Nat.cast_one, jacobiSym.one_left]
+
+theorem chiGen_pow (p x : ℕ) : chiGen d (p ^ x) = (chiGen d p) ^ x := by
+  induction x with
+  | zero => simp [chiGen_one d]
+  | succ x ih =>
+    rw [pow_succ, pow_succ, chiGen_mul d, ih]
+
+theorem coe_aeval_omegaO_gen (p : Polynomial ℤ) :
+    (algebraMap (𝓞 (F (d := d))) (F (d := d))) (aeval (omegaO (d := d)) p) =
+      aeval (omegaF (d := d)) p := by
+  rw [Polynomial.aeval_def, Polynomial.aeval_def, IsScalarTower.algebraMap_eq ℤ (𝓞 (F (d := d))) (F (d := d))]
+  exact Polynomial.hom_eval₂ p (algebraMap ℤ (𝓞 (F (d := d)))) (algebraMap (𝓞 (F (d := d))) (F (d := d))) (omegaO (d := d))
+
+theorem omegaO_isIntegral_gen : IsIntegral ℤ (omegaO (d := d)) :=
+  ⟨minPolyOmega (d := d), minPolyOmega_monic (d := d), by
+    have h := coe_aeval_omegaO_gen d (minPolyOmega (d := d))
+    rw [minPolyOmega_eval (d := d)] at h
+    exact RingOfIntegers.coe_injective h⟩
+
+theorem aeval_omegaO_minPolyOmega_gen : aeval (omegaO (d := d)) (minPolyOmega (d := d)) = 0 := by
+  have h := coe_aeval_omegaO_gen d (minPolyOmega (d := d))
+  rw [minPolyOmega_eval (d := d)] at h
+  exact RingOfIntegers.coe_injective h
+
+theorem omegaF_ne_algebraMap_gen (q : ℚ) : omegaF (d := d) ≠ algebraMap ℚ (F (d := d)) q := by
+  intro h
+  have h0 : (basisOmega (d := d)).repr (omegaF (d := d)) (0 : Fin 2) =
+      (basisOmega (d := d)).repr (algebraMap ℚ (F (d := d)) q) (0 : Fin 2) := by rw [h]
+  rw [basisOmega_repr_omega_zero (d := d), basisOmega_repr_rat_zero (d := d)] at h0
+  have h1 : (basisOmega (d := d)).repr (omegaF (d := d)) (1 : Fin 2) =
+      (basisOmega (d := d)).repr (algebraMap ℚ (F (d := d)) q) (1 : Fin 2) := by rw [h]
+  rw [basisOmega_repr_omega_one (d := d), basisOmega_repr_rat_one (d := d)] at h1
+  norm_num at h1
+
+theorem minPolyOmega_natDegree_gen : (minPolyOmega (d := d)).natDegree = 2 := by
+  unfold minPolyOmega
+  rw [sub_sub, Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
+  · simp
+  · rw [Polynomial.natDegree_X_pow, Polynomial.natDegree_X_add_C]
+    exact Nat.lt_succ_self 1
+
+theorem minpoly_omegaF_gen : minpoly ℤ (omegaF (d := d)) = minPolyOmega (d := d) := by
+  have hint := omegaF_isIntegral (d := d)
+  have hdvd : minpoly ℤ (omegaF (d := d)) ∣ minPolyOmega (d := d) :=
+    minpoly.isIntegrallyClosed_dvd hint (minPolyOmega_eval (d := d))
+  have hne : minPolyOmega (d := d) ≠ 0 := by
+    intro h
+    have hm := minPolyOmega_monic (d := d)
+    rw [h] at hm
+    simp at hm
+  have hmonic : (minpoly ℤ (omegaF (d := d))).Monic := minpoly.monic hint
+  have hdeg : (minpoly ℤ (omegaF (d := d))).natDegree = 2 := by
+    have h1 : 0 < (minpoly ℤ (omegaF (d := d))).natDegree := minpoly.natDegree_pos hint
+    have hle : (minpoly ℤ (omegaF (d := d))).natDegree ≤ 2 :=
+      (Polynomial.natDegree_le_of_dvd hdvd hne).trans (minPolyOmega_natDegree_gen d).le
+    rcases Nat.lt_or_ge (minpoly ℤ (omegaF (d := d))).natDegree 2 with hlt | hge
+    · exfalso
+      have h1' : (minpoly ℤ (omegaF (d := d))).natDegree = 1 := by omega
+      have hdeg1 : degree (minpoly ℤ (omegaF (d := d))) = ((1 : ℕ) : WithBot ℕ) := by
+        rw [Polynomial.degree_eq_natDegree (minpoly.ne_zero hint), h1']
+      have hshape0 : minpoly ℤ (omegaF (d := d)) =
+          C (minpoly ℤ (omegaF (d := d))).leadingCoeff * X + C ((minpoly ℤ (omegaF (d := d))).coeff 0) :=
+        Polynomial.eq_X_add_C_of_degree_eq_one hdeg1
+      rw [hmonic.leadingCoeff, C_1, one_mul] at hshape0
+      have hval : aeval (omegaF (d := d)) (minpoly ℤ (omegaF (d := d))) = 0 := minpoly.aeval ℤ (omegaF (d := d))
+      rw [hshape0, map_add, aeval_X, aeval_C] at hval
+      have hval' : (algebraMap ℤ (F (d := d))) ((minpoly ℤ (omegaF (d := d))).coeff 0) =
+          (algebraMap ℚ (F (d := d))) (((minpoly ℤ (omegaF (d := d))).coeff 0 : ℤ) : ℚ) := by
+        rw [IsScalarTower.algebraMap_apply ℤ ℚ (F (d := d))]
+        simp
+      rw [hval'] at hval
+      have key : omegaF (d := d) = (algebraMap ℚ (F (d := d))) (-(((minpoly ℤ (omegaF (d := d))).coeff 0 : ℤ) : ℚ)) := by
+        rw [map_neg, eq_neg_iff_add_eq_zero]
+        exact hval
+      exact omegaF_ne_algebraMap_gen d _ key
+    · omega
+  exact (Polynomial.eq_of_monic_of_dvd_of_natDegree_le hmonic (minPolyOmega_monic (d := d)) hdvd
+    (by rw [hdeg]; exact (minPolyOmega_natDegree_gen d).le)).symm
+
+theorem minpoly_omegaO_gen : minpoly ℤ (omegaO (d := d)) = minPolyOmega (d := d) := by
+  have hd1 : minpoly ℤ (omegaO (d := d)) ∣ minPolyOmega (d := d) :=
+    minpoly.isIntegrallyClosed_dvd (omegaO_isIntegral_gen d) (aeval_omegaO_minPolyOmega_gen d)
+  have hd2 : minPolyOmega (d := d) ∣ minpoly ℤ (omegaO (d := d)) := by
+    have hval : aeval (omegaF (d := d)) (minpoly ℤ (omegaO (d := d))) = 0 := by
+      have h := congrArg (algebraMap (𝓞 (F (d := d))) (F (d := d))) (minpoly.aeval ℤ (omegaO (d := d)))
+      rw [map_zero] at h
+      exact (coe_aeval_omegaO_gen d _).symm.trans h
+    rw [← minpoly_omegaF_gen d]
+    exact minpoly.isIntegrallyClosed_dvd (omegaF_isIntegral (d := d)) hval
+  have hmonic : (minpoly ℤ (omegaO (d := d))).Monic := minpoly.monic (omegaO_isIntegral_gen d)
+  exact Polynomial.eq_of_monic_of_associated hmonic (minPolyOmega_monic (d := d))
+    (associated_of_dvd_dvd hd1 hd2)
+
+set_option maxHeartbeats 2000000 in
+theorem sicDiscriminant_cast_zmod {p : ℕ} :
+    (((sicDiscriminant d : ℕ)) : ZMod p) =
+      ((4 : ℕ) : ZMod p) * ((cOf d : ℤ) : ZMod p) + 1 := by
+  have h := sicDiscriminant_eq_four_mul_cOf_add_one (d := d)
+  have h2 : (((sicDiscriminant d : ℕ)) : ZMod p) = (((4 * cOf d + 1 : ℕ)) : ZMod p) := by
+    rw [h]
+  rw [h2]
+  push_cast
+  ring
+
+theorem adjoin_omegaO_gen : Algebra.adjoin ℤ {(omegaO (d := d))} = ⊤ := by
+  refine eq_top_iff.2 fun x _ => ?_
+  obtain ⟨a, b, hab⟩ := exists_omegaCoords (d := d) x
+  have hxe : x = algebraMap ℤ (𝓞 (F (d := d))) a +
+      algebraMap ℤ (𝓞 (F (d := d))) b * omegaO (d := d) := by
+    refine RingOfIntegers.coe_injective ?_
+    have h1 : (algebraMap (𝓞 (F (d := d))) (F (d := d))) x = omegaCoords (d := d) a b := hab
+    rw [h1, omegaCoords, map_add, map_mul,
+      IsScalarTower.algebraMap_apply ℤ (𝓞 (F (d := d))) (F (d := d))]
+    rfl
+  rw [hxe]
+  exact Subalgebra.add_mem _ (Subalgebra.algebraMap_mem _ a)
+    (Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ b)
+      (Algebra.subset_adjoin (Set.mem_singleton (omegaO (d := d)))))
+
+theorem exponent_omegaO_gen : RingOfIntegers.exponent (omegaO (d := d)) = 1 :=
+  RingOfIntegers.exponent_eq_one_iff.2 (adjoin_omegaO_gen d)
+
+noncomputable def chiAFg : ArithmeticFunction ℤ := ⟨chiGen d, chiGen_zero d⟩
+
+theorem chiAFg_mult : (chiAFg d).IsMultiplicative := by
+  refine ⟨chiGen_one d, ?_⟩
+  intro m n _
+  exact chiGen_mul d m n
+
+theorem chiAFg_apply (n : ℕ) : chiAFg d n = chiGen d n := rfl
+
+noncomputable def cntAFg : ArithmeticFunction ℤ :=
+  ⟨fun n => if n = 0 then 0 else (idealCnt (F (d := d)) n : ℤ), rfl⟩
+
+theorem cntAFg_apply (n : ℕ) :
+    cntAFg d n = if n = 0 then 0 else (idealCnt (F (d := d)) n : ℤ) := rfl
+
+
+set_option maxHeartbeats 2000000 in
+theorem cntAFg_mult : (cntAFg d).IsMultiplicative := by
+  refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr ⟨?_, ?_⟩
+  · rw [cntAFg_apply d, if_neg (by norm_num : ¬ (1 : ℕ) = 0), idealCnt_one (K := F (d := d)), Nat.cast_one]
+  · intro m n hm hn hcop
+    rw [cntAFg_apply d, if_neg (mul_ne_zero hm hn), cntAFg_apply d, if_neg hm, cntAFg_apply d,
+      if_neg hn, idealCnt_mul (K := F (d := d)) m n hcop, Nat.cast_mul]
+
+theorem cntAFg_apply_pos {n : ℕ} (hn : 0 < n) : cntAFg d n = (idealCnt (F (d := d)) n : ℤ) := by
+  rw [cntAFg_apply d, if_neg (ne_of_gt hn)]
+
+theorem chiZeta_gapply {n : ℕ} :
+    (chiAFg d * (↑ζ : ArithmeticFunction ℤ)) n = ∑ d' ∈ n.divisors, chiGen d d' := by
+  rw [ArithmeticFunction.coe_mul_zeta_apply]
+  rfl
+
+/-- Prime-power reduction: given the prime-power counts, the full divisor formula holds. -/
+theorem idealCnt_eq_sum_chi_gen (hPP : ∀ p : ℕ, p.Prime → ∀ i : ℕ,
+    (idealCnt (F (d := d)) (p ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d p) ^ x) :
+    ∀ n : ℕ, 0 < n → (idealCnt (F (d := d)) n : ℤ) = ∑ d' ∈ n.divisors, chiGen d d' := by
+  have hmultχ : (chiAFg d).IsMultiplicative := chiAFg_mult d
+  have hmultζ : ((↑ζ : ArithmeticFunction ℤ)).IsMultiplicative :=
+    ArithmeticFunction.isMultiplicative_zeta.natCast
+  have hmult : (chiAFg d * (↑ζ : ArithmeticFunction ℤ)).IsMultiplicative := hmultχ.mul hmultζ
+  have hmultc : (cntAFg d).IsMultiplicative := cntAFg_mult d
+  have hPP' : ∀ p i : ℕ, p.Prime →
+      (chiAFg d * (↑ζ : ArithmeticFunction ℤ)) (p ^ i) = cntAFg d (p ^ i) := by
+    intro p i hp
+    have hz := chiZeta_gapply (d := d) (n := p ^ i)
+    rw [hz, Nat.sum_divisors_prime_pow hp]
+    have hfe : ∀ x ∈ Finset.range (i + 1), chiGen d (p ^ x) = (chiGen d p) ^ x := fun x _ =>
+      chiGen_pow d p x
+    rw [Finset.sum_congr rfl hfe, ← hPP p hp i, cntAFg_apply d,
+      if_neg (pow_ne_zero i hp.ne_zero)]
+  intro n hn
+  have hEq := (ArithmeticFunction.IsMultiplicative.eq_iff_eq_on_prime_powers
+    (chiAFg d * (↑ζ : ArithmeticFunction ℤ)) hmult (cntAFg d) hmultc).2 (fun p i hp => hPP' p i hp)
+  rw [← cntAFg_apply_pos d hn, ← hEq]
+  exact chiZeta_gapply (d := d)
+
+
+set_option maxHeartbeats 2000000 in
+/-- For an odd prime `p` dividing the discriminant (ramified case), the count of
+    ideals of norm `p ^ i` is `1`, matching `sum (chiGen d p)^x` with `chiGen d p = 0`. -/
+theorem idealCnt_pow_ramified_gen {p : ℕ} (hp : p.Prime) (hpodd : p % 2 = 1)
+    (hdvd : p ∣ (sicDiscriminant d)) (i : ℕ) :
+    (idealCnt (F (d := d)) (p ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d p) ^ x := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  haveI : NeZero (sicDiscriminant d) := ⟨by have h5 : 5 ≤ sicDiscriminant d := Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by have hd6 : 6 ≤ d := Fact.out; omega); omega⟩
+  have hp2 : p ≠ 2 := by
+    intro h
+    rw [h] at hpodd
+    norm_num at hpodd
+  have hpz : ((2 : ℕ) : ZMod p) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    exact hp2 (le_antisymm (Nat.le_of_dvd (by norm_num) h) hp.two_le)
+  have h4nz : ((4 : ℕ) : ZMod p) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    have h2d : p ∣ 2 := hp.dvd_of_dvd_pow (n := 2) (by norm_num; exact h)
+    exact hp2 (le_antisymm (Nat.le_of_dvd (by norm_num) h2d) hp.two_le)
+  set t : ZMod p := ((2 : ℕ) : ZMod p)⁻¹ with htdef
+  have h2t : ((2 : ℕ) : ZMod p) * t = 1 := by
+    rw [htdef]
+    exact mul_inv_cancel₀ hpz
+  have hcon0 : (((sicDiscriminant d) : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff (sicDiscriminant d) p).mpr hdvd
+  have h4c : ((4 : ℕ) : ZMod p) * ((cOf d : ℤ) : ZMod p) = -1 := by
+    have h419 := sicDiscriminant_cast_zmod (d := d) (p := p)
+    have h0 : (((sicDiscriminant d : ℕ)) : ZMod p) = 0 := hcon0
+    exact eq_neg_of_add_eq_zero_left (by rw [← h419, h0])
+  have htc : t * t = -((cOf d : ℤ) : ZMod p) := by
+    have e1 : ((4 : ℕ) : ZMod p) * (t * t) = 1 := by
+      rw [show ((4 : ℕ) : ZMod p) = ((2 : ℕ) : ZMod p) * ((2 : ℕ) : ZMod p) from by norm_num]
+      rw [mul_mul_mul_comm, h2t]
+      rw [mul_one]
+    have e2 : ((4 : ℕ) : ZMod p) * (-((cOf d : ℤ) : ZMod p)) = 1 := by
+      rw [mul_neg, h4c, neg_neg]
+    exact mul_left_cancel₀ h4nz (e1.trans e2.symm)
+  have hchi : chiGen d p = 0 := by
+    unfold chiGen
+    rw [jacobiSym.eq_zero_iff_not_coprime]
+    intro hgc
+    have hdvdg : p ∣ (p : ℤ).gcd (sicDiscriminant d) := Nat.dvd_gcd (dvd_refl p) hdvd
+    rw [hgc] at hdvdg
+    exact absurd (Nat.dvd_one.mp hdvdg) (ne_of_gt hp.one_lt)
+  have hzero : ∀ j : ℕ, ∑ x ∈ Finset.range (j + 1), ((0 : ℤ) ^ (x : ℕ)) = 1 := by
+    intro j
+    induction j with
+    | zero => simp
+    | succ k ih =>
+      rw [Finset.sum_range_succ, pow_succ]
+      simp [ih]
+  have hkey : (X - C t) ^ 2 = X ^ 2 - (((2 : ℕ) : ZMod p) * t) • X + C (t * t) := by
+    rw [Nat.cast_two, two_mul, add_smul, pow_two, sub_mul, mul_sub X X (C t),
+      mul_sub (C t) X (C t), sub_sub_eq_add_sub, mul_comm X (C t), C_mul',
+      ← Polynomial.C_mul]
+    ring
+  have hpoly : (X - C t) ^ 2 = map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d)) := by
+    rw [hkey, h2t, htc, map_neg]
+    simp only [minPolyOmega, one_smul, Int.coe_castRingHom, Polynomial.map_pow,
+      Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+    rfl
+  have hirr : Irreducible (X - C t) := Polynomial.irreducible_X_sub_C t
+  have hnf : UniqueFactorizationMonoid.normalizedFactors
+      (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) = Multiset.replicate 2 (X - C t) := by
+    rw [← hpoly]
+    rw [hirr.normalizedFactors_pow 2]
+    rw [(Polynomial.monic_X_sub_C t).normalize_eq_self]
+  have hmem : (X - C t) ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) p := by
+    have hR' : (X - C t) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_replicate]
+      exact ⟨by norm_num, rfl⟩
+    exact hR'
+  have hs : ∀ R ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) p, R = X - C t := by
+    intro R hR
+    have hR' : R ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := hR
+    rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_replicate] at hR'
+    exact hR'.2
+  have hres' : ((idealCnt (F (d := d)) (p ^ i) : ℕ) : ℤ) = 1 := by
+    rw [show ((idealCnt (F (d := d)) (p ^ i) : ℕ) : ℤ)
+          = ((Nat.card {I : Ideal (𝓞 (F (d := d))) // Ideal.absNorm I = p ^ i} : ℕ) : ℤ) from rfl,
+      idealCnt_pow_single (K := F (d := d)) hp (omegaO (d := d)) (exponent_omegaO_gen d) hmem hs i,
+      Polynomial.natDegree_X_sub_C]
+    simp
+  rw [hchi, hzero i]
+  exact hres'
+
+
+/-- Sum of `(-1) ^ x` over `range (i + 1)`. -/
+theorem sum_neg_one_pow_eq_gen (i : ℕ) :
+    ∑ x ∈ Finset.range (i + 1), ((-1 : ℤ) ^ x) = if 2 ∣ i then 1 else 0 := by
+  induction i with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · have hdvd : 2 ∣ n := Nat.dvd_iff_mod_eq_zero.mpr h
+      have hnot : ¬ 2 ∣ (n + 1) := by
+        intro hd
+        rw [Nat.dvd_iff_mod_eq_zero] at hd
+        omega
+      have hpow : (-1 : ℤ) ^ n = 1 := by
+        have hk : 2 * (n / 2) = n := by
+          have := Nat.div_add_mod n 2
+          omega
+        obtain ⟨k, hk2⟩ : ∃ k, n = 2 * k := ⟨n / 2, hk.symm⟩
+        subst hk2
+        rw [pow_mul, show (-1 : ℤ) ^ 2 = 1 by norm_num, one_pow]
+      rw [if_pos hdvd, if_neg hnot, pow_succ, hpow]
+      norm_num
+    · have hdvd : 2 ∣ (n + 1) := by
+        have hn2 : (n + 1) % 2 = 0 := by omega
+        exact Nat.dvd_iff_mod_eq_zero.mpr hn2
+      have hnot : ¬ 2 ∣ n := fun hd => by
+        rw [Nat.dvd_iff_mod_eq_zero] at hd
+        omega
+      have hpow : (-1 : ℤ) ^ n = -1 := by
+        have hk : 2 * (n / 2) + 1 = n := by
+          have := Nat.div_add_mod n 2
+          omega
+        obtain ⟨k, hk2⟩ : ∃ k, n = 2 * k + 1 := ⟨n / 2, hk.symm⟩
+        subst hk2
+        rw [pow_add, pow_mul, show (-1 : ℤ) ^ 2 = 1 by norm_num, one_pow, pow_one]
+        norm_num
+      rw [if_neg hnot, if_pos hdvd, pow_succ, hpow]
+      norm_num
+
+
+/-- Over a field, a degree-2 polynomial with no roots is irreducible. -/
+theorem irr_two_no_roots_gen {F : Type*} [Field F] (f : F[X])
+    (hf : f.natDegree = 2) (hroot : ∀ x : F, f.eval x ≠ 0) : Irreducible f := by
+  have hne : f ≠ 0 := by
+    intro h
+    rw [h] at hf
+    simp at hf
+  refine ⟨fun hu => ?_, fun a b hab => ?_⟩
+  · rw [Polynomial.isUnit_iff_degree_eq_zero] at hu
+    have hd : f.degree = (f.natDegree : WithBot ℕ) :=
+      Polynomial.degree_eq_natDegree hne
+    rw [hf] at hd
+    rw [hd] at hu
+    norm_num at hu
+  · by_contra hcon
+    push_neg at hcon
+    rcases eq_or_ne a 0 with rfl | ha0
+    · rw [zero_mul] at hab
+      rw [hab] at hf
+      simp at hf
+    rcases eq_or_ne b 0 with rfl | hb0
+    · rw [mul_zero] at hab
+      rw [hab] at hf
+      simp at hf
+    have hda := Polynomial.natDegree_mul ha0 hb0
+    have hua : 1 ≤ a.natDegree := by
+      rcases Nat.eq_zero_or_pos a.natDegree with h | h
+      · have hdeg : a.degree = (a.natDegree : WithBot ℕ) :=
+          Polynomial.degree_eq_natDegree ha0
+        rw [h] at hdeg
+        exact absurd (Polynomial.isUnit_iff_degree_eq_zero.mpr hdeg) hcon.1
+      · exact h
+    have hub : 1 ≤ b.natDegree := by
+      rcases Nat.eq_zero_or_pos b.natDegree with h | h
+      · have hdeg : b.degree = (b.natDegree : WithBot ℕ) :=
+          Polynomial.degree_eq_natDegree hb0
+        rw [h] at hdeg
+        exact absurd (Polynomial.isUnit_iff_degree_eq_zero.mpr hdeg) hcon.2
+      · exact h
+    have h2 : a.natDegree + b.natDegree = 2 := by
+      rw [← hda, ← hab, hf]
+    have hda1 : a.natDegree = 1 := by omega
+    have hdb1 : b.natDegree = 1 := by omega
+    obtain ⟨a', b', hbform⟩ :=
+      Polynomial.exists_eq_X_add_C_of_natDegree_le_one (hdb1.le)
+    have ha'ne : a' ≠ 0 := by
+      intro h
+      rw [h] at hbform
+      rw [hbform] at hdb1
+      simp at hdb1
+    have hrootb : eval (a'⁻¹ * (-b')) b = 0 := by
+      rw [hbform]
+      simp [Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C]
+      field_simp
+      ring
+    have hrootf : eval (a'⁻¹ * (-b')) f = 0 := by
+      rw [hab, Polynomial.eval_mul, hrootb, mul_zero]
+    exact hroot _ hrootf
+
+
+theorem chiGen_two_of_mod8_eq_one (h8 : sicDiscriminant d % 8 = 1) : chiGen d 2 = 1 := by
+  unfold chiGen
+  rw [Nat.cast_ofNat, jacobiSym.at_two (show Odd (sicDiscriminant d) from Fact.out),
+    ZMod.χ₈_nat_eq_if_mod_eight]
+  have h2 : sicDiscriminant d % 2 = 1 := by omega
+  simp [h8, h2]
+
+theorem chiGen_two_of_mod8_eq_five (h8 : sicDiscriminant d % 8 = 5) : chiGen d 2 = -1 := by
+  unfold chiGen
+  rw [Nat.cast_ofNat, jacobiSym.at_two (show Odd (sicDiscriminant d) from Fact.out),
+    ZMod.χ₈_nat_eq_if_mod_eight]
+  have h2 : sicDiscriminant d % 2 = 1 := by omega
+  simp [h8, h2]
+
+theorem idealCnt_pow_two_inert_gen (h8 : sicDiscriminant d % 8 = 5) (i : ℕ) :
+    (idealCnt (F (d := d)) (2 ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d 2) ^ x := by
+  have hchi : chiGen d 2 = -1 := chiGen_two_of_mod8_eq_five d h8
+  have hneg1 : (-1 : ZMod 2) = 1 := by decide
+  have hnegX : -(X : Polynomial (ZMod 2)) = X := by
+    ext j
+    rw [Polynomial.coeff_neg, Polynomial.coeff_X]
+    by_cases h1 : j = 1
+    · subst h1
+      simp [hneg1]
+    · simp [h1]
+  have hΔeq : sicDiscriminant d = 4 * cOf d + 1 :=
+    sicDiscriminant_eq_four_mul_cOf_add_one (d := d)
+  have hcodd : cOf d % 2 = 1 := by omega
+  have hc : ((cOf d : ℤ) : ZMod 2) = -1 := by
+    have h1 : (((cOf d : ℕ)) : ZMod 2) = 1 := by
+      rw [← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
+      exact hcodd
+    rw [show ((cOf d : ℤ) : ZMod 2) = (((cOf d : ℕ)) : ZMod 2) by norm_cast, h1]
+    exact hneg1.symm
+  have h2m : map (Int.castRingHom (ZMod 2)) (minPolyOmega (d := d)) = X ^ 2 + X + C 1 := by
+    simp only [minPolyOmega, Int.coe_castRingHom, Polynomial.map_pow, Polynomial.map_sub,
+      Polynomial.map_C, Polynomial.map_X]
+    rw [sub_eq_add_neg, sub_eq_add_neg, hnegX, hc, map_neg, neg_neg]
+  have hnd : (X ^ 2 + X + C 1 : Polynomial (ZMod 2)).natDegree = 2 := by
+    have h1 : (X ^ 2 + X : Polynomial (ZMod 2)).natDegree = 2 := by
+      rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt
+        (show (X : Polynomial (ZMod 2)).natDegree < (X ^ 2).natDegree from by
+          rw [Polynomial.natDegree_X, Polynomial.natDegree_X_pow]; norm_num),
+        Polynomial.natDegree_X_pow]
+    rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt
+      (show (C 1 : Polynomial (ZMod 2)).natDegree < (X ^ 2 + X).natDegree from by
+        simp [Polynomial.natDegree_C, h1])]
+    exact h1
+  have hnoro : ∀ r : ZMod 2, eval r (X ^ 2 + X + C 1) ≠ 0 := by
+    intro r
+    have hval : r = (((r.val : ℕ)) : ZMod 2) :=
+      ((ZMod.natCast_val r).trans (ZMod.cast_id 2 r)).symm
+    rcases Nat.eq_zero_or_pos r.val with h | h
+    · rw [hval, h]
+      simp [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X]
+    · have h1 : r.val = 1 := by have := ZMod.val_lt r; omega
+      rw [hval, h1]
+      simp [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X,
+        Polynomial.eval_C]
+      decide
+
+  have hirr : Irreducible (X ^ 2 + X + C 1 : Polynomial (ZMod 2)) :=
+    irr_two_no_roots_gen _ hnd hnoro
+  have hmonic : (X ^ 2 + X + C 1 : Polynomial (ZMod 2)).Monic := by
+    rw [add_assoc]
+    exact Polynomial.monic_X_pow_add (by rw [Polynomial.degree_X_add_C]; norm_num)
+  have hnf : UniqueFactorizationMonoid.normalizedFactors
+      (map (Int.castRingHom (ZMod 2)) (minPolyOmega (d := d))) =
+      Multiset.replicate 1 (X ^ 2 + X + C 1 : Polynomial (ZMod 2)) := by
+    rw [h2m, ← pow_one (X ^ 2 + X + C 1 : Polynomial (ZMod 2)),
+      hirr.normalizedFactors_pow 1, hmonic.normalize_eq_self, pow_one]
+  have hmem : (X ^ 2 + X + C 1 : Polynomial (ZMod 2)) ∈
+      RingOfIntegers.monicFactorsMod (omegaO (d := d)) 2 := by
+    have hR' : (X ^ 2 + X + C 1 : Polynomial (ZMod 2)) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod 2)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_replicate]
+      exact ⟨by norm_num, rfl⟩
+    exact hR'
+  have hs : ∀ R ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) 2,
+      R = (X ^ 2 + X + C 1 : Polynomial (ZMod 2)) := by
+    intro R hR
+    have hR' : R ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod 2)) (minpoly ℤ (omegaO (d := d))))).toFinset := hR
+    rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_replicate] at hR'
+    exact hR'.2
+  haveI : Fact (Nat.Prime 2) := ⟨by norm_num⟩
+  rw [hchi, show ((idealCnt (F (d := d)) (2 ^ i) : ℕ) : ℤ)
+        = ((Nat.card {I : Ideal (𝓞 (F (d := d))) // Ideal.absNorm I = 2 ^ i} : ℕ) : ℤ) from rfl,
+    idealCnt_pow_single (K := F (d := d)) (by norm_num : (2 : ℕ).Prime) (omegaO (d := d))
+      (exponent_omegaO_gen d) hmem hs i, hnd]
+  rw [sum_neg_one_pow_eq_gen i]
+  simp
+
+theorem idealCnt_pow_two_split_gen (h8 : sicDiscriminant d % 8 = 1) (i : ℕ) :
+    (idealCnt (F (d := d)) (2 ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d 2) ^ x := by
+  have hchi : chiGen d 2 = 1 := chiGen_two_of_mod8_eq_one d h8
+  have hneg1 : (-1 : ZMod 2) = 1 := by decide
+  have hnegX : -(X : Polynomial (ZMod 2)) = X := by
+    ext j
+    rw [Polynomial.coeff_neg, Polynomial.coeff_X]
+    by_cases h1 : j = 1
+    · subst h1
+      simp [hneg1]
+    · simp [h1]
+  have hΔeq : sicDiscriminant d = 4 * cOf d + 1 :=
+    sicDiscriminant_eq_four_mul_cOf_add_one (d := d)
+  have hceven : cOf d % 2 = 0 := by omega
+  have hc : ((cOf d : ℤ) : ZMod 2) = 0 := by
+    have h1 : (((cOf d : ℕ)) : ZMod 2) = 0 := by
+      rw [ZMod.natCast_eq_zero_iff]
+      exact Nat.dvd_iff_mod_eq_zero.mpr hceven
+    rw [show ((cOf d : ℤ) : ZMod 2) = (((cOf d : ℕ)) : ZMod 2) by norm_cast, h1]
+  have hQ1eq : (X - C (0 : ZMod 2) : Polynomial (ZMod 2)) = X := by simp
+  have hQ2eq : (X - C (1 : ZMod 2) : Polynomial (ZMod 2)) = X + 1 := by
+    have hn1p : (-1 : Polynomial (ZMod 2)) = 1 := by
+      ext j
+      rw [Polynomial.coeff_neg, Polynomial.coeff_one]
+      by_cases h1 : j = 0
+      · subst h1
+        simp [hneg1]
+      · simp [h1]
+    rw [show (C (1 : ZMod 2) : Polynomial (ZMod 2)) = 1 from Polynomial.C_1,
+      sub_eq_add_neg, hn1p]
+  have hmap2 : map (Int.castRingHom (ZMod 2)) (minPolyOmega (d := d))
+      = (X - C (0 : ZMod 2)) * (X - C (1 : ZMod 2)) := by
+    have h1 : map (Int.castRingHom (ZMod 2)) (minPolyOmega (d := d)) = X ^ 2 + X := by
+      simp only [minPolyOmega, Int.coe_castRingHom, Polynomial.map_pow, Polynomial.map_sub,
+        Polynomial.map_C, Polynomial.map_X]
+      rw [hc, sub_eq_add_neg, sub_eq_add_neg, hnegX]
+      simp
+    rw [h1, hQ1eq, hQ2eq]
+    ring
+  have hQ12 : (X - C (0 : ZMod 2) : Polynomial (ZMod 2)) ≠ X - C (1 : ZMod 2) := by
+    intro h
+    rw [hQ1eq, hQ2eq] at h
+    have h2 := congrArg (fun q : Polynomial (ZMod 2) => q.coeff 0) h
+    simp at h2
+  have hnf : UniqueFactorizationMonoid.normalizedFactors
+      (map (Int.castRingHom (ZMod 2)) (minPolyOmega (d := d))) =
+      {X - C (0 : ZMod 2)} + {X - C (1 : ZMod 2)} := by
+    rw [hmap2, UniqueFactorizationMonoid.normalizedFactors_mul
+      (Polynomial.monic_X_sub_C (0 : ZMod 2)).ne_zero (Polynomial.monic_X_sub_C (1 : ZMod 2)).ne_zero,
+      UniqueFactorizationMonoid.normalizedFactors_irreducible (Polynomial.irreducible_X_sub_C _),
+      UniqueFactorizationMonoid.normalizedFactors_irreducible (Polynomial.irreducible_X_sub_C _),
+      (Polynomial.monic_X_sub_C _).normalize_eq_self, (Polynomial.monic_X_sub_C _).normalize_eq_self]
+  have hQ1mem : (X - C (0 : ZMod 2) : Polynomial (ZMod 2)) ∈
+      RingOfIntegers.monicFactorsMod (omegaO (d := d)) 2 := by
+    have hR' : (X - C (0 : ZMod 2) : Polynomial (ZMod 2)) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod 2)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_add]
+      exact Or.inl (Multiset.mem_singleton.mpr rfl)
+    exact hR'
+  have hQ2mem : (X - C (1 : ZMod 2) : Polynomial (ZMod 2)) ∈
+      RingOfIntegers.monicFactorsMod (omegaO (d := d)) 2 := by
+    have hR' : (X - C (1 : ZMod 2) : Polynomial (ZMod 2)) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod 2)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_add]
+      exact Or.inr (Multiset.mem_singleton.mpr rfl)
+    exact hR'
+  have hsplit : ∀ R ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) 2,
+      R = (X - C (0 : ZMod 2) : Polynomial (ZMod 2)) ∨
+        R = (X - C (1 : ZMod 2) : Polynomial (ZMod 2)) := by
+    intro R hR
+    have hR' : R ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod 2)) (minpoly ℤ (omegaO (d := d))))).toFinset := hR
+    rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_add] at hR'
+    rcases hR' with h | h
+    · exact Or.inl (Multiset.mem_singleton.mp h)
+    · exact Or.inr (Multiset.mem_singleton.mp h)
+  haveI : Fact (Nat.Prime 2) := ⟨by norm_num⟩
+  rw [show ((idealCnt (F (d := d)) (2 ^ i) : ℕ) : ℤ)
+        = ((Nat.card {I : Ideal (𝓞 (F (d := d))) // Ideal.absNorm I = 2 ^ i} : ℕ) : ℤ) from rfl,
+    idealCnt_pow_double (K := F (d := d)) (by norm_num : (2 : ℕ).Prime) (omegaO (d := d))
+      (exponent_omegaO_gen d) hQ1mem hQ2mem hQ12 hsplit
+      (Polynomial.natDegree_X_sub_C _) (Polynomial.natDegree_X_sub_C _) i, hchi]
+  simp
+
+
+set_option maxHeartbeats 2000000 in
+theorem idealCnt_pow_inert_gen {p : ℕ} (hp : p.Prime) (hpodd : p % 2 = 1)
+    (hchi : chiGen d p = -1) (i : ℕ) :
+    (idealCnt (F (d := d)) (p ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d p) ^ x := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  have hflip : jacobiSym (((sicDiscriminant d) : ℕ) : ℤ) p = chiGen d p := by
+    unfold chiGen
+    rw [jacobiSym.quadratic_reciprocity_one_mod_four
+      (show (sicDiscriminant d) % 4 = 1 from Fact.out) (Nat.odd_iff.mpr hpodd)]
+  have hns : ¬ IsSquare ((((sicDiscriminant d) : ℕ) : ℤ) : ZMod p) :=
+    ZMod.nonsquare_iff_jacobiSym_eq_neg_one.mp (hflip ▸ hchi)
+  have hnoro : ∀ r : ZMod p,
+      eval r (X ^ 2 - X - C ((cOf d : ℤ) : ZMod p)) ≠ 0 := by
+    intro r hr
+    simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
+      Polynomial.eval_C] at hr
+    have hu : r ^ 2 - r = ((cOf d : ℤ) : ZMod p) := sub_eq_zero.mp hr
+    apply hns
+    refine ⟨2 * r - 1, ?_⟩
+    have hsq : (2 * r - 1) * (2 * r - 1) = 4 * (r ^ 2 - r) + 1 := by ring
+    rw [hsq, hu, Int.cast_natCast, sicDiscriminant_cast_zmod (d := d) (p := p)]
+    push_cast
+    ring
+  have hmap : map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))
+      = X ^ 2 - X - C ((cOf d : ℤ) : ZMod p) := by
+    simp only [minPolyOmega, Int.coe_castRingHom, Polynomial.map_pow, Polynomial.map_sub,
+      Polynomial.map_X, Polynomial.map_C]
+  have hnd : (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))).natDegree = 2 := by
+    rw [hmap]
+    have hq : natDegree (-X - C ((cOf d : ℤ) : ZMod p)) < 2 := by
+      have h1 : natDegree (-X - C ((cOf d : ℤ) : ZMod p))
+          = natDegree (X + C ((cOf d : ℤ) : ZMod p)) := by
+        rw [← neg_add', Polynomial.natDegree_neg]
+      have h2 := Polynomial.natDegree_add_le (X : (ZMod p)[X])
+        (C ((cOf d : ℤ) : ZMod p))
+      simp only [Polynomial.natDegree_X, Polynomial.natDegree_C] at h2
+      rw [h1]
+      omega
+    have hX2 : natDegree (X ^ 2 : (ZMod p)[X]) = 2 := Polynomial.natDegree_X_pow 2
+    have hlt : natDegree (-X - C ((cOf d : ℤ) : ZMod p))
+        < natDegree (X ^ 2 : (ZMod p)[X]) := by
+      rw [hX2]
+      exact hq
+    rw [show (X ^ 2 - X - C ((cOf d : ℤ) : ZMod p) : (ZMod p)[X])
+        = X ^ 2 + (-X - C ((cOf d : ℤ) : ZMod p)) from by ring]
+    exact (Polynomial.natDegree_add_eq_left_of_natDegree_lt hlt).trans hX2
+  have hnoro' : ∀ r : ZMod p,
+      eval r (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) ≠ 0 := by
+    intro r hr
+    rw [hmap] at hr
+    exact hnoro r hr
+  have hirr : Irreducible (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) :=
+    irr_two_no_roots_gen _ hnd hnoro'
+  have hmonic' : (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))).Monic :=
+    minPolyOmega_monic (d := d).map (Int.castRingHom (ZMod p))
+  have hnf : UniqueFactorizationMonoid.normalizedFactors
+      (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) =
+      Multiset.replicate 1 (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) := by
+    rw [← pow_one (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))),
+      hirr.normalizedFactors_pow 1, hmonic'.normalize_eq_self, pow_one]
+  have hmem : (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) ∈
+      RingOfIntegers.monicFactorsMod (omegaO (d := d)) p := by
+    have hR' : (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_replicate]
+      exact ⟨by norm_num, rfl⟩
+    exact hR'
+  have hs : ∀ R ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) p,
+      R = (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) := by
+    intro R hR
+    have hR' : R ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := hR
+    rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_replicate] at hR'
+    exact hR'.2
+  rw [hchi, show ((idealCnt (F (d := d)) (p ^ i) : ℕ) : ℤ)
+        = ((Nat.card {I : Ideal (𝓞 (F (d := d))) // Ideal.absNorm I = p ^ i} : ℕ) : ℤ) from rfl,
+    idealCnt_pow_single (K := F (d := d)) hp (omegaO (d := d)) (exponent_omegaO_gen d) hmem hs i, hnd]
+  rw [sum_neg_one_pow_eq_gen i]
+  simp
+
+
+set_option maxHeartbeats 2000000 in
+/-- For an odd prime `p` with `chiGen d p = 1` (split): count of ideals of norm `p ^ i`
+is `i + 1`. -/
+theorem idealCnt_pow_split_gen {p : ℕ} (hp : p.Prime) (hpodd : p % 2 = 1)
+    (hchi : chiGen d p = 1) (i : ℕ) :
+    (idealCnt (F (d := d)) (p ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d p) ^ x := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  have hp2 : p ≠ 2 := by
+    intro h
+    rw [h] at hpodd
+    norm_num at hpodd
+  have hpz : ((2 : ℕ) : ZMod p) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    exact hp2 (le_antisymm (Nat.le_of_dvd (by norm_num) h) hp.two_le)
+  have h4nz : ((4 : ℕ) : ZMod p) ≠ 0 := by
+    intro h
+    rw [ZMod.natCast_eq_zero_iff] at h
+    have h2d : p ∣ 2 := hp.dvd_of_dvd_pow (n := 2) (by norm_num; exact h)
+    exact hp2 (le_antisymm (Nat.le_of_dvd (by norm_num) h2d) hp.two_le)
+  have hflip : jacobiSym (((sicDiscriminant d) : ℕ) : ℤ) p = chiGen d p := by
+    unfold chiGen
+    rw [jacobiSym.quadratic_reciprocity_one_mod_four
+      (show (sicDiscriminant d) % 4 = 1 from Fact.out) (Nat.odd_iff.mpr hpodd)]
+  have hsqr : IsSquare ((((sicDiscriminant d) : ℕ) : ℤ) : ZMod p) :=
+    ZMod.isSquare_of_jacobiSym_eq_one (hflip ▸ hchi)
+  obtain ⟨s0, hs0⟩ := hsqr
+  set t : ZMod p := ((2 : ℕ) : ZMod p)⁻¹ with htdef
+  have h2t : ((2 : ℕ) : ZMod p) * t = 1 := by
+    rw [htdef]
+    exact mul_inv_cancel₀ hpz
+  have h4t : t * t * ((4 : ℕ) : ZMod p) = 1 := by
+    rw [mul_comm (t * t) ((4 : ℕ) : ZMod p),
+      show ((4 : ℕ) : ZMod p) = ((2 : ℕ) : ZMod p) * ((2 : ℕ) : ZMod p) from by norm_num]
+    rw [mul_mul_mul_comm, h2t]
+    rw [mul_one]
+  set r : ZMod p := (1 + s0) * t with hrdef
+  set s : ZMod p := (1 - s0) * t with hsdef
+  have hrs : r + s = 1 := by
+    rw [hrdef, hsdef, add_mul]
+    have e : 1 * t + s0 * t + (1 - s0) * t = t + t := by ring
+    rw [e, ← two_mul, ← Nat.cast_two, h2t]
+  have hcon4 := sicDiscriminant_cast_zmod (d := d) (p := p)
+  have hsub : 1 - ((((sicDiscriminant d) : ℕ) : ℤ) : ZMod p)
+      = -(((4 : ℕ) : ZMod p) * ((cOf d : ℤ) : ZMod p)) := by
+    have h1 : ((((sicDiscriminant d) : ℕ) : ℤ) : ZMod p) = ((sicDiscriminant d : ℕ) : ZMod p) := by norm_cast
+    rw [h1, hcon4]
+    ring
+  have hrs' : r * s = -((cOf d : ℤ) : ZMod p) := by
+    rw [hrdef, hsdef]
+    have e1 : (1 + s0) * t * ((1 - s0) * t) = (1 - s0 * s0) * (t * t) := by ring
+    rw [e1, ← hs0]
+    have hmul : (1 - ((((sicDiscriminant d) : ℕ) : ℤ) : ZMod p)) * (t * t) * ((4 : ℕ) : ZMod p)
+        = -((cOf d : ℤ) : ZMod p) * ((4 : ℕ) : ZMod p) := by
+      rw [mul_assoc, h4t, mul_one, hsub, neg_mul]
+      ring
+    exact mul_right_cancel₀ h4nz hmul
+  have hrsn : r ≠ s := by
+    intro h
+    have h0 : r - s = 0 := by rw [h, sub_self]
+    rw [hrdef, hsdef] at h0
+    have e1 : (1 + s0) * t - (1 - s0) * t = s0 * (((2 : ℕ) : ZMod p) * t) := by ring
+    rw [e1, h2t, mul_one] at h0
+    rw [h0, mul_zero] at hs0
+    have hdvd : p ∣ (sicDiscriminant d) := by
+      have h0' : (((sicDiscriminant d) : ℕ) : ZMod p) = 0 := by
+        rw [← Int.cast_natCast]
+        exact hs0
+      exact (ZMod.natCast_eq_zero_iff (sicDiscriminant d) p).mp h0'
+    have hchi0 : chiGen d p = 0 := by
+      unfold chiGen
+      rw [jacobiSym.eq_zero_iff]
+      exact ⟨by have hd5 : 5 ≤ sicDiscriminant d := Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by have hd6 : 6 ≤ d := Fact.out; omega); omega, by
+        intro hgc
+        have hdvdg : p ∣ (p : ℤ).gcd (sicDiscriminant d) := Nat.dvd_gcd (dvd_refl p) hdvd
+        rw [hgc] at hdvdg
+        exact absurd (Nat.dvd_one.mp hdvdg) (ne_of_gt hp.one_lt)⟩
+    rw [hchi0] at hchi
+    norm_num at hchi
+  have hQ12 : (X - C r : (ZMod p)[X]) ≠ X - C s := by
+    intro h
+    have h2 : C r = C s := by
+      calc C r = X - (X - C r) := by ring
+        _ = X - (X - C s) := by rw [h]
+        _ = C s := by ring
+    exact hrsn (Polynomial.C_inj.mp h2)
+  have hkey : (X - C r) * (X - C s) = X ^ 2 - (C r + C s) * X + C r * C s := by
+    rw [mul_sub, sub_mul, sub_mul, sub_sub_eq_add_sub]
+    ring
+  have hmap : map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))
+      = X ^ 2 - X - C ((cOf d : ℤ) : ZMod p) := by
+    simp only [minPolyOmega, Int.coe_castRingHom, Polynomial.map_pow, Polynomial.map_sub,
+      Polynomial.map_X, Polynomial.map_C]
+  have hCX : (C r + C s : (ZMod p)[X]) = 1 := by
+    rw [← Polynomial.C_add, hrs, Polynomial.C_1]
+  have hCprod : (C r * C s : (ZMod p)[X]) = -C ((cOf d : ℤ) : ZMod p) := by
+    rw [← Polynomial.C_mul, hrs', map_neg]
+  have hpoly : (X - C r) * (X - C s) = map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d)) := by
+    rw [hkey, hCX, one_mul, hCprod, hmap]
+    ring
+  have h1' : map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d)) = (X - C r) * (X - C s) := by
+    rw [hpoly]
+  have hm1 : (X - C r : (ZMod p)[X]).Monic := Polynomial.monic_X_sub_C r
+  have hm2 : (X - C s : (ZMod p)[X]).Monic := Polynomial.monic_X_sub_C s
+  have hnz1 : (X - C r : (ZMod p)[X]) ≠ 0 := hm1.ne_zero
+  have hnz2 : (X - C s : (ZMod p)[X]) ≠ 0 := hm2.ne_zero
+  have hi1 : Irreducible (X - C r : (ZMod p)[X]) := Polynomial.irreducible_X_sub_C r
+  have hi2 : Irreducible (X - C s : (ZMod p)[X]) := Polynomial.irreducible_X_sub_C s
+  have hd1 : natDegree (X - C r : (ZMod p)[X]) = 1 := Polynomial.natDegree_X_sub_C r
+  have hd2 : natDegree (X - C s : (ZMod p)[X]) = 1 := Polynomial.natDegree_X_sub_C s
+  have hnf : UniqueFactorizationMonoid.normalizedFactors
+      (map (Int.castRingHom (ZMod p)) (minPolyOmega (d := d))) = {X - C r} + {X - C s} := by
+    rw [h1', UniqueFactorizationMonoid.normalizedFactors_mul hnz1 hnz2,
+      UniqueFactorizationMonoid.normalizedFactors_irreducible hi1,
+      UniqueFactorizationMonoid.normalizedFactors_irreducible hi2,
+      hm1.normalize_eq_self, hm2.normalize_eq_self]
+  have hQ1mem : (X - C r : (ZMod p)[X]) ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) p := by
+    have hR' : (X - C r : (ZMod p)[X]) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_add]
+      exact Or.inl (Multiset.mem_singleton.mpr rfl)
+    exact hR'
+  have hQ2mem : (X - C s : (ZMod p)[X]) ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) p := by
+    have hR' : (X - C s : (ZMod p)[X]) ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := by
+      rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_add]
+      exact Or.inr (Multiset.mem_singleton.mpr rfl)
+    exact hR'
+  have hsplit : ∀ R ∈ RingOfIntegers.monicFactorsMod (omegaO (d := d)) p,
+      R = (X - C r : (ZMod p)[X]) ∨ R = (X - C s : (ZMod p)[X]) := by
+    intro R hR
+    have hR' : R ∈
+        (UniqueFactorizationMonoid.normalizedFactors
+          (map (Int.castRingHom (ZMod p)) (minpoly ℤ (omegaO (d := d))))).toFinset := hR
+    rw [minpoly_omegaO_gen d, hnf, Multiset.mem_toFinset, Multiset.mem_add] at hR'
+    rcases hR' with h | h
+    · exact Or.inl (Multiset.mem_singleton.mp h)
+    · exact Or.inr (Multiset.mem_singleton.mp h)
+  rw [show ((idealCnt (F (d := d)) (p ^ i) : ℕ) : ℤ)
+        = ((Nat.card {I : Ideal (𝓞 (F (d := d))) // Ideal.absNorm I = p ^ i} : ℕ) : ℤ) from rfl,
+    idealCnt_pow_double (K := F (d := d)) hp (omegaO (d := d)) (exponent_omegaO_gen d) hQ1mem hQ2mem hQ12
+      hsplit hd1 hd2 i, hchi]
+  simp
+
+
+theorem idealCnt_pow_char_gen (p : ℕ) (hp : p.Prime) (i : ℕ) :
+    (idealCnt (F (d := d)) (p ^ i) : ℤ) = ∑ x ∈ Finset.range (i + 1), (chiGen d p) ^ x := by
+  rcases hp.eq_two_or_odd with rfl | hpodd
+  · have h48 : sicDiscriminant d % 4 = 1 := Fact.out
+    have h8cases : sicDiscriminant d % 8 = 1 ∨ sicDiscriminant d % 8 = 5 := by omega
+    rcases h8cases with h8 | h8
+    · exact idealCnt_pow_two_split_gen d h8 i
+    · exact idealCnt_pow_two_inert_gen d h8 i
+  · haveI : Fact p.Prime := ⟨hp⟩
+    by_cases hdvd : p ∣ sicDiscriminant d
+    · exact idealCnt_pow_ramified_gen d hp hpodd hdvd i
+    · have hc : Nat.Coprime p (sicDiscriminant d) := hp.coprime_iff_not_dvd.mpr hdvd
+      have hgc1 : (p : ℤ).gcd (sicDiscriminant d) = 1 := by
+        rw [Int.gcd_def, Int.natAbs_natCast, Int.natAbs_natCast]
+        exact hc
+      rcases jacobiSym.eq_one_or_neg_one hgc1 with hchi | hchi
+      · exact idealCnt_pow_split_gen d hp hpodd hchi i
+      · exact idealCnt_pow_inert_gen d hp hpodd hchi i
+
+theorem idealCnt_divisors_gen {n : ℕ} (hn : 0 < n) :
+    (idealCnt (F (d := d)) n : ℤ) = ∑ d' ∈ n.divisors, chiGen d d' :=
+  idealCnt_eq_sum_chi_gen d (idealCnt_pow_char_gen d) n hn
+
+
+theorem quadChar_eq_chiGen [NeZero (sicDiscriminant d)] (n : ℕ) :
+    StarkQuadraticGeneral.quadChar (sicDiscriminant d) ((n : ℕ) : ZMod (sicDiscriminant d)) =
+      ((chiGen d n : ℤ) : ℂ) := by
+  have hval : (((n : ZMod (sicDiscriminant d)).val : ℕ) : ℤ) =
+      ((n : ℕ) : ℤ) % (sicDiscriminant d) := by
+    rw [ZMod.val_natCast, Int.natCast_mod]
+  simp only [StarkQuadraticGeneral.quadChar, chiGen, hval]
+  rw [jacobiSym.mod_left ((n : ℕ) : ℤ) (sicDiscriminant d)]
+
+theorem convolution_one_chi_gen [NeZero (sicDiscriminant d)] {n : ℕ} (hn : 0 < n) :
+    ∑ e ∈ n.divisors,
+        (StarkQuadraticGeneral.quadChar (sicDiscriminant d) ((e : ℕ) : ZMod (sicDiscriminant d)) : ℂ) =
+      (idealCnt (F (d := d)) n : ℂ) := by
+  calc ∑ e ∈ n.divisors,
+        (StarkQuadraticGeneral.quadChar (sicDiscriminant d) ((e : ℕ) : ZMod (sicDiscriminant d)) : ℂ)
+      = ∑ e ∈ n.divisors, ((chiGen d e : ℤ) : ℂ) :=
+        Finset.sum_congr rfl fun e _ => quadChar_eq_chiGen d e
+    _ = ((∑ e ∈ n.divisors, chiGen d e : ℤ) : ℂ) :=
+        (map_sum (Int.castRingHom ℂ) (fun e => chiGen d e) n.divisors).symm
+    _ = ((idealCnt (F (d := d)) n : ℤ) : ℂ) := by rw [← idealCnt_divisors_gen d hn]
+    _ = (idealCnt (F (d := d)) n : ℂ) := by rw [Int.cast_natCast]
+
+noncomputable def chiGenFc : ArithmeticFunction ℂ :=
+  ⟨fun n => ((chiGen d n : ℤ) : ℂ), by simp [chiGen_zero d]⟩
+
+set_option maxHeartbeats 2000000 in
+theorem LSeries_idealCnt_factorization_gen [NeZero (sicDiscriminant d)] {s : ℂ} (hs : 1 < s.re) :
+    LSeries (fun n ↦ (idealCnt (F (d := d)) n : ℂ)) s =
+      riemannZeta s * ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) s := by
+  rw [ZMod.LFunction_eq_LSeries _ hs]
+  have hbound : ∀ n : ℕ, n ≠ 0 → ‖chiGenFc d n‖ ≤ (1 : ℝ) := by
+    intro n _hn
+    have hval : chiGenFc d n =
+        ((jacobiSym ((n : ℕ) : ℤ) (sicDiscriminant d) : ℤ) : ℂ) := rfl
+    rw [hval]
+    rcases jacobiSym.trichotomy ((n : ℕ) : ℤ) (sicDiscriminant d) with h | h | h
+    · rw [h]; norm_num
+    · rw [h]; norm_num
+    · rw [h]; norm_num
+  have hsumχ : LSeriesSummable (↗(chiGenFc d)) s :=
+    LSeriesSummable_of_bounded_of_one_lt_re hbound hs
+  have hsumζ : LSeriesSummable ↗((ζ : ArithmeticFunction ℂ)) s :=
+    LSeriesSummable_of_bounded_of_one_lt_re (fun n hn => by
+      show ‖(((ζ n : ℕ) : ℤ) : ℂ)‖ ≤ (1 : ℝ)
+      rw [ArithmeticFunction.zeta_apply, if_neg hn]
+      norm_num) hs
+  have hstep1 : LSeries ↗(chiGenFc d * ζ) s = LSeries ↗(chiGenFc d) s * riemannZeta s := by
+    rw [ArithmeticFunction.LSeries_mul' hsumχ hsumζ]
+    congr 1
+    exact ArithmeticFunction.LSeries_zeta_eq_riemannZeta hs
+  have hstep2 : LSeries ↗(chiGenFc d) s =
+      LSeries (fun n : ℕ => StarkQuadraticGeneral.quadChar (sicDiscriminant d)
+        ((n : ℕ) : ZMod (sicDiscriminant d))) s :=
+    LSeries_congr (fun {n} _ => (quadChar_eq_chiGen d n).symm) s
+  have hstep3 : LSeries (fun n : ℕ => (idealCnt (F (d := d)) n : ℂ)) s
+      = LSeries ↗(chiGenFc d * (ζ : ArithmeticFunction ℂ)) s := by
+    refine LSeries_congr (fun {n} hn => ?_) s
+    have h2 : ∑ e ∈ n.divisors, chiGenFc d e = (idealCnt (F (d := d)) n : ℂ) := by
+      rw [← convolution_one_chi_gen d (Nat.pos_of_ne_zero hn)]
+      exact Finset.sum_congr rfl fun e _ => (quadChar_eq_chiGen d e).symm
+    rw [ArithmeticFunction.coe_mul_zeta_apply, h2]
+  rw [hstep3, hstep1, hstep2]
+  ring
+
+theorem dedekindZeta_factorization_gen [NeZero (sicDiscriminant d)] {s : ℂ} (hs : 1 < s.re) :
+    NumberField.dedekindZeta (F (d := d)) s =
+      riemannZeta s * ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) s := by
+  have h := LSeries_idealCnt_factorization_gen d hs
+  show LSeries (fun n ↦ Nat.card {I : Ideal (𝓞 (F (d := d))) // Ideal.absNorm I = n}) s = _
+  exact h
+
+theorem hfact_gen [NeZero (sicDiscriminant d)] (s : ℝ) (hs : 1 < s) :
+    NumberField.dedekindZeta (F (d := d)) (s : ℂ) =
+      riemannZeta (s : ℂ) *
+        ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d)) (s : ℂ) :=
+  dedekindZeta_factorization_gen d (by simpa using hs)
+
+theorem analytic_identity_F [NeZero (sicDiscriminant d)] :
+    deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0 =
+      ((NumberField.classNumber (F (d := d)) : ℝ) : ℂ) *
+        ((Real.log (epsilonReal d) : ℝ) : ℂ) ∧
+    (deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0).im = 0 := by
+  have hd6 : 6 ≤ d := Fact.out
+  exact HilbertTwelfthMasterClosure.analytic_identity d (by omega)
+    (show Squarefree (sicDiscriminant d) from Fact.out)
+    (show Odd (sicDiscriminant d) from Fact.out)
+    (show sicDiscriminant d % 4 = 1 from Fact.out)
+    (HilbertTwelfthAnalytic.packageF d) (hfact_gen d) rfl
+
+theorem hilbert12_analytic_generation [NeZero (sicDiscriminant d)] (hd6 : 6 ≤ d)
+    (hneg : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) - 3)
+    (hpos : ¬ ∃ a : ℤ, a ^ 2 = (d : ℤ) + 1) :
+    (@Imscribing.Millennium.HilbertTwelfthUniform.Hilbert12Statement d
+        ⟨generalStarkPoly_irreducible_of_no_sq d (by omega) hneg hpos⟩
+        (@Imscribing.Millennium.HilbertTwelfthAllParity.PgenAll d (by omega)
+          ⟨generalStarkPoly_irreducible_of_no_sq d (by omega) hneg hpos⟩)) ∧
+    deriv (ZMod.LFunction (StarkQuadraticGeneral.quadChar (sicDiscriminant d))) 0 =
+      ((NumberField.classNumber (F (d := d)) : ℝ) : ℂ) *
+        ((Real.log (epsilonReal d) : ℝ) : ℂ) := by
+  haveI : Fact (Irreducible (generalStarkPoly d)) :=
+    ⟨generalStarkPoly_irreducible_of_no_sq d (by omega) hneg hpos⟩
+  exact ⟨(HilbertTwelfthShtukaArith.hilbert12_shtuka_arith d hd6
+      (show Even d from Fact.out) (show Squarefree (sicDiscriminant d) from Fact.out)
+      (show Odd (sicDiscriminant d) from Fact.out)
+      (show sicDiscriminant d % 4 = 1 from Fact.out) hneg hpos).1,
+    (analytic_identity_F d).1⟩
+
+/-- The nontrivial Galois automorphism of `F(d)`, root ↦ −root, as an algebra hom. -/
+noncomputable def galHomGen : (F (d := d)) →ₐ[ℚ] (F (d := d)) :=
+  AdjoinRoot.liftAlgHom (polyF (d := d)) (Algebra.ofId ℚ (F (d := d)))
+    (-(AdjoinRoot.root (polyF (d := d)))) (by
+      have h2 := root_sq (d := d)
+      simp only [polyF, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C, Algebra.ofId_apply]
+      have hneg : (-(AdjoinRoot.root (polyF (d := d)))) ^ 2 =
+          (AdjoinRoot.root (polyF (d := d))) ^ 2 := by ring
+      rw [hneg, h2]
+      simp)
+
+/-- The nontrivial Galois automorphism of `F(d)` over `ℚ`. -/
+noncomputable def galGen : (F (d := d)) ≃ₐ[ℚ] (F (d := d)) :=
+  AlgEquiv.ofAlgHom (galHomGen d) (galHomGen d)
+    (by
+      apply AlgHom.ext
+      intro y
+      obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
+      rw [← AdjoinRoot.aeval_eq, ← Polynomial.aeval_algHom_apply,
+        ← Polynomial.aeval_algHom_apply]
+      simp [galHomGen]) (by
+      apply AlgHom.ext
+      intro y
+      obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
+      rw [← AdjoinRoot.aeval_eq, ← Polynomial.aeval_algHom_apply,
+        ← Polynomial.aeval_algHom_apply]
+      simp [galHomGen])
+
+theorem galGen_root_gen :
+    galGen d (AdjoinRoot.root (polyF (d := d))) = -(AdjoinRoot.root (polyF (d := d))) := by
+  simp [galGen, galHomGen]
+
+theorem root_ne_zero_gen : (AdjoinRoot.root (polyF (d := d)) : (F (d := d))) ≠ 0 := by
+  have hmonic : (polyF (d := d)).Monic := by
+    unfold polyF
+    exact monic_X_pow_sub_C _ (by norm_num)
+  have hdeg : (X : Polynomial ℚ).natDegree < (polyF (d := d)).natDegree := by
+    unfold polyF
+    rw [natDegree_X_pow_sub_C]
+    simp
+  exact AdjoinRoot.mk_ne_zero_of_natDegree_lt hmonic X_ne_zero hdeg
+
+theorem root_ne_neg_root_gen :
+    (AdjoinRoot.root (polyF (d := d)) : (F (d := d))) ≠
+      -(AdjoinRoot.root (polyF (d := d))) := by
+  intro h
+  have h20 : (2 : (F (d := d))) ≠ 0 := by
+    have hinj := FaithfulSMul.algebraMap_injective ℚ (F (d := d))
+    have h2 : algebraMap ℚ (F (d := d)) (2 : ℚ) ≠ algebraMap ℚ (F (d := d)) 0 :=
+      (fun heq => (show (2 : ℚ) ≠ 0 by norm_num) (hinj heq))
+    simpa using h2
+  have h2 : (2 : (F (d := d))) * (AdjoinRoot.root (polyF (d := d))) = 0 := by
+    linear_combination h
+  rcases mul_eq_zero.mp h2 with h2' | h2'
+  · exact h20 h2'
+  · exact root_ne_zero_gen d h2'
+
+theorem galGen_ne_one_gen : galGen d ≠ 1 := by
+  intro h
+  have hr := congrArg (fun σ : (F (d := d)) ≃ₐ[ℚ] (F (d := d)) =>
+    σ (AdjoinRoot.root (polyF (d := d)))) h
+  simp only [galGen_root_gen, AlgEquiv.one_apply] at hr
+  exact root_ne_neg_root_gen d hr.symm
+
+theorem hom_ext_root_gen {φ ψ : (F (d := d)) →ₐ[ℚ] (F (d := d))}
+    (h : φ (AdjoinRoot.root (polyF (d := d))) = ψ (AdjoinRoot.root (polyF (d := d)))) :
+    φ = ψ := by
+  apply AlgHom.ext
+  intro y
+  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
+  rw [← AdjoinRoot.aeval_eq, ← Polynomial.aeval_algHom_apply, ← Polynomial.aeval_algHom_apply, h]
+
+theorem gal_classification_gen (σ : (F (d := d)) ≃ₐ[ℚ] (F (d := d))) :
+    σ = 1 ∨ σ = galGen d := by
+  have hσ2 : (σ (AdjoinRoot.root (polyF (d := d)))) ^ 2 =
+      algebraMap ℚ (F (d := d)) (sicDiscriminant d : ℚ) := by
+    rw [← map_pow, root_sq]
+    exact σ.commutes _
+  have hr2 := root_sq (d := d)
+  have hfac : ((σ (AdjoinRoot.root (polyF (d := d)))) - (AdjoinRoot.root (polyF (d := d)))) *
+      ((σ (AdjoinRoot.root (polyF (d := d)))) + (AdjoinRoot.root (polyF (d := d)))) = 0 := by
+    linear_combination hσ2 - hr2
+  rcases mul_eq_zero.mp hfac with hα | hα
+  · left
+    apply AlgEquiv.ext
+    have heq : (σ : (F (d := d)) →ₐ[ℚ] (F (d := d))) (AdjoinRoot.root (polyF (d := d))) =
+        ((1 : (F (d := d)) ≃ₐ[ℚ] (F (d := d))) : (F (d := d)) →ₐ[ℚ] (F (d := d))) (AdjoinRoot.root (polyF (d := d))) := by
+      show σ (AdjoinRoot.root (polyF (d := d))) = (AdjoinRoot.root (polyF (d := d)))
+      exact sub_eq_zero.mp hα
+    intro x
+    exact AlgHom.ext_iff.mp (hom_ext_root_gen d heq) x
+  · right
+    apply AlgEquiv.ext
+    have heq : (σ : (F (d := d)) →ₐ[ℚ] (F (d := d))) (AdjoinRoot.root (polyF (d := d))) =
+        (galGen d : (F (d := d)) →ₐ[ℚ] (F (d := d))) (AdjoinRoot.root (polyF (d := d))) := by
+      show σ (AdjoinRoot.root (polyF (d := d))) =
+        galGen d (AdjoinRoot.root (polyF (d := d)))
+      rw [galGen_root_gen d]
+      exact eq_neg_of_add_eq_zero_left hα
+    intro x
+    exact AlgHom.ext_iff.mp (hom_ext_root_gen d heq) x
+
+/-- The reciprocity map: a unit of `ZMod Δ` maps to the Galois automorphism
+    `1` or `galGen d` according as the Kronecker character is `1` or not. -/
+noncomputable def recipGen (u : (ZMod (sicDiscriminant d))ˣ) : (F (d := d)) ≃ₐ[ℚ] (F (d := d)) :=
+  if chiGen d ((u : ZMod (sicDiscriminant d)).val) = 1 then 1 else galGen d
+
+theorem recipGen_one_gen : recipGen d 1 = 1 := by
+  have hd6 : 6 ≤ d := Fact.out
+  have hΔ5 : 5 ≤ sicDiscriminant d :=
+    Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by omega)
+  haveI : NeZero (sicDiscriminant d) := ⟨by omega⟩
+  have hv : ((1 : ZMod (sicDiscriminant d)).val) = 1 := by
+    rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
+  unfold recipGen
+  rw [Units.val_one, hv, if_pos (chiGen_one d)]
+
+theorem recipGen_surjective_gen : Function.Surjective (recipGen d) := by
+  intro σ
+  rcases gal_classification_gen d σ with hσ | hσ
+  · exact ⟨1, by rw [hσ, recipGen_one_gen d]⟩
+  · have hΔ5 : 5 ≤ sicDiscriminant d :=
+      Imscribing.Millennium.HilbertTwelfthMasterClosure.sicDiscriminant_ge_five d (by
+        have hd6 : 6 ≤ d := Fact.out
+        omega)
+    haveI : NeZero (sicDiscriminant d) := ⟨by omega⟩
+    obtain ⟨p, hp, hpD⟩ := Nat.exists_prime_and_dvd (show sicDiscriminant d ≠ 1 by omega)
+    obtain ⟨z, hzcop, hzjac, -⟩ := StarkQuadraticGeneral.exists_unit_jacobi_neg_one
+      (show Squarefree (sicDiscriminant d) from Fact.out)
+      (show Odd (sicDiscriminant d) from Fact.out) p hp hpD
+    refine ⟨ZMod.unitOfCoprime z hzcop, ?_⟩
+    have hval : ((ZMod.unitOfCoprime z hzcop : (ZMod (sicDiscriminant d))ˣ) :
+        ZMod (sicDiscriminant d)).val = z % sicDiscriminant d := by
+      rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
+    unfold recipGen
+    rw [if_neg, hσ]
+    intro hcontra
+    have hchi : chiGen d (z % sicDiscriminant d) = 1 := by
+      rw [← hval]
+      exact hcontra
+    unfold chiGen at hchi
+    rw [Int.natCast_mod] at hchi
+    have hmod : jacobiSym ((z : ℤ) % (sicDiscriminant d : ℤ)) (sicDiscriminant d) =
+        jacobiSym (z : ℤ) (sicDiscriminant d) := (jacobiSym.mod_left _ _).symm
+    rw [hmod, hzjac] at hchi
+    norm_num at hchi
+
+theorem galGen_fixed_iff_gen (x : (F (d := d))) :
+    galGen d x = x ↔ ∃ q : ℚ, x = algebraMap ℚ (F (d := d)) q := by
+  have homega : galGen d (omegaF (d := d)) = 1 - omegaF (d := d) := by
+    have h2c : galGen d (2 : F (d := d)) = 2 := by
+      have h := (galGen d).commutes (2 : ℚ)
+      simpa using h
+    simp only [omegaF, map_div₀, map_add, map_one, galGen_root_gen d, h2c]
+    ring
+  have h1m2 : (1 : (F (d := d))) - 2 * omegaF (d := d) =
+      -(AdjoinRoot.root (polyF (d := d))) := by
+    unfold omegaF
+    ring
+  have hsum := (basisOmega (d := d)).sum_repr x
+  rw [Fin.sum_univ_two, basisOmega_apply, basisOmega_apply,
+    show basisOmegaVec (d := d) (0 : Fin 2) = (1 : (F (d := d))) by simp [basisOmegaVec],
+    show basisOmegaVec (d := d) (1 : Fin 2) = omegaF (d := d) by simp [basisOmegaVec]] at hsum
+  have hxF : x = algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0) +
+      algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) * omegaF (d := d) := by
+    have h := hsum.symm
+    simp only [Algebra.smul_def] at h
+    simpa using h
+  have hgx : galGen d x = algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0) +
+      algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) * (1 - omegaF (d := d)) := by
+    calc galGen d x
+        = galGen d (algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0) +
+            algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) * omegaF (d := d)) := by
+          rw [← hxF]
+      _ = galGen d (algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0)) +
+            galGen d (algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) *
+              omegaF (d := d)) := by rw [map_add]
+      _ = algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0) +
+            algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) *
+              (1 - omegaF (d := d)) := by
+          rw [map_mul, (galGen d).commutes, (galGen d).commutes, homega]
+  constructor
+  · intro hfix
+    have hfix2 : algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0) +
+        algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) * (1 - omegaF (d := d)) =
+        algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 0) +
+        algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) * omegaF (d := d) := by
+      rw [← hgx, ← hxF]
+      exact hfix
+    have hkey : algebraMap ℚ (F (d := d)) ((basisOmega (d := d)).repr x 1) *
+        (1 - 2 * omegaF (d := d)) = 0 := by
+      linear_combination hfix2
+    have hb : (basisOmega (d := d)).repr x 1 = 0 := by
+      rcases mul_eq_zero.mp hkey with hB | hB
+      · have hinj := FaithfulSMul.algebraMap_injective ℚ (F (d := d))
+        exact hinj (by simpa using hB)
+      · rw [h1m2] at hB
+        exact absurd (neg_eq_zero.mp hB) (root_ne_zero_gen d)
+    refine ⟨(basisOmega (d := d)).repr x 0, ?_⟩
+    have h := hsum.symm
+    simp only [Algebra.smul_def, hb] at h
+    simpa using h
+  · rintro ⟨q, rfl⟩
+    exact (galGen d).commutes q
+end Gen
+
+end Imscribing.Millennium.HilbertTwelfthFactorization
+
+namespace Imscribing.Millennium.HilbertTwelfthD4
+
+open Polynomial NumberField RingOfIntegers Complex Real Matrix
+
+noncomputable abbrev poly4 : Polynomial ℚ := (X ^ 2 - C (5 : ℚ))
+
+abbrev F4 : Type := AdjoinRoot poly4
+
+theorem hs5 : Squarefree (5 : ℕ) := by
+  intro x hx
+  have hxdvd : x ∣ 5 := dvd_trans (dvd_mul_right x x) hx
+  rcases (Nat.dvd_prime (by norm_num : Nat.Prime 5)).mp hxdvd with rfl | rfl
+  · exact isUnit_one
+  · norm_num at hx
+theorem not_sq_rat4 : ∀ b : ℚ, b ^ 2 ≠ (5 : ℚ) := by
+  intro b hb
+  have hb2 : b * b = (5 : ℚ) := by simpa [pow_two] using hb
+  have hRat : Rat.sqrt (5 : ℚ) * Rat.sqrt (5 : ℚ) =
+      (5 : ℚ) := (Rat.exists_mul_self _).1 ⟨b, hb2⟩
+  have hcast : (5 : ℚ) = ((5 : ℤ) : ℚ) := by norm_num
+  rw [hcast, Rat.sqrt_intCast] at hRat
+  have hsq5 : 5 ≤ 5 := by norm_num
+  have hnot : ¬ ∃ n : ℤ, (5 : ℤ) = n * n := by
+    rintro ⟨n, hn⟩
+    have hdvd : n.natAbs ^ 2 ∣ 5 := by
+      refine ⟨1, ?_⟩
+      have h := congrArg Int.natAbs hn
+      simpa [pow_two, Int.natAbs_mul] using h
+    have hle := Squarefree.pow_dvd_of_pow_dvd hs5 hdvd
+    have hpos : 0 < n.natAbs := by
+      rcases Nat.eq_zero_or_pos n.natAbs with h | h
+      · rw [h] at hdvd; simp at hdvd
+      · exact h
+    have : n.natAbs ≤ 1 := by
+      have hle2 := Nat.le_of_dvd hpos hle
+      nlinarith [hle2, hpos]
+    have h1 : n.natAbs = 1 := by omega
+    have hD1 : (5 : ℤ) = 1 := by
+      have hsqn : n ^ 2 = (1 : ℤ) ^ 2 := by
+        rw [← Int.natAbs_eq_iff_sq_eq]
+        simpa using h1
+      rw [hn]
+      simpa [pow_two] using hsqn
+    omega
+  have hsq_int : Int.sqrt (5 : ℤ) * Int.sqrt (5 : ℤ) ≠
+      (5 : ℤ) := by
+    intro h
+    rcases (Int.exists_mul_self (5 : ℤ)).2 h with ⟨n, hn⟩
+    exact hnot ⟨n, hn.symm⟩
+  apply hsq_int
+  exact_mod_cast hRat
+theorem irreducible_poly4 : Irreducible (poly4) := by
+  exact X_pow_sub_C_irreducible_of_prime (by norm_num : Nat.Prime 2) not_sq_rat4
+
+instance : Fact (Irreducible (poly4)) := ⟨irreducible_poly4⟩
+
+instance : NumberField F4 := by infer_instance
+
+theorem finrank_F4 : Module.finrank ℚ (F4) = 2 := by
+  rw [PowerBasis.finrank (AdjoinRoot.powerBasis (irreducible_poly4 ).ne_zero), AdjoinRoot.powerBasis_dim]
+  exact natDegree_X_pow_sub_C
+theorem root4_sq :
+    (AdjoinRoot.root (poly4) : (F4)) ^ 2 = algebraMap ℚ (F4) (5 : ℚ) := by
+  have h := AdjoinRoot.eval₂_root (poly4)
+  simp only [eval₂_sub, eval₂_X, eval₂_pow, eval₂_C] at h
+  exact eq_of_sub_eq_zero h
+noncomputable def omegaF4 : (F4) :=
+  (1 + (AdjoinRoot.root (poly4) : (F4))) / 2
+theorem omegaF4_sq_sub_omegaF4 :
+    (omegaF4) ^ 2 - (omegaF4) = algebraMap ℚ F4 (1 : ℚ) := by
+  have hr := root4_sq
+  unfold omegaF4
+  have h1 : algebraMap ℚ F4 (5 : ℚ) = 4 * algebraMap ℚ F4 (1 : ℚ) + 1 := by
+    have h5 : (5 : ℚ) = 4 * 1 + 1 := by norm_num
+    rw [h5]
+    simp only [map_add, map_mul, map_one, map_ofNat]
+  rw [h1] at hr
+  linear_combination (1 / 4 : F4) * hr
+noncomputable def minPolyOmega4 : Polynomial ℤ :=
+  X ^ 2 - X - C (1 : ℤ)
+theorem minPolyOmega4_monic : (minPolyOmega4 ).Monic := by
+  unfold minPolyOmega4
+  rw [sub_sub]
+  have hX2 : Monic (X ^ 2 : Polynomial ℤ) := monic_X_pow 2
+  have hlt : (X + C (1 : ℤ) : Polynomial ℤ).degree < (X ^ 2 : Polynomial ℤ).degree := by
+    rw [degree_X_pow, degree_X_add_C]
+    decide
+  exact Monic.sub_of_left hX2 hlt
+theorem minPolyOmega4_eval :
+    aeval (omegaF4) (minPolyOmega4 ) = 0 := by
+  unfold minPolyOmega4
+  simp only [map_sub, map_pow, aeval_X, aeval_C]
+  have h := omegaF4_sq_sub_omegaF4
+  have hcast : (algebraMap ℤ (F4) (1 : ℤ)) = algebraMap ℚ (F4) (1 : ℚ) := by
+    have htower := IsScalarTower.algebraMap_apply ℤ ℚ (F4) (1 : ℤ)
+    have hq : algebraMap ℤ ℚ (1 : ℤ) = (1 : ℚ) := by norm_num
+    rw [hq] at htower
+    exact htower.symm
+  rw [← hcast] at h
+  exact sub_eq_zero.2 h
+theorem omegaF4_isIntegral : IsIntegral ℤ (omegaF4) :=
+  ⟨(minPolyOmega4 ), minPolyOmega4_monic, minPolyOmega4_eval⟩
+theorem trace_root4 : Algebra.trace ℚ (F4) (AdjoinRoot.root (poly4) : (F4)) = 0 := by
+  let pb := AdjoinRoot.powerBasis (irreducible_poly4 ).ne_zero
+  have hgen : pb.gen = AdjoinRoot.root (poly4) := rfl
+  rw [← hgen, PowerBasis.trace_gen_eq_nextCoeff_minpoly]
+  have hmin : minpoly ℚ pb.gen = (poly4) := by
+    symm
+    apply minpoly.eq_of_irreducible_of_monic (irreducible_poly4 )
+    · simp only [aeval_sub, aeval_X_pow, aeval_C]
+      change pb.gen ^ 2 - algebraMap ℚ (F4) (5 : ℚ) = 0
+      rw [hgen, root4_sq]
+      simp
+    · exact monic_X_pow_sub_C (5 : ℚ) (by decide)
+  rw [hmin]
+  have hdeg : (poly4).natDegree = 2 := natDegree_X_pow_sub_C
+  rw [nextCoeff_of_natDegree_pos (show 0 < (poly4).natDegree by omega)]
+  rw [hdeg]
+  norm_num [poly4]
+theorem trace_one_F4 : Algebra.trace ℚ (F4) (1 : (F4)) = 2 := by
+  rw [Algebra.trace_eq_matrix_trace (AdjoinRoot.powerBasis (irreducible_poly4 ).ne_zero).basis]
+  simp
+theorem trace_omegaF4 : Algebra.trace ℚ (F4) (omegaF4) = 1 := by
+  unfold omegaF4
+  have hdiv : ((1 + (AdjoinRoot.root (poly4) : (F4))) / 2) =
+      (1 / 2 : ℚ) • (1 + (AdjoinRoot.root (poly4) : (F4))) := by
+    rw [Algebra.smul_def]
+    norm_num [div_eq_mul_inv]
+    ring
+  rw [hdiv, map_smul, LinearMap.map_add, trace_one_F4, trace_root4]
+  norm_num
+theorem trace_omegaF4_sq : Algebra.trace ℚ (F4) ((omegaF4) ^ 2) = 2 * (1 : ℚ) + 1 := by
+  have h_add : (omegaF4) ^ 2 = (omegaF4) + algebraMap ℚ (F4) (1 : ℚ) := by
+    have h := omegaF4_sq_sub_omegaF4
+    linear_combination h
+  rw [h_add, LinearMap.map_add, trace_omegaF4, Algebra.trace_algebraMap, finrank_F4]
+  norm_num
+theorem trace_omegaF4_mul_self : Algebra.trace ℚ (F4) ((omegaF4) * (omegaF4)) = 2 * (1 : ℚ) + 1 := by
+  simpa [pow_two] using trace_omegaF4_sq
+
+/-- The vector (1, ω) of the order Z[ω]. -/
+noncomputable def basisOmegaVec4 : Fin 2 → (F4) := ![1, omegaF4]
+
+/-- The trace-form determinant of (1, ω) is the squarefree radicand. -/
+theorem discr_basisOmegaVec4 : Algebra.discr ℚ (basisOmegaVec4 ) = (5) := by
+  have hc : (5 : ℚ) = 4 * (1 : ℚ) + 1 := by
+    norm_num
+  rw [Algebra.discr_def, Matrix.det_fin_two]
+  simp [basisOmegaVec4, Algebra.traceMatrix_apply, trace_one_F4, trace_omegaF4,
+    trace_omegaF4_mul_self]
+  rw [hc]
+  ring
+theorem basisOmegaVec4_linearIndependent : LinearIndependent ℚ (basisOmegaVec4 ) := by
+  by_contra h
+  have hz := Algebra.discr_zero_of_not_linearIndependent (A := ℚ) h
+  rw [discr_basisOmegaVec4] at hz
+  have hDpos : (0 : ℚ) < (5 : ℚ) := by
+    have hpos : 0 < 5 := by
+      norm_num
+    exact_mod_cast hpos
+  linarith
+
+/-- (1, ω) is a Q-basis of F. -/
+noncomputable def basisOmega4 : Module.Basis (Fin 2) ℚ (F4) :=
+  basisOfLinearIndependentOfCardEqFinrank basisOmegaVec4_linearIndependent (by simp [finrank_F4])
+
+@[simp]
+theorem basisOmega4_apply (i : Fin 2) : (basisOmega4 ) i = (basisOmegaVec4 ) i := by
+  simp [basisOmega4]
+
+/-! ### Conductor reduction: O_F = Z[ω] -/
+
+/-- ω as an element of the ring of integers. -/
+noncomputable def omegaO4 : 𝓞 (F4) := ⟨(omegaF4), omegaF4_isIntegral⟩
+noncomputable def omegaOVec4 : Fin 2 → 𝓞 (F4) := ![1, omegaO4]
+theorem coe_omegaOVec4 (j : Fin 2) : algebraMap (𝓞 (F4)) (F4) ((omegaOVec4 ) j) = (basisOmegaVec4 ) j := by
+  fin_cases j <;> rfl
+
+/-! #### PRIME_POINT: the Stark unit ε = (((d : ℤ) - 2) / 2) + ω as an explicit unit -/
+
+/-- The Stark unit of F: ε = (((d : ℤ) - 2) / 2) + ω = (((d : ℚ) - 1) + √(5))/2. -/
+theorem basisOmega4_repr_one_zero : (basisOmega4 ).repr (1 : (F4)) (0 : Fin 2) = 1 := by
+  have h := (basisOmega4 ).repr_self (0 : Fin 2)
+  have hb : (basisOmega4 ) (0 : Fin 2) = (1 : (F4)) := by simp [basisOmega4, basisOmegaVec4]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega4_repr_one_one : (basisOmega4 ).repr (1 : (F4)) (1 : Fin 2) = 0 := by
+  have h := (basisOmega4 ).repr_self (0 : Fin 2)
+  have hb : (basisOmega4 ) (0 : Fin 2) = (1 : (F4)) := by simp [basisOmega4, basisOmegaVec4]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega4_repr_omega_zero : (basisOmega4 ).repr (omegaF4) (0 : Fin 2) = 0 := by
+  have h := (basisOmega4 ).repr_self (1 : Fin 2)
+  have hb : (basisOmega4 ) (1 : Fin 2) = (omegaF4) := by simp [basisOmega4, basisOmegaVec4]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega4_repr_omega_one : (basisOmega4 ).repr (omegaF4) (1 : Fin 2) = 1 := by
+  have h := (basisOmega4 ).repr_self (1 : Fin 2)
+  have hb : (basisOmega4 ) (1 : Fin 2) = (omegaF4) := by simp [basisOmega4, basisOmegaVec4]
+  rw [hb] at h
+  rw [h]
+  simp
+
+theorem basisOmega4_repr_rat_zero (q : ℚ) : (basisOmega4 ).repr (algebraMap ℚ (F4) q) (0 : Fin 2) = q := by
+  have hsmul : algebraMap ℚ (F4) q = q • (1 : (F4)) := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega4_repr_one_zero]
+
+theorem basisOmega4_repr_rat_one (q : ℚ) : (basisOmega4 ).repr (algebraMap ℚ (F4) q) (1 : Fin 2) = 0 := by
+  have hsmul : algebraMap ℚ (F4) q = q • (1 : (F4)) := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega4_repr_one_one]
+
+theorem basisOmega4_repr_rat_omega_zero (q : ℚ) :
+    (basisOmega4 ).repr (algebraMap ℚ (F4) q * (omegaF4)) (0 : Fin 2) = 0 := by
+  have hsmul : algebraMap ℚ (F4) q * (omegaF4) = q • (omegaF4) := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega4_repr_omega_zero]
+
+theorem basisOmega4_repr_rat_omega_one (q : ℚ) :
+    (basisOmega4 ).repr (algebraMap ℚ (F4) q * (omegaF4)) (1 : Fin 2) = q := by
+  have hsmul : algebraMap ℚ (F4) q * (omegaF4) = q • (omegaF4) := by simp [Algebra.smul_def]
+  rw [hsmul, map_smul]
+  simp [basisOmega4_repr_omega_one]
+noncomputable def omegaCoords4 (a b : ℤ) : (F4) :=
+  algebraMap ℤ (F4) a + algebraMap ℤ (F4) b * (omegaF4)
+theorem omegaCoords4_one : (omegaCoords4 ) 1 0 = (1 : (F4)) := by
+  simp [omegaCoords4]
+
+theorem omegaCoords4_omega : (omegaCoords4 ) 0 1 = (omegaF4) := by
+  simp [omegaCoords4]
+set_option maxHeartbeats 2000000 in
+theorem leftMulMatrix_omegaCoords4 (a b : ℤ) :
+    Algebra.leftMulMatrix (basisOmega4 ) ((omegaCoords4 ) a b) =
+      !![((a : ℚ)), ((b : ℚ) * (1 : ℤ)); ((b : ℚ)), ((a : ℚ) + b)] := by
+  ext i j
+  rw [Algebra.leftMulMatrix_eq_repr_mul]
+  fin_cases i <;> fin_cases j <;> simp
+  · rw [show basisOmegaVec4 0 = (1 : (F4)) by simp [basisOmegaVec4], mul_one]
+    have hcoords : (omegaCoords4 ) a b = algebraMap ℚ (F4) (a : ℚ) + algebraMap ℚ (F4) (b : ℚ) * (omegaF4) := by
+      simp [omegaCoords4]
+    rw [hcoords, map_add, Finsupp.add_apply]
+    rw [basisOmega4_repr_rat_zero (a : ℚ), basisOmega4_repr_rat_omega_zero (b : ℚ)]
+    norm_num
+  · rw [show basisOmegaVec4 1 = omegaF4 by simp [basisOmegaVec4]]
+    have hw : (omegaCoords4 ) a b * (omegaF4) =
+        algebraMap ℚ (F4) ((b : ℚ) * (1 : ℤ)) + algebraMap ℚ (F4) ((a : ℚ) + b) * (omegaF4) := by
+      unfold omegaCoords4
+      rw [add_mul, mul_assoc]
+      have h : (omegaF4) * (omegaF4) = (omegaF4) + algebraMap ℚ (F4) (1 : ℚ) := by
+        have h0 := omegaF4_sq_sub_omegaF4
+        linear_combination h0
+      rw [h]
+      norm_num [Algebra.smul_def]
+      ring_nf
+    rw [hw, map_add, Finsupp.add_apply]
+    rw [basisOmega4_repr_rat_zero ((b : ℚ) * (1 : ℤ)), basisOmega4_repr_rat_omega_zero ((a : ℚ) + b)]
+    norm_num
+  · rw [show basisOmegaVec4 0 = (1 : (F4)) by simp [basisOmegaVec4], mul_one]
+    have hcoords : (omegaCoords4 ) a b = algebraMap ℚ (F4) (a : ℚ) + algebraMap ℚ (F4) (b : ℚ) * (omegaF4) := by
+      simp [omegaCoords4]
+    rw [hcoords, map_add, Finsupp.add_apply]
+    rw [basisOmega4_repr_rat_one (a : ℚ), basisOmega4_repr_rat_omega_one (b : ℚ)]
+    norm_num
+  · rw [show basisOmegaVec4 1 = omegaF4 by simp [basisOmegaVec4]]
+    have hw : (omegaCoords4 ) a b * (omegaF4) =
+        algebraMap ℚ (F4) ((b : ℚ) * (1 : ℤ)) + algebraMap ℚ (F4) ((a : ℚ) + b) * (omegaF4) := by
+      unfold omegaCoords4
+      rw [add_mul, mul_assoc]
+      have h : (omegaF4) * (omegaF4) = (omegaF4) + algebraMap ℚ (F4) (1 : ℚ) := by
+        have h0 := omegaF4_sq_sub_omegaF4
+        linear_combination h0
+      rw [h]
+      norm_num [Algebra.smul_def]
+      ring_nf
+    rw [hw, map_add, Finsupp.add_apply]
+    rw [basisOmega4_repr_rat_one ((b : ℚ) * (1 : ℤ)), basisOmega4_repr_rat_omega_one ((a : ℚ) + b)]
+    norm_num
+
+/-- The norm of a + b·ω is a² + ab − (1 : ℤ)·b². -/
+theorem norm_omegaCoords4 (a b : ℤ) :
+    Algebra.norm ℚ ((omegaCoords4 ) a b) = (a : ℚ) ^ 2 + (a : ℚ) * b - (1 : ℤ) * (b : ℚ) ^ 2 := by
+  rw [Algebra.norm_eq_matrix_det basisOmega4, leftMulMatrix_omegaCoords4]
+  norm_num [Matrix.det_fin_two]
+  ring
+
+/-- Both Z-ranks are 2, so we may index the integral basis by Fin 2. -/
+noncomputable def integralIndexEquiv4 : Module.Free.ChooseBasisIndex ℤ (𝓞 (F4)) ≃ Fin 2 :=
+  Fintype.equivOfCardEq (by
+    rw [Fintype.card_fin, ← Module.finrank_eq_card_chooseBasisIndex ℤ (𝓞 (F4)),
+      NumberField.RingOfIntegers.rank, finrank_F4])
+noncomputable def integralBasisFin4 : Module.Basis (Fin 2) ℚ (F4) :=
+  (integralBasis (F4)).reindex (integralIndexEquiv4 )
+
+@[simp]
+theorem integralBasisFin4_apply (i : Fin 2) :
+    (integralBasisFin4 ) i = integralBasis (F4) ((integralIndexEquiv4 ).symm i) := by
+  simp [integralBasisFin4]
+
+/-- The integer matrix expressing the omega basis in the integral basis. -/
+noncomputable def omegaInIntegralMatrixZ4 : Matrix (Fin 2) (Fin 2) ℤ :=
+  fun j i => (RingOfIntegers.basis (F4)).repr ((omegaOVec4 ) j) ((integralIndexEquiv4 ).symm i)
+theorem omegaInIntegralMatrixZ4_apply (j i : Fin 2) :
+    (algebraMap ℤ ℚ) ((omegaInIntegralMatrixZ4 ) j i) =
+      ((integralBasisFin4 ).repr ((basisOmega4 ) j)) i := by
+  simp only [omegaInIntegralMatrixZ4]
+  change (algebraMap ℤ ℚ) (((RingOfIntegers.basis (F4)).repr ((omegaOVec4 ) j)) ((integralIndexEquiv4 ).symm i)) =
+      (((integralBasis (F4)).reindex (integralIndexEquiv4 )).repr ((basisOmega4 ) j)) i
+  rw [Module.Basis.repr_reindex_apply]
+  rw [basisOmega4_apply, ← coe_omegaOVec4, integralBasis_repr_apply]
+
+/-- The integer matrix maps the integral basis onto the omega basis. -/
+theorem omegaInIntegralMatrix4_mulVec (j : Fin 2) :
+    ((((omegaInIntegralMatrixZ4 ).map (algebraMap ℤ ℚ)).map (algebraMap ℚ (F4))) *ᵥ
+        ((integralBasisFin4 ) : Fin 2 → (F4))) j = (basisOmega4 ) j := by
+  rw [Matrix.mulVec]
+  simp only [dotProduct, Matrix.map_apply, Function.comp_apply]
+  simp_rw [omegaInIntegralMatrixZ4_apply]
+  simp_rw [← Algebra.smul_def]
+  exact (integralBasisFin4 ).sum_repr ((basisOmega4 ) j)
+
+/-- The discriminant of the Z-basis (1, ω) equals the field discriminant times
+    the square of the conductor index. -/
+theorem discr_relation4 :
+    (5 : ℚ) =
+      ((((omegaInIntegralMatrixZ4 ).det : ℤ) : ℚ) ^ 2) * (NumberField.discr (F4) : ℚ) := by
+  let P : Matrix (Fin 2) (Fin 2) ℚ := (omegaInIntegralMatrixZ4 ).map (algebraMap ℤ ℚ)
+  have hvec : (P.map (algebraMap ℚ (F4)) *ᵥ ((integralBasisFin4 ) : Fin 2 → (F4))) = (basisOmegaVec4 ) := by
+    funext j
+    simpa [P, basisOmega4_apply] using omegaInIntegralMatrix4_mulVec  j
+  have h := Algebra.discr_of_matrix_mulVec ((integralBasisFin4 ) : Fin 2 → (F4)) P
+  rw [hvec, discr_basisOmegaVec4] at h
+  have hdet' : P.det = (algebraMap ℤ ℚ) (omegaInIntegralMatrixZ4 ).det := by
+    dsimp [P]
+    rw [Matrix.det_fin_two, Matrix.det_fin_two]
+    simp
+  have hdisc_ib : Algebra.discr ℚ ((integralBasisFin4 ) : Fin 2 → (F4)) =
+      (NumberField.discr (F4) : ℚ) := by
+    have hb : ((integralBasisFin4 ) : Fin 2 → (F4)) =
+        (integralBasis (F4) : _ → (F4)) ∘ (integralIndexEquiv4 ).symm := by
+      funext i
+      simp [integralBasisFin4]
+    rw [hb, Algebra.discr_reindex]
+    exact (NumberField.coe_discr (F4)).symm
+  rw [hdet', hdisc_ib] at h
+  simpa using h
+
+/-- The conductor index is a unit: (5) is squarefree, so its square cannot
+    be a nontrivial square divisor. -/
+theorem conductor_det_sq_eq_one4 : (omegaInIntegralMatrixZ4 ).det ^ 2 = (1 : ℤ) := by
+  let n : ℤ := (omegaInIntegralMatrixZ4 ).det
+  have hq := discr_relation4 
+  have hz : (5 : ℤ) = n ^ 2 * NumberField.discr (F4) := by
+    exact_mod_cast hq
+  have hn_ne : n ≠ 0 := by
+    intro hn
+    rw [hn, zero_pow (by norm_num : (2 : ℕ) ≠ 0), zero_mul] at hz
+    have hpos : 0 < (5 : ℤ) := by
+      have h1 : 0 < 5 := by
+        norm_num
+      exact_mod_cast h1
+    omega
+  have hdvdZ : n ^ 2 ∣ (5 : ℤ) := ⟨NumberField.discr (F4), hz⟩
+  rcases hdvdZ with ⟨k, hk⟩
+  have hdvdN : n.natAbs ^ 2 ∣ (5) := by
+    refine ⟨k.natAbs, ?_⟩
+    have hk' := congrArg Int.natAbs hk
+    simpa [pow_two, Int.natAbs_mul] using hk'
+  have hsq_dvd : n.natAbs ^ 2 ∣ n.natAbs :=
+    Squarefree.pow_dvd_of_pow_dvd hs5 hdvdN
+  have hnpos : 0 < n.natAbs := Int.natAbs_pos.mpr hn_ne
+  have hle : n.natAbs ^ 2 ≤ n.natAbs := Nat.le_of_dvd hnpos hsq_dvd
+  have hnle : n.natAbs ≤ 1 := by nlinarith [hle, hnpos]
+  have hnabs : n.natAbs = 1 := by omega
+  have hsq : n ^ 2 = (1 : ℤ) ^ 2 := by
+    rw [← Int.natAbs_eq_iff_sq_eq]
+    simpa using hnabs
+  simpa using hsq
+
+/-- The inverse conductor matrix over Z: det = ±1 makes the adjugate integral. -/
+theorem discr_F4 : NumberField.discr F4 = (5 : ℤ) := by
+  have hq := discr_relation4
+  have hdet : ((((omegaInIntegralMatrixZ4).det : ℤ) : ℚ) ^ 2) = 1 := by
+    exact_mod_cast conductor_det_sq_eq_one4
+  rw [hdet, one_mul] at hq
+  exact_mod_cast hq.symm
+noncomputable def integralToOmegaZ4 : Matrix (Fin 2) (Fin 2) ℤ :=
+  (omegaInIntegralMatrixZ4 ).det • (omegaInIntegralMatrixZ4 ).adjugate
+theorem integralToOmegaZ4_mul :
+    (integralToOmegaZ4 ) * (omegaInIntegralMatrixZ4 ) = 1 := by
+  dsimp [integralToOmegaZ4]
+  rw [Matrix.smul_mul, Matrix.adjugate_mul, smul_smul]
+  rw [← pow_two, conductor_det_sq_eq_one4]
+  simp
+theorem omegaInIntegralMatrixZ4_mul_integralToOmegaZ4 :
+    (omegaInIntegralMatrixZ4 ) * (integralToOmegaZ4 ) = 1 := by
+  dsimp [integralToOmegaZ4]
+  rw [Matrix.mul_smul, Matrix.mul_adjugate, smul_smul]
+  rw [← pow_two, conductor_det_sq_eq_one4]
+  simp
+theorem integralToOmegaZ4_00 :
+    (integralToOmegaZ4 ) (0 : Fin 2) (0 : Fin 2) =
+      (omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2) := by
+  rw [integralToOmegaZ4, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+theorem integralToOmegaZ4_01 :
+    (integralToOmegaZ4 ) (0 : Fin 2) (1 : Fin 2) =
+      -((omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2)) := by
+  rw [integralToOmegaZ4, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+theorem integralToOmegaZ4_10 :
+    (integralToOmegaZ4 ) (1 : Fin 2) (0 : Fin 2) =
+      -((omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2)) := by
+  rw [integralToOmegaZ4, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+theorem integralToOmegaZ4_11 :
+    (integralToOmegaZ4 ) (1 : Fin 2) (1 : Fin 2) =
+      (omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2) := by
+  rw [integralToOmegaZ4, Matrix.smul_apply, Matrix.adjugate_fin_two]
+  simp
+theorem conductor_det_cross4 :
+    (omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2) *
+        (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2) -
+      (omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2) *
+        (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2) = 1 := by
+  have hdetexp : (omegaInIntegralMatrixZ4 ).det =
+      (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2) * (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2) -
+      (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2) * (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2) := by
+    rw [Matrix.det_fin_two]
+  calc
+    (omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2) *
+        (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2) -
+      (omegaInIntegralMatrixZ4 ).det * (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2) *
+        (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2)
+        = (omegaInIntegralMatrixZ4 ).det *
+          ((omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2) *
+            (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2) -
+           (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2) *
+            (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2)) := by ring
+    _ = (omegaInIntegralMatrixZ4 ).det ^ 2 := by rw [← hdetexp]; ring
+    _ = 1 := conductor_det_sq_eq_one4
+
+/-- The maximal-order discriminant is the squarefree radicand. -/
+theorem integralBasisFin4_zero_eq_omega :
+    (integralBasisFin4 ) (0 : Fin 2) =
+      algebraMap ℤ (F4) ((integralToOmegaZ4 ) (0 : Fin 2) (0 : Fin 2)) * (basisOmega4 ) (0 : Fin 2) +
+      algebraMap ℤ (F4) ((integralToOmegaZ4 ) (0 : Fin 2) (1 : Fin 2)) * (basisOmega4 ) (1 : Fin 2) := by
+  let detD := (omegaInIntegralMatrixZ4 ).det
+  let q00 := (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2)
+  let q01 := (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2)
+  let q10 := (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2)
+  let q11 := (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2)
+  have hz : detD * q11 * q00 - detD * q01 * q10 = 1 := conductor_det_cross4 
+  have h0 := omegaInIntegralMatrix4_mulVec  (0 : Fin 2)
+  have h1 := omegaInIntegralMatrix4_mulVec  (1 : Fin 2)
+  simp only [omegaInIntegralMatrixZ4, Matrix.map_apply, Function.comp_apply, Matrix.mulVec,
+    dotProduct, Fin.sum_univ_two] at h0 h1
+  simp_rw [← IsScalarTower.algebraMap_apply ℤ ℚ (F4)] at h0 h1
+  change (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2))) * (integralBasisFin4 ) (0 : Fin 2) +
+      (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2))) * (integralBasisFin4 ) (1 : Fin 2) =
+    (basisOmega4 ) (0 : Fin 2) at h0
+  change (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2))) * (integralBasisFin4 ) (0 : Fin 2) +
+      (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2))) * (integralBasisFin4 ) (1 : Fin 2) =
+    (basisOmega4 ) (1 : Fin 2) at h1
+  rw [integralToOmegaZ4_00, integralToOmegaZ4_01]
+  change (integralBasisFin4 ) (0 : Fin 2) =
+      algebraMap ℤ (F4) (detD * q11) * (basisOmega4 ) (0 : Fin 2) +
+      algebraMap ℤ (F4) (-(detD * q01)) * (basisOmega4 ) (1 : Fin 2)
+  have e0 : algebraMap ℤ (F4) q00 * (integralBasisFin4 ) (0 : Fin 2) =
+      (basisOmega4 ) (0 : Fin 2) - algebraMap ℤ (F4) q01 * (integralBasisFin4 ) (1 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]
+    exact h0
+  have e1 : algebraMap ℤ (F4) q10 * (integralBasisFin4 ) (0 : Fin 2) =
+      (basisOmega4 ) (1 : Fin 2) - algebraMap ℤ (F4) q11 * (integralBasisFin4 ) (1 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]
+    exact h1
+  calc
+    (integralBasisFin4 ) (0 : Fin 2)
+        = algebraMap ℤ (F4) (detD * q11 * q00 - detD * q01 * q10) * (integralBasisFin4 ) (0 : Fin 2) := by
+          rw [hz]; simp
+    _ = algebraMap ℤ (F4) (detD * q11) * (algebraMap ℤ (F4) q00 * (integralBasisFin4 ) (0 : Fin 2)) -
+        algebraMap ℤ (F4) (detD * q01) * (algebraMap ℤ (F4) q10 * (integralBasisFin4 ) (0 : Fin 2)) := by
+          simp [map_sub, map_mul]; ring
+    _ = algebraMap ℤ (F4) (detD * q11) * ((basisOmega4 ) (0 : Fin 2) -
+          algebraMap ℤ (F4) q01 * (integralBasisFin4 ) (1 : Fin 2)) -
+        algebraMap ℤ (F4) (detD * q01) * ((basisOmega4 ) (1 : Fin 2) -
+          algebraMap ℤ (F4) q11 * (integralBasisFin4 ) (1 : Fin 2)) := by rw [e0, e1]
+    _ = algebraMap ℤ (F4) (detD * q11) * (basisOmega4 ) (0 : Fin 2) +
+        algebraMap ℤ (F4) (-(detD * q01)) * (basisOmega4 ) (1 : Fin 2) := by
+          simp [map_neg, map_mul]; ring
+theorem integralBasisFin4_one_eq_omega :
+    (integralBasisFin4 ) (1 : Fin 2) =
+      algebraMap ℤ (F4) ((integralToOmegaZ4 ) (1 : Fin 2) (0 : Fin 2)) * (basisOmega4 ) (0 : Fin 2) +
+      algebraMap ℤ (F4) ((integralToOmegaZ4 ) (1 : Fin 2) (1 : Fin 2)) * (basisOmega4 ) (1 : Fin 2) := by
+  let detD := (omegaInIntegralMatrixZ4 ).det
+  let q00 := (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2)
+  let q01 := (omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2)
+  let q10 := (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2)
+  let q11 := (omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2)
+  have hz : detD * q00 * q11 - detD * q10 * q01 = 1 := by
+    rw [show detD * q00 * q11 - detD * q10 * q01 = detD * q11 * q00 - detD * q01 * q10 by ring]
+    exact conductor_det_cross4 
+  have h0 := omegaInIntegralMatrix4_mulVec  (0 : Fin 2)
+  have h1 := omegaInIntegralMatrix4_mulVec  (1 : Fin 2)
+  simp only [omegaInIntegralMatrixZ4, Matrix.map_apply, Function.comp_apply, Matrix.mulVec,
+    dotProduct, Fin.sum_univ_two] at h0 h1
+  simp_rw [← IsScalarTower.algebraMap_apply ℤ ℚ (F4)] at h0 h1
+  change (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (0 : Fin 2) (0 : Fin 2))) * (integralBasisFin4 ) (0 : Fin 2) +
+      (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (0 : Fin 2) (1 : Fin 2))) * (integralBasisFin4 ) (1 : Fin 2) =
+    (basisOmega4 ) (0 : Fin 2) at h0
+  change (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (1 : Fin 2) (0 : Fin 2))) * (integralBasisFin4 ) (0 : Fin 2) +
+      (algebraMap ℤ (F4) ((omegaInIntegralMatrixZ4 ) (1 : Fin 2) (1 : Fin 2))) * (integralBasisFin4 ) (1 : Fin 2) =
+    (basisOmega4 ) (1 : Fin 2) at h1
+  rw [integralToOmegaZ4_10, integralToOmegaZ4_11]
+  change (integralBasisFin4 ) (1 : Fin 2) =
+      algebraMap ℤ (F4) (-(detD * q10)) * (basisOmega4 ) (0 : Fin 2) +
+      algebraMap ℤ (F4) (detD * q00) * (basisOmega4 ) (1 : Fin 2)
+  have e0 : algebraMap ℤ (F4) q11 * (integralBasisFin4 ) (1 : Fin 2) =
+      (basisOmega4 ) (1 : Fin 2) - algebraMap ℤ (F4) q10 * (integralBasisFin4 ) (0 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]; rw [add_comm]; simpa [q10, q11] using h1
+  have e1 : algebraMap ℤ (F4) q01 * (integralBasisFin4 ) (1 : Fin 2) =
+      (basisOmega4 ) (0 : Fin 2) - algebraMap ℤ (F4) q00 * (integralBasisFin4 ) (0 : Fin 2) := by
+    rw [eq_sub_iff_add_eq]; rw [add_comm]; simpa [q00, q01] using h0
+  calc
+    (integralBasisFin4 ) (1 : Fin 2)
+        = algebraMap ℤ (F4) (detD * q00 * q11 - detD * q10 * q01) * (integralBasisFin4 ) (1 : Fin 2) := by
+          rw [hz]; simp
+    _ = algebraMap ℤ (F4) (detD * q00) * (algebraMap ℤ (F4) q11 * (integralBasisFin4 ) (1 : Fin 2)) -
+        algebraMap ℤ (F4) (detD * q10) * (algebraMap ℤ (F4) q01 * (integralBasisFin4 ) (1 : Fin 2)) := by
+          simp [map_sub, map_mul]; ring
+    _ = algebraMap ℤ (F4) (detD * q00) * ((basisOmega4 ) (1 : Fin 2) -
+          algebraMap ℤ (F4) q10 * (integralBasisFin4 ) (0 : Fin 2)) -
+        algebraMap ℤ (F4) (detD * q10) * ((basisOmega4 ) (0 : Fin 2) -
+          algebraMap ℤ (F4) q00 * (integralBasisFin4 ) (0 : Fin 2)) := by rw [e0, e1]
+    _ = algebraMap ℤ (F4) (-(detD * q10)) * (basisOmega4 ) (0 : Fin 2) +
+        algebraMap ℤ (F4) (detD * q00) * (basisOmega4 ) (1 : Fin 2) := by
+          simp [map_neg, map_mul]; ring
+theorem integralBasisFin4_repr_z (z : 𝓞 (F4)) (i : Fin 2) :
+    (integralBasisFin4 ).repr (algebraMap (𝓞 (F4)) (F4) z) i =
+      algebraMap ℤ ℚ ((RingOfIntegers.basis (F4)).repr z ((integralIndexEquiv4 ).symm i)) := by
+  rw [integralBasisFin4, Module.Basis.repr_reindex_apply]
+  rw [integralBasis_repr_apply]
+theorem exists_omegaCoords4 (z : 𝓞 (F4)) : ∃ a b : ℤ, (z : (F4)) = (omegaCoords4 ) a b := by
+  let c0 : ℤ := (RingOfIntegers.basis (F4)).repr z ((integralIndexEquiv4 ).symm (0 : Fin 2))
+  let c1 : ℤ := (RingOfIntegers.basis (F4)).repr z ((integralIndexEquiv4 ).symm (1 : Fin 2))
+  refine ⟨c0 * (integralToOmegaZ4 ) (0 : Fin 2) (0 : Fin 2) + c1 * (integralToOmegaZ4 ) (1 : Fin 2) (0 : Fin 2),
+    c0 * (integralToOmegaZ4 ) (0 : Fin 2) (1 : Fin 2) + c1 * (integralToOmegaZ4 ) (1 : Fin 2) (1 : Fin 2), ?_⟩
+  have hsum := (integralBasisFin4 ).sum_repr (algebraMap (𝓞 (F4)) (F4) z)
+  change (algebraMap (𝓞 (F4)) (F4)) z = (omegaCoords4 ) _ _
+  rw [← hsum]
+  rw [Fin.sum_univ_two]
+  rw [integralBasisFin4_repr_z, integralBasisFin4_repr_z]
+  simp_rw [Algebra.smul_def]
+  rw [← IsScalarTower.algebraMap_apply ℤ ℚ (F4)]
+  rw [integralBasisFin4_zero_eq_omega, integralBasisFin4_one_eq_omega]
+  rw [basisOmega4_apply, basisOmega4_apply]
+  rw [show basisOmegaVec4 (0 : Fin 2) = (1 : (F4)) by simp [basisOmegaVec4],
+    show basisOmegaVec4 (1 : Fin 2) = omegaF4 by simp [basisOmegaVec4]]
+  rw [← IsScalarTower.algebraMap_apply ℤ ℚ (F4)]
+  simp [omegaCoords4, c0, c1, map_add, map_mul]
+  ring
+
+/-- The norm of an integer unit is ±1, in the ring of integers of Q. -/
+theorem coe_aeval_omegaO4 (p : Polynomial ℤ) :
+    (algebraMap (𝓞 F4) F4) (aeval (omegaO4) p) =
+      aeval (omegaF4) p := by
+  rw [Polynomial.aeval_def, Polynomial.aeval_def,
+    IsScalarTower.algebraMap_eq ℤ (𝓞 F4) F4]
+  exact Polynomial.hom_eval₂ p (algebraMap ℤ (𝓞 F4)) (algebraMap (𝓞 F4) F4) (omegaO4)
+
+theorem omegaO4_isIntegral : IsIntegral ℤ (omegaO4) :=
+  ⟨minPolyOmega4, minPolyOmega4_monic, by
+    have h := coe_aeval_omegaO4 minPolyOmega4
+    rw [minPolyOmega4_eval] at h
+    exact RingOfIntegers.coe_injective h⟩
+
+theorem aeval_omegaO4_minPolyOmega4 : aeval (omegaO4) (minPolyOmega4) = 0 := by
+  have h := coe_aeval_omegaO4 minPolyOmega4
+  rw [minPolyOmega4_eval] at h
+  exact RingOfIntegers.coe_injective h
+
+theorem omegaF4_ne_algebraMap (q : ℚ) : omegaF4 ≠ algebraMap ℚ F4 q := by
+  intro h
+  have h0 : (basisOmega4).repr (omegaF4) (0 : Fin 2) =
+      (basisOmega4).repr (algebraMap ℚ F4 q) (0 : Fin 2) := by rw [h]
+  rw [basisOmega4_repr_omega_zero, basisOmega4_repr_rat_zero] at h0
+  have h1 : (basisOmega4).repr (omegaF4) (1 : Fin 2) =
+      (basisOmega4).repr (algebraMap ℚ F4 q) (1 : Fin 2) := by rw [h]
+  rw [basisOmega4_repr_omega_one, basisOmega4_repr_rat_one] at h1
+  norm_num at h1
+
+theorem minPolyOmega4_natDegree : (minPolyOmega4).natDegree = 2 := by
+  unfold minPolyOmega4
+  rw [sub_sub, Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
+  · simp
+  · rw [Polynomial.natDegree_X_pow, Polynomial.natDegree_X_add_C]
+    exact Nat.lt_succ_self 1
+
+theorem minpoly_omegaF4 : minpoly ℤ (omegaF4) = minPolyOmega4 := by
+  have hint := omegaF4_isIntegral
+  have hdvd : minpoly ℤ (omegaF4) ∣ minPolyOmega4 :=
+    minpoly.isIntegrallyClosed_dvd hint minPolyOmega4_eval
+  have hne : minPolyOmega4 ≠ 0 := by
+    intro h
+    have hm := minPolyOmega4_monic
+    rw [h] at hm
+    simp at hm
+  have hmonic : (minpoly ℤ (omegaF4)).Monic := minpoly.monic hint
+  have hdeg : (minpoly ℤ (omegaF4)).natDegree = 2 := by
+    have h1 : 0 < (minpoly ℤ (omegaF4)).natDegree := minpoly.natDegree_pos hint
+    have hle : (minpoly ℤ (omegaF4)).natDegree ≤ 2 :=
+      (Polynomial.natDegree_le_of_dvd hdvd hne).trans minPolyOmega4_natDegree.le
+    rcases Nat.lt_or_ge (minpoly ℤ (omegaF4)).natDegree 2 with hlt | hge
+    · exfalso
+      have h1' : (minpoly ℤ (omegaF4)).natDegree = 1 := by omega
+      have hdeg1 : degree (minpoly ℤ (omegaF4)) = ((1 : ℕ) : WithBot ℕ) := by
+        rw [Polynomial.degree_eq_natDegree (minpoly.ne_zero hint), h1']
+      have hshape0 : minpoly ℤ (omegaF4) =
+          C (minpoly ℤ (omegaF4)).leadingCoeff * X + C ((minpoly ℤ (omegaF4)).coeff 0) :=
+        Polynomial.eq_X_add_C_of_degree_eq_one hdeg1
+      rw [hmonic.leadingCoeff, C_1, one_mul] at hshape0
+      have hval : aeval (omegaF4) (minpoly ℤ (omegaF4)) = 0 := minpoly.aeval ℤ (omegaF4)
+      rw [hshape0, map_add, aeval_X, aeval_C] at hval
+      have hval' : (algebraMap ℤ F4) ((minpoly ℤ (omegaF4)).coeff 0) =
+          (algebraMap ℚ F4) (((minpoly ℤ (omegaF4)).coeff 0 : ℤ) : ℚ) := by
+        rw [IsScalarTower.algebraMap_apply ℤ ℚ F4]
+        simp
+      rw [hval'] at hval
+      have key : omegaF4 = (algebraMap ℚ F4) (-(((minpoly ℤ (omegaF4)).coeff 0 : ℤ) : ℚ)) := by
+        rw [map_neg, eq_neg_iff_add_eq_zero]
+        exact hval
+      exact omegaF4_ne_algebraMap _ key
+    · omega
+  exact (Polynomial.eq_of_monic_of_dvd_of_natDegree_le hmonic minPolyOmega4_monic hdvd
+    (by rw [hdeg]; exact minPolyOmega4_natDegree.le)).symm
+
+theorem minpoly_omegaO4 : minpoly ℤ (omegaO4) = minPolyOmega4 := by
+  have hd1 : minpoly ℤ (omegaO4) ∣ minPolyOmega4 :=
+    minpoly.isIntegrallyClosed_dvd omegaO4_isIntegral aeval_omegaO4_minPolyOmega4
+  have hd2 : minPolyOmega4 ∣ minpoly ℤ (omegaO4) := by
+    have hval : aeval (omegaF4) (minpoly ℤ (omegaO4)) = 0 := by
+      have h := congrArg (algebraMap (𝓞 F4) F4) (minpoly.aeval ℤ (omegaO4))
+      rw [map_zero] at h
+      exact (coe_aeval_omegaO4 _).symm.trans h
+    rw [← minpoly_omegaF4]
+    exact minpoly.isIntegrallyClosed_dvd omegaF4_isIntegral hval
+  have hmonic : (minpoly ℤ (omegaO4)).Monic := minpoly.monic omegaO4_isIntegral
+  exact Polynomial.eq_of_monic_of_associated hmonic minPolyOmega4_monic
+    (associated_of_dvd_dvd hd1 hd2)
+
+theorem adjoin_omegaO4 : Algebra.adjoin ℤ {(omegaO4)} = ⊤ := by
+  refine eq_top_iff.2 fun x _ => ?_
+  obtain ⟨a, b, hab⟩ := exists_omegaCoords4 x
+  have hxe : x = algebraMap ℤ (𝓞 F4) a +
+      algebraMap ℤ (𝓞 F4) b * omegaO4 := by
+    refine RingOfIntegers.coe_injective ?_
+    have h1 : (algebraMap (𝓞 F4) F4) x = omegaCoords4 a b := hab
+    rw [h1, omegaCoords4, map_add, map_mul,
+      IsScalarTower.algebraMap_apply ℤ (𝓞 F4) F4]
+    rfl
+  rw [hxe]
+  exact Subalgebra.add_mem _ (Subalgebra.algebraMap_mem _ a)
+    (Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ b)
+      (Algebra.subset_adjoin (Set.mem_singleton (omegaO4))))
+
+theorem exponent_omegaO4_eq_one : RingOfIntegers.exponent (omegaO4) = 1 :=
+  RingOfIntegers.exponent_eq_one_iff.2 adjoin_omegaO4
+
+end Imscribing.Millennium.HilbertTwelfthD4

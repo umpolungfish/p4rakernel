@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusElectron
+#print axioms Uroboraeus.Physics.Electron.electron_summary

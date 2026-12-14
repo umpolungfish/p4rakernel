@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusPhoton
+#print axioms Uroboraeus.Physics.Photon.photon_summary

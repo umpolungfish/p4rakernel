@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusInflaton
+#print axioms Uroboraeus.Physics.Inflaton.inflaton_summary

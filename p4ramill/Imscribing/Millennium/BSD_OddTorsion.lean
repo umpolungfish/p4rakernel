@@ -2690,7 +2690,7 @@ lemma snd_Bk_sub_one (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 �
       ring
     have hEven : Even (((n - 1 : ℕ)) : ℤ) := by
       rw [Nat.cast_sub (by omega : 1 ≤ n)]
-      obtain ⟨t, ht⟩ := hnodd
+      obtain ⟨t, ht⟩ : ∃ t, n = 2 * t + 1 := hnodd
       have : n = 2 * t + 1 := ht
       rw [this]
       push_cast
@@ -3004,6 +3004,1638 @@ lemma Bk_two_sub_fst_ne (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0
   rw [hψ2val, sub_sub_cancel_left]
   exact neg_ne_zero.mpr (mul_ne_zero hψ3ne (inv_ne_zero (pow_ne_zero 2 h2y)))
 
+/-- ★★ bridge identity, proved by three Ward identities with cancellation.
+    With `p=WS_{2m-2}`, `u=WS_4`, `A1=WS_{m-1}`, `q=WS_{2m}`, `t=WS_2`,
+    `Dm3=WS_{m-3}`, `r=WS_{2m-4}`, `C=WS_{m+1}`:
+      `p·u·A1² = (q·t)·Dm3² + (r·t)·C²`.
+    The three Ward instances are at `(m+1,m-3)`, `(m+1,m-1)`, `(m-1,m-3)`. -/
+lemma star_star_int (m : ℤ) :
+    WS a b x0 y0 (2 * m - 2) * WS a b x0 y0 4 * (WS a b x0 y0 (m - 1)) ^ 2 =
+      (WS a b x0 y0 (2 * m) * WS a b x0 y0 2) * (WS a b x0 y0 (m - 3)) ^ 2 +
+        (WS a b x0 y0 (2 * m - 4) * WS a b x0 y0 2) * (WS a b x0 y0 (m + 1)) ^ 2 := by
+  have h1 := WS_ward (a := a) (b := b) (x0 := x0) (y0 := y0) (m + 1) (m - 3)
+  have h2 := WS_ward (a := a) (b := b) (x0 := x0) (y0 := y0) (m + 1) (m - 1)
+  have h3 := WS_ward (a := a) (b := b) (x0 := x0) (y0 := y0) (m - 1) (m - 3)
+  have e1a : (m + 1) + (m - 3) = 2 * m - 2 := by ring
+  have e1b : (m + 1) - (m - 3) = 4 := by ring
+  have e1c : (m + 1) + 1 = m + 2 := by ring
+  have e1d : (m + 1) - 1 = m := by ring
+  have e1e : (m - 3) + 1 = m - 2 := by ring
+  have e1f : (m - 3) - 1 = m - 4 := by ring
+  rw [e1a, e1b, e1c, e1d, e1e, e1f] at h1
+  have e2a : (m + 1) + (m - 1) = 2 * m := by ring
+  have e2b : (m + 1) - (m - 1) = 2 := by ring
+  have e2c : (m + 1) + 1 = m + 2 := by ring
+  have e2d : (m + 1) - 1 = m := by ring
+  have e2e : (m - 1) + 1 = m := by ring
+  have e2f : (m - 1) - 1 = m - 2 := by ring
+  rw [e2a, e2b, e2c, e2d, e2e, e2f] at h2
+  have e3a : (m - 1) + (m - 3) = 2 * m - 4 := by ring
+  have e3b : (m - 1) - (m - 3) = 2 := by ring
+  have e3c : (m - 1) + 1 = m := by ring
+  have e3d : (m - 1) - 1 = m - 2 := by ring
+  have e3e : (m - 3) + 1 = m - 2 := by ring
+  have e3f : (m - 3) - 1 = m - 4 := by ring
+  rw [e3a, e3b, e3c, e3d, e3e, e3f] at h3
+  linear_combination
+    (WS a b x0 y0 (m - 1)) ^ 2 * h1 -
+      (WS a b x0 y0 (m - 3)) ^ 2 * h2 -
+        (WS a b x0 y0 (m + 1)) ^ 2 * h3
+
 end Transfer
+
+section XStep
+
+variable {K : Type*} [Field K] {a b x0 y0 : K}
+
+set_option maxHeartbeats 1600000 in
+/-- The right-hand side identification used in the `x`-step: `-4yS·Zk_k/(xS-Bk_k)²`
+    equals the `Bk_recurrence` right-hand side. -/
+lemma neg_four_ysZk (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {k : ℕ}
+    (hψk : ((shortCurve a b).ψ (k : ℤ)).evalEval x0 y0 ≠ 0) :
+    -4 * yS a x0 y0 * Zk a b x0 y0 k * ((xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 =
+      -(WS a b x0 y0 (2 * (k : ℤ)) * WS a b x0 y0 2) *
+        ((WS a b x0 y0 ((k : ℤ) + 1)) ^ 2)⁻¹ * ((WS a b x0 y0 ((k : ℤ) - 1)) ^ 2)⁻¹ := by
+  have ht2 : WS a b x0 y0 2 = 2 * yS a x0 y0 := by simp [WS]
+  have hinv2S : (2 : K[ε]) * (2 : K[ε])⁻¹ = 1 :=
+    TrivSqZeroExt.mul_inv_cancel (by rw [two_fst_dn]; exact h2ne)
+  have hinv_k : WS a b x0 y0 (k : ℤ) * (WS a b x0 y0 (k : ℤ))⁻¹ = 1 :=
+    TrivSqZeroExt.mul_inv_cancel (by rw [WS_fst]; exact hψk)
+  have hyS2 : yS a x0 y0 = WS a b x0 y0 2 * (2 : K[ε])⁻¹ := by
+    rw [ht2]
+    linear_combination -(yS a x0 y0) * hinv2S
+  have hsubm : xS x0 - Bk a b x0 y0 k =
+      WS a b x0 y0 ((k : ℤ) + 1) * WS a b x0 y0 ((k : ℤ) - 1) *
+        ((WS a b x0 y0 (k : ℤ)) ^ 2)⁻¹ := by
+    rw [Bk_eq heq h2y hψk]
+    ring
+  have hsubm_inv : (xS x0 - Bk a b x0 y0 k)⁻¹ =
+      (WS a b x0 y0 (k : ℤ)) ^ 2 *
+        (WS a b x0 y0 ((k : ℤ) + 1) * WS a b x0 y0 ((k : ℤ) - 1))⁻¹ := by
+    rw [hsubm, TrivSqZeroExt.mul_inv_rev,
+      TrivSqZeroExt.inv_inv (by
+        rw [TrivSqZeroExt.fst_pow, WS_fst]; exact pow_ne_zero 2 hψk)]
+  have hZkform : Zk a b x0 y0 k =
+      WS a b x0 y0 (2 * (k : ℤ)) * (2 * (WS a b x0 y0 (k : ℤ)) ^ 4)⁻¹ := rfl
+  have hinvpow : ∀ (z : K[ε]) (n : ℕ), (z ^ n)⁻¹ = (z⁻¹) ^ n := by
+    intro z n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+        rw [pow_succ', TrivSqZeroExt.mul_inv_rev, ih, pow_succ']
+        exact mul_comm _ _
+  rw [hZkform, hyS2, hsubm_inv, TrivSqZeroExt.mul_inv_rev, hinvpow, hinvpow, hinvpow,
+    mul_pow, TrivSqZeroExt.mul_inv_rev]
+  linear_combination
+    (-(WS a b x0 y0 (2 * (k : ℤ)) * WS a b x0 y0 2 *
+      ((WS a b x0 y0 ((k : ℤ) + 1))⁻¹) ^ 2 * ((WS a b x0 y0 ((k : ℤ) - 1))⁻¹) ^ 2 *
+      (2 * (2 : K[ε])⁻¹ + 1) * (WS a b x0 y0 (k : ℤ) * (WS a b x0 y0 (k : ℤ))⁻¹) ^ 4)) *
+      hinv2S +
+    (-(WS a b x0 y0 (2 * (k : ℤ)) * WS a b x0 y0 2 *
+      ((WS a b x0 y0 ((k : ℤ) + 1))⁻¹) ^ 2 * ((WS a b x0 y0 ((k : ℤ) - 1))⁻¹) ^ 2 *
+      ((WS a b x0 y0 (k : ℤ) * (WS a b x0 y0 (k : ℤ))⁻¹) ^ 3 +
+        (WS a b x0 y0 (k : ℤ) * (WS a b x0 y0 (k : ℤ))⁻¹) ^ 2 +
+        (WS a b x0 y0 (k : ℤ) * (WS a b x0 y0 (k : ℤ))⁻¹) + 1))) * hinv_k
+
+/-- Generalized bridged invariant step: chord from `(Bk_m, Zk_m)` with slope point
+    `(Bk_s, Zk_s)` (any `s` with curve + invariant data). Coefficients solved in sympy. -/
+lemma invariant_step_gen_s (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {m s : ℕ} {lam : K[ε]}
+    (hDm : (Bk a b x0 y0 m).snd * y0 = (m : K) * (Zk a b x0 y0 m).fst)
+    (hDs : (Bk a b x0 y0 s).snd * y0 = (s : K) * (Zk a b x0 y0 s).fst)
+    (hcurveS : (Zk a b x0 y0 m) ^ 2 =
+      (Bk a b x0 y0 m) ^ 3 + inl a * (Bk a b x0 y0 m) + inl b)
+    (hcurveS' : (Zk a b x0 y0 s) ^ 2 =
+      (Bk a b x0 y0 s) ^ 3 + inl a * (Bk a b x0 y0 s) + inl b)
+    (hslopeS : lam * (Bk a b x0 y0 s - Bk a b x0 y0 m) =
+      Zk a b x0 y0 s - Zk a b x0 y0 m)
+    (hηm : (Zk a b x0 y0 m).fst ≠ 0) (hηs : (Zk a b x0 y0 s).fst ≠ 0)
+    (hξ : (Bk a b x0 y0 s).fst - (Bk a b x0 y0 m).fst ≠ 0) :
+    (lam ^ 2 - Bk a b x0 y0 m - Bk a b x0 y0 s).snd * y0 =
+      ((m + s : ℕ) : K) * (lam * (Bk a b x0 y0 m -
+        (lam ^ 2 - Bk a b x0 y0 m - Bk a b x0 y0 s)) - Zk a b x0 y0 m).fst := by
+  have hcurveK : (Zk a b x0 y0 m).fst ^ 2 =
+      (Bk a b x0 y0 m).fst ^ 3 + a * (Bk a b x0 y0 m).fst + b := by
+    have h := congrArg TrivSqZeroExt.fst hcurveS
+    simp only [TrivSqZeroExt.fst_pow, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_mul,
+      TrivSqZeroExt.fst_inl] at h
+    exact h
+  have hcurveKs : (Zk a b x0 y0 s).fst ^ 2 =
+      (Bk a b x0 y0 s).fst ^ 3 + a * (Bk a b x0 y0 s).fst + b := by
+    have h := congrArg TrivSqZeroExt.fst hcurveS'
+    simp only [TrivSqZeroExt.fst_pow, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_mul,
+      TrivSqZeroExt.fst_inl] at h
+    exact h
+  have hcurveS_snd : 2 * (Zk a b x0 y0 m).fst * (Zk a b x0 y0 m).snd =
+      (3 * (Bk a b x0 y0 m).fst ^ 2 + a) * (Bk a b x0 y0 m).snd := by
+    have h := congrArg TrivSqZeroExt.snd hcurveS
+    simp only [TrivSqZeroExt.snd_pow, TrivSqZeroExt.fst_pow, TrivSqZeroExt.snd_add,
+      TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_inl,
+      TrivSqZeroExt.snd_inl, smul_eq_mul, nsmul_eq_mul, op_smul_eq_smul, mul_zero, add_zero,
+      zero_mul, Nat.pred_eq_sub_one, show (3 : ℕ) - 1 = 2 from rfl] at h
+    linear_combination h
+  have hcurveS_snd2 : 2 * (Zk a b x0 y0 s).fst * (Zk a b x0 y0 s).snd =
+      (3 * (Bk a b x0 y0 s).fst ^ 2 + a) * (Bk a b x0 y0 s).snd := by
+    have h := congrArg TrivSqZeroExt.snd hcurveS'
+    simp only [TrivSqZeroExt.snd_pow, TrivSqZeroExt.fst_pow, TrivSqZeroExt.snd_add,
+      TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_inl,
+      TrivSqZeroExt.snd_inl, smul_eq_mul, nsmul_eq_mul, op_smul_eq_smul, mul_zero, add_zero,
+      zero_mul, Nat.pred_eq_sub_one, show (3 : ℕ) - 1 = 2 from rfl] at h
+    linear_combination h
+  have hslope0 : lam.fst * ((Bk a b x0 y0 s).fst - (Bk a b x0 y0 m).fst) =
+      (Zk a b x0 y0 s).fst - (Zk a b x0 y0 m).fst := by
+    have h := congrArg TrivSqZeroExt.fst hslopeS
+    simpa [TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_sub] using h
+  have hslopeSnd : lam.fst * ((Bk a b x0 y0 s).snd - (Bk a b x0 y0 m).snd) +
+        lam.snd * ((Bk a b x0 y0 s).fst - (Bk a b x0 y0 m).fst) =
+      (Zk a b x0 y0 s).snd - (Zk a b x0 y0 m).snd := by
+    have h := congrArg TrivSqZeroExt.snd hslopeS
+    simp only [TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_mul, TrivSqZeroExt.snd_sub,
+      TrivSqZeroExt.fst_sub, smul_eq_mul, op_smul_eq_smul] at h
+    linear_combination h
+  have hek2p : 2 * y0 * (Zk a b x0 y0 m).snd =
+      (m : K) * (3 * (Bk a b x0 y0 m).fst ^ 2 + a) := by
+    have h0 : (Zk a b x0 y0 m).fst *
+        (2 * y0 * (Zk a b x0 y0 m).snd - (m : K) * (3 * (Bk a b x0 y0 m).fst ^ 2 + a)) = 0 := by
+      linear_combination y0 * hcurveS_snd + (3 * (Bk a b x0 y0 m).fst ^ 2 + a) * hDm
+    exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hηm)
+  have hek2ps : 2 * y0 * (Zk a b x0 y0 s).snd =
+      (s : K) * (3 * (Bk a b x0 y0 s).fst ^ 2 + a) := by
+    have h0 : (Zk a b x0 y0 s).fst *
+        (2 * y0 * (Zk a b x0 y0 s).snd - (s : K) * (3 * (Bk a b x0 y0 s).fst ^ 2 + a)) = 0 := by
+      linear_combination y0 * hcurveS_snd2 + (3 * (Bk a b x0 y0 s).fst ^ 2 + a) * hDs
+    exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hηs)
+  have hH : lam.fst * ((Zk a b x0 y0 s).fst + (Zk a b x0 y0 m).fst) =
+      (Bk a b x0 y0 s).fst ^ 2 + (Bk a b x0 y0 s).fst * (Bk a b x0 y0 m).fst +
+        (Bk a b x0 y0 m).fst ^ 2 + a := by
+    have h0 : ((Bk a b x0 y0 s).fst - (Bk a b x0 y0 m).fst) *
+        (lam.fst * ((Zk a b x0 y0 s).fst + (Zk a b x0 y0 m).fst) -
+          ((Bk a b x0 y0 s).fst ^ 2 + (Bk a b x0 y0 s).fst * (Bk a b x0 y0 m).fst +
+            (Bk a b x0 y0 m).fst ^ 2 + a)) = 0 := by
+      linear_combination ((Zk a b x0 y0 s).fst + (Zk a b x0 y0 m).fst) * hslope0 +
+        hcurveKs - hcurveK
+    exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hξ)
+  have hgoal : 2 * ((Bk a b x0 y0 s).fst - (Bk a b x0 y0 m).fst) *
+      ((lam ^ 2 - Bk a b x0 y0 m - Bk a b x0 y0 s).snd * y0 -
+        ((m + s : ℕ) : K) * (lam * (Bk a b x0 y0 m -
+          (lam ^ 2 - Bk a b x0 y0 m - Bk a b x0 y0 s)) - Zk a b x0 y0 m).fst) = 0 := by
+    simp only [pow_two, TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_mul, TrivSqZeroExt.snd_sub,
+      TrivSqZeroExt.fst_sub, TrivSqZeroExt.fst_pow, smul_eq_mul,
+      op_smul_eq_smul, Nat.cast_add]
+    linear_combination
+      (-2 * (s : K) * ((Bk a b x0 y0 m).fst - (Bk a b x0 y0 s).fst) +
+        2 * ((m : K) + (s : K)) * lam.fst ^ 2) * hslope0 +
+        (4 * lam.fst * y0) * hslopeSnd +
+        (2 * (Bk a b x0 y0 m).fst - 2 * (Bk a b x0 y0 s).fst + 4 * lam.fst ^ 2) * hDm +
+        (2 * (Bk a b x0 y0 m).fst - 2 * (Bk a b x0 y0 s).fst - 4 * lam.fst ^ 2) * hDs +
+        (-2 * lam.fst) * hek2p +
+        (2 * lam.fst) * hek2ps +
+        (2 * ((m : K) - (s : K)) * lam.fst) * hH
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hgoal).resolve_left (mul_ne_zero h2ne hξ))
+
+/-- Curve + tangent-invariant package for `(Bk_k, Zk_k)`. -/
+def CurveInvBk (a b x0 y0 : K) (k : ℕ) : Prop :=
+  (Zk a b x0 y0 k) ^ 2 = (Bk a b x0 y0 k) ^ 3 + inl a * (Bk a b x0 y0 k) + inl b ∧
+    (Bk a b x0 y0 k).snd * y0 = (k : K) * (Zk a b x0 y0 k).fst
+
+/-- Production data for `(Bk_k, Zk_k)` as the chord of `(Bk_{k-1}, Zk_{k-1})` with `P_ε`. -/
+def ProdBk (a b x0 y0 : K) (k : ℕ) : Prop :=
+  ∃ lamP : K[ε], lamP * (Bk a b x0 y0 (k - 1) - xS x0) = Zk a b x0 y0 (k - 1) - yS a x0 y0 ∧
+    Bk a b x0 y0 k = lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1) ∧
+    Zk a b x0 y0 k = lamP * (xS x0 - Bk a b x0 y0 k) - yS a x0 y0
+
+set_option maxHeartbeats 3200000 in
+/-- Standard step `k → k+1` for `Bk/Zk`, given production data at `k`
+    (subtraction-consistency route, as in `triple_all`). -/
+lemma step_std (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {k : ℕ} (hk : 2 ≤ k)
+    (hψm1 : ((shortCurve a b).ψ ((k : ℤ) - 1)).evalEval x0 y0 ≠ 0)
+    (hψk : ((shortCurve a b).ψ (k : ℤ)).evalEval x0 y0 ≠ 0)
+    (hψp1 : ((shortCurve a b).ψ ((k : ℤ) + 1)).evalEval x0 y0 ≠ 0)
+    (hψ2k : ((shortCurve a b).ψ (2 * (k : ℤ))).evalEval x0 y0 ≠ 0)
+    (hcurve : (Zk a b x0 y0 k) ^ 2 =
+      (Bk a b x0 y0 k) ^ 3 + inl a * (Bk a b x0 y0 k) + inl b)
+    (hDk : (Bk a b x0 y0 k).snd * y0 = (k : K) * (Zk a b x0 y0 k).fst)
+    (hprod : ProdBk a b x0 y0 k) :
+    CurveInvBk a b x0 y0 (k + 1) ∧ ProdBk a b x0 y0 (k + 1) := by
+  obtain ⟨lamP, hslopeP, hx3P, hy3P⟩ := hprod
+  -- ψ facts in nat-cast form
+  have hψm1' : ((shortCurve a b).ψ (((k - 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 := by
+    have e : (((k - 1 : ℕ)) : ℤ) = (k : ℤ) - 1 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ k)]
+      norm_num
+    rw [e]
+    exact hψm1
+  have hψp1' : ((shortCurve a b).ψ (((k + 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 := by
+    push_cast
+    exact hψp1
+  -- slope of the new chord
+  have hdiffk_ne : (xS x0 - Bk a b x0 y0 k).fst ≠ 0 :=
+    Bk_sub_fst_ne heq h2y hψm1 hψk hψp1
+  have hslope : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+      (xS x0 - Bk a b x0 y0 k) = yS a x0 y0 - Zk a b x0 y0 k := by
+    calc ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+          (xS x0 - Bk a b x0 y0 k)
+        = (yS a x0 y0 - Zk a b x0 y0 k) *
+            ((xS x0 - Bk a b x0 y0 k)⁻¹ * (xS x0 - Bk a b x0 y0 k)) := by ring
+      _ = yS a x0 y0 - Zk a b x0 y0 k := by
+          rw [TrivSqZeroExt.inv_mul_cancel hdiffk_ne]; ring
+  -- subtraction consistency: `lamMinus² - Bk_k - xS = Bk_{k-1}`
+  have hdiffk1_ne : (Bk a b x0 y0 k - xS x0).fst ≠ 0 := by
+    rw [TrivSqZeroExt.fst_sub, xS_fst]
+    intro hz
+    apply hdiffk_ne
+    rw [TrivSqZeroExt.fst_sub, xS_fst]
+    linear_combination -hz
+  have hu : ((lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1)) - xS x0) *
+      ((Bk a b x0 y0 k - xS x0)⁻¹) = 1 := by
+    rw [← hx3P]
+    exact TrivSqZeroExt.mul_inv_cancel hdiffk1_ne
+  obtain ⟨hx2eq, -⟩ := curve_sub_consistency (x₁ := xS x0) (y₁ := yS a x0 y0)
+    (xq := Bk a b x0 y0 (k - 1)) (yq := Zk a b x0 y0 (k - 1))
+    (lam := lamP) (u := (Bk a b x0 y0 k - xS x0)⁻¹) hslopeP hu
+  have hy3P' : lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) - yS a x0 y0 =
+      Zk a b x0 y0 k := by
+    rw [← hx3P]
+    exact hy3P.symm
+  -- identify the second slope with `lamMinus`
+  have hlam2eq : ((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+        yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹) =
+      (-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹ := by
+    have hinv1 : (xS x0 - Bk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹ = 1 :=
+      TrivSqZeroExt.mul_inv_cancel hdiffk_ne
+    have hinv2 : ((Bk a b x0 y0 k - xS x0)⁻¹) * (Bk a b x0 y0 k - xS x0) = 1 :=
+      TrivSqZeroExt.inv_mul_cancel hdiffk1_ne
+    have hA : (((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+          yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹)) *
+        (xS x0 - Bk a b x0 y0 k) = -yS a x0 y0 - Zk a b x0 y0 k := by
+      calc (((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+            yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹)) *
+          (xS x0 - Bk a b x0 y0 k)
+          = -(((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+              yS a x0 y0) + yS a x0 y0) *
+            (((Bk a b x0 y0 k - xS x0)⁻¹) * (Bk a b x0 y0 k - xS x0))) := by ring
+        _ = -yS a x0 y0 - Zk a b x0 y0 k := by
+            rw [hinv2, hy3P']; ring
+    have hB : ((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+        (xS x0 - Bk a b x0 y0 k) = -yS a x0 y0 - Zk a b x0 y0 k := by
+      calc ((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+          (xS x0 - Bk a b x0 y0 k)
+          = (-yS a x0 y0 - Zk a b x0 y0 k) *
+              ((xS x0 - Bk a b x0 y0 k)⁻¹ * (xS x0 - Bk a b x0 y0 k)) := by ring
+        _ = -yS a x0 y0 - Zk a b x0 y0 k := by
+            rw [TrivSqZeroExt.inv_mul_cancel hdiffk_ne]; ring
+    have hmul : (((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+          yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹)) *
+        (xS x0 - Bk a b x0 y0 k) =
+      ((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+        (xS x0 - Bk a b x0 y0 k) := by
+      rw [hA, hB]
+    calc ((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+          yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹)
+        = ((((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+            yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹)) *
+          (xS x0 - Bk a b x0 y0 k)) * (xS x0 - Bk a b x0 y0 k)⁻¹ := by
+          linear_combination -((((lamP * (xS x0 -
+            (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) - yS a x0 y0) + yS a x0 y0) *
+            ((Bk a b x0 y0 k - xS x0)⁻¹))) * hinv1
+      _ = (((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+          (xS x0 - Bk a b x0 y0 k)) * (xS x0 - Bk a b x0 y0 k)⁻¹ := by
+          rw [hmul]
+      _ = (-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹ := by
+          linear_combination ((-yS a x0 y0 - Zk a b x0 y0 k) *
+            (xS x0 - Bk a b x0 y0 k)⁻¹) * hinv1
+  have hBkprev : Bk a b x0 y0 (k - 1) =
+      ((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+        Bk a b x0 y0 k - xS x0 := by
+    have h := hx2eq
+    change (((lamP * (xS x0 - (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1))) -
+          yS a x0 y0) + yS a x0 y0) * ((Bk a b x0 y0 k - xS x0)⁻¹)) ^ 2 -
+        (lamP ^ 2 - xS x0 - Bk a b x0 y0 (k - 1)) - xS x0 =
+      Bk a b x0 y0 (k - 1) at h
+    rw [hlam2eq, ← hx3P] at h
+    exact h.symm
+  -- (a) x-coordinate identification
+  have ha : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+        Bk a b x0 y0 k - xS x0 = Bk a b x0 y0 (k + 1) := by
+    have hBk_rec := Bk_recurrence heq h2y (k := k) (by omega) hψm1 hψp1
+    have hRHS := neg_four_ysZk heq h2y h2ne hψk
+    have hA : (((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+          Bk a b x0 y0 k - xS x0) - Bk a b x0 y0 (k - 1) =
+        -4 * yS a x0 y0 * Zk a b x0 y0 k * ((xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 := by
+      rw [hBkprev]
+      ring
+    have hdiff : (((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+          Bk a b x0 y0 k - xS x0) - Bk a b x0 y0 (k - 1) =
+        Bk a b x0 y0 (k + 1) - Bk a b x0 y0 (k - 1) := by
+      rw [hA, hRHS]
+      exact hBk_rec.symm
+    exact sub_left_inj.mp hdiff
+  -- (b) y-coordinate identification
+  have hb : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+        (Bk a b x0 y0 k - (((yS a x0 y0 - Zk a b x0 y0 k) *
+          (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 - Bk a b x0 y0 k - xS x0)) - Zk a b x0 y0 k =
+      Zk a b x0 y0 (k + 1) := by
+    rw [ha]
+    exact y_step heq h2y hk hψm1 hψk hψp1
+  -- slope relation in `Bk_prod` form
+  have hslope' : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+      (Bk a b x0 y0 k - xS x0) = Zk a b x0 y0 k - yS a x0 y0 := by
+    have h := hslope
+    linear_combination -h
+  -- (c) curve equation
+  have hb' : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+        (Bk a b x0 y0 k - Bk a b x0 y0 (k + 1)) - Zk a b x0 y0 k =
+      Zk a b x0 y0 (k + 1) := by
+    have h2 := hb
+    rw [ha] at h2
+    exact h2
+  have hcurve_new : (Zk a b x0 y0 (k + 1)) ^ 2 =
+      (Bk a b x0 y0 (k + 1)) ^ 3 + inl a * (Bk a b x0 y0 (k + 1)) + inl b := by
+    have h2 : (yS a x0 y0) ^ 2 = (xS x0) ^ 3 + inl a * xS x0 + inl b := yS_sq heq h2y
+    have hchord := curve_add_chord (x₁ := xS x0) (y₁ := yS a x0 y0)
+      (x₂ := Bk a b x0 y0 k) (y₂ := Zk a b x0 y0 k)
+      (lam := (yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹)
+      (u := (Bk a b x0 y0 k - xS x0)⁻¹) h2 hcurve hslope'
+      (TrivSqZeroExt.mul_inv_cancel hdiffk1_ne)
+    have e2 : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+          xS x0 - Bk a b x0 y0 k = Bk a b x0 y0 (k + 1) := by
+      linear_combination ha
+    have ey : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+          (xS x0 - Bk a b x0 y0 (k + 1)) - yS a x0 y0 =
+        Zk a b x0 y0 (k + 1) := by
+      linear_combination hb' + hslope
+    rw [e2, ey] at hchord
+    exact hchord
+  -- (d) invariant
+  have hinv_new : (Bk a b x0 y0 (k + 1)).snd * y0 =
+      (((k + 1 : ℕ)) : K) * (Zk a b x0 y0 (k + 1)).fst := by
+    have h := invariant_step heq h2y h2ne hψm1 hψk hψp1 hψ2k hDk hcurve hslope
+    rw [ha] at h
+    have e2 : (yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹ *
+          (Bk a b x0 y0 k - Bk a b x0 y0 (k + 1)) - Zk a b x0 y0 k =
+        Zk a b x0 y0 (k + 1) := by
+      have h2 := hb
+      rw [ha] at h2
+      exact h2
+    rw [e2] at h
+    exact h
+  refine ⟨⟨hcurve_new, hinv_new⟩, ?_⟩
+  refine ⟨(yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹, ?_, ?_, ?_⟩
+  · have e : k + 1 - 1 = k := by omega
+    rw [e]
+    exact hslope'
+  · have e : k + 1 - 1 = k := by omega
+    rw [e]
+    linear_combination -ha
+  · have h2 := hb
+    rw [ha] at h2
+    linear_combination -h2 - hslope
+
+lemma curveInv_one (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0) :
+    CurveInvBk a b x0 y0 1 := by
+  obtain ⟨h1, h2, hcurve, hinv⟩ := triple_one heq h2y
+  refine ⟨?_, ?_⟩
+  · rw [← h1, ← h2]
+    exact hcurve
+  · rw [← h1, ← h2]
+    exact hinv
+
+lemma curveInv_two (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0) :
+    CurveInvBk a b x0 y0 2 := by
+  refine ⟨curve_two_BkZk heq h2y, ?_⟩
+  have h := inv_two_BkZk heq h2y
+  push_cast
+  exact_mod_cast h
+
+lemma prod_two (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0) :
+    ProdBk a b x0 y0 2 := by
+  obtain ⟨h1, h2, -, -⟩ := triple_one heq h2y
+  refine ⟨lamT_dn a x0 y0, ?_, ?_, ?_⟩
+  · show lamT_dn a x0 y0 * (Bk a b x0 y0 1 - xS x0) = Zk a b x0 y0 1 - yS a x0 y0
+    rw [← h1, ← h2]
+    simp
+  · show Bk a b x0 y0 2 = lamT_dn a x0 y0 ^ 2 - xS x0 - Bk a b x0 y0 1
+    rw [← h1]
+    exact (tangent_x2 heq h2y).symm
+  · show Zk a b x0 y0 2 = lamT_dn a x0 y0 * (xS x0 - Bk a b x0 y0 2) - yS a x0 y0
+    have h := tangent_y2 heq h2y
+    rw [tangent_x2 heq h2y] at h
+    exact h.symm
+
+/-- Bridge step `m → m+2` via the chord with `(Bk_2, Zk_2)`, given the two
+    identification identities `(a')`, `(b')`. -/
+lemma bridge1_step (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {m : ℕ}
+    (hcurve_m : (Zk a b x0 y0 m) ^ 2 =
+      (Bk a b x0 y0 m) ^ 3 + inl a * (Bk a b x0 y0 m) + inl b)
+    (hD_m : (Bk a b x0 y0 m).snd * y0 = (m : K) * (Zk a b x0 y0 m).fst)
+    (hξ : (Bk a b x0 y0 2 - Bk a b x0 y0 m).fst ≠ 0)
+    (hηm : (Zk a b x0 y0 m).fst ≠ 0) (hη2 : (Zk a b x0 y0 2).fst ≠ 0)
+    (ha' : Bk a b x0 y0 (m + 2) =
+      ((Zk a b x0 y0 2 - Zk a b x0 y0 m) * (Bk a b x0 y0 2 - Bk a b x0 y0 m)⁻¹) ^ 2 -
+        Bk a b x0 y0 m - Bk a b x0 y0 2)
+    (hb' : Zk a b x0 y0 (m + 2) =
+      ((Zk a b x0 y0 2 - Zk a b x0 y0 m) * (Bk a b x0 y0 2 - Bk a b x0 y0 m)⁻¹) *
+        (Bk a b x0 y0 m - Bk a b x0 y0 (m + 2)) - Zk a b x0 y0 m) :
+    CurveInvBk a b x0 y0 (m + 2) := by
+  set lam2 : K[ε] := (Zk a b x0 y0 2 - Zk a b x0 y0 m) *
+    (Bk a b x0 y0 2 - Bk a b x0 y0 m)⁻¹ with hlam2def
+  have hslopeS : lam2 * (Bk a b x0 y0 2 - Bk a b x0 y0 m) =
+      Zk a b x0 y0 2 - Zk a b x0 y0 m := by
+    calc lam2 * (Bk a b x0 y0 2 - Bk a b x0 y0 m)
+        = (Zk a b x0 y0 2 - Zk a b x0 y0 m) *
+            ((Bk a b x0 y0 2 - Bk a b x0 y0 m)⁻¹ *
+              (Bk a b x0 y0 2 - Bk a b x0 y0 m)) := by ring
+      _ = Zk a b x0 y0 2 - Zk a b x0 y0 m := by
+          rw [TrivSqZeroExt.inv_mul_cancel hξ]; ring
+  obtain ⟨hcurve2', hD2⟩ := curveInv_two heq h2y
+  have hD2' : (Bk a b x0 y0 2).snd * y0 = 2 * (Zk a b x0 y0 2).fst := by
+    simpa using hD2
+  have hξ' : (Bk a b x0 y0 2).fst - (Bk a b x0 y0 m).fst ≠ 0 := by
+    simpa [TrivSqZeroExt.fst_sub] using hξ
+  have hcurve_new : (Zk a b x0 y0 (m + 2)) ^ 2 =
+      (Bk a b x0 y0 (m + 2)) ^ 3 + inl a * (Bk a b x0 y0 (m + 2)) + inl b := by
+    have hchord := curve_add_chord hcurve_m hcurve2' hslopeS
+      (TrivSqZeroExt.mul_inv_cancel hξ)
+    rw [← ha', ← hb'] at hchord
+    exact hchord
+  have hinv_new : (Bk a b x0 y0 (m + 2)).snd * y0 =
+      ((m + 2 : ℕ) : K) * (Zk a b x0 y0 (m + 2)).fst := by
+    have h := invariant_step_gen heq h2y h2ne hD_m hD2' hcurve_m hcurve2' hslopeS
+      hηm hη2 hξ'
+    rw [← ha', ← hb'] at h
+    exact h
+  exact ⟨hcurve_new, hinv_new⟩
+
+/-- Bridge step `m → m+3` via the chord with `(Bk_3, Zk_3)`, given the two
+    identification identities `(a'')`, `(b'')`. -/
+lemma bridge2_step (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {m : ℕ}
+    (hcurve_m : (Zk a b x0 y0 m) ^ 2 =
+      (Bk a b x0 y0 m) ^ 3 + inl a * (Bk a b x0 y0 m) + inl b)
+    (hD_m : (Bk a b x0 y0 m).snd * y0 = (m : K) * (Zk a b x0 y0 m).fst)
+    (hcurve_3 : (Zk a b x0 y0 3) ^ 2 =
+      (Bk a b x0 y0 3) ^ 3 + inl a * (Bk a b x0 y0 3) + inl b)
+    (hD_3 : (Bk a b x0 y0 3).snd * y0 = (3 : K) * (Zk a b x0 y0 3).fst)
+    (hξ : (Bk a b x0 y0 3 - Bk a b x0 y0 m).fst ≠ 0)
+    (hηm : (Zk a b x0 y0 m).fst ≠ 0) (hη3 : (Zk a b x0 y0 3).fst ≠ 0)
+    (ha'' : Bk a b x0 y0 (m + 3) =
+      ((Zk a b x0 y0 3 - Zk a b x0 y0 m) * (Bk a b x0 y0 3 - Bk a b x0 y0 m)⁻¹) ^ 2 -
+        Bk a b x0 y0 m - Bk a b x0 y0 3)
+    (hb'' : Zk a b x0 y0 (m + 3) =
+      ((Zk a b x0 y0 3 - Zk a b x0 y0 m) * (Bk a b x0 y0 3 - Bk a b x0 y0 m)⁻¹) *
+        (Bk a b x0 y0 m - Bk a b x0 y0 (m + 3)) - Zk a b x0 y0 m) :
+    CurveInvBk a b x0 y0 (m + 3) := by
+  set lam3 : K[ε] := (Zk a b x0 y0 3 - Zk a b x0 y0 m) *
+    (Bk a b x0 y0 3 - Bk a b x0 y0 m)⁻¹ with hlam3def
+  have hslopeS : lam3 * (Bk a b x0 y0 3 - Bk a b x0 y0 m) =
+      Zk a b x0 y0 3 - Zk a b x0 y0 m := by
+    calc lam3 * (Bk a b x0 y0 3 - Bk a b x0 y0 m)
+        = (Zk a b x0 y0 3 - Zk a b x0 y0 m) *
+            ((Bk a b x0 y0 3 - Bk a b x0 y0 m)⁻¹ *
+              (Bk a b x0 y0 3 - Bk a b x0 y0 m)) := by ring
+      _ = Zk a b x0 y0 3 - Zk a b x0 y0 m := by
+          rw [TrivSqZeroExt.inv_mul_cancel hξ]; ring
+  have hξ' : (Bk a b x0 y0 3).fst - (Bk a b x0 y0 m).fst ≠ 0 := by
+    simpa [TrivSqZeroExt.fst_sub] using hξ
+  have hcurve_new : (Zk a b x0 y0 (m + 3)) ^ 2 =
+      (Bk a b x0 y0 (m + 3)) ^ 3 + inl a * (Bk a b x0 y0 (m + 3)) + inl b := by
+    have hchord := curve_add_chord hcurve_m hcurve_3 hslopeS
+      (TrivSqZeroExt.mul_inv_cancel hξ)
+    rw [← ha'', ← hb''] at hchord
+    exact hchord
+  have hinv_new : (Bk a b x0 y0 (m + 3)).snd * y0 =
+      ((m + 3 : ℕ) : K) * (Zk a b x0 y0 (m + 3)).fst := by
+    have h := invariant_step_gen_s heq h2y h2ne hD_m hD_3 hcurve_m hcurve_3 hslopeS
+      hηm hη3 hξ'
+    rw [← ha'', ← hb''] at h
+    exact h
+  exact ⟨hcurve_new, hinv_new⟩
+
+set_option maxHeartbeats 3200000 in
+/-- Bootstrap step `k → k+1` given the `lamM²` identity at `k`
+    (used at `k ≡ 2 (mod d)`, where production data is unavailable). -/
+lemma step_via_lamM (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {k : ℕ} (hk : 2 ≤ k)
+    (hψm1 : ((shortCurve a b).ψ ((k : ℤ) - 1)).evalEval x0 y0 ≠ 0)
+    (hψk : ((shortCurve a b).ψ (k : ℤ)).evalEval x0 y0 ≠ 0)
+    (hψp1 : ((shortCurve a b).ψ ((k : ℤ) + 1)).evalEval x0 y0 ≠ 0)
+    (hψ2k : ((shortCurve a b).ψ (2 * (k : ℤ))).evalEval x0 y0 ≠ 0)
+    (hcurve : (Zk a b x0 y0 k) ^ 2 =
+      (Bk a b x0 y0 k) ^ 3 + inl a * (Bk a b x0 y0 k) + inl b)
+    (hDk : (Bk a b x0 y0 k).snd * y0 = (k : K) * (Zk a b x0 y0 k).fst)
+    (hlamM : ((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+        Bk a b x0 y0 k - xS x0 = Bk a b x0 y0 (k - 1)) :
+    CurveInvBk a b x0 y0 (k + 1) ∧ ProdBk a b x0 y0 (k + 1) := by
+  have hdiffk_ne : (xS x0 - Bk a b x0 y0 k).fst ≠ 0 :=
+    Bk_sub_fst_ne heq h2y hψm1 hψk hψp1
+  have hslope : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+      (xS x0 - Bk a b x0 y0 k) = yS a x0 y0 - Zk a b x0 y0 k := by
+    calc ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+          (xS x0 - Bk a b x0 y0 k)
+        = (yS a x0 y0 - Zk a b x0 y0 k) *
+            ((xS x0 - Bk a b x0 y0 k)⁻¹ * (xS x0 - Bk a b x0 y0 k)) := by ring
+      _ = yS a x0 y0 - Zk a b x0 y0 k := by
+          rw [TrivSqZeroExt.inv_mul_cancel hdiffk_ne]; ring
+  have hdiffk1_ne : (Bk a b x0 y0 k - xS x0).fst ≠ 0 := by
+    rw [TrivSqZeroExt.fst_sub, xS_fst]
+    intro hz
+    apply hdiffk_ne
+    rw [TrivSqZeroExt.fst_sub, xS_fst]
+    linear_combination -hz
+  -- (a) x-coordinate identification via `lamM²`
+  have ha : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+        Bk a b x0 y0 k - xS x0 = Bk a b x0 y0 (k + 1) := by
+    have hBk_rec := Bk_recurrence heq h2y (k := k) (by omega) hψm1 hψp1
+    have hRHS := neg_four_ysZk heq h2y h2ne hψk
+    have hA : (((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+          Bk a b x0 y0 k - xS x0) - Bk a b x0 y0 (k - 1) =
+        -4 * yS a x0 y0 * Zk a b x0 y0 k * ((xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 := by
+      rw [← hlamM]
+      ring
+    have hdiff : (((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+          Bk a b x0 y0 k - xS x0) - Bk a b x0 y0 (k - 1) =
+        Bk a b x0 y0 (k + 1) - Bk a b x0 y0 (k - 1) := by
+      rw [hA, hRHS]
+      exact hBk_rec.symm
+    exact sub_left_inj.mp hdiff
+  -- (b) y-coordinate identification
+  have hb : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+        (Bk a b x0 y0 k - (((yS a x0 y0 - Zk a b x0 y0 k) *
+          (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 - Bk a b x0 y0 k - xS x0)) - Zk a b x0 y0 k =
+      Zk a b x0 y0 (k + 1) := by
+    rw [ha]
+    exact y_step heq h2y hk hψm1 hψk hψp1
+  have hslope' : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+      (Bk a b x0 y0 k - xS x0) = Zk a b x0 y0 k - yS a x0 y0 := by
+    linear_combination -hslope
+  -- (c) curve equation
+  have hb' : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+        (Bk a b x0 y0 k - Bk a b x0 y0 (k + 1)) - Zk a b x0 y0 k =
+      Zk a b x0 y0 (k + 1) := by
+    have h2 := hb
+    rw [ha] at h2
+    exact h2
+  have hcurve_new : (Zk a b x0 y0 (k + 1)) ^ 2 =
+      (Bk a b x0 y0 (k + 1)) ^ 3 + inl a * (Bk a b x0 y0 (k + 1)) + inl b := by
+    have h2 : (yS a x0 y0) ^ 2 = (xS x0) ^ 3 + inl a * xS x0 + inl b := yS_sq heq h2y
+    have hchord := curve_add_chord (x₁ := xS x0) (y₁ := yS a x0 y0)
+      (x₂ := Bk a b x0 y0 k) (y₂ := Zk a b x0 y0 k)
+      (lam := (yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹)
+      (u := (Bk a b x0 y0 k - xS x0)⁻¹) h2 hcurve hslope'
+      (TrivSqZeroExt.mul_inv_cancel hdiffk1_ne)
+    have e2 : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+          xS x0 - Bk a b x0 y0 k = Bk a b x0 y0 (k + 1) := by
+      linear_combination ha
+    have ey : ((yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) *
+          (xS x0 - Bk a b x0 y0 (k + 1)) - yS a x0 y0 =
+        Zk a b x0 y0 (k + 1) := by
+      linear_combination hb' + hslope
+    rw [e2, ey] at hchord
+    exact hchord
+  -- (d) invariant
+  have hinv_new : (Bk a b x0 y0 (k + 1)).snd * y0 =
+      (((k + 1 : ℕ)) : K) * (Zk a b x0 y0 (k + 1)).fst := by
+    have h := invariant_step heq h2y h2ne hψm1 hψk hψp1 hψ2k hDk hcurve hslope
+    rw [ha] at h
+    rw [hb'] at h
+    exact h
+  refine ⟨⟨hcurve_new, hinv_new⟩, ?_⟩
+  refine ⟨(yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹, ?_, ?_, ?_⟩
+  · have e : k + 1 - 1 = k := by omega
+    rw [e]
+    exact hslope'
+  · have e : k + 1 - 1 = k := by omega
+    rw [e]
+    linear_combination -ha
+  · linear_combination -hb' - hslope
+
+set_option maxHeartbeats 3200000 in
+/-- Bridged induction: curve + invariant at every `m ≤ B` not divisible by `d`,
+    plus production data away from the bridge residues. The five identity inputs
+    `(a')`, `(b')`, `(a'')`, `(b'')`, `lamM²` are taken as hypotheses. -/
+lemma curveInv_all (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (h2ne : (2 : K) ≠ 0) {d B : ℕ} (hd5 : 5 ≤ d) (hdodd : Odd d)
+    (hns : (shortCurve a b).toAffine.Nonsingular x0 y0)
+    (hord : addOrderOf (shortP a b x0 y0 hns) = d)
+    (hψne : ∀ j : ℤ, ¬((d : ℤ) ∣ j) → ((shortCurve a b).ψ j).evalEval x0 y0 ≠ 0)
+    (hb1 : ∀ j : ℕ, 1 ≤ j →
+      Bk a b x0 y0 (j * d + 1) =
+        ((Zk a b x0 y0 2 - Zk a b x0 y0 (j * d - 1)) *
+          (Bk a b x0 y0 2 - Bk a b x0 y0 (j * d - 1))⁻¹) ^ 2 -
+          Bk a b x0 y0 (j * d - 1) - Bk a b x0 y0 2)
+    (hb1y : ∀ j : ℕ, 1 ≤ j →
+      Zk a b x0 y0 (j * d + 1) =
+        ((Zk a b x0 y0 2 - Zk a b x0 y0 (j * d - 1)) *
+          (Bk a b x0 y0 2 - Bk a b x0 y0 (j * d - 1))⁻¹) *
+          (Bk a b x0 y0 (j * d - 1) - Bk a b x0 y0 (j * d + 1)) -
+          Zk a b x0 y0 (j * d - 1))
+    (hb2 : ∀ j : ℕ, 1 ≤ j →
+      Bk a b x0 y0 (j * d + 2) =
+        ((Zk a b x0 y0 3 - Zk a b x0 y0 (j * d - 1)) *
+          (Bk a b x0 y0 3 - Bk a b x0 y0 (j * d - 1))⁻¹) ^ 2 -
+          Bk a b x0 y0 (j * d - 1) - Bk a b x0 y0 3)
+    (hb2y : ∀ j : ℕ, 1 ≤ j →
+      Zk a b x0 y0 (j * d + 2) =
+        ((Zk a b x0 y0 3 - Zk a b x0 y0 (j * d - 1)) *
+          (Bk a b x0 y0 3 - Bk a b x0 y0 (j * d - 1))⁻¹) *
+          (Bk a b x0 y0 (j * d - 1) - Bk a b x0 y0 (j * d + 2)) -
+          Zk a b x0 y0 (j * d - 1))
+    (hlamM : ∀ k : ℕ, 2 ≤ k →
+      ((shortCurve a b).ψ ((k : ℤ) - 1)).evalEval x0 y0 ≠ 0 →
+      ((shortCurve a b).ψ (k : ℤ)).evalEval x0 y0 ≠ 0 →
+      ((shortCurve a b).ψ ((k : ℤ) + 1)).evalEval x0 y0 ≠ 0 →
+      (Zk a b x0 y0 k) ^ 2 =
+        (Bk a b x0 y0 k) ^ 3 + inl a * (Bk a b x0 y0 k) + inl b →
+      ((-yS a x0 y0 - Zk a b x0 y0 k) * (xS x0 - Bk a b x0 y0 k)⁻¹) ^ 2 -
+        Bk a b x0 y0 k - xS x0 = Bk a b x0 y0 (k - 1)) :
+    ∀ m : ℕ, 1 ≤ m → m ≤ B → ¬ (d ∣ m) →
+      CurveInvBk a b x0 y0 m ∧ (m = 2 ∨ 3 ≤ m % d → ProdBk a b x0 y0 m) := by
+  have hψnat : ∀ t : ℕ, ¬ (d ∣ t) →
+      ((shortCurve a b).ψ (t : ℤ)).evalEval x0 y0 ≠ 0 := by
+    intro t ht
+    apply hψne
+    exact_mod_cast ht
+  have hψof : ∀ t : ℕ, (∃ Q s : ℕ, t = Q * d + s ∧ 0 < s ∧ s < d) →
+      ((shortCurve a b).ψ (t : ℤ)).evalEval x0 y0 ≠ 0 := by
+    intro t htex
+    obtain ⟨Q, s, ht_eq, hs0, hslt⟩ := htex
+    apply hψnat
+    intro hdvd
+    rw [ht_eq] at hdvd
+    have h1 : d ∣ Q * d := ⟨Q, mul_comm Q d⟩
+    have h2 : d ∣ s := by
+      have h := Nat.dvd_sub hdvd h1
+      have e : Q * d + s - Q * d = s := by omega
+      rwa [e] at h
+    exact absurd h2 (Nat.not_dvd_of_pos_of_lt hs0 hslt)
+  have hdvd2 : ∀ t : ℕ, ¬ (d ∣ t) → ¬ (d ∣ 2 * t) := by
+    intro t ht ⟨c, hc⟩
+    apply ht
+    obtain ⟨td, htd⟩ := hdodd
+    have hceven : Even c := by
+      have h1 : Even (c * d) := ⟨t, by rw [mul_comm c d, ← hc]; ring⟩
+      rcases (Nat.even_mul.mp h1) with h | h
+      · exact h
+      · obtain ⟨u, hu⟩ := h
+        omega
+    obtain ⟨c', hc'⟩ := hceven
+    have hc2 : 2 * t = 2 * (c' * d) := by
+      rw [hc, hc']
+      ring
+    exact ⟨c', by rw [mul_comm d c']; omega⟩
+  have hdvd_jdm1 : ∀ j : ℕ, 1 ≤ j → 5 ≤ d → ¬ (d ∣ j * d - 1) := by
+    intro j hj hd5' hdvd
+    have h1 : d ∣ j * d := ⟨j, mul_comm j d⟩
+    have h2 : d ∣ 1 := by
+      have h := Nat.dvd_sub h1 hdvd
+      have e : j * d - (j * d - 1) = 1 := by
+        have hpos : 1 ≤ j * d := Nat.mul_pos hj (by omega)
+        omega
+      rwa [e] at h
+    have hle := Nat.le_of_dvd (by norm_num) h2
+    omega
+  have hdP : (d : ℤ) • shortP a b x0 y0 hns = 0 := by
+    have h1 : (d : ℕ) • shortP a b x0 y0 hns = 0 := by
+      rw [← hord]; exact addOrderOf_nsmul_eq_zero _
+    exact_mod_cast h1
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    intro hm1 hmB hmdvd
+    by_cases hm1' : m = 1
+    · subst hm1'
+      refine ⟨curveInv_one heq h2y, ?_⟩
+      rintro (h | h)
+      · omega
+      · have e : (1 : ℕ) % d = 1 := Nat.mod_eq_of_lt (by omega)
+        rw [e] at h
+        omega
+    by_cases hm2' : m = 2
+    · subst hm2'
+      exact ⟨curveInv_two heq h2y, fun _ => prod_two heq h2y⟩
+    have hm3 : 3 ≤ m := by omega
+    obtain ⟨q, r, hmr, hrlt⟩ : ∃ q r : ℕ, m = q * d + r ∧ r < d :=
+      ⟨m / d, m % d, by
+        have h := (Nat.div_add_mod m d).symm
+        rwa [mul_comm d (m / d)] at h, Nat.mod_lt _ (by omega)⟩
+    have hr0 : r ≠ 0 := by
+      intro hr0
+      apply hmdvd
+      exact ⟨q, by rw [hmr, hr0, add_zero, mul_comm]⟩
+    have hmod : m % d = r := by
+      rw [hmr, Nat.add_comm (q * d) r, Nat.mul_comm q d, Nat.add_mul_mod_self_left,
+        Nat.mod_eq_of_lt hrlt]
+    -- ψ-nonvanishing at residue-shifted indices
+    have hψm : ((shortCurve a b).ψ (m : ℤ)).evalEval x0 y0 ≠ 0 := hψnat m hmdvd
+    by_cases hr1 : r = 1
+    · -- bridge1: m = q*d+1, q ≥ 1
+      have hq1 : 1 ≤ q := by
+        by_contra hc
+        push_neg at hc
+        interval_cases q
+        simp at hmr
+        omega
+      have hqd : 5 ≤ q * d := by
+        calc (5 : ℕ) = 1 * 5 := by norm_num
+          _ ≤ q * d := Nat.mul_le_mul hq1 hd5
+      have hmeq : m = q * d + 1 := by omega
+      have hmlt : q * d - 1 < m := by omega
+      have hIH := ih (q * d - 1) hmlt (by omega) (by omega) (hdvd_jdm1 q hq1 hd5)
+      obtain ⟨hcurve_m, hD_m⟩ := hIH.1
+      have hψqm1 : ((shortCurve a b).ψ (((q * d - 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 :=
+        hψof _ ⟨q - 1, d - 1, by
+          obtain ⟨j, rfl⟩ : ∃ j, q = j + 1 := ⟨q - 1, by omega⟩
+          simp only [Nat.add_sub_cancel]
+          rw [Nat.add_mul, one_mul]
+          omega, by omega, by omega⟩
+      have hψ2qm1 : ((shortCurve a b).ψ (2 * (((q * d - 1 : ℕ)) : ℤ))).evalEval x0 y0 ≠ 0 := by
+        have h := hψnat (2 * (q * d - 1)) (hdvd2 _ (hdvd_jdm1 q hq1 hd5))
+        have e : (((2 * (q * d - 1) : ℕ)) : ℤ) = 2 * (((q * d - 1 : ℕ)) : ℤ) := by push_cast; ring
+        rwa [e] at h
+      have hηm : (Zk a b x0 y0 (q * d - 1)).fst ≠ 0 := by
+        rw [Zk_fst]
+        exact mul_ne_zero hψ2qm1 (inv_ne_zero (mul_ne_zero h2ne (pow_ne_zero 4 hψqm1)))
+      have hψ4 : ((shortCurve a b).ψ (4 : ℤ)).evalEval x0 y0 ≠ 0 := by
+        have h := hψof 4 ⟨0, 4, by ring, by omega, by omega⟩
+        simpa using h
+      have hψ2 : ((shortCurve a b).ψ (2 : ℤ)).evalEval x0 y0 ≠ 0 := by
+        rw [shortCurve_ψ₂_evalEval]
+        exact h2y
+      have hη2 : (Zk a b x0 y0 2).fst ≠ 0 := by
+        rw [Zk_fst]
+        have e1 : ((2 : ℕ) : ℤ) = 2 := by norm_num
+        rw [e1]
+        exact mul_ne_zero hψ4 (inv_ne_zero (mul_ne_zero h2ne (pow_ne_zero 4 hψ2)))
+      have hξ : (Bk a b x0 y0 2 - Bk a b x0 y0 (q * d - 1)).fst ≠ 0 :=
+        Bk_two_sub_fst_ne heq h2y hd5 hns hord hψne hq1
+      have ha' : Bk a b x0 y0 (q * d - 1 + 2) =
+          ((Zk a b x0 y0 2 - Zk a b x0 y0 (q * d - 1)) *
+            (Bk a b x0 y0 2 - Bk a b x0 y0 (q * d - 1))⁻¹) ^ 2 -
+            Bk a b x0 y0 (q * d - 1) - Bk a b x0 y0 2 := by
+        have e : q * d - 1 + 2 = q * d + 1 := by omega
+        rw [e]
+        exact hb1 q hq1
+      have hb' : Zk a b x0 y0 (q * d - 1 + 2) =
+          ((Zk a b x0 y0 2 - Zk a b x0 y0 (q * d - 1)) *
+            (Bk a b x0 y0 2 - Bk a b x0 y0 (q * d - 1))⁻¹) *
+            (Bk a b x0 y0 (q * d - 1) - Bk a b x0 y0 (q * d - 1 + 2)) -
+            Zk a b x0 y0 (q * d - 1) := by
+        have e : q * d - 1 + 2 = q * d + 1 := by omega
+        rw [e]
+        exact hb1y q hq1
+      have hres := bridge1_step heq h2y h2ne hcurve_m hD_m hξ hηm hη2 ha' hb'
+      rw [show q * d - 1 + 2 = q * d + 1 from by omega] at hres
+      rw [hmeq]
+      refine ⟨hres, ?_⟩
+      rintro (h | h)
+      · omega
+      · have e : (q * d + 1) % d = 1 := by rw [← hmeq, hmod, hr1]
+        rw [e] at h
+        omega
+    by_cases hr2 : r = 2
+    · -- bridge2: m = q*d+2, q ≥ 1 (q=0 gives m=2)
+      have hq1 : 1 ≤ q := by
+        by_contra hc
+        push_neg at hc
+        interval_cases q
+        simp at hmr
+        omega
+      have hqd : 5 ≤ q * d := by
+        calc (5 : ℕ) = 1 * 5 := by norm_num
+          _ ≤ q * d := Nat.mul_le_mul hq1 hd5
+      have hmeq : m = q * d + 2 := by omega
+      have hmlt : q * d - 1 < m := by omega
+      have hIH := ih (q * d - 1) hmlt (by omega) (by omega) (hdvd_jdm1 q hq1 hd5)
+      obtain ⟨hcurve_m, hD_m⟩ := hIH.1
+      have hIH3 := ih 3 (by omega) (by norm_num) (by omega) (by
+        intro hdvd
+        have hle : d ≤ 3 := Nat.le_of_dvd (by norm_num) hdvd
+        omega)
+      obtain ⟨hcurve_3, hD_3⟩ := hIH3.1
+      have hD_3' : (Bk a b x0 y0 3).snd * y0 = (3 : K) * (Zk a b x0 y0 3).fst := by
+        simpa using hD_3
+      have hψqm1 : ((shortCurve a b).ψ (((q * d - 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 :=
+        hψof _ ⟨q - 1, d - 1, by
+          obtain ⟨j, rfl⟩ : ∃ j, q = j + 1 := ⟨q - 1, by omega⟩
+          simp only [Nat.add_sub_cancel]
+          rw [Nat.add_mul, one_mul]
+          omega, by omega, by omega⟩
+      have hψ2qm1 : ((shortCurve a b).ψ (2 * (((q * d - 1 : ℕ)) : ℤ))).evalEval x0 y0 ≠ 0 := by
+        have h := hψnat (2 * (q * d - 1)) (hdvd2 _ (hdvd_jdm1 q hq1 hd5))
+        have e : (((2 * (q * d - 1) : ℕ)) : ℤ) = 2 * (((q * d - 1 : ℕ)) : ℤ) := by push_cast; ring
+        rwa [e] at h
+      have hηm : (Zk a b x0 y0 (q * d - 1)).fst ≠ 0 := by
+        rw [Zk_fst]
+        exact mul_ne_zero hψ2qm1 (inv_ne_zero (mul_ne_zero h2ne (pow_ne_zero 4 hψqm1)))
+      have hψ6 : ((shortCurve a b).ψ (6 : ℤ)).evalEval x0 y0 ≠ 0 := by
+        have h : ((shortCurve a b).ψ (((6 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 := by
+          by_cases hd5' : d = 5
+          · exact hψof 6 ⟨1, 1, by omega, by norm_num, by rw [hd5']; norm_num⟩
+          · obtain ⟨td, htd⟩ := hdodd
+            have hd7 : 7 ≤ d := by omega
+            exact hψof 6 ⟨0, 6, by ring, by omega, by omega⟩
+        simpa using h
+      have hψ3 : ((shortCurve a b).ψ (3 : ℤ)).evalEval x0 y0 ≠ 0 := by
+        have h := hψof 3 ⟨0, 3, by ring, by omega, by omega⟩
+        simpa using h
+      have hη3 : (Zk a b x0 y0 3).fst ≠ 0 := by
+        rw [Zk_fst]
+        have e1 : ((3 : ℕ) : ℤ) = 3 := by norm_num
+        have e2 : (2 : ℤ) * (3 : ℤ) = 6 := by norm_num
+        rw [e1, e2]
+        exact mul_ne_zero hψ6 (inv_ne_zero (mul_ne_zero h2ne (pow_ne_zero 4 hψ3)))
+      have hψjd : ((shortCurve a b).ψ (((q * d : ℕ)) : ℤ)).evalEval x0 y0 = 0 := by
+        apply (ψ_eq_zero_iff_zsmul_eq_zero a b hns h2y).mpr
+        have e : (((q * d : ℕ)) : ℤ) = (q : ℤ) * (d : ℤ) := by push_cast; ring
+        rw [e, mul_zsmul, hdP, smul_zero]
+      have hψ2 : ((shortCurve a b).ψ (2 : ℤ)).evalEval x0 y0 ≠ 0 := by
+        rw [shortCurve_ψ₂_evalEval]
+        exact h2y
+      have hψ4 : ((shortCurve a b).ψ (4 : ℤ)).evalEval x0 y0 ≠ 0 := by
+        have h := hψof 4 ⟨0, 4, by ring, by omega, by omega⟩
+        simpa using h
+      have hξ : (Bk a b x0 y0 3 - Bk a b x0 y0 (q * d - 1)).fst ≠ 0 := by
+        have hf3 : (Bk a b x0 y0 3).fst =
+            x0 - ((shortCurve a b).ψ (4 : ℤ)).evalEval x0 y0 * (2 * y0) *
+              ((((shortCurve a b).ψ (3 : ℤ)).evalEval x0 y0) ^ 2)⁻¹ := by
+          have h := Bk_fst heq h2y (k := 3) (by simpa using hψ3)
+          have e400 : ((3 : ℕ) : ℤ) + 1 = 4 := by norm_num
+          have e2' : ((3 : ℕ) : ℤ) - 1 = 2 := by norm_num
+          have e3' : ((3 : ℕ) : ℤ) = 3 := by norm_num
+          rw [e400, e2', e3'] at h
+          have e2 : ((shortCurve a b).ψ (2 : ℤ)).evalEval x0 y0 = 2 * y0 :=
+            shortCurve_ψ₂_evalEval a b x0 y0
+          rw [e2] at h
+          exact h
+        have hfj : (Bk a b x0 y0 (q * d - 1)).fst = x0 := by
+          have h := Bk_fst heq h2y (k := q * d - 1) hψqm1
+          have e1 : (((q * d - 1 : ℕ)) : ℤ) + 1 = (((q * d : ℕ)) : ℤ) := by
+            rw [Nat.cast_sub (Nat.mul_pos hq1 (by omega))]
+            norm_num
+          rw [h, e1, hψjd]
+          simp
+        rw [TrivSqZeroExt.fst_sub, hf3, hfj, sub_sub_cancel_left]
+        exact neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero hψ4 h2y)
+          (inv_ne_zero (pow_ne_zero 2 hψ3)))
+      have ha' : Bk a b x0 y0 (q * d - 1 + 3) =
+          ((Zk a b x0 y0 3 - Zk a b x0 y0 (q * d - 1)) *
+            (Bk a b x0 y0 3 - Bk a b x0 y0 (q * d - 1))⁻¹) ^ 2 -
+            Bk a b x0 y0 (q * d - 1) - Bk a b x0 y0 3 := by
+        have e : q * d - 1 + 3 = q * d + 2 := by omega
+        rw [e]
+        exact hb2 q hq1
+      have hb' : Zk a b x0 y0 (q * d - 1 + 3) =
+          ((Zk a b x0 y0 3 - Zk a b x0 y0 (q * d - 1)) *
+            (Bk a b x0 y0 3 - Bk a b x0 y0 (q * d - 1))⁻¹) *
+            (Bk a b x0 y0 (q * d - 1) - Bk a b x0 y0 (q * d - 1 + 3)) -
+            Zk a b x0 y0 (q * d - 1) := by
+        have e : q * d - 1 + 3 = q * d + 2 := by omega
+        rw [e]
+        exact hb2y q hq1
+      have hres := bridge2_step heq h2y h2ne hcurve_m hD_m hcurve_3 hD_3' hξ hηm hη3 ha' hb'
+      rw [show q * d - 1 + 3 = q * d + 2 from by omega] at hres
+      rw [hmeq]
+      refine ⟨hres, ?_⟩
+      rintro (h | h)
+      · omega
+      · have e : (q * d + 2) % d = 2 := by rw [← hmeq, hmod, hr2]
+        rw [e] at h
+        omega
+    · -- r ≥ 3: standard step (bootstrap when r = 3 and q ≥ 1)
+      have hr3 : 3 ≤ r := by omega
+      have hmlt : m - 1 < m := by omega
+      have hdvd_m1 : ¬ (d ∣ m - 1) := by
+        intro hdvd
+        have h1 : d ∣ q * d := ⟨q, mul_comm q d⟩
+        have e : m - 1 = q * d + (r - 1) := by omega
+        rw [e] at hdvd
+        have h2 : d ∣ r - 1 := by
+          have h := Nat.dvd_sub hdvd h1
+          have e2 : q * d + (r - 1) - q * d = r - 1 := by omega
+          rwa [e2] at h
+        exact absurd h2 (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+      have hIHm1 := ih (m - 1) hmlt (by omega) (by omega) hdvd_m1
+      obtain ⟨⟨hcurve_m1, hD_m1⟩, hprod_m1⟩ := hIHm1
+      have hψm2 : ((shortCurve a b).ψ (((m - 2 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 :=
+        hψof _ ⟨q, r - 2, by omega, by omega, by omega⟩
+      have hψm1nat : ((shortCurve a b).ψ (((m - 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 :=
+        hψnat _ hdvd_m1
+      have hψ2m1 : ((shortCurve a b).ψ (2 * (((m - 1 : ℕ)) : ℤ))).evalEval x0 y0 ≠ 0 := by
+        have h := hψnat (2 * (m - 1)) (hdvd2 _ hdvd_m1)
+        have e : (((2 * (m - 1) : ℕ)) : ℤ) = 2 * (((m - 1 : ℕ)) : ℤ) := by push_cast; ring
+        rwa [e] at h
+      have hψm1' : ((shortCurve a b).ψ ((((m - 1 : ℕ)) : ℤ) - 1)).evalEval x0 y0 ≠ 0 := by
+        have e : (((m - 1 : ℕ)) : ℤ) - 1 = (((m - 2 : ℕ)) : ℤ) := by
+          rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_sub (by omega : 2 ≤ m)]
+          norm_num
+          ring
+        rw [e]
+        exact hψm2
+      have hψp1' : ((shortCurve a b).ψ ((((m - 1 : ℕ)) : ℤ) + 1)).evalEval x0 y0 ≠ 0 := by
+        have e : (((m - 1 : ℕ)) : ℤ) + 1 = ((m : ℕ) : ℤ) := by
+          rw [Nat.cast_sub (by omega : 1 ≤ m)]
+          norm_num
+        rw [e]
+        exact hψm
+      have e1 : m - 1 + 1 = m := by omega
+      by_cases hboot : r = 3 ∧ 1 ≤ q
+      · obtain ⟨hr3eq, hq1⟩ := hboot
+        have hlam := hlamM (m - 1) (by omega) hψm1' hψm1nat hψp1' hcurve_m1
+        obtain ⟨hres_curve, hres_prod⟩ := step_via_lamM heq h2y h2ne (k := m - 1)
+          (by omega) hψm1' hψm1nat hψp1' hψ2m1 hcurve_m1 hD_m1 hlam
+        rw [e1] at hres_curve hres_prod
+        exact ⟨hres_curve, fun _ => hres_prod⟩
+      · have hprod : ProdBk a b x0 y0 (m - 1) := by
+          apply hprod_m1
+          by_cases hq0 : q = 0
+          · by_cases hr3' : r = 3
+            · left
+              rw [hq0] at hmr
+              simp at hmr
+              omega
+            · right
+              have e : (m - 1) % d = r - 1 := by
+                have em1 : m - 1 = q * d + (r - 1) := by omega
+                rw [em1, Nat.add_comm (q * d) (r - 1), Nat.mul_comm q d,
+                  Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+              omega
+          · by_cases hr3' : r = 3
+            · exact absurd ⟨hr3', by omega⟩ hboot
+            · right
+              have e : (m - 1) % d = r - 1 := by
+                have em1 : m - 1 = q * d + (r - 1) := by omega
+                rw [em1, Nat.add_comm (q * d) (r - 1), Nat.mul_comm q d,
+                  Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+              omega
+        obtain ⟨hres_curve, hres_prod⟩ := step_std heq h2y h2ne (k := m - 1)
+          (by omega) hψm1' hψm1nat hψp1' hψ2m1 hcurve_m1 hD_m1 hprod
+        rw [e1] at hres_curve hres_prod
+        exact ⟨hres_curve, fun _ => hres_prod⟩
+end XStep
+
+section CardEllPow
+
+variable {K : Type*} [Field K] [IsAlgClosed K] {a b x0 : K} {ell k : ℕ}
+
+set_option maxHeartbeats 3200000 in
+/-- Transfer: at a root of `preΨ_{ℓ^k}` whose point has exact order `d = ℓ^s < ℓ^k`
+    (or `= ℓ^k`), the derivative is nonzero. -/
+lemma preΨ_pow_deriv_ne_zero (h2 : (2 : K) ≠ 0) (hell5 : 5 ≤ ell)
+    (hellprime : ell.Prime) (hk : 1 ≤ k)
+    (hell0 : (((ell : ℤ)) : K) ≠ 0)
+    (hΔ : (shortCurve a b).Δ ≠ 0)
+    (hb1 : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Bk a b xx (shortY0 a b xx) (j * dd + 1) =
+        ((Zk a b xx (shortY0 a b xx) 2 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 2 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) 2)
+    (hb1y : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Zk a b xx (shortY0 a b xx) (j * dd + 1) =
+        ((Zk a b xx (shortY0 a b xx) 2 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 2 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) *
+          (Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) (j * dd + 1)) -
+          Zk a b xx (shortY0 a b xx) (j * dd - 1))
+    (hb2 : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Bk a b xx (shortY0 a b xx) (j * dd + 2) =
+        ((Zk a b xx (shortY0 a b xx) 3 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 3 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) 3)
+    (hb2y : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Zk a b xx (shortY0 a b xx) (j * dd + 2) =
+        ((Zk a b xx (shortY0 a b xx) 3 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 3 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) *
+          (Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) (j * dd + 2)) -
+          Zk a b xx (shortY0 a b xx) (j * dd - 1))
+    (hlamM : ∀ (xx y0 : K) (kk : ℕ), 2 ≤ kk →
+      ((shortCurve a b).ψ ((kk : ℤ) - 1)).evalEval xx y0 ≠ 0 →
+      ((shortCurve a b).ψ (kk : ℤ)).evalEval xx y0 ≠ 0 →
+      ((shortCurve a b).ψ ((kk : ℤ) + 1)).evalEval xx y0 ≠ 0 →
+      (Zk a b xx y0 kk) ^ 2 =
+        (Bk a b xx y0 kk) ^ 3 + inl a * (Bk a b xx y0 kk) + inl b →
+      ((-yS a xx y0 - Zk a b xx y0 kk) * (xS xx - Bk a b xx y0 kk)⁻¹) ^ 2 -
+        Bk a b xx y0 kk - xS xx = Bk a b xx y0 (kk - 1))
+    (hx0 : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).eval x0 = 0) :
+    ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).derivative.eval x0 ≠ 0 := by
+  have hellodd : Odd ell := hellprime.odd_of_ne_two (by omega)
+  have hoddpow : Odd (ell ^ k) := hellodd.pow
+  obtain ⟨t, ht⟩ := hellodd.pow
+  set y0 : K := shortY0 a b x0 with hy0def
+  have heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b := shortY0_sq x0
+  have hΨ2ne : ((shortCurve a b).Ψ₂Sq).eval x0 ≠ 0 := by
+    apply short_Ψ₂Sq_eval_ne_zero_of_preΨ_odd_eval_eq_zero h2 hΔ (k := t)
+    have e : (2 * ((t : ℤ)) + 1) = (((ell ^ k : ℕ)) : ℤ) := by
+      rw [ht]
+      push_cast
+      ring
+    rw [e]
+    exact hx0
+  have hy0ne : y0 ≠ 0 := by
+    intro hz
+    apply hΨ2ne
+    rw [shortCurve_Ψ₂Sq_eval, ← heq, hz]
+    simp
+  have h2y : (2 : K) * y0 ≠ 0 := mul_ne_zero h2 hy0ne
+  have hns : (shortCurve a b).toAffine.Nonsingular x0 y0 :=
+    short_nonsingular_of_sq_eq hΔ heq
+  have hψn : ((shortCurve a b).ψ (((ell ^ k : ℕ)) : ℤ)).evalEval x0 y0 = 0 := by
+    rw [short_ψ_evalEval a b heq, if_neg (odd_cast_ne_even_of_odd hoddpow), hx0]
+    simp
+  have hnP0 : (((ell ^ k : ℕ)) : ℤ) • shortP a b x0 y0 hns = 0 :=
+    (ψ_eq_zero_iff_zsmul_eq_zero a b hns h2y).mp hψn
+  have hP0ne : shortP a b x0 y0 hns ≠ 0 :=
+    WeierstrassCurve.Affine.Point.some_ne_zero hns
+  set d0 : ℕ := addOrderOf (shortP a b x0 y0 hns) with hd0def
+  have hord : addOrderOf (shortP a b x0 y0 hns) = d0 := rfl
+  have hd0dvd : d0 ∣ ell ^ k := by
+    have h1 : (ell ^ k : ℕ) • shortP a b x0 y0 hns = 0 := by exact_mod_cast hnP0
+    exact addOrderOf_dvd_of_nsmul_eq_zero h1
+  have hd01 : d0 ≠ 1 := by
+    intro h1
+    apply hP0ne
+    have h2 : d0 • shortP a b x0 y0 hns = 0 := addOrderOf_nsmul_eq_zero _
+    rw [h1] at h2
+    simpa using h2
+  obtain ⟨s, hsle, hseq⟩ := (Nat.dvd_prime_pow hellprime).mp hd0dvd
+  have hs1 : 1 ≤ s := by
+    by_contra hc
+    push_neg at hc
+    interval_cases s
+    simp at hseq
+    exact hd01 hseq
+  have hd05 : 5 ≤ d0 := by
+    have hle : ell ^ 1 ≤ ell ^ s := Nat.pow_le_pow_right (by omega) hs1
+    rw [pow_one] at hle
+    omega
+  have hdodd0 : Odd d0 := by
+    have h : Odd (ell ^ s) := hellodd.pow
+    rwa [← hseq] at h
+  have hψne : ∀ j : ℤ, ¬((d0 : ℤ) ∣ j) →
+      ((shortCurve a b).ψ j).evalEval x0 y0 ≠ 0 := by
+    intro j hj hψ0
+    apply hj
+    have hjP : j • shortP a b x0 y0 hns = 0 :=
+      (ψ_eq_zero_iff_zsmul_eq_zero a b hns h2y).mp hψ0
+    have hz : (j.natAbs) • shortP a b x0 y0 hns = 0 := by
+      rcases le_total (0 : ℤ) j with hj0 | hj0
+      · have e : (((j.natAbs : ℕ)) : ℤ) = j := by omega
+        have h2 : (((j.natAbs : ℕ)) : ℤ) • shortP a b x0 y0 hns = 0 := by
+          rw [e]; exact hjP
+        exact_mod_cast h2
+      · have e : (((j.natAbs : ℕ)) : ℤ) = -j := by omega
+        have h2 : (((j.natAbs : ℕ)) : ℤ) • shortP a b x0 y0 hns = 0 := by
+          rw [e, neg_zsmul, hjP, neg_zero]
+        exact_mod_cast h2
+    have hdvd : d0 ∣ j.natAbs := addOrderOf_dvd_of_nsmul_eq_zero hz
+    have hdvdZ : ((d0 : ℤ)) ∣ ((j.natAbs : ℤ)) := by exact_mod_cast hdvd
+    rw [Int.natCast_natAbs] at hdvdZ
+    rcases abs_choice j with h' | h' <;> rw [h'] at hdvdZ
+    · exact hdvdZ
+    · exact dvd_neg.mp hdvdZ
+  -- invariant at `ell^k - 1` from the bridged induction
+  have hn5 : 5 ≤ ell ^ k := by
+    calc (5 : ℕ) ≤ ell := hell5
+      _ = ell ^ 1 := by rw [pow_one]
+      _ ≤ ell ^ k := Nat.pow_le_pow_right (by omega) hk
+  have hndvd : ¬ (d0 ∣ ell ^ k - 1) := by
+    intro hd
+    have h := Nat.dvd_sub hd0dvd hd
+    have e : ell ^ k - (ell ^ k - 1) = 1 := by
+      have : 1 ≤ ell ^ k := by omega
+      omega
+    rw [e] at h
+    have hle := Nat.le_of_dvd (by norm_num) h
+    omega
+  have hTall := curveInv_all (a := a) (b := b) (x0 := x0) (y0 := y0) heq h2y h2
+    (d := d0) (B := ell ^ k - 1) hd05 hdodd0 hns hord hψne
+    (fun j hj => hb1 x0 d0 j hj) (fun j hj => hb1y x0 d0 j hj)
+    (fun j hj => hb2 x0 d0 j hj) (fun j hj => hb2y x0 d0 j hj)
+    (fun kk hkk h1 h2' h3 hc => hlamM x0 y0 kk hkk h1 h2' h3 hc)
+    (ell ^ k - 1) (by omega) (le_refl _) hndvd
+  obtain ⟨-, hTminv⟩ := hTall.1
+  -- `fst (Zk (ell^k-1)) = -y0` via periodicity
+  have hψnm1ne : ((shortCurve a b).ψ (((ell ^ k - 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 := by
+    apply hψne
+    intro hd
+    have hd' : d0 ∣ ell ^ k - 1 := by exact_mod_cast hd
+    exact hndvd hd'
+  have hfstZ : (Zk a b x0 y0 (ell ^ k - 1)).fst = -y0 := by
+    have hper := psi_two_mul_sub_two heq h2y (by omega : 3 ≤ d0) hdodd0 hns hord
+      hψne (n := ell ^ k) (Nat.pow_pos (by omega : 0 < ell)) hd0dvd
+    have ecast : (((ell ^ k - 1 : ℕ)) : ℤ) = ((ell ^ k : ℕ) : ℤ) - 1 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ ell ^ k)]
+      norm_num
+    rw [Zk_fst]
+    have e2k : (2 : ℤ) * (((ell ^ k - 1 : ℕ)) : ℤ) = 2 * ((ell ^ k : ℕ) : ℤ) - 2 := by
+      rw [ecast]; ring
+    rw [e2k, ecast, hper]
+    have hψnm1ne' : ((shortCurve a b).ψ (((ell ^ k : ℕ) : ℤ) - 1)).evalEval x0 y0 ≠ 0 := by
+      rw [← ecast]
+      exact hψnm1ne
+    have hne : (2 : K) * (((shortCurve a b).ψ (((ell ^ k : ℕ) : ℤ) - 1)).evalEval x0 y0) ^ 4 ≠ 0 :=
+      mul_ne_zero h2 (pow_ne_zero 4 hψnm1ne')
+    calc -2 * y0 * (((shortCurve a b).ψ (((ell ^ k : ℕ) : ℤ) - 1)).evalEval x0 y0) ^ 4 *
+          (2 * (((shortCurve a b).ψ (((ell ^ k : ℕ) : ℤ) - 1)).evalEval x0 y0) ^ 4)⁻¹
+        = (-y0) * ((2 * (((shortCurve a b).ψ (((ell ^ k : ℕ) : ℤ) - 1)).evalEval x0 y0) ^ 4) *
+            (2 * (((shortCurve a b).ψ (((ell ^ k : ℕ) : ℤ) - 1)).evalEval x0 y0) ^ 4)⁻¹) := by ring
+      _ = -y0 := by rw [mul_inv_cancel₀ hne]; ring
+  -- polynomial side: `snd (Bk (ell^k - 1))`
+  have hsndBk := snd_Bk_sub_one (a := a) (b := b) (x0 := x0) (y0 := y0) heq h2y
+    hoddpow (by omega) hψnm1ne hx0
+  have hinv_eq : (Bk a b x0 y0 (ell ^ k - 1)).snd * y0 =
+      ((ell ^ k - 1 : ℕ) : K) * (-y0) := by
+    rw [hfstZ] at hTminv
+    exact hTminv
+  rw [hsndBk] at hinv_eq
+  have hellK : (((ell ^ k - 1 : ℕ)) : K) = ((ell : ℤ) : K) ^ k - 1 := by
+    have e1 : (((ell ^ k - 1 : ℕ)) : K) = ((ell ^ k : ℕ) : K) - 1 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ ell ^ k)]
+      norm_num
+    rw [e1]
+    simp
+  rw [hellK] at hinv_eq
+  have hX : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).derivative.eval x0 *
+        ((shortCurve a b).preΨ (((ell ^ k - 2 : ℕ)) : ℤ)).eval x0 *
+        (((shortCurve a b).ΨSq (((ell ^ k - 1 : ℕ)) : ℤ)).eval x0)⁻¹ =
+      ((ell : ℤ) : K) ^ k := by
+    have h1 : (1 - ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).derivative.eval x0 *
+          ((shortCurve a b).preΨ (((ell ^ k - 2 : ℕ)) : ℤ)).eval x0 *
+          (((shortCurve a b).ΨSq (((ell ^ k - 1 : ℕ)) : ℤ)).eval x0)⁻¹) =
+        -(((ell : ℤ) : K) ^ k - 1) := by
+      apply mul_left_cancel₀ hy0ne
+      linear_combination hinv_eq
+    linear_combination -h1
+  intro hD0
+  rw [hD0] at hX
+  simp only [zero_mul, mul_zero] at hX
+  have hne : ((ell : ℤ) : K) ^ k ≠ 0 := pow_ne_zero k hell0
+  exact hne (by linear_combination -hX)
+
+lemma preΨ_pow_separable_short (h2 : (2 : K) ≠ 0) (hell5 : 5 ≤ ell)
+    (hellprime : ell.Prime) (hk : 1 ≤ k)
+    (hell0 : (((ell : ℤ)) : K) ≠ 0)
+    (hΔ : (shortCurve a b).Δ ≠ 0)
+    (hb1 : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Bk a b xx (shortY0 a b xx) (j * dd + 1) =
+        ((Zk a b xx (shortY0 a b xx) 2 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 2 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) 2)
+    (hb1y : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Zk a b xx (shortY0 a b xx) (j * dd + 1) =
+        ((Zk a b xx (shortY0 a b xx) 2 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 2 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) *
+          (Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) (j * dd + 1)) -
+          Zk a b xx (shortY0 a b xx) (j * dd - 1))
+    (hb2 : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Bk a b xx (shortY0 a b xx) (j * dd + 2) =
+        ((Zk a b xx (shortY0 a b xx) 3 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 3 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) 3)
+    (hb2y : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Zk a b xx (shortY0 a b xx) (j * dd + 2) =
+        ((Zk a b xx (shortY0 a b xx) 3 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 3 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) *
+          (Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) (j * dd + 2)) -
+          Zk a b xx (shortY0 a b xx) (j * dd - 1))
+    (hlamM : ∀ (xx y0 : K) (kk : ℕ), 2 ≤ kk →
+      ((shortCurve a b).ψ ((kk : ℤ) - 1)).evalEval xx y0 ≠ 0 →
+      ((shortCurve a b).ψ (kk : ℤ)).evalEval xx y0 ≠ 0 →
+      ((shortCurve a b).ψ ((kk : ℤ) + 1)).evalEval xx y0 ≠ 0 →
+      (Zk a b xx y0 kk) ^ 2 =
+        (Bk a b xx y0 kk) ^ 3 + inl a * (Bk a b xx y0 kk) + inl b →
+      ((-yS a xx y0 - Zk a b xx y0 kk) * (xS xx - Bk a b xx y0 kk)⁻¹) ^ 2 -
+        Bk a b xx y0 kk - xS xx = Bk a b xx y0 (kk - 1)) :
+    ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).Separable := by
+  classical
+  have hell0k : (((ell ^ k : ℕ) : ℤ) : K) ≠ 0 := by
+    exact_mod_cast pow_ne_zero k hell0
+  have hn5 : 5 ≤ ell ^ k := by
+    calc (5 : ℕ) ≤ ell := hell5
+      _ = ell ^ 1 := by rw [pow_one]
+      _ ≤ ell ^ k := Nat.pow_le_pow_right (by omega) hk
+  have hp0 : (shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ) ≠ 0 :=
+    (shortCurve a b).preΨ_ne_zero hell0k
+  have hsplits : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).Splits := by
+    have h := IsAlgClosed.splits_codomain (f := RingHom.id K)
+      (p := (shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ))
+    simpa using h
+  have hderiv_ne : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).derivative ≠ 0 := by
+    intro hd0
+    have hpos : 0 < ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).natDegree :=
+      (shortCurve a b).natDegree_preΨ_pos (by
+        simp [Int.natAbs_natCast]
+        omega) hell0k
+    have hcard : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).roots.card =
+        ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).natDegree :=
+      (hsplits.natDegree_eq_card_roots).symm
+    obtain ⟨x, hx⟩ := Multiset.exists_mem_of_ne_zero (s :=
+      ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).roots) (by
+        intro hr
+        rw [hr, Multiset.card_zero] at hcard
+        omega)
+    have hx0 : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).eval x = 0 :=
+      (mem_roots hp0).mp hx
+    have hdz := preΨ_pow_deriv_ne_zero (a := a) (b := b) (x0 := x) h2 hell5 hellprime hk
+      hell0 hΔ hb1 hb1y hb2 hb2y hlamM hx0
+    apply hdz
+    rw [hd0]
+    simp
+  have hnodup : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).roots.Nodup := by
+    rw [Multiset.nodup_iff_count_le_one]
+    intro x
+    rw [count_roots]
+    by_cases hx0 : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).eval x = 0
+    · have hle := rootMultiplicity_sub_one_le_derivative_rootMultiplicity_of_ne_zero
+        ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)) x hderiv_ne
+      have hd0 : ((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).derivative.rootMultiplicity x = 0 :=
+        rootMultiplicity_eq_zero (by
+          show ¬((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).derivative.IsRoot x
+          exact preΨ_pow_deriv_ne_zero (a := a) (b := b) (x0 := x) h2 hell5 hellprime hk
+            hell0 hΔ hb1 hb1y hb2 hb2y hlamM hx0)
+      omega
+    · rw [rootMultiplicity_eq_zero
+        (show ¬((shortCurve a b).preΨ (((ell ^ k : ℕ)) : ℤ)).IsRoot x from hx0)]
+      exact Nat.zero_le 1
+  exact (Polynomial.nodup_roots_iff_of_splits hp0 hsplits).mp hnodup
+
+lemma short_nsmul_eq_zero_of_preΨ_eval_eq_zero_gen (h2 : (2 : K) ≠ 0) {nn : ℕ}
+    (hnodd : Odd nn) (hΔ : (shortCurve a b).Δ ≠ 0)
+    [(shortCurve a b).IsElliptic] {x eps : K}
+    (heps : eps ^ 2 = x ^ 3 + a * x + b)
+    (hx : ((shortCurve a b).preΨ (nn : ℤ)).eval x = 0)
+    (h : (shortCurve a b).toAffine.Nonsingular x eps) :
+    (nn : ℕ) • WeierstrassCurve.Affine.Point.some h = 0 := by
+  obtain ⟨t, ht⟩ := (show ∃ t, nn = 2 * t + 1 from hnodd)
+  have hΨ2 : ((shortCurve a b).Ψ₂Sq).eval x ≠ 0 := by
+    apply short_Ψ₂Sq_eval_ne_zero_of_preΨ_odd_eval_eq_zero h2 hΔ (k := t)
+    have e : (2 * ((t : ℤ)) + 1) = (nn : ℤ) := by
+      rw [ht]
+      push_cast
+      ring
+    rw [e]
+    exact hx
+  rw [shortCurve_Ψ₂Sq_eval] at hΨ2
+  have hepsne : eps ≠ 0 := by
+    intro hz
+    apply hΨ2
+    rw [hz] at heps
+    simp [← heps]
+  have h2eps : (2 : K) * eps ≠ 0 := mul_ne_zero h2 hepsne
+  have hψ : ((shortCurve a b).ψ (nn : ℤ)).evalEval x eps = 0 := by
+    rw [short_ψ_evalEval a b heps, if_neg (odd_cast_ne_even_of_odd hnodd), hx]
+    simp
+  have hz := (ψ_eq_zero_iff_zsmul_eq_zero a b h h2eps).mp hψ
+  exact_mod_cast hz
+
+lemma short_preΨ_eval_eq_zero_of_mem_roots_gen {nn : ℕ}
+    (hn0 : (((nn : ℤ)) : K) ≠ 0) {x : K}
+    (hx : x ∈ ((shortCurve a b).preΨ (nn : ℤ)).roots.toFinset) :
+    ((shortCurve a b).preΨ (nn : ℤ)).eval x = 0 := by
+  have hne : (shortCurve a b).preΨ (nn : ℤ) ≠ 0 :=
+    (shortCurve a b).preΨ_ne_zero hn0
+  rw [Multiset.mem_toFinset, Polynomial.mem_roots hne] at hx
+  exact hx
+
+lemma short_preΨ_roots_card_of_separable (h2 : (2 : K) ≠ 0) {nn : ℕ}
+    (hnodd : Odd nn) (hn0 : (((nn : ℤ)) : K) ≠ 0)
+    (hΔ : (shortCurve a b).Δ ≠ 0)
+    (hsep : ((shortCurve a b).preΨ (nn : ℤ)).Separable) :
+    (((shortCurve a b).preΨ (nn : ℤ)).roots.toFinset).card = (nn ^ 2 - 1) / 2 := by
+  have hsplits : ((shortCurve a b).preΨ (nn : ℤ)).Splits := by
+    have h := IsAlgClosed.splits_codomain (f := RingHom.id K)
+      (p := (shortCurve a b).preΨ (nn : ℤ))
+    simpa using h
+  have hcard : ((shortCurve a b).preΨ (nn : ℤ)).roots.card =
+      ((shortCurve a b).preΨ (nn : ℤ)).natDegree :=
+    hsplits.natDegree_eq_card_roots.symm
+  rw [Multiset.toFinset_card_of_nodup (Polynomial.nodup_roots hsep), hcard,
+    (shortCurve a b).natDegree_preΨ hn0]
+  simp [Int.natAbs_natCast, odd_cast_ne_even_of_odd hnodd]
+
+lemma shortY0_ne_zero_preΨ_gen (h2 : (2 : K) ≠ 0) {nn : ℕ} (hnodd : Odd nn)
+    (hΔ : (shortCurve a b).Δ ≠ 0) {x : K}
+    (hx : ((shortCurve a b).preΨ (nn : ℤ)).eval x = 0) : shortY0 a b x ≠ 0 := by
+  obtain ⟨t, ht⟩ := (show ∃ t, nn = 2 * t + 1 from hnodd)
+  have hΨ2 : ((shortCurve a b).Ψ₂Sq).eval x ≠ 0 := by
+    apply short_Ψ₂Sq_eval_ne_zero_of_preΨ_odd_eval_eq_zero h2 hΔ (k := t)
+    have e : (2 * ((t : ℤ)) + 1) = (nn : ℤ) := by
+      rw [ht]
+      push_cast
+      ring
+    rw [e]
+    exact hx
+  intro hz
+  rw [shortCurve_Ψ₂Sq_eval, ← shortY0_sq, hz] at hΨ2
+  simp at hΨ2
+
+noncomputable def nTorsionRevGen (h2 : (2 : K) ≠ 0) {nn : ℕ}
+    (hnodd : Odd nn) (hn0 : (((nn : ℤ)) : K) ≠ 0)
+    (hΔ : (shortCurve a b).Δ ≠ 0) [(shortCurve a b).IsElliptic] :
+    Option (Σ s : {x // x ∈ ((shortCurve a b).preΨ (nn : ℤ)).roots.toFinset}, Bool) →
+      {P : (shortCurve a b).toAffine.Point // (nn : ℕ) • P = 0} :=
+  fun Q => match Q with
+  | none => ⟨0, by simp⟩
+  | some ⟨s, bf⟩ =>
+    ⟨WeierstrassCurve.Affine.Point.some (x := s.1)
+        (y := if bf then shortY0 a b s.1 else -shortY0 a b s.1) (by
+      apply short_nonsingular_of_sq_eq hΔ
+      by_cases hb : bf = true <;> simp [hb, shortY0_sq]), by
+      have hs0 : ((shortCurve a b).preΨ (nn : ℤ)).eval s.1 = 0 :=
+        short_preΨ_eval_eq_zero_of_mem_roots_gen hn0 s.2
+      have heps : (if bf then shortY0 a b s.1 else -shortY0 a b s.1) ^ 2
+          = s.1 ^ 3 + a * s.1 + b := by
+        by_cases hb : bf = true <;> simp [hb, shortY0_sq]
+      exact short_nsmul_eq_zero_of_preΨ_eval_eq_zero_gen h2 hnodd hΔ heps hs0 _⟩
+
+theorem card_torsion_short_of_separable (h2 : (2 : K) ≠ 0) {nn : ℕ}
+    (hnodd : Odd nn) (hn0 : (((nn : ℤ)) : K) ≠ 0)
+    (hΔ : (shortCurve a b).Δ ≠ 0)
+    (hsep : ((shortCurve a b).preΨ (nn : ℤ)).Separable) :
+    Nat.card {P : (shortCurve a b).toAffine.Point // (nn : ℕ) • P = 0} = nn ^ 2 := by
+  classical
+  obtain ⟨t, ht⟩ := (show ∃ t, nn = 2 * t + 1 from hnodd)
+  haveI : (shortCurve a b).IsElliptic := ⟨isUnit_iff_ne_zero.mpr hΔ⟩
+  have hbij : Function.Bijective (nTorsionRevGen h2 hnodd hn0 hΔ) := by
+    constructor
+    · intro Q₁ Q₂ hab
+      cases Q₁ with
+      | none =>
+        cases Q₂ with
+        | none => rfl
+        | some Q =>
+          obtain ⟨s, bf⟩ := Q
+          exfalso
+          have hv := congrArg Subtype.val hab
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hv.symm
+      | some Q₁ =>
+        cases Q₂ with
+        | none =>
+          obtain ⟨s, bf⟩ := Q₁
+          exfalso
+          have hv := congrArg Subtype.val hab
+          exact WeierstrassCurve.Affine.Point.some_ne_zero _ hv
+        | some Q₂ =>
+          obtain ⟨s1, bf1⟩ := Q₁
+          obtain ⟨s2, bf2⟩ := Q₂
+          have hv := congrArg Subtype.val hab
+          simp only [nTorsionRevGen, WeierstrassCurve.Affine.Point.some.injEq] at hv
+          obtain ⟨hx, hy⟩ := hv
+          have hs : s1 = s2 := Subtype.ext hx
+          subst hs
+          have hYne : shortY0 a b s1.1 ≠ 0 :=
+            shortY0_ne_zero_preΨ_gen h2 hnodd hΔ
+              (short_preΨ_eval_eq_zero_of_mem_roots_gen hn0 s1.2)
+          have hbf : bf1 = bf2 := by
+            cases bf1 <;> cases bf2
+            · rfl
+            · exfalso
+              simp at hy
+              exact hYne ((mul_eq_zero.mp (show (2 : K) * shortY0 a b s1.1 = 0 by
+                linear_combination -hy)).resolve_left h2)
+            · exfalso
+              simp at hy
+              exact hYne ((mul_eq_zero.mp (show (2 : K) * shortY0 a b s1.1 = 0 by
+                linear_combination hy)).resolve_left h2)
+            · rfl
+          rw [hbf]
+    · rintro ⟨P, hP⟩
+      cases P with
+      | zero => exact ⟨none, Subtype.ext rfl⟩
+      | some h =>
+        rename_i x y
+        have heq : y ^ 2 = x ^ 3 + a * x + b := by
+          have h1 := (WeierstrassCurve.Affine.equation_iff x y).mp h.1
+          simpa [shortCurve] using h1
+        have h2y : (2 : K) * y ≠ 0 := by
+          intro hz
+          have hy0 : y = 0 := (mul_eq_zero.mp hz).resolve_left h2
+          have hneg : WeierstrassCurve.Affine.Point.some h
+              = -WeierstrassCurve.Affine.Point.some h := by
+            rw [WeierstrassCurve.Affine.Point.neg_some]
+            simp only [WeierstrassCurve.Affine.Point.some.injEq,
+              WeierstrassCurve.Affine.negY]
+            refine ⟨trivial, ?_⟩
+            simp [shortCurve, hy0]
+          have h2P : (2 : ℕ) • WeierstrassCurve.Affine.Point.some h = 0 := by
+            rw [two_nsmul]
+            nth_rewrite 1 [hneg]
+            simp
+          have hnnP : (nn : ℕ) • WeierstrassCurve.Affine.Point.some h =
+              WeierstrassCurve.Affine.Point.some h := by
+            rw [ht, add_nsmul, mul_nsmul, h2P, smul_zero, zero_add, one_nsmul]
+          rw [hnnP] at hP
+          exact WeierstrassCurve.Affine.Point.some_ne_zero h hP
+        have hPz : (nn : ℤ) • shortP a b x y h = 0 := by exact_mod_cast hP
+        have hψ : ((shortCurve a b).ψ (nn : ℤ)).evalEval x y = 0 :=
+          (ψ_eq_zero_iff_zsmul_eq_zero a b h h2y).mpr hPz
+        rw [short_ψ_evalEval a b heq, if_neg (odd_cast_ne_even_of_odd hnodd)] at hψ
+        simp only [mul_one] at hψ
+        have hmem : x ∈ ((shortCurve a b).preΨ (nn : ℤ)).roots.toFinset := by
+          rw [Multiset.mem_toFinset,
+            Polynomial.mem_roots ((shortCurve a b).preΨ_ne_zero hn0)]
+          exact hψ
+        have hsq : (shortY0 a b x) ^ 2 = y ^ 2 := by rw [shortY0_sq, heq]
+        rcases (sq_eq_sq_iff_eq_or_eq_neg.mp hsq) with hY | hY
+        · refine ⟨some ⟨⟨x, hmem⟩, true⟩, ?_⟩
+          apply Subtype.ext
+          simp only [nTorsionRevGen, WeierstrassCurve.Affine.Point.some.injEq]
+          exact ⟨trivial, by simp [hY]⟩
+        · refine ⟨some ⟨⟨x, hmem⟩, false⟩, ?_⟩
+          apply Subtype.ext
+          simp only [nTorsionRevGen, WeierstrassCurve.Affine.Point.some.injEq]
+          exact ⟨trivial, by simp [hY]⟩
+  rw [Nat.card_congr (Equiv.ofBijective (nTorsionRevGen h2 hnodd hn0 hΔ) hbij).symm,
+    Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_sigma]
+  simp only [Fintype.card_bool, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
+    smul_eq_mul, short_preΨ_roots_card_of_separable h2 hnodd hn0 hΔ hsep]
+  rw [ht]
+  have e1 : (2 * t + 1) ^ 2 = 4 * t ^ 2 + 4 * t + 1 := by ring
+  have e2 : (((2 * t + 1) ^ 2 - 1) / 2) = 2 * t ^ 2 + 2 * t := by
+    rw [e1]
+    omega
+  rw [e2, e1]
+  ring
+
+theorem card_ell_pow_torsion_short (h2 : (2 : K) ≠ 0) (hell5 : 5 ≤ ell)
+    (hellprime : ell.Prime) (hk : 1 ≤ k)
+    (hell0 : (((ell : ℤ)) : K) ≠ 0)
+    (hΔ : (shortCurve a b).Δ ≠ 0)
+    (hb1 : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Bk a b xx (shortY0 a b xx) (j * dd + 1) =
+        ((Zk a b xx (shortY0 a b xx) 2 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 2 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) 2)
+    (hb1y : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Zk a b xx (shortY0 a b xx) (j * dd + 1) =
+        ((Zk a b xx (shortY0 a b xx) 2 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 2 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) *
+          (Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) (j * dd + 1)) -
+          Zk a b xx (shortY0 a b xx) (j * dd - 1))
+    (hb2 : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Bk a b xx (shortY0 a b xx) (j * dd + 2) =
+        ((Zk a b xx (shortY0 a b xx) 3 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 3 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) 3)
+    (hb2y : ∀ (xx : K) (dd j : ℕ), 1 ≤ j →
+      Zk a b xx (shortY0 a b xx) (j * dd + 2) =
+        ((Zk a b xx (shortY0 a b xx) 3 - Zk a b xx (shortY0 a b xx) (j * dd - 1)) *
+          (Bk a b xx (shortY0 a b xx) 3 - Bk a b xx (shortY0 a b xx) (j * dd - 1))⁻¹) *
+          (Bk a b xx (shortY0 a b xx) (j * dd - 1) - Bk a b xx (shortY0 a b xx) (j * dd + 2)) -
+          Zk a b xx (shortY0 a b xx) (j * dd - 1))
+    (hlamM : ∀ (xx y0 : K) (kk : ℕ), 2 ≤ kk →
+      ((shortCurve a b).ψ ((kk : ℤ) - 1)).evalEval xx y0 ≠ 0 →
+      ((shortCurve a b).ψ (kk : ℤ)).evalEval xx y0 ≠ 0 →
+      ((shortCurve a b).ψ ((kk : ℤ) + 1)).evalEval xx y0 ≠ 0 →
+      (Zk a b xx y0 kk) ^ 2 =
+        (Bk a b xx y0 kk) ^ 3 + inl a * (Bk a b xx y0 kk) + inl b →
+      ((-yS a xx y0 - Zk a b xx y0 kk) * (xS xx - Bk a b xx y0 kk)⁻¹) ^ 2 -
+        Bk a b xx y0 kk - xS xx = Bk a b xx y0 (kk - 1)) :
+    Nat.card {P : (shortCurve a b).toAffine.Point // (ell ^ k : ℕ) • P = 0} = ell ^ (2 * k) := by
+  have hoddpow : Odd (ell ^ k) := (hellprime.odd_of_ne_two (by omega)).pow
+  have hn0k : (((ell ^ k : ℕ) : ℤ) : K) ≠ 0 := by
+    exact_mod_cast pow_ne_zero k hell0
+  have hsep := preΨ_pow_separable_short h2 hell5 hellprime hk hell0 hΔ
+    hb1 hb1y hb2 hb2y hlamM
+  have h := card_torsion_short_of_separable h2 hoddpow hn0k hΔ hsep
+  rwa [← pow_mul, mul_comm k 2] at h
+
+theorem card_ell_pow_torsion [IsAlgClosed K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0)
+    (hell5 : 5 ≤ ell) (hellprime : ell.Prime) (hk : 1 ≤ k)
+    (hell0 : (((ell : ℤ)) : K) ≠ 0)
+    (W : WeierstrassCurve K) [W.IsElliptic]
+    (hb1 : ∀ (aa bb xx : K) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Bk aa bb xx (shortY0 aa bb xx) (j * dd + 1) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 2 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 2 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) 2))
+    (hb1y : ∀ (aa bb xx : K) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Zk aa bb xx (shortY0 aa bb xx) (j * dd + 1) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 2 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 2 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) *
+          (Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) (j * dd + 1)) -
+          Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)))
+    (hb2 : ∀ (aa bb xx : K) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Bk aa bb xx (shortY0 aa bb xx) (j * dd + 2) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 3 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 3 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) 3))
+    (hb2y : ∀ (aa bb xx : K) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Zk aa bb xx (shortY0 aa bb xx) (j * dd + 2) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 3 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 3 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) *
+          (Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) (j * dd + 2)) -
+          Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)))
+    (hlamM : ∀ (aa bb xx y0 : K) (kk : ℕ), 2 ≤ kk →
+      ((shortCurve aa bb).ψ ((kk : ℤ) - 1)).evalEval xx y0 ≠ 0 →
+      ((shortCurve aa bb).ψ (kk : ℤ)).evalEval xx y0 ≠ 0 →
+      ((shortCurve aa bb).ψ ((kk : ℤ) + 1)).evalEval xx y0 ≠ 0 →
+      (Zk aa bb xx y0 kk) ^ 2 =
+        (Bk aa bb xx y0 kk) ^ 3 + inl aa * (Bk aa bb xx y0 kk) + inl bb →
+      ((-yS aa xx y0 - Zk aa bb xx y0 kk) * (xS xx - Bk aa bb xx y0 kk)⁻¹) ^ 2 -
+        Bk aa bb xx y0 kk - xS xx = Bk aa bb xx y0 (kk - 1)) :
+    Nat.card {P : W.toAffine.Point // (ell ^ k : ℕ) • P = 0} = ell ^ (2 * k) := by
+  classical
+  haveI : Invertible (2 : K) := invertibleOfNonzero h2
+  haveI : Invertible (3 : K) := invertibleOfNonzero h3
+  obtain ⟨C, hC⟩ := WeierstrassCurve.exists_variableChange_isShortNF W
+  haveI : (C • W).IsShortNF := hC
+  have hEq : C • W = shortCurve (C • W).a₄ (C • W).a₆ := by
+    rw [WeierstrassCurve.ext_iff]
+    exact ⟨WeierstrassCurve.IsShortNF.a₁, WeierstrassCurve.IsShortNF.a₂,
+      WeierstrassCurve.IsShortNF.a₃, rfl, rfl⟩
+  have hΔ : (shortCurve (C • W).a₄ (C • W).a₆).Δ ≠ 0 := by
+    rw [← hEq]
+    exact (inferInstance : (C • W).IsElliptic).isUnit.ne_zero
+  have e := variableChangePointAddEquiv W C
+  have e2 : {P : (C • W).toAffine.Point // (ell ^ k : ℕ) • P = 0}
+      ≃ {P : W.toAffine.Point // (ell ^ k : ℕ) • P = 0} :=
+    { toFun := fun ⟨P, hP⟩ => ⟨e P, by rw [← map_nsmul, hP, map_zero]⟩
+      invFun := fun ⟨P, hP⟩ => ⟨e.symm P, by
+        apply e.injective
+        rw [map_nsmul, AddEquiv.apply_symm_apply, hP, map_zero]⟩
+      left_inv := fun ⟨P, hP⟩ => by simp
+      right_inv := fun ⟨P, hP⟩ => by simp }
+  rw [← Nat.card_congr e2, hEq]
+  exact card_ell_pow_torsion_short h2 hell5 hellprime hk hell0 hΔ
+    (fun xx dd j hj => hb1 (C • W).a₄ (C • W).a₆ xx dd j hj hΔ)
+    (fun xx dd j hj => hb1y (C • W).a₄ (C • W).a₆ xx dd j hj hΔ)
+    (fun xx dd j hj => hb2 (C • W).a₄ (C • W).a₆ xx dd j hj hΔ)
+    (fun xx dd j hj => hb2y (C • W).a₄ (C • W).a₆ xx dd j hj hΔ)
+    (fun xx y0 kk hkk h1 h2' h3 hc => hlamM (C • W).a₄ (C • W).a₆ xx y0 kk hkk h1 h2' h3 hc)
+
+theorem card_ell_pow_torsion_baseChange (M : WeierstrassCurve ℤ) (p : ℕ) [Fact p.Prime]
+    (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hell5 : 5 ≤ ell) (hellprime : ell.Prime) (hk : 1 ≤ k)
+    (hpell : p ≠ ell)
+    [((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).toAffine.IsElliptic]
+    (hb1 : ∀ (aa bb : AlgebraicClosure (ZMod p)) (xx : AlgebraicClosure (ZMod p)) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Bk aa bb xx (shortY0 aa bb xx) (j * dd + 1) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 2 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 2 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) 2))
+    (hb1y : ∀ (aa bb xx : AlgebraicClosure (ZMod p)) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Zk aa bb xx (shortY0 aa bb xx) (j * dd + 1) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 2 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 2 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) *
+          (Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) (j * dd + 1)) -
+          Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)))
+    (hb2 : ∀ (aa bb xx : AlgebraicClosure (ZMod p)) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Bk aa bb xx (shortY0 aa bb xx) (j * dd + 2) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 3 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 3 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) ^ 2 -
+          Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) 3))
+    (hb2y : ∀ (aa bb xx : AlgebraicClosure (ZMod p)) (dd j : ℕ), 1 ≤ j →
+      ((shortCurve aa bb).Δ ≠ 0 →
+      Zk aa bb xx (shortY0 aa bb xx) (j * dd + 2) =
+        ((Zk aa bb xx (shortY0 aa bb xx) 3 - Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)) *
+          (Bk aa bb xx (shortY0 aa bb xx) 3 - Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1))⁻¹) *
+          (Bk aa bb xx (shortY0 aa bb xx) (j * dd - 1) - Bk aa bb xx (shortY0 aa bb xx) (j * dd + 2)) -
+          Zk aa bb xx (shortY0 aa bb xx) (j * dd - 1)))
+    (hlamM : ∀ (aa bb xx y0 : AlgebraicClosure (ZMod p)) (kk : ℕ), 2 ≤ kk →
+      ((shortCurve aa bb).ψ ((kk : ℤ) - 1)).evalEval xx y0 ≠ 0 →
+      ((shortCurve aa bb).ψ (kk : ℤ)).evalEval xx y0 ≠ 0 →
+      ((shortCurve aa bb).ψ ((kk : ℤ) + 1)).evalEval xx y0 ≠ 0 →
+      (Zk aa bb xx y0 kk) ^ 2 =
+        (Bk aa bb xx y0 kk) ^ 3 + inl aa * (Bk aa bb xx y0 kk) + inl bb →
+      ((-yS aa xx y0 - Zk aa bb xx y0 kk) * (xS xx - Bk aa bb xx y0 kk)⁻¹) ^ 2 -
+        Bk aa bb xx y0 kk - xS xx = Bk aa bb xx y0 (kk - 1)) :
+    Nat.card {P : ((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).toAffine.Point // (ell ^ k : ℕ) • P = 0} = ell ^ (2 * k) := by
+  have hdvd2 : ¬ p ∣ 2 := fun hd =>
+    hp2 ((Nat.prime_dvd_prime_iff_eq Fact.out (by norm_num)).mp hd)
+  have hdvd3 : ¬ p ∣ 3 := fun hd =>
+    hp3 ((Nat.prime_dvd_prime_iff_eq Fact.out (by norm_num)).mp hd)
+  have hdvdell : ¬ p ∣ ell ^ k := by
+    intro hd
+    have h := (Fact.out : p.Prime).dvd_of_dvd_pow hd
+    exact hpell ((Nat.prime_dvd_prime_iff_eq Fact.out hellprime).mp h)
+  have h2K : (2 : AlgebraicClosure (ZMod p)) ≠ 0 := by
+    have h := natCast_ne_zero_algebraicClosure_zmod p 2 hdvd2
+    exact_mod_cast h
+  have h3K : (3 : AlgebraicClosure (ZMod p)) ≠ 0 := by
+    have h := natCast_ne_zero_algebraicClosure_zmod p 3 hdvd3
+    exact_mod_cast h
+  have hell0K : (((ell : ℤ)) : AlgebraicClosure (ZMod p)) ≠ 0 := by
+    have h := natCast_ne_zero_algebraicClosure_zmod p ell (by
+      intro hd
+      exact hpell ((Nat.prime_dvd_prime_iff_eq Fact.out hellprime).mp hd))
+    exact_mod_cast h
+  haveI : ((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).IsElliptic :=
+    ⟨(inferInstance : ((M.map (Int.castRingHom (ZMod p))).baseChange
+      (AlgebraicClosure (ZMod p))).toAffine.IsElliptic).isUnit⟩
+  exact card_ell_pow_torsion h2K h3K hell5 hellprime hk hell0K _
+    hb1 hb1y hb2 hb2y hlamM
+
+end CardEllPow
 
 end Imscribing.Millennium.BSDOddTorsion

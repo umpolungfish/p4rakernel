@@ -1,0 +1,3 @@
+import Imscribing.Millennium.Stark_Resolution
+
+#print axioms stark_master_closure_unconditional

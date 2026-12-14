@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusMuonGGen
+#print axioms Uroboraeus.Physics.MuonGGen.muon_g_gen_summary

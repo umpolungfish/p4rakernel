@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusElectronNeutrino
+#print axioms Uroboraeus.Physics.ElectronNeutrino.electron_neutrino_summary

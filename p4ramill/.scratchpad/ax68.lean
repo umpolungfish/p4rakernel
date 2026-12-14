@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusStrongCoupling
+#print axioms Uroboraeus.Physics.StrongCoupling.strong_coupling_summary

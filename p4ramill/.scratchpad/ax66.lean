@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusCosmologicalConstant
+#print axioms Uroboraeus.Physics.CosmologicalConstant.cosmological_constant_summary

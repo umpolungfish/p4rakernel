@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusUpQuark
+#print axioms Uroboraeus.Physics.UpQuark.up_quark_summary

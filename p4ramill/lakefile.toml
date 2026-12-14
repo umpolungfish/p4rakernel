@@ -609,6 +609,7 @@ globs = [
   "Imscribing.Millennium.StarkRungFiveDual",
   "Imscribing.Millennium.StarkRungFiveDualLimit",
   "Imscribing.Millennium.StarkClassNumberField",
+  "Imscribing.Millennium.StarkQuadraticGeneralField",
   "Imscribing.Millennium.StarkIdealCountCore",
   "Imscribing.Millennium.StarkIdealCountKD",
   "Imscribing.Millennium.StarkZetaFacAux",

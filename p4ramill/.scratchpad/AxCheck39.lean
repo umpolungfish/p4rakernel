@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusElectronHGen
+#print axioms Uroboraeus.Physics.ElectronHGen.electron_h_gen_summary

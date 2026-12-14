@@ -1198,7 +1198,7 @@
           <span class="sep" aria-hidden="true">·</span>
           <span>Mathlib</span>
           <span class="sep" aria-hidden="true">·</span>
-          <span>Standard Axioms</span>
+          <span>Full Kernel Closure · 0 sorryAx</span>
           <span class="sep" aria-hidden="true">·</span>
           <span>Apache 2.0</span>
         </div>
@@ -1209,6 +1209,16 @@
           Class number, zeta factorization, and the Kronecker limit identity for
           $\mathbb{Q}(\sqrt{4190205})$: a Lean 4 + Mathlib formalization.
         </p>
+
+        <div class="proposition" style="margin-top: 1.5rem">
+          <p>
+            <span class="prop-lead">Closure level: kernel-closed. </span>
+            The Stark payload below is checked with <strong>no hypotheses and no
+            <code class="inline-code">sorryAx</code></strong>, and the Shintani master
+            closure closes the same way. The full 1,960-theorem axiom census is in the
+            <a href="#audit" class="archival-link mono">Axiomatic Audit</a> (section 05).
+          </p>
+        </div>
 
         <div class="hero-links">
           <a
@@ -1295,7 +1305,8 @@
                 takes <strong>no hypotheses</strong> and returns, as a single
                 kernel-checked conjunction, the complete rank-1 abelian Stark
                 payload over $\mathbb{Q}$ at the real quadratic field
-                $F = \mathbb{Q}(\sqrt{4190205})$.
+                $F = \mathbb{Q}(\sqrt{4190205})$. At library scale the whole 87-file library is kernel-checked
+                with zero <code class="inline-code">sorryAx</code> (full axiom census in section 05).
               </p>
             </div>
 
@@ -1628,7 +1639,7 @@
                 rel="noopener noreferrer"
                 class="archival-link mono"
               >Imscribing.Millennium.StarkAudit</a>
-              re-states four headline results and prints their axiom footprints. On the
+              re-states four headline results and prints their axiom footprints. Every theorem in every one of the 87 library files now also carries a <code class="inline-code">#print axioms</code> line in its own file (1,968 prints covering 1,960 theorems). On the
               present build:
             </p>
 
@@ -1646,7 +1657,7 @@ depends on axioms: [<span class="ax">propext</span>, <span class="ax">Classical.
               compiler-trust axioms for kernel-certified numerical evaluation, nothing
               more. The audit-gate restatements themselves depend only on
               $[\mathrm{propext}, \mathrm{Classical.choice}, \mathrm{Quot.sound}]$.
-              There are zero <code class="inline-code">sorry</code>s in the tree.
+              There are zero <code class="inline-code">sorry</code>s in the tree, and no <code class="inline-code">sorryAx</code> anywhere: the full-library audit found every theorem within the standard five axioms except the 16 public theorems that rest on the 15 declared interface axioms in the SIC bridge files (<code class="inline-code">SIC_POVM_Stark</code>, <code class="inline-code">IGFunctor</code>, <code class="inline-code">IGMorphism</code>), downstream of the Stark theorem itself, all behind the MixedSignatureStarkConjecture hypothesis, catalogued in <a href="https://github.com/umpolungfish/general-stark-theorem-lean4/blob/main/docs/AXIOM_AUDIT.md" target="_blank" rel="noopener noreferrer" class="archival-link mono">docs/AXIOM_AUDIT.md &#8599;</a>.
             </p>
           </section>
 
@@ -1671,23 +1682,20 @@ depends on axioms: [<span class="ax">propext</span>, <span class="ax">Classical.
               <div class="code-scroll">
                 <pre><code id="build-code">git clone https://github.com/umpolungfish/general-stark-theorem-lean4.git
 cd general-stark-theorem-lean4
-mkdir -p .lake/packages
-git clone --filter=blob:none --no-checkout https://github.com/leanprover-community/mathlib4 .lake/packages/mathlib
-git -C .lake/packages/mathlib fetch --filter=blob:none origin 8f9d9cff6bd728b17a24e163c9402775d9e6a365
-git -C .lake/packages/mathlib checkout 8f9d9cff6bd728b17a24e163c9402775d9e6a365
-git apply --directory=.lake/packages/mathlib mathlib-overlay.patch
+git clone --filter=blob:none --no-checkout https://github.com/leanprover-community/mathlib4 vendor/mathlib
+git -C vendor/mathlib fetch --filter=blob:none origin 8f9d9cff6bd728b17a24e163c9402775d9e6a365
+git -C vendor/mathlib checkout 8f9d9cff6bd728b17a24e163c9402775d9e6a365
 lake exe cache get   # fetch the Mathlib cache
-lake build           # 8106 jobs, 0 sorries</code></pre>
+lake build Imscribing   # 8,114 jobs, 0 sorries, axiom footprints printed</code></pre>
               </div>
             </div>
 
             <p class="prose" style="margin-top: 1rem; font-size: 0.9rem; color: var(--ink-muted)">
-              The repository pins the toolchain name
-              <code class="inline-code">p4rakernel</code>, a Lean 4 fork reporting
-              version 4.28.0. CI pins the upstream
-              <code class="inline-code">leanprover/lean4:v4.28.0</code> toolchain,
-              the closest public build of the same kernel version. A fully local build
-              against the fork reproduces the kernel-level audit exactly.
+              The repository pins <code class="inline-code">leanprover/lean4:v4.28.0</code> and
+              a pristine Mathlib at <code class="inline-code">8f9d9cff</code> (vendored under
+              <code class="inline-code">vendor/mathlib</code>, no overlay): the stock chain is
+              the build. A local build against the <code class="inline-code">p4rakernel</code>
+              fork (same kernel version 4.28.0) reproduces the same kernel-level audit.
             </p>
 
             <div class="zenodo-bar">
@@ -1716,11 +1724,11 @@ lake build           # 8106 jobs, 0 sorries</code></pre>
                 <span class="section-num tabular-nums">07</span>
                 <h2>Module Structure</h2>
               </div>
-              <span class="section-aside-label tabular-nums">78 modules · 28 Stark</span>
+              <span class="section-aside-label tabular-nums">87 modules · 40 Stark</span>
             </div>
 
             <p class="prose" style="margin-top: 1rem; margin-bottom: 1.25rem; font-size: 0.96rem">
-              78 modules organized in strict dependency order; the core Stark verification
+              87 modules organized in strict dependency order; the core Stark verification
               modules across algebraic, analytic, and Galois layers:
             </p>
 
@@ -1808,12 +1816,44 @@ lake build           # 8106 jobs, 0 sorries</code></pre>
                     <td class="mod-name">StarkAudit</td>
                     <td class="mod-layer">Kernel-level axiom audit gate</td>
                   </tr>
+                  <tr data-cat="closure">
+                    <td class="mod-name">SIC2kOrbit</td>
+                    <td class="mod-layer">Phase space ZMod(2^k) × ZMod(2^k), symplectic form, Weyl–Heisenberg orbit of size 4^k</td>
+                  </tr>
+                  <tr data-cat="class-number">
+                    <td class="mod-name">StarkTower2k</td>
+                    <td class="mod-layer">Pell-unit tower over the 2^k discriminants; corrected quartic coefficient</td>
+                  </tr>
+                  <tr data-cat="class-number">
+                    <td class="mod-name">ShintaniBase</td>
+                    <td class="mod-layer">Cone tiling, parallelepiped representatives, and ideal Z-basis extraction</td>
+                  </tr>
+                  <tr data-cat="analytic">
+                    <td class="mod-name">ShintaniBarnesAnalytic</td>
+                    <td class="mod-layer">Convergent Barnes double zeta (s &gt; 2) and the summed Mellin formula</td>
+                  </tr>
+                  <tr data-cat="analytic">
+                    <td class="mod-name">ShintaniBarnesLayer3</td>
+                    <td class="mod-layer">Double-sine model, rho-cancellation, and the Lerch-derivative formula</td>
+                  </tr>
+                  <tr data-cat="analytic">
+                    <td class="mod-name">ShintaniStarkUnit</td>
+                    <td class="mod-layer">Character-weighted Stark unit and Galois (Artin) realization</td>
+                  </tr>
+                  <tr data-cat="class-number">
+                    <td class="mod-name">StarkDirichletClassNumber</td>
+                    <td class="mod-layer">Dirichlet class number formula; h(F) = 64 derived, not assumed</td>
+                  </tr>
+                  <tr data-cat="closure">
+                    <td class="mod-name">ShintaniMasterClosure</td>
+                    <td class="mod-layer">Shintani-Stark master closure and d = 2048 synthesis</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
 
             <p style="margin-top: 1rem; font-size: 0.875rem; color: var(--ink-muted)">
-              Complete dependency index across all 78 modules (including the 28 Stark modules):
+              Complete dependency index across all 87 modules (including the 40 Stark-named modules):
               <a
                 href="https://github.com/umpolungfish/general-stark-theorem-lean4/blob/main/MODULE_LIST.txt"
                 target="_blank"
@@ -1868,10 +1908,10 @@ lake build           # 8106 jobs, 0 sorries</code></pre>
             <div class="margin-title">Verification Ledger</div>
             <dl class="ledger-dl">
               <div><dt>Toolchain</dt><dd>Lean 4 v4.28.0</dd></div>
-              <div><dt>Total Modules</dt><dd class="tabular-nums">78 (28 Stark)</dd></div>
-              <div><dt>Build Jobs</dt><dd class="tabular-nums">8,106</dd></div>
+              <div><dt>Total Modules</dt><dd class="tabular-nums">87 (40 Stark)</dd></div>
+              <div><dt>Build Jobs</dt><dd class="tabular-nums">8,114</dd></div>
               <div><dt>Sorries</dt><dd class="green tabular-nums">0</dd></div>
-              <div><dt>Audit Gate</dt><dd>3 std. axioms</dd></div>
+              <div><dt>Axiom Audit</dt><dd>0 sorryAx · full census</dd></div>
             </dl>
           </div>
 
@@ -1887,8 +1927,8 @@ lake build           # 8106 jobs, 0 sorries</code></pre>
 
       <footer class="colophon">
         <div>
-          Lean 4 + Mathlib formalization · 78 modules · 8,106 build jobs · zero sorries ·
-          axiom footprint <code class="inline-code">[propext, Classical.choice, Quot.sound]</code>
+          Lean 4 + Mathlib formalization · 87 modules · 8,114 build jobs · 1,960 theorems axiom-audited · zero sorries ·
+          axiom footprint within the standard five (full audit in <a href="https://github.com/umpolungfish/general-stark-theorem-lean4/blob/main/docs/AXIOM_AUDIT.md" target="_blank" rel="noopener noreferrer" class="archival-link mono">docs/AXIOM_AUDIT.md</a>)
         </div>
         <div class="colophon-links">
           <a

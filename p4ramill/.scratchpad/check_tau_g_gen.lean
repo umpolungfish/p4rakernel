@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusTauGGen
+#print axioms Uroboraeus.Physics.TauGGen.tau_g_gen_summary

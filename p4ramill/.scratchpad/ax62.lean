@@ -1,0 +1,3 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusDarkEnergy
+
+#print axioms Uroboraeus.Physics.DarkEnergy.dark_energy_summary

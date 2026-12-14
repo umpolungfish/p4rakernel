@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusWowSignal
+#print axioms Uroboraeus.Physics.WowSignal.wow_signal_summary

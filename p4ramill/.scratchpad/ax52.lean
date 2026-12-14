@@ -1,0 +1,2 @@
+import Imscribing.UroboraeusFyzziksDecomp.UroboraeusMassGeneration
+#print axioms Uroboraeus.Physics.MassGeneration.mass_generation_formula_summary
