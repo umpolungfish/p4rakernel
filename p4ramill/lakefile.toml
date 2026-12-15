@@ -347,6 +347,8 @@ globs = [
   "Imscribing.Millennium.BSD_YStep",
   "Imscribing.Millennium.BSD_ThreeTorsion",
   "Imscribing.Millennium.BSD_OddTorsion",
+  "Imscribing.BSD.P4raBSDCarrier",
+  "Imscribing.BSD.BSDBridge",
   "Imscribing.Millennium.BSD_ParaconsistentStateMachine",
   "Imscribing.Millennium.BSD_AnalyticVanishingOrder",
   "Imscribing.Problems.BirchSwinnertonDyer.RankSupport",

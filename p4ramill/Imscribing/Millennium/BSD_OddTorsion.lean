@@ -3042,6 +3042,165 @@ lemma star_star_int (m : ℤ) :
       (WS a b x0 y0 (m - 3)) ^ 2 * h2 -
         (WS a b x0 y0 (m + 1)) ^ 2 * h3
 
+/-- `Zk.fst` is the Ward `y`-coordinate. -/
+lemma Zk_fst_eq_yW (k : ℕ) :
+    (Zk a b x0 y0 k).fst = yW (fun m => ((shortCurve a b).ψ m).evalEval x0 y0) (k : ℤ) := by
+  unfold Zk yW
+  simp [TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_inv, TrivSqZeroExt.fst_pow, WS_fst, two_fst_dn, div_eq_mul_inv, mul_assoc]
+
+/-- `Bk.fst` is the Ward `x`-coordinate. -/
+lemma Bk_fst_eq_xW (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0) (k : ℕ)
+    (hψ : ((shortCurve a b).ψ (k : ℤ)).evalEval x0 y0 ≠ 0) :
+    (Bk a b x0 y0 k).fst = xW (x := x0) (fun m => ((shortCurve a b).ψ m).evalEval x0 y0) (k : ℤ) := by
+  rw [Bk_fst heq h2y hψ]
+  unfold xW
+  simp [div_eq_mul_inv, mul_assoc]
+
+/-- At a point of order dividing `m`, `yW(m-1) = -y0` via periodicity. -/
+lemma yW_m_sub_one (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (hd3 : 3 ≤ d) (hdodd : Odd d)
+    (hns : (shortCurve a b).toAffine.Nonsingular x0 y0)
+    (hord : addOrderOf (shortP a b x0 y0 hns) = d)
+    (hψne : ∀ j : ℤ, ¬((d : ℤ) ∣ j) → ((shortCurve a b).ψ j).evalEval x0 y0 ≠ 0)
+    {m : ℕ} (hm0 : 0 < m) (hdvd : d ∣ m) :
+    yW (fun j => ((shortCurve a b).ψ j).evalEval x0 y0) ((m - 1 : ℕ) : ℤ) = -y0 := by
+  have h := psi_two_mul_sub_two heq h2y hd3 hdodd hns hord hψne hm0 hdvd
+  have h' : yW (fun j => ((shortCurve a b).ψ j).evalEval x0 y0) ((m - 1 : ℕ) : ℤ) =
+      ((shortCurve a b).ψ (2 * (m : ℤ) - 2)).evalEval x0 y0 /
+        (2 * (((shortCurve a b).ψ ((m : ℤ) - 1)).evalEval x0 y0) ^ 4) := by
+    unfold yW
+    have e1 : (2 * (((m - 1 : ℕ)) : ℤ)) = 2 * (m : ℤ) - 2 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ m)]; ring
+    have e2 : (((m - 1 : ℕ)) : ℤ) = (m : ℤ) - 1 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ m)]; norm_num
+    rw [e1, e2]
+  rw [h'] at *
+  have hψm1ne : ((shortCurve a b).ψ ((m : ℤ) - 1)).evalEval x0 y0 ≠ 0 := by
+    apply hψne
+    intro hd
+    have hd1 : ((d : ℤ)) ∣ (1 : ℤ) := by
+      have hdm : ((d : ℤ)) ∣ (m : ℤ) := by exact_mod_cast hdvd
+      have hsub := dvd_sub hdm hd
+      simpa using hsub
+    have hle : d ≤ 1 := by
+      have h := Int.natAbs_dvd_natAbs.mpr hd1
+      simpa using Nat.le_of_dvd (by norm_num) h
+    omega
+  rw [h]
+  field_simp [h2y, hψm1ne]
+  rw [mul_div_cancel_left₀ _ (show (2 : K) ≠ 0 from (mul_ne_zero_iff.mp h2y).1)]
+
+/-- **Bridge fst identity `(a')` via the elliptic-curve group law.**
+    At a point of exact order `d≥5` with `d | m`:
+    `x((m+1)P) = lam₂² − x((m−1)P) − x(2P)` where `lam₂` is the slope from
+    `(m−1)P = −P` to `2P`, proved by `(-P) + 2P = P` in the affine group law. -/
+lemma bridge1_fst (heq : y0 ^ 2 = x0 ^ 3 + a * x0 + b) (h2y : (2 : K) * y0 ≠ 0)
+    (hd5 : 5 ≤ d) (hdodd : Odd d)
+    (hns : (shortCurve a b).toAffine.Nonsingular x0 y0)
+    (hord : addOrderOf (shortP a b x0 y0 hns) = d)
+    (hψne : ∀ j : ℤ, ¬((d : ℤ) ∣ j) → ((shortCurve a b).ψ j).evalEval x0 y0 ≠ 0)
+    {m : ℕ} (hm1 : 1 ≤ m) (hdvd : d ∣ m)
+    (hψm1 : ((shortCurve a b).ψ ((m : ℤ) - 1)).evalEval x0 y0 ≠ 0)
+    (hψp1 : ((shortCurve a b).ψ ((m : ℤ) + 1)).evalEval x0 y0 ≠ 0)
+    (hψ2 : ((shortCurve a b).ψ (2 : ℤ)).evalEval x0 y0 ≠ 0)
+    (hψ3 : ((shortCurve a b).ψ (3 : ℤ)).evalEval x0 y0 ≠ 0) :
+    (Bk a b x0 y0 (m+1)).fst =
+      (((Zk a b x0 y0 2).fst - (Zk a b x0 y0 (m-1)).fst) /
+        ((Bk a b x0 y0 2).fst - (Bk a b x0 y0 (m-1)).fst))^2 -
+      (Bk a b x0 y0 (m-1)).fst - (Bk a b x0 y0 2).fst := by
+  let P := shortP a b x0 y0 hns
+  have h1z : (d : ℤ) • P = 0 := by
+    have h1 : (d : ℕ) • P = 0 := by rw [← hord]; exact addOrderOf_nsmul_eq_zero _
+    exact_mod_cast h1
+  have hmPz : (m : ℤ) • P = 0 := by
+    obtain ⟨k, hk⟩ := hdvd
+    have e : (m : ℤ) = (d : ℤ) * (k : ℤ) := by rw [hk]; push_cast; ring
+    rw [e, mul_comm, mul_zsmul, h1z, smul_zero]
+  have hmP : (m : ℕ) • P = 0 := by exact_mod_cast hmPz
+  have hψm : ((shortCurve a b).ψ (m : ℤ)).evalEval x0 y0 = 0 :=
+    (ψ_eq_zero_iff_zsmul_eq_zero a b hns h2y).mpr hmPz
+  have hxm1 : (Bk a b x0 y0 (m-1)).fst = x0 := by
+    have hψk : ((shortCurve a b).ψ (((m - 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 := by
+      have e : (((m - 1 : ℕ)) : ℤ) = (m : ℤ) - 1 := by rw [Nat.cast_sub hm1]; norm_num
+      rw [e]; exact hψm1
+    rw [Bk_fst heq h2y hψk]
+    have e : (((m - 1 : ℕ)) : ℤ) = (m : ℤ) - 1 := by rw [Nat.cast_sub hm1]; norm_num
+    rw [e]
+    simp only [show (m : ℤ) - 1 + 1 = (m : ℤ) by ring]
+    rw [hψm]; simp
+  have hxmp1 : (Bk a b x0 y0 (m+1)).fst = x0 := by
+    have hψk : ((shortCurve a b).ψ (((m + 1 : ℕ)) : ℤ)).evalEval x0 y0 ≠ 0 := by
+      push_cast; exact hψp1
+    rw [Bk_fst heq h2y hψk]
+    push_cast
+    simp only [show ((m : ℤ) + 1) - 1 = (m : ℤ) by ring]
+    rw [hψm]; simp
+  have hym1 : (Zk a b x0 y0 (m-1)).fst = -y0 := by
+    rw [Zk_fst_eq_yW]
+    exact yW_m_sub_one heq h2y (by omega : 3 ≤ d) hdodd hns hord hψne
+      (by omega : 0 < m) hdvd
+  have hx2ne : (Bk a b x0 y0 2).fst - x0 ≠ 0 := by
+    have h2eq : (Bk a b x0 y0 2).fst =
+        x0 - ((shortCurve a b).ψ (3 : ℤ)).evalEval x0 y0 /
+          (((shortCurve a b).ψ (2 : ℤ)).evalEval x0 y0)^2 := by
+      have h := Bk_fst heq h2y (k := 2) (by exact_mod_cast hψ2)
+      rw [h]
+      norm_num [div_eq_mul_inv]
+    rw [h2eq]
+    simp only [sub_sub_cancel_left]
+    exact neg_ne_zero.mpr (div_ne_zero hψ3 (pow_ne_zero 2 hψ2))
+  -- Coordinates of 2P via BSDState at n=2
+  obtain ⟨xn2, yn2, hn2, h2P, hxn2, hyn2⟩ := BSDState_bounded a b hns h2y (n := 2) (by norm_num) (by
+    intro j hj1 hj2
+    interval_cases j
+    · simp
+    · exact_mod_cast hψ2)
+  have hxn2' : xn2 = (Bk a b x0 y0 2).fst := by
+    rw [hxn2, ← Bk_fst_eq_xW heq h2y 2 (by exact_mod_cast hψ2)]
+  have hyn2' : yn2 = (Zk a b x0 y0 2).fst := by
+    rw [hyn2, ← Zk_fst_eq_yW]
+  have h2P' : (2 : ℕ) • P = WeierstrassCurve.Affine.Point.some hn2 := by
+    have e : ((2 : ℕ) : ℤ) = ((2 : ℕ) : ℤ) := rfl
+    exact_mod_cast h2P
+  -- -P
+  have hneg : -P = WeierstrassCurve.Affine.Point.some ((WeierstrassCurve.Affine.nonsingular_neg (W' := (shortCurve a b).toAffine) x0 y0).mpr hns) := rfl
+  have hnegY : (shortCurve a b).toAffine.negY x0 y0 = -y0 := by simp [shortCurve, WeierstrassCurve.Affine.negY]
+  -- Group law: (-P) + 2P = P
+  have hgroup : (-P) + ((2 : ℕ) • P) = P := by
+    rw [two_nsmul, ← add_assoc, neg_add_cancel, zero_add]
+  have hxy : ¬(x0 = xn2 ∧ (shortCurve a b).toAffine.negY x0 y0 = (shortCurve a b).toAffine.negY xn2 yn2) := by
+    rintro ⟨hpair, -⟩
+    apply hx2ne
+    rw [← hxn2', hpair, sub_self]
+  have hsum := WeierstrassCurve.Affine.Point.add_some (h₁ := ((WeierstrassCurve.Affine.nonsingular_neg (W' := (shortCurve a b).toAffine) x0 y0).mpr hns)) (h₂ := hn2) hxy
+  -- hsum : some (neg...) + some hn2 = some (nonsingular_add ...)
+  have hPeq : (WeierstrassCurve.Affine.Point.some ((WeierstrassCurve.Affine.nonsingular_neg (W' := (shortCurve a b).toAffine) x0 y0).mpr hns)) +
+      (WeierstrassCurve.Affine.Point.some hn2) = P := by
+    rw [← hneg, ← h2P']; exact hgroup
+  rw [hsum] at hPeq
+  have hxcoord : (shortCurve a b).toAffine.addX x0 xn2
+      ((shortCurve a b).toAffine.slope x0 xn2 ((shortCurve a b).toAffine.negY x0 y0) yn2) = x0 := by
+    have h := congrArg (fun Q => xCoord a b Q) hPeq
+    simpa [xCoord_some] using h
+  have hslope_eq : (shortCurve a b).toAffine.slope x0 (Bk a b x0 y0 2).fst
+        ((shortCurve a b).toAffine.negY x0 y0) ((Zk a b x0 y0 2).fst) =
+      ((Zk a b x0 y0 2).fst - (Zk a b x0 y0 (m-1)).fst) /
+        ((Bk a b x0 y0 2).fst - (Bk a b x0 y0 (m-1)).fst) := by
+    rw [hym1, hxm1, hnegY]
+    unfold WeierstrassCurve.Affine.slope
+    rw [if_neg (by intro h0; exact hx2ne (sub_eq_zero.mpr h0.symm))]
+    field_simp [hx2ne]
+    rw [div_eq_iff (sub_ne_zero.mpr (sub_ne_zero.mp hx2ne).symm)]
+    ring
+  rw [hxmp1, hxm1]
+  have haddX : (shortCurve a b).toAffine.addX x0 (Bk a b x0 y0 2).fst
+      ((shortCurve a b).toAffine.slope x0 (Bk a b x0 y0 2).fst ((shortCurve a b).toAffine.negY x0 y0) ((Zk a b x0 y0 2).fst)) = x0 := by
+    rwa [hxn2', hyn2'] at hxcoord
+  rw [hslope_eq] at haddX
+  simp [WeierstrassCurve.Affine.addX, shortCurve] at haddX
+  rw [hxm1] at haddX
+  linear_combination -haddX
+
 end Transfer
 
 section XStep
