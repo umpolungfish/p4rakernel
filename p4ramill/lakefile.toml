@@ -43,6 +43,10 @@ name = "Imscribing"
 root = "Imscribing"
 globs = [
   "Imscribing.NS_Reentry",
+  "Imscribing.PlasmaInclosure",
+  "Imscribing.PlasmaShtukaBridge",
+  "Imscribing.HermeticTrilattice",
+  "Imscribing.MalbolgeBigFactor",
   "Imscribing.ParadoxIsSource",
   "Imscribing.Shtuka.ParaconsistentShtuka",
   "Imscribing.Hilbert12ShtukaCore",

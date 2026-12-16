@@ -53,4 +53,9 @@ theorem muBSD_comp_deltaBSD (x : Sixteen3) : muBSD (deltaBSD x) = x := by
   cases x with
   | mk hN hT hF hB => rfl
 
+#print axioms bsdParaconsistentHold_eq
+#print axioms bsdTotalLock_eq
+#print axioms bsd_mismatch_monotone
+#print axioms muBSD_comp_deltaBSD
+
 end Imscribing.BSD.Carrier
