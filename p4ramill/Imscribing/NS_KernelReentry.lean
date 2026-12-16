@@ -170,5 +170,27 @@ theorem registered_time_linear (ν : ℝ) (v : Space) (n : ℕ)
     registeredInjectionForce ν (timeLinearVelocity v) (fun _ => 0) n state z = v :=
   time_linear_injection ν v n z
 
+#print axioms nativeHeld_value
+#print axioms nativeHeld_eq_ns_fixed_point
+#print axioms heldClosure_extensive
+#print axioms heldClosure_idempotent
+#print axioms heldClosure_fixed_iff
+#print axioms nativeHeld_fixed
+#print axioms nativeHeld_least_fixed
+#print axioms heldClosure_least
+#print axioms heldClosure_monotone
+#print axioms registeredCollapse_idempotent
+#print axioms registeredReEntry_field
+#print axioms registeredReEntry_register
+#print axioms registered_round_trip
+#print axioms registered_round_trip_fixed
+#print axioms registered_field_property
+#print axioms MomentumTerms.registered_injection_eq_residual
+#print axioms registered_injection_connection
+#print axioms registered_injection_eq_injection
+#print axioms registered_injection_smooth
+#print axioms registered_zero_field
+#print axioms registered_time_linear
+
 end
 end Imscribing.NSInjectionField

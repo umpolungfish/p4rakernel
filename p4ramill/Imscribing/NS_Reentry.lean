@@ -311,4 +311,29 @@ theorem ns_reentry_fixed_point :
       Imscribing.Paraconsistent.Belnap.B :=
     Imscribing.CircumPunctum.Inc_fixed_point_B
 
+#print axioms reEntry_def_factors
+#print axioms reEntry_fixed_under_collapse
+#print axioms reentry_marker_set
+#print axioms reEntry_is_cascade
+#print axioms collapse_is_lifted_source
+#print axioms injection_returns_source
+#print axioms collapse_unique
+#print axioms injection_reason
+#print axioms collapse_changes_iff_unmarked
+#print axioms lifted_source_returns
+#print axioms source_matching_iff_internal
+#print axioms internal_force_collapse_invariant
+#print axioms injection_connection
+#print axioms momentum_balance_internal
+#print axioms navier_stokes_injection_from_matching
+#print axioms carried_collapse_projects
+#print axioms carried_round_trip
+#print axioms carried_collapse_idempotent
+#print axioms MomentumTerms
+#print axioms navier_stokes_injection_connection
+#print axioms force_property_internal
+#print axioms unmarked_boundary_control
+#print axioms carried_content_control
+#print axioms ns_reentry_fixed_point
+
 end Imscribing.NSReentry

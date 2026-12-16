@@ -1,0 +1,182 @@
+import SICs.Quantum.RSIC
+import SICs.Principal.Construction.Existence
+import Imscribing.Millennium.SICToOpenQuantum23
+
+namespace Imscribing.Millennium.SICToOpenQuantum23
+
+open scoped ComplexOrder MatrixGroups
+
+private lemma rankOneHProjector_vec {d : ℕ} [NeZero d] {P : Mat(d, ℂ)}
+    (hherm : P.conjTranspose = P) (hidem : P * P = P) (htrace : P.trace = 1) :
+    ∃ v : EuclideanSpace ℂ (Fin d), ‖v‖ = 1 ∧
+      ∀ i j : Fin d, P i j = v i * star (v j) := by
+  have hdiag_ne : ∑ j : Fin d, P j j ≠ 0 := by
+    change P.trace ≠ 0
+    rw [htrace]
+    exact one_ne_zero
+  obtain ⟨j₀, -, hj₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero hdiag_ne
+  let c : Fin d → ℂ := fun i => P i j₀
+  have hnorm_sum : ((∑ i : Fin d, Complex.normSq (c i) : ℝ) : ℂ) = P j₀ j₀ := by
+    push_cast
+    calc
+      ∑ i : Fin d, (Complex.normSq (c i) : ℂ)
+          = ∑ i : Fin d, c i * star (c i) := by
+              refine Finset.sum_congr rfl fun i _ => ?_
+              rw [show star (c i) = starRingEnd ℂ (c i) from rfl, Complex.mul_conj]
+      _ = ∑ i : Fin d, P j₀ i * P i j₀ := by
+            refine Finset.sum_congr rfl fun i _ => ?_
+            have hji : P j₀ i = star (P i j₀) := by
+              calc
+                P j₀ i = P.conjTranspose j₀ i := by rw [hherm]
+                _ = star (P i j₀) := by simp [Matrix.conjTranspose_apply]
+            rw [hji, mul_comm]
+      _ = (P * P) j₀ j₀ := (Matrix.mul_apply P P j₀ j₀).symm
+      _ = P j₀ j₀ := by rw [hidem]
+  let n2 : ℝ := ∑ i : Fin d, Complex.normSq (c i)
+  have hn2_nonneg : 0 ≤ n2 := Finset.sum_nonneg fun i _ => Complex.normSq_nonneg (c i)
+  have hn2_ne : n2 ≠ 0 := by
+    intro h0
+    apply hj₀
+    rw [← hnorm_sum, h0, Complex.ofReal_zero]
+  have hn2_pos : 0 < n2 := lt_of_le_of_ne hn2_nonneg hn2_ne.symm
+  let α : ℝ := (Real.sqrt n2)⁻¹
+  have hα_pos : 0 < α := inv_pos.mpr (Real.sqrt_pos.mpr hn2_pos)
+  have hα2 : α ^ 2 * n2 = 1 := by
+    dsimp [α]
+    rw [inv_pow, Real.sq_sqrt hn2_nonneg, inv_mul_cancel₀ hn2_ne]
+  let v : EuclideanSpace ℂ (Fin d) :=
+    (WithLp.equiv 2 (Fin d → ℂ)).symm (fun i => (α : ℂ) * c i)
+  have hv_sum : ∑ i : Fin d, v i * star (v i) = 1 := by
+    have hterm : ∀ i : Fin d, v i * star (v i) = ((α ^ 2 : ℝ) : ℂ) * (c i * star (c i)) := by
+      intro i
+      change ((α : ℂ) * c i) * star ((α : ℂ) * c i) = _
+      rw [star_mul', show star (α : ℂ) = (α : ℂ) from Complex.conj_ofReal α]
+      push_cast
+      ring
+    simp_rw [hterm, ← Finset.mul_sum]
+    have hcc : ∑ i : Fin d, c i * star (c i) = (n2 : ℂ) := by
+      rw [← hnorm_sum]
+      push_cast
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [show star (c i) = starRingEnd ℂ (c i) from rfl, Complex.mul_conj]
+    rw [hcc]
+    exact_mod_cast hα2
+  have hv_sq : ‖v‖ ^ 2 = 1 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    apply Complex.ofReal_inj.mp
+    rw [Complex.ofReal_one, ← hv_sum]
+    push_cast
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
+    rfl
+  have hv_norm : ‖v‖ = 1 := by nlinarith [norm_nonneg v]
+  let Q : Mat(d, ℂ) := fun i j => v i * star (v j)
+  have hQh : Q.conjTranspose = Q := by
+    ext i j
+    simp [Q, Matrix.conjTranspose_apply, mul_comm]
+  have hQtr : Q.trace = 1 := by
+    change ∑ i : Fin d, v i * star (v i) = 1
+    exact hv_sum
+  have hQQ : Q * Q = Q := by
+    ext i j
+    rw [Matrix.mul_apply]
+    have hterm : ∀ k : Fin d, Q i k * Q k j = (v i * star (v j)) * (v k * star (v k)) := by
+      intro k
+      dsimp [Q]
+      ring
+    simp_rw [hterm, ← Finset.mul_sum, hv_sum, mul_one]
+    rfl
+  have hPQ : P * Q = Q := by
+    ext i j
+    rw [Matrix.mul_apply]
+    have hterm : ∀ k : Fin d, P i k * Q k j = ((α : ℂ) * star (v j)) * (P i k * P k j₀) := by
+      intro k
+      dsimp [Q]
+      have hvk : v k = (α : ℂ) * P k j₀ := rfl
+      rw [hvk]
+      ring
+    simp_rw [hterm, ← Finset.mul_sum, ← Matrix.mul_apply, hidem]
+    change (α : ℂ) * star (v j) * P i j₀ = v i * star (v j)
+    have hvi : v i = (α : ℂ) * P i j₀ := rfl
+    rw [hvi]
+    ring
+  have hQP : Q * P = Q := by
+    calc
+      Q * P = Q.conjTranspose * P.conjTranspose := by rw [hQh, hherm]
+      _ = (P * Q).conjTranspose := (Matrix.conjTranspose_mul P Q).symm
+      _ = Q.conjTranspose := by rw [hPQ]
+      _ = Q := hQh
+  have hdiff : P - Q = 0 := by
+    apply Matrix.trace_conjTranspose_mul_self_eq_zero_iff.mp
+    have hch : (P - Q).conjTranspose = P - Q := by
+      simp [Matrix.conjTranspose_sub, hherm, hQh]
+    rw [hch]
+    rw [show (P - Q) * (P - Q) = P * P - P * Q - Q * P + Q * Q by noncomm_ring]
+    simp only [Matrix.trace_add, Matrix.trace_sub, hidem, hPQ, hQP, hQQ, htrace, hQtr]
+    ring
+  exact ⟨v, hv_norm, fun i j => by rw [sub_eq_zero.mp hdiff]; rfl⟩
+
+theorem isRSIC_one_to_OpenQuantum23 (d : ℕ) [NeZero d]
+    (P : Fin d × Fin d → Mat(d, ℂ)) (hrsic : SIC.IsRSIC 1 P) :
+    HasOpenQuantum23SIC d := by
+  have hex : ∀ p : Fin d × Fin d,
+      ∃ v : EuclideanSpace ℂ (Fin d), ‖v‖ = 1 ∧
+        ∀ i j : Fin d, P p i j = v i * star (v j) := fun p =>
+    rankOneHProjector_vec
+      (hrsic.isRankRHProjector p).isHProjector.hermitian.eq
+      (by simpa [pow_two] using (hrsic.isRankRHProjector p).isHProjector.idempotent)
+      (by simpa using (hrsic.isRankRHProjector p).trace_eq)
+  choose vec hvec_norm hvec_eq using hex
+  let idxEquiv : Fin (d ^ 2) ≃ Fin d × Fin d :=
+    (Equiv.cast (congrArg Fin (sq d))).trans finProdFinEquiv.symm
+  refine ⟨fun i => vec (idxEquiv i), fun i => hvec_norm (idxEquiv i), ?_⟩
+  by_cases hd : 1 < d
+  · intro i j hij
+    have hpq : idxEquiv i ≠ idxEquiv j := idxEquiv.injective.ne hij
+    have htf := SIC.rsic_trace_formula 1 hd P hrsic (idxEquiv i) (idxEquiv j)
+    rw [if_neg hpq] at htf
+    have htr_overlap :
+        (P (idxEquiv i) * P (idxEquiv j)).trace =
+          (Complex.normSq (∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k) : ℂ) := by
+      change ∑ r : Fin d, (P (idxEquiv i) * P (idxEquiv j)) r r = _
+      simp_rw [Matrix.mul_apply, hvec_eq]
+      calc
+        ∑ r : Fin d, ∑ k : Fin d,
+            (vec (idxEquiv i) r * star (vec (idxEquiv i) k)) *
+              (vec (idxEquiv j) k * star (vec (idxEquiv j) r))
+            = ∑ r : Fin d, (vec (idxEquiv i) r * star (vec (idxEquiv j) r)) *
+                ∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k := by
+                refine Finset.sum_congr rfl fun r _ => ?_
+                rw [Finset.mul_sum]
+                refine Finset.sum_congr rfl fun k _ => ?_
+                ring
+        _ = (∑ r : Fin d, vec (idxEquiv i) r * star (vec (idxEquiv j) r)) *
+              ∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k := by
+              rw [← Finset.sum_mul]
+        _ = star (∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k) *
+              ∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k := by
+              congr 1
+              rw [star_sum]
+              refine Finset.sum_congr rfl fun r _ => ?_
+              rw [star_mul', star_star]
+        _ = (Complex.normSq (∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k) : ℂ) := by
+              rw [mul_comm, show star (∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k) =
+                starRingEnd ℂ (∑ k : Fin d, star (vec (idxEquiv i) k) * vec (idxEquiv j) k) from rfl,
+                Complex.mul_conj]
+    rw [htr_overlap] at htf
+    have hre := Complex.ofReal_inj.mp htf
+    have hd1 : (d : ℝ) - 1 ≠ 0 := by
+      have : (1 : ℝ) < d := by exact_mod_cast hd
+      linarith
+    have hd2 : (d : ℝ) + 1 ≠ 0 := by positivity
+    rw [hre]
+    field_simp [hd1, hd2]
+    ring
+  · have hd1 : d = 1 := by
+      have hp := NeZero.pos d
+      omega
+    subst d
+    intro i j hij
+    exact absurd (Subsingleton.elim i j) hij
+
+end Imscribing.Millennium.SICToOpenQuantum23

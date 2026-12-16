@@ -17,4 +17,7 @@ theorem transport_eq_spatial_fderiv (u : Velocity) (z : Domain) :
   conv_rhs => rw [← basis_decomposition (u z)]
   simp only [map_sum, map_smul, transport, spatialDerivative]
 
+#print axioms basis_decomposition
+#print axioms transport_eq_spatial_fderiv
+
 end Imscribing.NSDifferentialConvention

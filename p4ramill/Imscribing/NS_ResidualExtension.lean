@@ -162,4 +162,17 @@ theorem nonzero_extension_control (v : Space) (hv : v ≠ 0)
     (constant_jets_bounded v) hz]
   exact hv
 
+#print axioms bounded_residual_jets
+#print axioms cancellation_jets_tendsto_zero
+#print axioms extended_residual_smooth
+#print axioms extended_residual_eq_injection
+#print axioms extended_residual_preserves_jets
+#print axioms extended_residual_zero_fiber
+#print axioms extended_residual_zero_time
+#print axioms zero_cancellation
+#print axioms zero_exterior
+#print axioms zero_extension_control
+#print axioms constant_jets_bounded
+#print axioms nonzero_extension_control
+
 end Imscribing.NSResidualExtension

@@ -168,5 +168,20 @@ theorem time_linear_injection_nonzero (ν : ℝ) (v : Space) (hv : v ≠ 0)
   rw [time_linear_injection]
   exact hv
 
+#print axioms injection_eq_differential_residual
+#print axioms differential_injection_connection
+#print axioms spatial_derivative_smooth
+#print axioms time_derivative_smooth
+#print axioms transport_smooth
+#print axioms laplacian_smooth
+#print axioms pressure_gradient_smooth
+#print axioms injection_smooth
+#print axioms spatial_derivative_constant
+#print axioms zero_field_injection
+#print axioms time_linear_acceleration
+#print axioms time_linear_injection
+#print axioms time_linear_divergence
+#print axioms time_linear_injection_nonzero
+
 end
 end Imscribing.NSInjectionField

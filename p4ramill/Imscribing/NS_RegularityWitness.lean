@@ -300,29 +300,31 @@ theorem statement_gives_B (ν : ℝ) (h : NSBlowupStatement ν) :
   · exact hu.mono (Set.prod_mono Set.Ioo_subset_Ico_self subset_rfl)
   · exact hp.mono (Set.prod_mono Set.Ioo_subset_Ico_self subset_rfl)
 
+#print axioms spatialDerivative_eq_fderiv
+#print axioms timeDerivative_eq_fderiv
+#print axioms spatialDerivative_contDiffOn
+#print axioms timeDerivative_contDiffOn
+#print axioms transport_contDiffOn
+#print axioms laplacian_contDiffOn
+#print axioms pressureGradient_contDiffOn
+#print axioms residualForce_contDiffOn
+#print axioms hregular_of_strip
+#print axioms evidenceValue_B_iff
+#print axioms evidenceValue_T_of
+#print axioms regularity_B_iff
+#print axioms regularity_register_eq_nativeHeld
+#print axioms zero_flow_not_blowup
+#print axioms zero_flow_strip_smooth
+#print axioms zero_flow_value_T
+#print axioms blowup_force_extends
+#print axioms scaleReturn_eq
+#print axioms residual_is_sum_of_scale_returns
+#print axioms extension_not_unique
+#print axioms statement_gives_B
+
 end Imscribing.NSRegularityWitness
 end
 
-/-
-LIKELY FRICTION (things I could not check):
-
-  * `ContDiffOn.fderiv_of_isOpen` : name/signature drift across Mathlib versions.
-    Fallback: `ContDiffOn.fderiv_of_isOpen hf hU (m := ∞) (by simp)` or use
-    `contDiffOn_succ_iff_fderiv_of_isOpen`.
-  * `HasFDerivAt.prodMk` vs `.prod` depending on Mathlib vintage (your existing
-    files use `ContDiff.prodMk`, so `prodMk` should be right).
-  * `Mathlib.MeasureTheory.Integral.Bochner.Basic` import path; replace with
-    `import Mathlib` if it fails. `EnergyBounded` needs a MeasureSpace instance
-    on `EuclideanSpace ℝ (Fin 3)` (should exist).
-  * `strip` openness: `hregular_of_strip` takes it as a hypothesis because I
-    cannot see `GenericEndpointExtension.openStrip`.
-  * `Imscribing.CircumPunctum.p` : assumed to be the canonical value used as
-    `p n` in NS_Reentry.
-  * `Sixteen3` / `nativeHeld_value` live in `Lean` / `NSReentry`; the `open`
-    lines may need adjusting after `enable_trilattice`.
-  * In `zero_flow_not_blowup`, `.exists` needs `NeBot (nhdsWithin T (Iio T))`,
-    which Mathlib provides for ℝ.
--/
 #print axioms Imscribing.NSRegularityWitness.residualForce_contDiffOn
 #print axioms Imscribing.NSRegularityWitness.regularity_register_eq_nativeHeld
 #print axioms Imscribing.NSRegularityWitness.blowup_force_extends
