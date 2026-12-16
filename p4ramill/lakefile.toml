@@ -396,6 +396,7 @@ globs = [
   "Imscribing.Millennium.RohoncCodexJarlskog",
   "Imscribing.Millennium.ConventionalDelta",
   "Imscribing.DecompositionTable",
+  "Imscribing.Millennium.D2048UnifiedClosure",
   "Imscribing.Millennium.RH",
   "Imscribing.Millennium.RH_ABC_ThetaBridge",
   "Imscribing.Millennium.RiemannSIC",
