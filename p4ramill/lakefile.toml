@@ -50,6 +50,7 @@ globs = [
   "Imscribing.SpecZOverF1",
   "Imscribing.LefschetzZeta",
   "Imscribing.SpecZOverF1Trilattice",
+  "Imscribing.LefschetzWeilBridge",
   "Imscribing.HermeticTrilattice",
   "Imscribing.MalbolgeBigFactor",
   "Imscribing.ParadoxIsSource",

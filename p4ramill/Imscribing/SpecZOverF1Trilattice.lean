@@ -968,4 +968,26 @@ theorem adelicState16_mul_unit (a b : Int) (ha : a ≠ 0) (hb : b ≠ 0) (x : Sp
   rw [(krasnerReduction_hom x a b).2.2.1]
   cases krasnerReduction x a <;> cases krasnerReduction x b <;> rfl
 
+#print axioms vp_one
+#print axioms vp_prime_ne
+#print axioms pow_pos_local
+#print axioms vp_pow
+#print axioms fact_pos
+#print axioms dvd_fact
+#print axioms exists_prime_gt
+#print axioms specZ_unbounded_primes
+#print axioms mu_comp_delta_eq_id
+#print axioms mu_comp_delta_arakelov
+#print axioms polyCoeff_derivAux
+#print axioms polyCoeff_derivP
+#print axioms poly_ccr
+#print axioms poly_ccr_hbar
+#print axioms allLt_true
+#print axioms mat8EqB_sound
+#print axioms bell_ybe
+#print axioms bell_nonabelian
+#print axioms intMulNz
+#print axioms adelicState16_parity_and_dichotomy
+#print axioms adelicState16_mul_unit
+
 end Imscribing.SpecZOverF1

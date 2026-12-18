@@ -234,4 +234,11 @@ theorem lefschetz_trace_unification (a : Int) (ha : a ≠ 0)
     surfaceWireEval (ArithSurfacePoint.diag x) a ⟨1, by decide⟩ := by
   refine ⟨arakelov_product_formula_int a ha, hexact, diag_surfaceWire_symmetric x a⟩
 
+#print axioms critical_line_pure_imaginary
+#print axioms geometricOrbitSum_append
+#print axioms h1SpectralTrace_append
+#print axioms balanced_system_is_exact
+#print axioms lefschetz_diagonal_localization
+#print axioms lefschetz_trace_unification
+
 end Imscribing.LefschetzZeta
