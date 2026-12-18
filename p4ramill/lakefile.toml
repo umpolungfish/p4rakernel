@@ -49,6 +49,7 @@ globs = [
   "Imscribing.NS_Reentry",
   "Imscribing.SpecZOverF1",
   "Imscribing.LefschetzZeta",
+  "Imscribing.SpecZOverF1Trilattice",
   "Imscribing.HermeticTrilattice",
   "Imscribing.MalbolgeBigFactor",
   "Imscribing.ParadoxIsSource",
