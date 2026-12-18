@@ -4019,6 +4019,53 @@ theorem d12_sic_exists : IsSICPOVM 12 psi :=
 theorem crystal_forces_d12_sic : SICPOVM_Exists 12 := by
   refine ⟨psi, d12_sic_exists⟩
 
+#print axioms cert_k16_lo
+#print axioms cert_k16_hi
+#print axioms cert_id_M0
+#print axioms cert_id_M1
+#print axioms cert_id_M3
+#print axioms cert_id_M9
+#print axioms cert_id_S2H
+#print axioms cert_margin_M0
+#print axioms cert_margin_M1
+#print axioms cert_margin_M3
+#print axioms cert_margin_M9
+#print axioms cert_margin_D5V
+#print axioms cert_margin_S2H
+#print axioms evalK16_kadd
+#print axioms evalK16_kmul
+#print axioms e2_unit_Z
+#print axioms D5V_cert_eq_Z
+#print axioms phi_nil
+#print axioms phi_rK
+#print axioms phi_radd
+#print axioms phi_rmul
+#print axioms u1_unitZ
+#print axioms phi_rconj
+#print axioms zpow_canon_all
+#print axioms T_canon_all
+#print axioms Oab_canon_all
+#print axioms rZ_keys_canon
+#print axioms coord_moduli_Z
+#print axioms zeta_pow12_Z
+#print axioms norm_sq_eq_one
+#print axioms Ocab_canon_all
+#print axioms stratumZ_0
+#print axioms stratumZ_1
+#print axioms stratumZ_2
+#print axioms stratumZ_3
+#print axioms stratumZ_4
+#print axioms stratumZ_5
+#print axioms stratumZ_6
+#print axioms stratumZ_7
+#print axioms stratumZ_8
+#print axioms stratumZ_9
+#print axioms stratumZ_10
+#print axioms stratumZ_11
+#print axioms equiangular
+#print axioms d12_sic_exists
+#print axioms crystal_forces_d12_sic
+
 end
 end SIC.D12.Embedding
 #print SIC.D12.Embedding.d12_sic_exists
