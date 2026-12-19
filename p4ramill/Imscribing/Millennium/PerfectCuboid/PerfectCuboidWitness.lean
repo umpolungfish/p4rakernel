@@ -200,4 +200,16 @@ theorem structural_solution_summary :
     tensorProduct zfcFE perfectCuboidLifted = zfcFE :=
   absorption_tensor
 
+#print axioms distance_pcl_zfcfe
+#print axioms conflict_only_chirality
+#print axioms identical_except_chirality
+#print axioms absorption_tensor
+#print axioms tensor_has_h_inf
+#print axioms both_o_inf
+#print axioms descent_smaller
+#print axioms descent_operator_exists
+#print axioms perfect_cuboid_nonexistent_structural
+#print axioms perfect_cuboid_conjecture_false_structural
+#print axioms structural_solution_summary
+
 end Millennium.PerfectCuboid.Witness

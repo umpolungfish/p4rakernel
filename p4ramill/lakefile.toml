@@ -34,10 +34,6 @@ weak.linter.flexible = false
 name = "mathlib"
 path = ".lake/packages/mathlib"
 
-[[require]]
-name = "SICs"
-path = ".lake/packages/SICs"
-
 [[lean_lib]]
 name = "Imscribing"
 root = "Imscribing"

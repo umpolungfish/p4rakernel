@@ -11,14 +11,6 @@
       "configFile": "lakefile.lean"
     },
     {
-      "dir": ".lake/packages/SICs",
-      "type": "path",
-      "name": "SICs",
-      "manifestFile": "lake-manifest.json",
-      "inherited": false,
-      "configFile": "lakefile.toml"
-    },
-    {
       "url": "https://github.com/leanprover-community/plausible",
       "type": "git",
       "subDir": null,
@@ -95,10 +87,10 @@
       "type": "git",
       "subDir": null,
       "scope": "leanprover-community",
-      "rev": "01a7fb463280088418cdf2969a9bb6301799bb64",
+      "rev": "495c008c3e3f4fb4256ff5582ddb3abf3198026f",
       "name": "batteries",
       "manifestFile": "lake-manifest.json",
-      "inputRev": "main",
+      "inputRev": "v4.28.0",
       "inherited": true,
       "configFile": "lakefile.toml"
     },
