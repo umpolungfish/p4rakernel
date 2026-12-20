@@ -3461,7 +3461,8 @@ private lemma mem_reducedFormsLit_of_mem_reducedForms (f : ℕ × ℕ × ℤ)
   have hmem_rf : (a, b, -(mNat : ℤ)) ∈ reducedFormsLit := by
     have h1 := (memForm_eq_true (a, b, -((M / a : ℕ) : ℤ)) reducedFormsLit).mp hda
     rwa [hm_div] at h1
-  rwa [← hfEq, ← hc_eq]
+  rw [← hfEq, hc_eq]
+  exact hmem_rf
 
 private lemma cycleMinGo_of_bounded (f : ℕ × ℕ × ℤ) :
     ∀ (fuel n : Nat) (g best m : ℕ × ℕ × ℤ),
