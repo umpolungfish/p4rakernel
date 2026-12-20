@@ -41,6 +41,8 @@ globs = [
   "Imscribing.NS_Reentry",
   "Imscribing.PlasmaNumberProtocol",
   "Imscribing.EtaSpectralWeld",
+  "Imscribing.RadionStabilization18D",
+  "Imscribing.BridgeArithmetic",
   "Imscribing.PlasmaInclosure",
   "Imscribing.PlasmaShtukaBridge",
   "Imscribing.PlasmaCarrierEquiv",
