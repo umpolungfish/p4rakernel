@@ -842,14 +842,18 @@ theorem axioms_consistent_T :
 
 /-! ## Part V: Why `SIXTEEN_3` Separates Paraconsistency and Witness Obstruction -/
 
-/-- Paraconsistent glut `B = {T, F}` satisfies `Ax1_T`–`Ax5_T` under `≺` (`arev`)
-    without explosion, while `God` fails because `arev B = B`. -/
-theorem paraconsistent_B_evades_God :
+/-- `Ax2_T` alone only states that `P` commutes with the De Morgan involution `≺`
+    (`arev`: `T ↔ F`), which is strictly weaker than Gödel's Axiom 2 ("exactly one
+    of a property and its negation is positive"): even the trivializing valuation
+    `P _ _ := PrimaVal.B` satisfies `Ax1_T`–`Ax5_T` while marking `F_val` positive,
+    which makes `God P` uninhabitable. Thus `NoGlut` is part of expressing Axiom 2's
+    exclusivity on `{T, F}` (whereas on `{t}`, `mnot` already enforces `¬` directly). -/
+theorem deMorgan_commutation_needs_exclusion :
     let r : Unit → Unit → Prop := fun _ _ => True
     let P : (Unit → MProp Unit) → MProp Unit := fun _ _ => PrimaVal.B
     Ax1_T r P ∧ Ax2_T P ∧ Ax3_T P ∧ Ax4_T r P ∧ Ax5_T r P ∧
-    ¬ (God P () ()).T := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    (P (fun _ _ => PrimaVal.F_val) ()).T ∧ ¬ (God P () ()).T := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, trivial, ?_⟩
   · intro _ _ _ _; trivial
   · intro _ _; exact ⟨fun h => h, fun h => h⟩
   · intro _; trivial
@@ -857,6 +861,22 @@ theorem paraconsistent_B_evades_God :
   · intro _; trivial
   · intro hG
     exact hG (fun _ _ => PrimaVal.F_val) trivial
+
+/-- While the direct-witness `{T, F}` derivation (`th1_T`–`modal_collapse_T`)
+    restricts positivity to the regular slice (`NoGlut`, `NoGap`), the ambient
+    `Sixteen3` trilattice retains both `B = {T, F}` and `N = {}` intact under
+    Frobenius split–fuse (`μ ∘ δ = id`). -/
+theorem ambient_retains_B_and_N :
+    (Sixteen3.ffuse2 (Sixteen3.fsplit2 Sixteen3.B_val).1 (Sixteen3.fsplit2 Sixteen3.B_val).2 =
+      Sixteen3.B_val) ∧
+    (Sixteen3.ffuse2 (Sixteen3.fsplit2 Sixteen3.N_val).1 (Sixteen3.fsplit2 Sixteen3.N_val).2 =
+      Sixteen3.N_val) ∧
+    ¬ NoGlut PrimaVal.B ∧
+    ¬ NoGap PrimaVal.N :=
+  ⟨Sixteen3.frobenius_two Sixteen3.B_val,
+   Sixteen3.frobenius_two Sixteen3.N_val,
+   fun h => h ⟨trivial, trivial⟩,
+   fun h => h (fun f => f)⟩
 
 /-- 3-state intuitionistic Kripke Heyting algebra (`s₀ < s₁`, `s₀ < s₂`), proving
     that even with full intuitionistic exclusion `Ax2` (no gaps, no gluts),
@@ -1151,7 +1171,8 @@ end KProp
 #print axioms modal_collapse_T
 #print axioms axioms_consistent
 #print axioms axioms_consistent_T
-#print axioms paraconsistent_B_evades_God
+#print axioms deMorgan_commutation_needs_exclusion
+#print axioms ambient_retains_B_and_N
 #print axioms KProp.kAx1
 #print axioms KProp.kAx2
 #print axioms KProp.kAx3

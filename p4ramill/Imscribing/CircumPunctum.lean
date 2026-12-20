@@ -751,4 +751,45 @@ theorem zoom_holonomy {n : ℕ} : ∃ x : V (n + 1), zoomOut (zoomIn x) ≠ x :=
     genuine retraction and not noise. -/
 theorem zoom_is_collapse {n : ℕ} (x : V (n + 1)) : zoomOut (zoomIn x) = ρ x := rfl
 
+#print axioms reflector_left_adjoint
+#print axioms coreflector_right_adjoint
+#print axioms reflector_retraction
+#print axioms coreflector_retraction
+#print axioms fix_i_r
+#print axioms fix_i_c
+#print axioms Inc_extensive
+#print axioms Inc_monotone
+#print axioms Inc_idempotent
+#print axioms Inc_is_closure
+#print axioms Inc_fixed_point_B
+#print axioms B_is_max_fix_negation
+#print axioms B_is_fix_Inc
+#print axioms boolean_impossibility
+#print axioms r_Inc
+#print axioms c_Inc
+#print axioms trichotomy_exists
+#print axioms ρ_ne_id
+#print axioms boolean_centre_is_fix_rho₁
+#print axioms rho_union_monotone_truth
+#print axioms F_fibre_zero
+#print axioms F_fibre_one
+#print axioms F_fibre_two
+#print axioms F_fibre_three
+#print axioms F_fibre_four
+#print axioms fibre_identity
+#print axioms classical_physics_is_retract
+#print axioms final_statement
+#print axioms ambientBVerdict_is_B
+#print axioms δ_eq_η
+#print axioms μ_δ_id
+#print axioms ρ_via_δ
+#print axioms ιseq_compat
+#print axioms desc_ιseq
+#print axioms desc_unique
+#print axioms winding_step
+#print axioms scale_self_similar
+#print axioms zoom_flat
+#print axioms zoom_holonomy
+#print axioms zoom_is_collapse
+
 end Imscribing.CircumPunctum

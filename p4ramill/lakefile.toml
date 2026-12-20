@@ -39,6 +39,7 @@ name = "Imscribing"
 root = "Imscribing"
 globs = [
   "Imscribing.NS_Reentry",
+  "Imscribing.PlasmaNumberProtocol",
   "Imscribing.PlasmaInclosure",
   "Imscribing.PlasmaShtukaBridge",
   "Imscribing.PlasmaCarrierEquiv",
