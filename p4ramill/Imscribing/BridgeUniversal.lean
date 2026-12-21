@@ -8,24 +8,24 @@ namespace Imscribing.BridgeUniversal
 
 /-! ## 1. Pure Nat & Int ring lemmas (zero Init.Data.Int lemmas, zero propext) -/
 
-private theorem nat_add_zero (n : Nat) : n + 0 = n := rfl
+theorem nat_add_zero (n : Nat) : n + 0 = n := rfl
 
-private theorem nat_zero_add (n : Nat) : 0 + n = n := by
+theorem nat_zero_add (n : Nat) : 0 + n = n := by
   induction n with
   | zero => rfl
   | succ k ih => exact congrArg Nat.succ ih
 
-private theorem nat_succ_add (m n : Nat) : Nat.succ m + n = Nat.succ (m + n) := by
+theorem nat_succ_add (m n : Nat) : Nat.succ m + n = Nat.succ (m + n) := by
   induction n with
   | zero => rfl
   | succ k ih => exact congrArg Nat.succ ih
 
-private theorem nat_add_assoc (a b c : Nat) : (a + b) + c = a + (b + c) := by
+theorem nat_add_assoc (a b c : Nat) : (a + b) + c = a + (b + c) := by
   induction c with
   | zero => rfl
   | succ k ih => exact congrArg Nat.succ ih
 
-private theorem nat_add_comm (a b : Nat) : a + b = b + a := by
+theorem nat_add_comm (a b : Nat) : a + b = b + a := by
   induction b with
   | zero => exact (nat_zero_add a).symm
   | succ k ih =>
@@ -33,34 +33,34 @@ private theorem nat_add_comm (a b : Nat) : a + b = b + a := by
     rw [nat_succ_add]
     exact congrArg Nat.succ ih
 
-private theorem nat_mul_zero (n : Nat) : n * 0 = 0 := rfl
+theorem nat_mul_zero (n : Nat) : n * 0 = 0 := rfl
 
-private theorem nat_zero_mul (n : Nat) : 0 * n = 0 := by
+theorem nat_zero_mul (n : Nat) : 0 * n = 0 := by
   induction n with
   | zero => rfl
   | succ k ih =>
     change 0 * k + 0 = 0
     rw [ih]
 
-private theorem nat_mul_one (n : Nat) : n * 1 = n := by
+theorem nat_mul_one (n : Nat) : n * 1 = n := by
   change n * 0 + n = n
   rw [nat_mul_zero, nat_zero_add]
 
-private theorem nat_one_mul (n : Nat) : 1 * n = n := by
+theorem nat_one_mul (n : Nat) : 1 * n = n := by
   induction n with
   | zero => rfl
   | succ k ih =>
     change 1 * k + 1 = k + 1
     rw [ih]
 
-private theorem nat_mul_add (a b c : Nat) : a * (b + c) = a * b + a * c := by
+theorem nat_mul_add (a b c : Nat) : a * (b + c) = a * b + a * c := by
   induction c with
   | zero => rfl
   | succ k ih =>
     change a * (b + k) + a = a * b + (a * k + a)
     rw [ih, nat_add_assoc]
 
-private theorem nat_succ_mul (a b : Nat) : Nat.succ a * b = a * b + b := by
+theorem nat_succ_mul (a b : Nat) : Nat.succ a * b = a * b + b := by
   induction b with
   | zero => rfl
   | succ k ih =>
@@ -68,7 +68,7 @@ private theorem nat_succ_mul (a b : Nat) : Nat.succ a * b = a * b + b := by
     rw [ih, nat_add_assoc, ← nat_add_assoc k a 1, nat_add_comm k a,
         nat_add_assoc a k 1, ← nat_add_assoc (a * k)]
 
-private theorem nat_add_mul (a b c : Nat) : (a + b) * c = a * c + b * c := by
+theorem nat_add_mul (a b c : Nat) : (a + b) * c = a * c + b * c := by
   induction c with
   | zero => rfl
   | succ k ih =>
@@ -76,30 +76,30 @@ private theorem nat_add_mul (a b c : Nat) : (a + b) * c = a * c + b * c := by
     rw [ih, nat_add_assoc (a * k) (b * k), ← nat_add_assoc (b * k) a b,
         nat_add_comm (b * k) a, nat_add_assoc a (b * k) b, ← nat_add_assoc (a * k)]
 
-private theorem nat_mul_assoc (a b c : Nat) : (a * b) * c = a * (b * c) := by
+theorem nat_mul_assoc (a b c : Nat) : (a * b) * c = a * (b * c) := by
   induction c with
   | zero => rfl
   | succ k ih =>
     change (a * b) * k + a * b = a * (b * k + b)
     rw [ih, nat_mul_add]
 
-private theorem nat_mul_comm (a b : Nat) : a * b = b * a := by
+theorem nat_mul_comm (a b : Nat) : a * b = b * a := by
   induction b with
   | zero => exact (nat_zero_mul a).symm
   | succ k ih =>
     change a * k + a = Nat.succ k * a
     rw [ih, nat_succ_mul]
 
-private theorem nat_sub_zero (n : Nat) : n - 0 = n := rfl
+theorem nat_sub_zero (n : Nat) : n - 0 = n := rfl
 
-private theorem nat_zero_sub (n : Nat) : 0 - n = 0 := by
+theorem nat_zero_sub (n : Nat) : 0 - n = 0 := by
   induction n with
   | zero => rfl
   | succ k ih =>
     change Nat.pred (0 - k) = 0
     rw [ih]; rfl
 
-private theorem nat_succ_sub_succ (m n : Nat) : (m + 1) - (n + 1) = m - n := by
+theorem nat_succ_sub_succ (m n : Nat) : (m + 1) - (n + 1) = m - n := by
   induction n with
   | zero => rfl
   | succ k ih =>
@@ -147,7 +147,7 @@ private theorem zOf_toPair (a : Int) :
   | ofNat n   => exact zOf_zero n
   | negSucc n => exact zero_zOf_succ n
 
-private theorem nat_negOfNat_eq_zOf (k : Nat) :
+theorem nat_negOfNat_eq_zOf (k : Nat) :
     Int.negOfNat k = Int.subNatNat 0 k := by
   cases k with
   | zero => rfl
@@ -294,55 +294,55 @@ private theorem zOf_mul (p1 n1 p2 n2 : Nat) :
           nat_add_comm (p1 + n1) (p1 * m + n1 * k),
           ← nat_add_assoc (p1 * k + n1 * m) (p1 * m + n1 * k) (p1 + n1)]
 
-private theorem nat_swap4 (u v w t : Nat) :
+theorem nat_swap4 (u v w t : Nat) :
     (u + v) + (w + t) = (u + w) + (v + t) := by
   rw [nat_add_assoc u v (w + t), ← nat_add_assoc v w t, nat_add_comm v w,
       nat_add_assoc w v t, ← nat_add_assoc u w (v + t)]
 
-private theorem my_int_add_zero (a : Int) : a + 0 = a := by
+theorem my_int_add_zero (a : Int) : a + 0 = a := by
   have h0 : (0 : Int) = Int.subNatNat 0 0 := rfl
   rw [← zOf_toPair a, h0, zOf_add, nat_add_zero, nat_add_zero, zOf_toPair]
 
-private theorem my_int_zero_add (a : Int) : 0 + a = a := by
+theorem my_int_zero_add (a : Int) : 0 + a = a := by
   have h0 : (0 : Int) = Int.subNatNat 0 0 := rfl
   rw [← zOf_toPair a, h0, zOf_add, nat_zero_add, nat_zero_add, zOf_toPair]
 
-private theorem my_int_add_comm (a b : Int) : a + b = b + a := by
+theorem my_int_add_comm (a b : Int) : a + b = b + a := by
   rw [← zOf_toPair a, ← zOf_toPair b, zOf_add, zOf_add,
       nat_add_comm (toPair a).1 (toPair b).1, nat_add_comm (toPair a).2 (toPair b).2]
 
-private theorem my_int_add_assoc (a b c : Int) : (a + b) + c = a + (b + c) := by
+theorem my_int_add_assoc (a b c : Int) : (a + b) + c = a + (b + c) := by
   rw [← zOf_toPair a, ← zOf_toPair b, ← zOf_toPair c,
       zOf_add, zOf_add, zOf_add, zOf_add, nat_add_assoc, nat_add_assoc]
 
-private theorem my_int_mul_zero (a : Int) : a * 0 = 0 := by
+theorem my_int_mul_zero (a : Int) : a * 0 = 0 := by
   have h0 : (0 : Int) = Int.subNatNat 0 0 := rfl
   rw [← zOf_toPair a, h0, zOf_mul, nat_mul_zero, nat_mul_zero]
 
-private theorem my_int_zero_mul (a : Int) : 0 * a = 0 := by
+theorem my_int_zero_mul (a : Int) : 0 * a = 0 := by
   have h0 : (0 : Int) = Int.subNatNat 0 0 := rfl
   rw [← zOf_toPair a, h0, zOf_mul, nat_zero_mul, nat_zero_mul]
 
-private theorem my_int_mul_one (a : Int) : a * 1 = a := by
+theorem my_int_mul_one (a : Int) : a * 1 = a := by
   have h1 : (1 : Int) = Int.subNatNat 1 0 := rfl
   rw [← zOf_toPair a, h1, zOf_mul,
       nat_mul_one, nat_mul_zero, nat_mul_zero, nat_mul_one,
       nat_add_zero, nat_zero_add, zOf_toPair]
 
-private theorem my_int_one_mul (a : Int) : 1 * a = a := by
+theorem my_int_one_mul (a : Int) : 1 * a = a := by
   have h1 : (1 : Int) = Int.subNatNat 1 0 := rfl
   rw [← zOf_toPair a, h1, zOf_mul,
       nat_one_mul, nat_zero_mul, nat_one_mul, nat_zero_mul,
       nat_add_zero, nat_add_zero, zOf_toPair]
 
-private theorem my_int_mul_comm (a b : Int) : a * b = b * a := by
+theorem my_int_mul_comm (a b : Int) : a * b = b * a := by
   rw [← zOf_toPair a, ← zOf_toPair b, zOf_mul, zOf_mul]
   apply zOf_eq_of_zEq
   rw [nat_mul_comm (toPair a).1 (toPair b).1, nat_mul_comm (toPair a).2 (toPair b).2,
       nat_mul_comm (toPair b).1 (toPair a).2, nat_mul_comm (toPair b).2 (toPair a).1,
       nat_add_comm ((toPair a).2 * (toPair b).1) ((toPair a).1 * (toPair b).2)]
 
-private theorem my_int_mul_add (a b c : Int) : a * (b + c) = a * b + a * c := by
+theorem my_int_mul_add (a b c : Int) : a * (b + c) = a * b + a * c := by
   rw [← zOf_toPair a, ← zOf_toPair b, ← zOf_toPair c,
       zOf_add, zOf_mul, zOf_mul, zOf_mul, zOf_add]
   apply zOf_eq_of_zEq
@@ -361,10 +361,10 @@ private theorem my_int_mul_add (a b c : Int) : a * (b + c) = a * b + a * c := by
     nat_swap4 _ _ _ _
   rw [hp, hn]
 
-private theorem my_int_add_mul (a b c : Int) : (a + b) * c = a * c + b * c := by
+theorem my_int_add_mul (a b c : Int) : (a + b) * c = a * c + b * c := by
   rw [my_int_mul_comm (a + b) c, my_int_mul_add, my_int_mul_comm c a, my_int_mul_comm c b]
 
-private theorem my_int_mul_assoc (a b c : Int) : (a * b) * c = a * (b * c) := by
+theorem my_int_mul_assoc (a b c : Int) : (a * b) * c = a * (b * c) := by
   rw [← zOf_toPair a, ← zOf_toPair b, ← zOf_toPair c,
       zOf_mul, zOf_mul, zOf_mul, zOf_mul]
   apply zOf_eq_of_zEq
@@ -388,18 +388,18 @@ private theorem my_int_mul_assoc (a b c : Int) : (a * b) * c = a * (b * c) := by
                                 ((toPair a).2 * ((toPair b).1 * (toPair c).1))]
   rw [hp, hn]
 
-private theorem my_int_neg_mul (a b : Int) : -a * b = -(a * b) := by
+theorem my_int_neg_mul (a b : Int) : -a * b = -(a * b) := by
   rw [← zOf_toPair a, ← zOf_toPair b, zOf_neg, zOf_mul, zOf_mul, zOf_neg,
       nat_add_comm ((toPair a).2 * (toPair b).1),
       nat_add_comm ((toPair a).2 * (toPair b).2)]
 
-private theorem my_int_mul_neg (a b : Int) : a * -b = -(a * b) := by
+theorem my_int_mul_neg (a b : Int) : a * -b = -(a * b) := by
   rw [my_int_mul_comm a (-b), my_int_neg_mul, my_int_mul_comm]
 
-private theorem my_int_neg_neg (a : Int) : - -a = a := by
+theorem my_int_neg_neg (a : Int) : - -a = a := by
   rw [← zOf_toPair a, zOf_neg, zOf_neg, zOf_toPair]
 
-private theorem my_int_sub_eq_add_neg (a b : Int) : a - b = a + -b := rfl
+theorem my_int_sub_eq_add_neg (a b : Int) : a - b = a + -b := rfl
 
 /-! ## 2. Pure structural list helpers (avoiding GetElem? / Nat.decLt) -/
 
@@ -1204,7 +1204,7 @@ theorem tb_m1_pos_univ (a_n t_n : Nat) (η : Int) :
 
 /-! ## 10. η_CP Δ_y SOS, off-diagonal & rank-1 impossibilities, 2x2 tbMat -/
 
-private theorem my_int_neg_add (a b : Int) : -(a + b) = -a + -b := by
+theorem my_int_neg_add (a b : Int) : -(a + b) = -a + -b := by
   rw [← zOf_toPair a, ← zOf_toPair b, zOf_add, zOf_neg, zOf_neg, zOf_neg, zOf_add]
 
 def discYdEtaCPPoly : List Int :=
@@ -1314,7 +1314,7 @@ theorem rank1_cross_ratio_impossible_univ (τ : Int) :
     rw [hz] at hc
     cases hc
 
-private theorem Ltilde_diag_im_zero (η : Int) :
+theorem Ltilde_diag_im_zero (η : Int) :
     (evalCPoly (L_tilde 0 0) η).2 = 0 ∧
     (evalCPoly (L_tilde 1 1) η).2 = 0 ∧
     (evalCPoly (L_tilde 2 2) η).2 = 0 :=
@@ -1322,7 +1322,7 @@ private theorem Ltilde_diag_im_zero (η : Int) :
    poly_eq_of_trim (L_tilde 1 1).2 [] rfl η,
    poly_eq_of_trim (L_tilde 2 2).2 [] rfl η⟩
 
-private theorem cIntScale_mul2 (t : Int) (u v : CInt) :
+theorem cIntScale_mul2 (t : Int) (u v : CInt) :
     (cIntMul (t * u.1, t * u.2) (t * v.1, t * v.2)).1 = (t * t) * (cIntMul u v).1 := by
   unfold cIntMul
   change (t * u.1) * (t * v.1) - (t * u.2) * (t * v.2) = (t * t) * (u.1 * v.1 - u.2 * v.2)
@@ -1435,43 +1435,43 @@ def det3CInt (m : Nat → Nat → CInt) : CInt :=
       (cIntMul (m 0 1) (det2CInt (m 1 0) (m 1 2) (m 2 0) (m 2 2))))
     (cIntMul (m 0 2) (det2CInt (m 1 0) (m 1 1) (m 2 0) (m 2 1)))
 
-private theorem det3CInt_congr (m1 m2 : Nat → Nat → CInt)
+theorem det3CInt_congr (m1 m2 : Nat → Nat → CInt)
     (h : ∀ i j, m1 i j = m2 i j) : det3CInt m1 = det3CInt m2 := by
   unfold det3CInt det2CInt
   rw [h 0 0, h 0 1, h 0 2, h 1 0, h 1 1, h 1 2, h 2 0, h 2 1, h 2 2]
 
-private theorem cInt_add_zero (x : CInt) : cIntAdd x (0, 0) = x := by
+theorem cInt_add_zero (x : CInt) : cIntAdd x (0, 0) = x := by
   cases x; unfold cIntAdd; rw [my_int_add_zero, my_int_add_zero]
 
-private theorem cInt_zero_add (x : CInt) : cIntAdd (0, 0) x = x := by
+theorem cInt_zero_add (x : CInt) : cIntAdd (0, 0) x = x := by
   cases x; unfold cIntAdd; rw [my_int_zero_add, my_int_zero_add]
 
-private theorem cInt_add_comm (x y : CInt) : cIntAdd x y = cIntAdd y x := by
+theorem cInt_add_comm (x y : CInt) : cIntAdd x y = cIntAdd y x := by
   unfold cIntAdd; rw [my_int_add_comm x.1 y.1, my_int_add_comm x.2 y.2]
 
-private theorem cInt_add_assoc (x y z : CInt) :
+theorem cInt_add_assoc (x y z : CInt) :
     cIntAdd (cIntAdd x y) z = cIntAdd x (cIntAdd y z) := by
   unfold cIntAdd; rw [my_int_add_assoc, my_int_add_assoc]
 
-private theorem cInt_sub_eq (x y : CInt) : cIntSub x y = cIntAdd x (cIntNeg y) := rfl
+theorem cInt_sub_eq (x y : CInt) : cIntSub x y = cIntAdd x (cIntNeg y) := rfl
 
-private theorem cInt_sub_zero (x : CInt) : cIntSub x (0, 0) = x := by
+theorem cInt_sub_zero (x : CInt) : cIntSub x (0, 0) = x := by
   cases x with | mk x1 x2 =>
   unfold cIntSub; change (x1 - 0, x2 - 0) = (x1, x2)
   rw [my_int_sub_eq_add_neg, my_int_sub_eq_add_neg]
   change (x1 + 0, x2 + 0) = (x1, x2)
   rw [my_int_add_zero, my_int_add_zero]
 
-private theorem cInt_neg_add (x y : CInt) :
+theorem cInt_neg_add (x y : CInt) :
     cIntNeg (cIntAdd x y) = cIntAdd (cIntNeg x) (cIntNeg y) := by
   unfold cIntNeg cIntAdd; rw [my_int_neg_add, my_int_neg_add]
 
-private theorem cInt_swap4 (u v w t : CInt) :
+theorem cInt_swap4 (u v w t : CInt) :
     cIntAdd (cIntAdd u v) (cIntAdd w t) = cIntAdd (cIntAdd u w) (cIntAdd v t) := by
   rw [cInt_add_assoc u v (cIntAdd w t), ← cInt_add_assoc v w t,
       cInt_add_comm v w, cInt_add_assoc w v t, ← cInt_add_assoc u w (cIntAdd v t)]
 
-private theorem cInt_rearrange6 (X Y Z W U V : CInt) :
+theorem cInt_rearrange6 (X Y Z W U V : CInt) :
     cIntAdd (cIntAdd (cIntAdd X Y) Z) (cIntAdd (cIntAdd W U) V) =
       cIntAdd (cIntAdd X (cIntAdd W Y)) (cIntAdd (cIntAdd U Z) V) := by
   rw [cInt_add_assoc (cIntAdd X Y) Z (cIntAdd (cIntAdd W U) V),
@@ -1485,18 +1485,18 @@ private theorem cInt_rearrange6 (X Y Z W U V : CInt) :
       ← cInt_add_assoc X (cIntAdd W Y) (cIntAdd U Z),
       cInt_add_assoc (cIntAdd X (cIntAdd W Y)) (cIntAdd U Z) V]
 
-private theorem cInt_mul_comm (x y : CInt) : cIntMul x y = cIntMul y x := by
+theorem cInt_mul_comm (x y : CInt) : cIntMul x y = cIntMul y x := by
   unfold cIntMul
   rw [my_int_mul_comm x.1 y.1, my_int_mul_comm x.2 y.2,
       my_int_mul_comm x.1 y.2, my_int_mul_comm x.2 y.1,
       my_int_add_comm (y.2 * x.1) (y.1 * x.2)]
 
-private theorem my_int_swap4 (u v w t : Int) :
+theorem my_int_swap4 (u v w t : Int) :
     (u + v) + (w + t) = (u + w) + (v + t) := by
   rw [my_int_add_assoc u v (w + t), ← my_int_add_assoc v w t,
       my_int_add_comm v w, my_int_add_assoc w v t, ← my_int_add_assoc u w (v + t)]
 
-private theorem cInt_mul_add (x y z : CInt) :
+theorem cInt_mul_add (x y z : CInt) :
     cIntMul x (cIntAdd y z) = cIntAdd (cIntMul x y) (cIntMul x z) := by
   unfold cIntMul cIntAdd
   rw [my_int_mul_add, my_int_mul_add, my_int_mul_add, my_int_mul_add,
@@ -1505,11 +1505,11 @@ private theorem cInt_mul_add (x y z : CInt) :
       my_int_swap4 (x.1 * y.1) (x.1 * z.1) (-(x.2 * y.2)) (-(x.2 * z.2)),
       my_int_swap4 (x.1 * y.2) (x.1 * z.2) (x.2 * y.1) (x.2 * z.1)]
 
-private theorem cInt_add_mul (x y z : CInt) :
+theorem cInt_add_mul (x y z : CInt) :
     cIntMul (cIntAdd x y) z = cIntAdd (cIntMul x z) (cIntMul y z) := by
   rw [cInt_mul_comm (cIntAdd x y) z, cInt_mul_add, cInt_mul_comm z x, cInt_mul_comm z y]
 
-private theorem cInt_neg_mul (x y : CInt) :
+theorem cInt_neg_mul (x y : CInt) :
     cIntMul (cIntNeg x) y = cIntNeg (cIntMul x y) := by
   unfold cIntMul cIntNeg
   rw [my_int_neg_mul, my_int_neg_mul, my_int_neg_mul, my_int_neg_mul,
@@ -1517,45 +1517,45 @@ private theorem cInt_neg_mul (x y : CInt) :
       my_int_sub_eq_add_neg (x.1 * y.1), my_int_neg_add,
       my_int_neg_add (x.1 * y.2) (x.2 * y.1)]
 
-private theorem cInt_mul_neg (x y : CInt) :
+theorem cInt_mul_neg (x y : CInt) :
     cIntMul x (cIntNeg y) = cIntNeg (cIntMul x y) := by
   rw [cInt_mul_comm, cInt_neg_mul, cInt_mul_comm]
 
-private theorem cIntScale_add (s : Int) (x y : CInt) :
+theorem cIntScale_add (s : Int) (x y : CInt) :
     cIntScale s (cIntAdd x y) = cIntAdd (cIntScale s x) (cIntScale s y) := by
   unfold cIntScale cIntAdd; rw [my_int_mul_add, my_int_mul_add]
 
-private theorem cIntScale_neg (s : Int) (x : CInt) :
+theorem cIntScale_neg (s : Int) (x : CInt) :
     cIntNeg (cIntScale s x) = cIntScale s (cIntNeg x) := by
   unfold cIntNeg cIntScale; rw [my_int_mul_neg, my_int_mul_neg]
 
-private theorem cIntScale_scale (s t : Int) (x : CInt) :
+theorem cIntScale_scale (s t : Int) (x : CInt) :
     cIntScale s (cIntScale t x) = cIntScale (s * t) x := by
   unfold cIntScale; rw [my_int_mul_assoc, my_int_mul_assoc]
 
-private theorem cIntScale_mul_left (s : Int) (x y : CInt) :
+theorem cIntScale_mul_left (s : Int) (x y : CInt) :
     cIntMul (cIntScale s x) y = cIntScale s (cIntMul x y) := by
   unfold cIntMul cIntScale
   rw [my_int_mul_assoc, my_int_mul_assoc, my_int_mul_assoc, my_int_mul_assoc,
       my_int_sub_eq_add_neg, my_int_sub_eq_add_neg (x.1 * y.1),
       my_int_mul_add, my_int_mul_neg, my_int_mul_add]
 
-private theorem cIntScale_mul_right (s : Int) (x y : CInt) :
+theorem cIntScale_mul_right (s : Int) (x y : CInt) :
     cIntMul x (cIntScale s y) = cIntScale s (cIntMul x y) := by
   rw [cInt_mul_comm, cIntScale_mul_left, cInt_mul_comm]
 
-private theorem cIntMul_scalar (a : Int) (x : CInt) :
+theorem cIntMul_scalar (a : Int) (x : CInt) :
     cIntMul (a, 0) x = cIntScale a x := by
   unfold cIntMul cIntScale
   rw [my_int_zero_mul, my_int_zero_mul]
   change (a * x.1 + 0, a * x.2 + 0) = (a * x.1, a * x.2)
   rw [my_int_add_zero, my_int_add_zero]
 
-private theorem cIntMul_scalar_right (a : Int) (x : CInt) :
+theorem cIntMul_scalar_right (a : Int) (x : CInt) :
     cIntMul x (a, 0) = cIntScale a x := by
   rw [cInt_mul_comm, cIntMul_scalar]
 
-private theorem cIntScale_zero_vec (s : Int) : cIntScale s (0, 0) = (0, 0) := by
+theorem cIntScale_zero_vec (s : Int) : cIntScale s (0, 0) = (0, 0) := by
   unfold cIntScale; rw [my_int_mul_zero]
 
 def evalHom4 (a t : Int) (h : CInt × CInt × CInt × CInt) : CInt :=
@@ -1626,7 +1626,7 @@ private theorem det2_row2_hom (a t : Int) (l10 l11 l20 l21 : CInt) :
       cInt_add_comm (cIntScale (t * t) (cIntMul l10 l21)) (cIntNeg (cIntScale (a * t) l20)),
       cInt_add_assoc, cIntScale_neg (t * t), ← cIntScale_add, ← cInt_sub_eq]
 
-private theorem cInt_det3_shift (a t : Int) (L : Nat → Nat → CInt) :
+theorem cInt_det3_shift (a t : Int) (L : Nat → Nat → CInt) :
     det3CInt (fun i j => cond (Nat.beq i j) (cIntAdd (a, 0) (cIntScale t (L i j)))
                                             (cIntScale t (L i j))) =
       evalHom4 a t
@@ -1720,13 +1720,13 @@ private theorem cInt_det3_shift (a t : Int) (L : Nat → Nat → CInt) :
     rfl
   rw [hs0, hs1, hs2]
 
-private theorem eval_det2Poly (a b c d : CPoly) (η : Int) :
+theorem eval_det2Poly (a b c d : CPoly) (η : Int) :
     evalCPoly (det2Poly a b c d) η =
       det2CInt (evalCPoly a η) (evalCPoly b η) (evalCPoly c η) (evalCPoly d η) := by
   unfold det2Poly det2CInt
   rw [eval_cPolySub, eval_cPolyMul, eval_cPolyMul]
 
-private theorem eval_det3Poly (m : Nat → Nat → CPoly) (η : Int) :
+theorem eval_det3Poly (m : Nat → Nat → CPoly) (η : Int) :
     evalCPoly (det3Poly m) η = det3CInt (fun i j => evalCPoly (m i j) η) := by
   unfold det3Poly det3CInt
   rw [eval_cPolyAdd, eval_cPolySub, eval_cPolyMul, eval_cPolyMul, eval_cPolyMul,
