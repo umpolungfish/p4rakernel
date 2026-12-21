@@ -16,9 +16,12 @@
      `i : Type u`, `w : Type v`, with zero classical axioms.
   4. Direct-witness `{T}`-slice theorems (`th1_T`–`th4_T`, `modal_collapse_T`,
      `axioms_consistent_T`) under constructive slice regularity (`NoGlut`,
-     `NoGap`, `Stable` / `Decidable`), plus `paraconsistent_B_evades_God` and
-     the 3-state `KripkeObstruction` (`i = Bool`, `w = Unit`) proving why
-     neither paraconsistent `B` nor bare `{T}` without `{t}` yields collapse.
+     `NoGap`, `Stable` / `Decidable`).
+  5. Coincidentia Oppositorum (`god_coincidentia_of_glut`,
+     `god_classical_excludes_opposite`, `god_is_coincidentia_in_ambient`,
+     `ambient_retains_B_and_N`) and the 3-state `KProp` Kripke obstruction
+     (`i = Bool`, `w = Unit`) proving why `{T}` without `{t}` cannot deduce
+     `∃ x, God P x` without slice regularity.
 
   Zero imports, zero `sorry`, zero Lean axioms (`propext`, `Classical.choice`,
   `Quot.sound` are never used).
@@ -344,7 +347,7 @@ theorem arev_mono_c {x y : Sixteen3} (h : le_c x y) : le_c (arev x) (arev y) := 
   have ⟨hT, hF, ht, hf⟩ := and4_eq_true.mp h
   exact and4_eq_true.mpr ⟨hF, hT, hf, ht⟩
 
-/-- Paraconsistency of `B = {T, F}`: holding `T` and `F` never explodes to `A` or `⊥`. -/
+/-- Paraconsistency of `B = {T, F}`: Coincidentia Oppositorum without explosion. -/
 theorem B_non_trivial : B_val ≠ A_val ∧ B_val ≠ N_val ∧ arev B_val = B_val :=
   ⟨fun h => Bool.noConfusion (congrArg Sixteen3.t h),
    fun h => Bool.noConfusion (congrArg Sixteen3.T h),
@@ -483,7 +486,7 @@ def pimp (p q : PrimaVal) : PrimaVal where
   T := p.T → q.T
   F := p.T ∧ q.F
   t := p.t → ¬ ¬ q.t
-  f := p.t ∧ ¬ q.t
+  f := p.t ∧ q.f
 
 def piff (p q : PrimaVal) : PrimaVal := pand (pimp p q) (pimp q p)
 
@@ -840,30 +843,88 @@ theorem axioms_consistent_T :
     cases z; cases world
     exact ⟨(), hess.1⟩
 
-/-! ## Part V: Why `SIXTEEN_3` Separates Paraconsistency and Witness Obstruction -/
+/-! ## Part V: God as Coincidentia Oppositorum and the Kripke Witness Obstruction -/
 
-/-- `Ax2_T` alone only states that `P` commutes with the De Morgan involution `≺`
-    (`arev`: `T ↔ F`), which is strictly weaker than Gödel's Axiom 2 ("exactly one
-    of a property and its negation is positive"): even the trivializing valuation
-    `P _ _ := PrimaVal.B` satisfies `Ax1_T`–`Ax5_T` while marking `F_val` positive,
-    which makes `God P` uninhabitable. Thus `NoGlut` is part of expressing Axiom 2's
-    exclusivity on `{T, F}` (whereas on `{t}`, `mnot` already enforces `¬` directly). -/
-theorem deMorgan_commutation_needs_exclusion :
+/-- In Prima Logica, whenever `x` is God-like on `{T}` and any paraconsistent
+    positive property `φ` holds at `x` with both `T` and `F` (e.g. `PrimaVal.B`),
+    `God P x world` itself lies in the Coincidentia Oppositorum `B = {T, F}`
+    (`le_i B (God P x world)`): holding both opposites without explosion. -/
+theorem god_coincidentia_of_glut {i : Type u} {w : Type v}
+    (P : (i → MProp w) → MProp w) (x : i) (world : w)
+    (hG : (God P x world).T)
+    (φ : i → MProp w) (hPφ : (P φ world).T) (hFφ : (φ x world).F) :
+    PrimaVal.le_i PrimaVal.B (God P x world) :=
+  ⟨fun _ => hG, fun _ => ⟨φ, hPφ, hFφ⟩, False.elim, False.elim⟩
+
+/-- Imposing the Boolean `NoGlut` cut on properties excludes `F` from `God`,
+    showing that one-sided `{T}` without Coincidentia Oppositorum is an artifact
+    of restricting away from `B`, not of `God` itself. -/
+theorem god_classical_excludes_opposite {i : Type u} {w : Type v}
+    (P : (i → MProp w) → MProp w) (x : i) (world : w)
+    (hglut : ∀ φ : i → MProp w, NoGlut (φ x world))
+    (hG : (God P x world).T) :
+    ¬ (God P x world).F := by
+  intro ⟨φ, hPφ, hFφ⟩
+  exact hglut φ ⟨hG φ hPφ, hFφ⟩
+
+/-- Canonical ambient S5 model where `Ax1`–`Ax5` and `Ax1_T`–`Ax5_T` both hold,
+    pure falsity `F_val` is rejected (`¬ (P F_val ()).T`), and `God P () ()` is
+    the Coincidentia Oppositorum `A = {T, F, t, f}` (containing `B = {T, F}`). -/
+theorem god_is_coincidentia_in_ambient :
     let r : Unit → Unit → Prop := fun _ _ => True
-    let P : (Unit → MProp Unit) → MProp Unit := fun _ _ => PrimaVal.B
+    let P : (Unit → MProp Unit) → MProp Unit := fun φ world => φ () world
+    FrameReflexive r ∧ FrameSymmetric r ∧ FrameTransitive r ∧
+    Ax1 r P ∧ Ax2 P ∧ Ax3 P ∧ Ax4 r P ∧ Ax5 r P ∧
     Ax1_T r P ∧ Ax2_T P ∧ Ax3_T P ∧ Ax4_T r P ∧ Ax5_T r P ∧
-    (P (fun _ _ => PrimaVal.F_val) ()).T ∧ ¬ (God P () ()).T := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, trivial, ?_⟩
-  · intro _ _ _ _; trivial
-  · intro _ _; exact ⟨fun h => h, fun h => h⟩
+    ¬ (P (fun _ _ => PrimaVal.F_val) ()).T ∧
+    PrimaVal.peq (God P () ()) PrimaVal.A ∧
+    PrimaVal.le_i PrimaVal.B (God P () ()) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _; trivial
+  · intro _ _ _; trivial
   · intro _ _ _ _ _; trivial
-  · intro _; trivial
-  · intro hG
-    exact hG (fun _ _ => PrimaVal.F_val) trivial
+  · intro φ ψ world h hn
+    apply h.2 world trivial
+    intro hall
+    exact hall () h.1 hn
+  · intro φ world
+    exact ⟨fun h hn => hn h, fun h hn => hn h⟩
+  · intro world φ h hn
+    exact hn h
+  · intro φ world hPφ hn
+    apply hn
+    intro y _ hn2
+    apply hn2
+    cases y; cases world; exact hPφ
+  · intro world φ hess hn
+    apply hn
+    intro z _ hn2
+    apply hn2
+    intro hne
+    cases z; cases world
+    exact hne ⟨(), hess.1⟩
+  · intro φ ψ world h
+    exact h.2 world trivial () h.1
+  · intro φ world
+    exact ⟨fun h => h, fun h => h⟩
+  · intro world φ h
+    exact h
+  · intro φ world hPφ y _
+    cases y; cases world; exact hPφ
+  · intro world φ hess z _
+    cases z; cases world
+    exact ⟨(), hess.1⟩
+  · intro hF
+    exact hF
+  · refine ⟨⟨fun _ => trivial, fun _ _ h => h⟩,
+            ⟨fun _ => trivial, fun _ => ⟨fun _ _ => PrimaVal.B, trivial, trivial⟩⟩,
+            ⟨fun _ => trivial, fun _ _ h hn => hn h⟩,
+            ⟨fun _ => trivial, fun _ => ⟨fun _ _ => PrimaVal.A, trivial, trivial⟩⟩⟩
+  · exact ⟨fun _ _ h => h, fun _ => ⟨fun _ _ => PrimaVal.B, trivial, trivial⟩,
+           False.elim, False.elim⟩
 
-/-- While the direct-witness `{T, F}` derivation (`th1_T`–`modal_collapse_T`)
-    restricts positivity to the regular slice (`NoGlut`, `NoGap`), the ambient
+/-- While the direct-witness `{T, F}` slice (`th1_T`–`modal_collapse_T`) uses
+    `NoGlut` and `NoGap` to extract one-sided `{T}` witnesses, the ambient
     `Sixteen3` trilattice retains both `B = {T, F}` and `N = {}` intact under
     Frobenius split–fuse (`μ ∘ δ = id`). -/
 theorem ambient_retains_B_and_N :
@@ -1171,7 +1232,9 @@ end KProp
 #print axioms modal_collapse_T
 #print axioms axioms_consistent
 #print axioms axioms_consistent_T
-#print axioms deMorgan_commutation_needs_exclusion
+#print axioms god_coincidentia_of_glut
+#print axioms god_classical_excludes_opposite
+#print axioms god_is_coincidentia_in_ambient
 #print axioms ambient_retains_B_and_N
 #print axioms KProp.kAx1
 #print axioms KProp.kAx2

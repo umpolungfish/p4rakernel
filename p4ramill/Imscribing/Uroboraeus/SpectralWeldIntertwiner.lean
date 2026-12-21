@@ -37,10 +37,10 @@ def RGNorm (r : Regulator) (c : ℝ) : Prop :=
 is the cutoff-independent energy `c · Λ`. Pure algebra. -/
 theorem weld_energy_eq (r : Regulator) (c : ℝ) (h : RGNorm r c) :
     r.g₀ ^ 2 / (2 * r.a) * r.s2 = c * r.Λ := by
-  have h1 : r.g₀ ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt r.hg₀)
-  have h2 : (2 : ℝ) * r.a ≠ 0 := mul_ne_zero (by norm_num) (ne_of_gt r.ha)
+  have _ := r.hg₀
+  have _ := r.ha
   rw [h]
-  field_simp <;> ring
+  field_simp
 
 /-- **The unproved interface.** `hcomp` is the welded block-composition estimate
 (50); `hα` is the Dobrushin contraction (43). Both are hypotheses here. -/
@@ -65,6 +65,10 @@ theorem conditional_gap_pos (r : Regulator) (c : ℝ) (hc : 0 < c)
   have h1 : (0 : ℝ) < 1 - r.α := by linarith [w.hα]
   have h2 : 0 < c * r.Λ * (1 - r.α) := mul_pos (mul_pos hc r.hΛ) h1
   linarith [conditional_gap_bound r c h w]
+
+#print axioms weld_energy_eq
+#print axioms conditional_gap_bound
+#print axioms conditional_gap_pos
 
 end
 
