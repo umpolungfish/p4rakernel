@@ -44,6 +44,8 @@ globs = [
   "Imscribing.RadionStabilization18D",
   "Imscribing.BridgeArithmetic",
   "Imscribing.BridgeUniversal",
+  "Imscribing.SpectralGeometry7D",
+  "Imscribing.BridgeReal",
   "Imscribing.PlasmaInclosure",
   "Imscribing.PlasmaShtukaBridge",
   "Imscribing.PlasmaCarrierEquiv",
@@ -1326,6 +1328,8 @@ globs = [
   "Imscribing.Erdos3",
   "Imscribing.Erdos3Bridge",
   "Imscribing.Primitives.CLUCircumPunctum",
+  "Imscribing.Uroboraeus.SpectralWeldIntertwiner",
+  "Imscribing.YangMills.WeldSpectralBlock",
 
   "Imscribing.UroboraeusFyzziksDecomp",
   "Imscribing.UroboraeusFyzziksDecomp.+",
