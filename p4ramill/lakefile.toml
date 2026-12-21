@@ -43,6 +43,7 @@ globs = [
   "Imscribing.EtaSpectralWeld",
   "Imscribing.RadionStabilization18D",
   "Imscribing.BridgeArithmetic",
+  "Imscribing.BridgeUniversal",
   "Imscribing.PlasmaInclosure",
   "Imscribing.PlasmaShtukaBridge",
   "Imscribing.PlasmaCarrierEquiv",
