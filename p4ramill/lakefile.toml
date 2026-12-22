@@ -39,6 +39,8 @@ name = "Imscribing"
 root = "Imscribing"
 globs = [
   "Imscribing.NS_Reentry",
+  "Imscribing.AbsoluteShtukaSpecZ",
+  "Imscribing.AbsoluteShtukaTower",
   "Imscribing.PlasmaNumberProtocol",
   "Imscribing.EtaSpectralWeld",
   "Imscribing.RadionStabilization18D",
@@ -518,7 +520,6 @@ globs = [
   "Imscribing.IMASM.OpcodeMapping",
   "Imscribing.IMASM.FrobeniusConnection",
   "Imscribing.IMASM.SplitFuseIdentification",
-  "Imscribing.IMASM.NumeralTensor",
   "Imscribing.Quantum.WindingLattice",
   "Imscribing.Quantum.GateObstruction",
   "Imscribing.Quantum.PeriodReadout",

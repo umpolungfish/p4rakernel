@@ -331,6 +331,59 @@ theorem mobiusCoreHolonomy_z2 (v : TangentVector) :
 #print axioms mobiusDeckDifferential_nontrivial
 #print axioms mobiusCoreHolonomy_z2
 
+/-! ## 5b. The abstract holonomy framework
+
+The interface the paraconsistent witness (`Paraconsistent.DialetheicWitness`)
+decomposes into `Verdict.held`'s two fields: a connection that is flat on a
+neighborhood of every point, and a loop whose holonomy fixes no point. The
+two facts sound like they should conflict; the framework holds them together,
+and the Möbius band above is the concrete instance (identity covering
+transport on its frame, order-two deck differential with no fixed vector).
+This section is elementary `Type`/`Prop` machinery: no Mathlib, no axioms.
+-/
+
+/-- A neighborhood of `M`: a predicate on points. `N x` reads "x lies in
+    the neighborhood `N`". -/
+def Neighborhood (M : Type) : Type := M → Prop
+
+/-- A loop at `p` in `M`: carried by its support (the points it visits)
+    together with the fact that it returns to its basepoint. -/
+structure Loop (M : Type) (p : M) where
+  support : M → Prop
+  base_closed : support p
+
+/-- A connection on `M`: a holonomy assignment, to every loop, of a
+    transformation of the base space, together with the predicate saying
+    on which neighborhoods the connection is flat. -/
+structure Connection (M : Type) where
+  hol : ∀ p : M, Loop M p → M → M
+  flat : Neighborhood M → Prop
+
+/-- `conn` is locally flat on `N`. -/
+def IsLocallyFlat {M : Type} (conn : Connection M) (N : Neighborhood M) : Prop :=
+  conn.flat N
+
+/-- The holonomy of `conn` around the loop `L` based at `p`: the
+    point-transformation the connection assigns to the loop. -/
+def Holonomy {M : Type} (conn : Connection M) {p : M} (L : Loop M p) : M → M :=
+  conn.hol p L
+
+/-- Local flatness everywhere coexists with non-trivial loop holonomy.
+    The two hypotheses are independently real facts about the same
+    connection; the theorem is their conjunction, which is exactly the
+    pair `Verdict.held` decomposes. The Möbius instance above realizes
+    both at once: the covering transport is the identity on its frame
+    (flat), and the deck differential fixes no tangent vector
+    (non-trivial holonomy). Neither fact explodes the other. -/
+theorem local_flatness_permits_global_holonomy {M : Type} (conn : Connection M)
+    (locally_flat_everywhere : ∀ x : M, ∃ N : Neighborhood M, N x ∧ IsLocallyFlat conn N)
+    {p : M} (L : Loop M p) (h_non_trivial : ∀ v, Holonomy conn L v ≠ v) :
+    (∀ x : M, ∃ N : Neighborhood M, N x ∧ IsLocallyFlat conn N) ∧
+    (∀ v, Holonomy conn L v ≠ v) :=
+  ⟨locally_flat_everywhere, h_non_trivial⟩
+
+#print axioms local_flatness_permits_global_holonomy
+
 /-! ## 6. Axiom audit targets
 
 These commands deliberately expose the dependencies inherited from Mathlib's

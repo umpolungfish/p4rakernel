@@ -117,8 +117,8 @@ def engagr (x : Reg16_3) : Reg16_3 := mk x.bigT x.bigF true true
     Imscribing/Paraconsistent/DialetheicWitness.lean) is built from --
     two independently real facts about the same value, not one
     proposition and its negation. -/
-theorem engagr_holds_both : ∀ x : Reg16_3, (engagr x).smallT = true ∧ (engagr x).smallF = true := by
-  decide
+theorem engagr_holds_both : ∀ x : Reg16_3, (engagr x).smallT = true ∧ (engagr x).smallF = true :=
+  fun x => ⟨rfl, rfl⟩
 
 -- ═══════════════════════════════════════════════════════════════════
 -- §4  THE INFORMATION ORDER ≤_i
