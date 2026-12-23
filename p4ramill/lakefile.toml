@@ -41,6 +41,7 @@ globs = [
   "Imscribing.CodexFibonacci",
   "Imscribing.NS_Reentry",
   "Imscribing.YM_Stage1",
+  "Imscribing.HodgeCircle",
   "Imscribing.AbsoluteShtukaSpecZ",
   "Imscribing.AbsoluteShtukaTower",
   "Imscribing.PlasmaNumberProtocol",

@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Mathlib.NumberTheory.PythagoreanTriples
 
 set_option maxHeartbeats 1000000
 
@@ -3068,6 +3069,1287 @@ theorem noCoreSplit_of_no_primitive_perfectCuboid
 #print axioms perfectCuboid_primitive_diagonal_odd
 #print axioms coreSplit_primitive_perfectCuboid
 #print axioms coreSplit_parity_trace
+
+/-! ## The Fermat engine: no right triangle has square area.
+
+Transplanted from the session engine; every theorem below is kernel-discharged,
+`#print axioms` census at the end of the file. -/
+namespace FermatEngine
+
+theorem dvd_mul_of_dvd_left' {a k m : ℕ} (h : a ∣ k) : a ∣ k * m := by
+  obtain ⟨c, hc⟩ := (dvd_def).mp h
+  exact ⟨c * m, by rw [hc]; ring⟩
+
+theorem sq_dvd_sq {k e : ℕ} (h : k * k ∣ e * e) : k ∣ e :=
+  (Nat.pow_dvd_pow_iff (by decide : (2:ℕ) ≠ 0)).mp (by simpa [pow_two] using h)
+
+theorem sq_split (x : ℕ) : ∀ y z, Nat.gcd x y = 1 → x * y = z * z →
+    ∃ u v, x = u * u ∧ y = v * v := by
+  let P : ℕ → Prop := fun x => ∀ y z, Nat.gcd x y = 1 → x * y = z * z →
+    ∃ u v, x = u * u ∧ y = v * v
+  show P x
+  induction x using Nat.strong_induction_on with
+  | _ x ih =>
+  intro y z hxy hsq
+  rcases Nat.eq_zero_or_pos x with hx0 | hxpos
+  · subst hx0
+    rw [Nat.gcd_zero_left] at hxy
+    subst hxy
+    have hz : z = 0 := by
+      have h0 : z * z = 0 := by omega
+      exact (Nat.mul_eq_zero.mp h0).elim id id
+    subst hz
+    exact ⟨0, 1, rfl, rfl⟩
+  · rcases Nat.lt_or_ge x 2 with hx1 | hx2
+    · have hx : x = 1 := by omega
+      subst hx
+      exact ⟨1, z, rfl, by omega⟩
+    · have hne1 : x ≠ 1 := by omega
+      have hqp : Nat.Prime (Nat.minFac x) := Nat.minFac_prime hne1
+      have hq2 : 2 ≤ Nat.minFac x := hqp.two_le
+      have hmdvd : Nat.minFac x ∣ x := Nat.minFac_dvd x
+      obtain ⟨x₁, hq⟩ := (dvd_def).mp hmdvd
+      have hd1 : Nat.minFac x ∣ x * y := dvd_mul_of_dvd_left' hmdvd
+      have hqzz : Nat.minFac x ∣ z * z := by rw [← hsq]; exact hd1
+      obtain ⟨z₁, hz₁⟩ := (dvd_def).mp ((Nat.Prime.dvd_mul hqp).mp hqzz |>.elim id id)
+      have hq0 : Nat.minFac x ≠ 0 := Nat.Prime.ne_zero hqp
+      have key1 : x₁ * y = Nat.minFac x * (z₁ * z₁) :=
+        mul_left_cancel₀ hq0 (by
+          calc Nat.minFac x * (x₁ * y) = (Nat.minFac x * x₁) * y := (mul_assoc _ _ _).symm
+          _ = (Nat.minFac x * z₁) * (Nat.minFac x * z₁) := by rw [← hz₁, ← hsq, ← hq]
+          _ = Nat.minFac x * (Nat.minFac x * (z₁ * z₁)) := by ring)
+      have hqy : Nat.gcd (Nat.minFac x) y = 1 := by
+        have hqy1 : Nat.gcd (Nat.minFac x) y ∣ Nat.minFac x := Nat.gcd_dvd_left _ _
+        have hqy2 : Nat.gcd (Nat.minFac x) y ∣ x := hqy1.trans hmdvd
+        have hqy3 : Nat.gcd (Nat.minFac x) y ∣ Nat.gcd x y :=
+          Nat.dvd_gcd hqy2 (Nat.gcd_dvd_right _ _)
+        rw [hxy] at hqy3
+        exact Nat.dvd_one.mp hqy3
+      have hqx₁ : Nat.minFac x ∣ x₁ := by
+        rcases (Nat.Prime.dvd_mul hqp).mp (⟨z₁ * z₁, key1⟩ : Nat.minFac x ∣ x₁ * y) with h | h
+        · exact h
+        · exfalso
+          have h2' : Nat.minFac x ∣ Nat.gcd (Nat.minFac x) y :=
+            Nat.dvd_gcd (Nat.dvd_refl (Nat.minFac x)) h
+          rw [hqy] at h2'
+          have h3' := Nat.dvd_one.mp h2'
+          omega
+      obtain ⟨x₂, hx₂⟩ := (dvd_def).mp hqx₁
+      have key2 : x₂ * y = z₁ * z₁ :=
+        mul_left_cancel₀ hq0 (by
+          calc Nat.minFac x * (x₂ * y) = (Nat.minFac x * x₂) * y := (mul_assoc _ _ _).symm
+          _ = x₁ * y := by rw [← hx₂]
+          _ = Nat.minFac x * (z₁ * z₁) := key1)
+      have hgx₂ : Nat.gcd x₂ y = 1 := by
+        have hx₂d : x₂ ∣ x := ⟨Nat.minFac x * Nat.minFac x, by
+          calc x = Nat.minFac x * x₁ := hq
+          _ = Nat.minFac x * (Nat.minFac x * x₂) := by rw [hx₂]
+          _ = x₂ * (Nat.minFac x * Nat.minFac x) := by ring⟩
+        have hd4 : Nat.gcd x₂ y ∣ Nat.gcd x y :=
+          Nat.dvd_gcd ((Nat.gcd_dvd_left x₂ y).trans hx₂d) (Nat.gcd_dvd_right x₂ y)
+        rw [hxy] at hd4
+        exact Nat.dvd_one.mp hd4
+      have hx₂pos : 0 < x₂ := by
+        rcases Nat.eq_zero_or_pos x₂ with h0 | hpos
+        · exfalso
+          rw [hx₂, h0, Nat.mul_zero, Nat.mul_zero] at hq
+          omega
+        · exact hpos
+      have hqq : 4 ≤ Nat.minFac x * Nat.minFac x :=
+        calc 4 = 2 * 2 := rfl
+        _ ≤ 2 * Nat.minFac x := Nat.mul_le_mul_left _ hq2
+        _ ≤ Nat.minFac x * Nat.minFac x := Nat.mul_le_mul_right (Nat.minFac x) hq2
+      have hxlt : x₂ < x := by
+        have hprod : 4 * x₂ ≤ Nat.minFac x * Nat.minFac x * x₂ :=
+          Nat.mul_le_mul_right x₂ hqq
+        have hxeq : x = Nat.minFac x * Nat.minFac x * x₂ := by
+          calc x = Nat.minFac x * x₁ := hq
+          _ = Nat.minFac x * (Nat.minFac x * x₂) := by rw [hx₂]
+          _ = Nat.minFac x * Nat.minFac x * x₂ := by ring
+        omega
+      obtain ⟨u₀, v, hu₀, hv⟩ := ih x₂ hxlt y _ hgx₂ key2
+      refine ⟨Nat.minFac x * u₀, v, ?_, hv⟩
+      calc x = Nat.minFac x * x₁ := hq
+      _ = Nat.minFac x * u₀ * (Nat.minFac x * u₀) := by rw [hx₂, hu₀]; ring
+
+theorem two_sq_split {a b s : ℕ} (hcop : Nat.gcd a b = 1) (h : a * b = 2 * s * s) :
+    (∃ α β, a = 2 * α * α ∧ b = β * β) ∨ (∃ α β, a = β * β ∧ b = 2 * α * α) := by
+  have h2ab : 2 ∣ a * b := ⟨s * s, h.trans (by ring)⟩
+  rcases (Nat.Prime.dvd_mul Nat.prime_two).mp h2ab with h2a | h2b
+  · left
+    obtain ⟨a₀, ha₀⟩ := (dvd_def).mp h2a
+    have hkey : a₀ * b = s * s :=
+      mul_left_cancel₀ (by decide : (2:ℕ) ≠ 0) (by
+        calc 2 * (a₀ * b) = (2 * a₀) * b := by ring
+        _ = a * b := by rw [ha₀]
+        _ = 2 * (s * s) := h.trans (by ring))
+    have hgc : Nat.gcd a₀ b = 1 := by
+      have hd3 : Nat.gcd a₀ b ∣ a := (Nat.gcd_dvd_left a₀ b).trans (⟨2, by rw [ha₀]; ring⟩)
+      have hd4 : Nat.gcd a₀ b ∣ Nat.gcd a b := Nat.dvd_gcd hd3 (Nat.gcd_dvd_right a₀ b)
+      rw [hcop] at hd4
+      exact Nat.dvd_one.mp hd4
+    obtain ⟨α, β, hα, hβ⟩ := sq_split a₀ b s hgc hkey
+    exact ⟨α, β, by rw [ha₀, hα]; ring, hβ⟩
+  · right
+    obtain ⟨b₀, hb₀⟩ := (dvd_def).mp h2b
+    have hkey : a * b₀ = s * s :=
+      mul_left_cancel₀ (by decide : (2:ℕ) ≠ 0) (by
+        calc 2 * (a * b₀) = a * (2 * b₀) := by ring
+        _ = a * b := by rw [hb₀]
+        _ = 2 * (s * s) := h.trans (by ring))
+    have hgc : Nat.gcd a b₀ = 1 := by
+      have hd3 : Nat.gcd a b₀ ∣ b := (Nat.gcd_dvd_right a b₀).trans (⟨2, by rw [hb₀]; ring⟩)
+      have hd4 : Nat.gcd a b₀ ∣ Nat.gcd a b := Nat.dvd_gcd (Nat.gcd_dvd_left a b₀) hd3
+      rw [hcop] at hd4
+      exact Nat.dvd_one.mp hd4
+    obtain ⟨α, β, hα, hβ⟩ := sq_split a b₀ s hgc hkey
+    exact ⟨β, α, hα, by rw [hb₀, hβ]; ring⟩
+
+theorem coprime_mul_right {a b c : ℕ} (h1 : Nat.gcd a b = 1) (h2 : Nat.gcd a c = 1) :
+    Nat.gcd a (b * c) = 1 := Nat.Coprime.mul_right h1 h2
+
+theorem three_split {M N T f : ℕ} (hMN : Nat.gcd M N = 1) (hMT : Nat.gcd M T = 1)
+    (hNT : Nat.gcd N T = 1) (h : M * (N * T) = f * f) :
+    ∃ p q t, M = p * p ∧ N = q * q ∧ T = t * t := by
+  obtain ⟨p, w, hM, hw⟩ := sq_split M (N * T) f (coprime_mul_right hMN hMT) h
+  obtain ⟨q, t, hN, hT⟩ := sq_split N T w hNT hw
+  exact ⟨p, q, t, hM, hN, hT⟩
+
+theorem coprime_sq_sub_left {M N : ℕ} (hMN : Nat.gcd M N = 1) (hge : N ≤ M)
+    (hM : 0 < M) : Nat.gcd M (M * M - N * N) = 1 := by
+  by_contra hne
+  have hge2 : N * N ≤ M * M :=
+    (Nat.mul_le_mul hge (Nat.le_refl N)).trans (Nat.mul_le_mul (Nat.le_refl M) hge)
+  have hgx : Nat.gcd M (M * M - N * N) ∣ M := Nat.gcd_dvd_left _ _
+  have hg0 : Nat.gcd M (M * M - N * N) ≠ 0 := by
+    intro h
+    rw [h] at hgx
+    exact absurd (Nat.eq_zero_of_zero_dvd hgx) (by omega)
+  have hd1 : 1 < Nat.gcd M (M * M - N * N) := by omega
+  have hdvdMM : Nat.gcd M (M * M - N * N) ∣ M * M := dvd_mul_of_dvd_left' hgx
+  have hT : (M * M - N * N) + N * N = M * M :=
+    (add_comm (N * N) (M * M - N * N)).symm.trans (Nat.add_sub_cancel' hge2)
+  have h2 : Nat.gcd M (M * M - N * N) ∣ M * M - (M * M - N * N) :=
+    Nat.dvd_sub hdvdMM (Nat.gcd_dvd_right _ _)
+  have h3 : M * M - (M * M - N * N) = N * N := by omega
+  have hNN : Nat.gcd M (M * M - N * N) ∣ N * N := by
+    have h4 := h2
+    rw [h3] at h4
+    exact h4
+  have hminfac : Nat.minFac (Nat.gcd M (M * M - N * N)) ∣ Nat.gcd M (M * M - N * N) :=
+    Nat.minFac_dvd _
+  have hqp : Nat.Prime (Nat.minFac (Nat.gcd M (M * M - N * N))) :=
+    Nat.minFac_prime (by omega)
+  have hqM : Nat.minFac (Nat.gcd M (M * M - N * N)) ∣ M := hminfac.trans hgx
+  have hqN : Nat.minFac (Nat.gcd M (M * M - N * N)) ∣ N :=
+    ((Nat.Prime.dvd_mul hqp).mp (hminfac.trans hNN)).elim id id
+  have hdvdMN : Nat.minFac (Nat.gcd M (M * M - N * N)) ∣ Nat.gcd M N := Nat.dvd_gcd hqM hqN
+  rw [hMN] at hdvdMN
+  have h5 := Nat.dvd_one.mp hdvdMN
+  have h2' : 2 ≤ Nat.minFac (Nat.gcd M (M * M - N * N)) := hqp.two_le
+  omega
+
+theorem coprime_sq_sub_right {M N : ℕ} (hMN : Nat.gcd M N = 1) (hge : N ≤ M)
+    (hN : 0 < N) : Nat.gcd N (M * M - N * N) = 1 := by
+  by_contra hne
+  have hge2 : N * N ≤ M * M :=
+    (Nat.mul_le_mul hge (Nat.le_refl N)).trans (Nat.mul_le_mul (Nat.le_refl M) hge)
+  have hgx : Nat.gcd N (M * M - N * N) ∣ N := Nat.gcd_dvd_left _ _
+  have hg0 : Nat.gcd N (M * M - N * N) ≠ 0 := by
+    intro h
+    rw [h] at hgx
+    exact absurd (Nat.eq_zero_of_zero_dvd hgx) (by omega)
+  have hd1 : 1 < Nat.gcd N (M * M - N * N) := by omega
+  have hdvdT : Nat.gcd N (M * M - N * N) ∣ M * M - N * N := Nat.gcd_dvd_right _ _
+  have hT : (M * M - N * N) + N * N = M * M :=
+    (add_comm (N * N) (M * M - N * N)).symm.trans (Nat.add_sub_cancel' hge2)
+  have hMM : Nat.gcd N (M * M - N * N) ∣ M * M := by
+    have hsum : Nat.gcd N (M * M - N * N) ∣ (M * M - N * N) + N * N :=
+      Nat.dvd_add hdvdT (dvd_mul_of_dvd_left' hgx)
+    rw [hT] at hsum
+    exact hsum
+  have h2 : Nat.gcd N (M * M - N * N) ∣ M * M - (M * M - N * N) :=
+    Nat.dvd_sub hMM hdvdT
+  have h3 : M * M - (M * M - N * N) = N * N := by omega
+  have hNN : Nat.gcd N (M * M - N * N) ∣ N * N := by
+    have h4 := h2
+    rw [h3] at h4
+    exact h4
+  have hminfac : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ Nat.gcd N (M * M - N * N) :=
+    Nat.minFac_dvd _
+  have hqp : Nat.Prime (Nat.minFac (Nat.gcd N (M * M - N * N))) :=
+    Nat.minFac_prime (by omega)
+  have hqN : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ N := hminfac.trans hgx
+  have hqT : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ M * M - N * N :=
+    hminfac.trans hdvdT
+  have hqMM : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ M * M := by
+    have hsum : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ (M * M - N * N) + N * N :=
+      Nat.dvd_add hqT (dvd_mul_of_dvd_left' hqN)
+    rw [hT] at hsum
+    exact hsum
+  have hqM : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ M :=
+    ((Nat.Prime.dvd_mul hqp).mp hqMM).elim id id
+  have hdvdMN : Nat.minFac (Nat.gcd N (M * M - N * N)) ∣ Nat.gcd M N := Nat.dvd_gcd hqM hqN
+  rw [hMN] at hdvdMN
+  have h5 := Nat.dvd_one.mp hdvdMN
+  have h2' : 2 ≤ Nat.minFac (Nat.gcd N (M * M - N * N)) := hqp.two_le
+  omega
+
+theorem abs_sq' (m : ℤ) : m * m = (m.natAbs : ℤ) * (m.natAbs : ℤ) := by
+  have h1 : m * m = |m| * |m| := by
+    by_cases h : 0 ≤ m
+    · rw [abs_of_nonneg h]
+    · rw [abs_of_neg (by omega : m < 0)]; ring
+  rw [h1, Int.abs_eq_natAbs]
+
+
+theorem pos_even_abs (w : ℕ) (hw : 0 < w) (k' m' n' : ℤ) (h : (w:ℤ) = 2 * k' * m' * n') :
+    (w:ℤ) = 2 * (k'.natAbs:ℤ) * (m'.natAbs:ℤ) * (n'.natAbs:ℤ) := by
+  have hw2 : (w:ℤ) = |(w:ℤ)| := (abs_of_nonneg (by omega : (0:ℤ) ≤ (w:ℤ))).symm
+  rw [hw2, h, abs_mul, abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℤ) < 2),
+    Int.abs_eq_natAbs, Int.abs_eq_natAbs, Int.abs_eq_natAbs]
+
+theorem pos_diff_abs (w : ℕ) (hw : 0 < w) (k' m' n' : ℤ)
+    (h : (w:ℤ) = k' * (m' * m' - n' * n')) :
+    (w:ℤ) = (k'.natAbs:ℤ) * ((m'.natAbs:ℤ) * (m'.natAbs:ℤ) - (n'.natAbs:ℤ) * (n'.natAbs:ℤ)) ∨
+    (w:ℤ) = (k'.natAbs:ℤ) * ((n'.natAbs:ℤ) * (n'.natAbs:ℤ) - (m'.natAbs:ℤ) * (m'.natAbs:ℤ)) := by
+  have hw2 : (w:ℤ) = |(w:ℤ)| := (abs_of_nonneg (by omega : (0:ℤ) ≤ (w:ℤ))).symm
+  have hAbsEq : |(w:ℤ)| = |k' * (m' * m' - n' * n')| := by rw [h]
+  have habsmul : |k' * (m' * m' - n' * n')| = |k'| * |m' * m' - n' * n'| := abs_mul _ _
+  have habseq : (m' * m') = ((m'.natAbs:ℤ) * (m'.natAbs:ℤ)) := abs_sq' m'
+  have hbseq : (n' * n') = ((n'.natAbs:ℤ) * (n'.natAbs:ℤ)) := abs_sq' n'
+  have hkabs : |k'| = ((k'.natAbs : ℤ)) := Int.abs_eq_natAbs k'
+  have hsubeq : |m' * m' - n' * n'|
+      = |(m'.natAbs:ℤ) * (m'.natAbs:ℤ) - (n'.natAbs:ℤ) * (n'.natAbs:ℤ)| := by
+    rw [habseq, hbseq]
+  rw [hw2, hAbsEq, habsmul, hkabs, hsubeq]
+  rcases Int.le_total ((m'.natAbs:ℤ) * (m'.natAbs:ℤ)) ((n'.natAbs:ℤ) * (n'.natAbs:ℤ)) with hle | hle
+  · right
+    have hdiff : (m'.natAbs:ℤ) * (m'.natAbs:ℤ) - (n'.natAbs:ℤ) * (n'.natAbs:ℤ) ≤ 0 := by linarith
+    rw [abs_of_nonpos hdiff]
+    ring
+  · left
+    have hdiff : (0:ℤ) ≤ (m'.natAbs:ℤ) * (m'.natAbs:ℤ) - (n'.natAbs:ℤ) * (n'.natAbs:ℤ) := by linarith
+    rw [abs_of_nonneg hdiff]
+
+
+theorem param_step (a b c : ℕ) (ha : 0 < a) (hb : 0 < b)
+    (hsum : (a:ℤ) ^ 2 + (b:ℤ) ^ 2 = (c:ℤ) ^ 2)
+    (k m n : ℤ) (hg : m.gcd n = 1)
+    (hdiff : (a:ℤ) = k * (m ^ 2 - n ^ 2))
+    (hevenf : (b:ℤ) = k * (2 * m * n)) :
+    ∃ K M N : ℕ, 0 < K ∧ N < M ∧
+      (a:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2) ∧
+      (b:ℤ) = 2 * (K:ℤ) * (M:ℤ) * (N:ℤ) ∧
+      (c:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2) ∧
+      (M:ℤ).gcd (N:ℤ) = 1 := by
+  have hbInt : (b:ℤ) = 2 * k * m * n := by rw [hevenf]; ring
+  have hdiff' : (a:ℤ) = k * ((m:ℤ) * (m:ℤ) - (n:ℤ) * (n:ℤ)) := by
+    rw [hdiff, pow_two, pow_two]
+  have hdiff'' : (a:ℤ) = k * ((m.natAbs:ℤ) * (m.natAbs:ℤ) - (n.natAbs:ℤ) * (n.natAbs:ℤ)) := by
+    rw [hdiff', abs_sq' m, abs_sq' n]
+  have hbK : (b:ℤ) = 2 * (k.natAbs:ℤ) * (m.natAbs:ℤ) * (n.natAbs:ℤ) :=
+    pos_even_abs b hb k m n hbInt
+  have finish : ∀ M N : ℕ,
+      (a:ℤ) = (k.natAbs:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2) →
+      (b:ℤ) = 2 * (k.natAbs:ℤ) * (M:ℤ) * (N:ℤ) →
+      (M:ℤ).gcd (N:ℤ) = 1 →
+      ∃ K M N : ℕ, 0 < K ∧ N < M ∧
+        (a:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2) ∧
+        (b:ℤ) = 2 * (K:ℤ) * (M:ℤ) * (N:ℤ) ∧
+        (c:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2) ∧
+        (M:ℤ).gcd (N:ℤ) = 1 := by
+    intro M N hA hbI hgc
+    rcases Nat.eq_zero_or_pos k.natAbs with hK0 | hKp
+    · rw [hK0] at hbI; simp at hbI; omega
+    rcases Nat.eq_zero_or_pos M with hM0 | hMp
+    · rw [hM0] at hbI; simp at hbI; omega
+    rcases Nat.eq_zero_or_pos N with hN0 | hNp
+    · rw [hN0] at hbI; simp at hbI; omega
+    have hKpos : (0:ℤ) < (k.natAbs:ℤ) := by exact_mod_cast hKp
+    have hlt : N < M := by
+      by_contra hle
+      push_neg at hle
+      have hsq : (M:ℤ) ^ 2 ≤ (N:ℤ) ^ 2 := by
+        have h := Nat.mul_le_mul hle hle
+        have e1 : (M:ℤ) * (M:ℤ) = ((M * M : ℕ) : ℤ) := by rw [Int.natCast_mul]
+        have e2 : (N:ℤ) * (N:ℤ) = ((N * N : ℕ) : ℤ) := by rw [Int.natCast_mul]
+        rw [pow_two, pow_two, e1, e2]
+        exact_mod_cast h
+      have hDle : (M:ℤ) ^ 2 - (N:ℤ) ^ 2 ≤ 0 := by linarith
+      have hz : (a:ℤ) ≤ 0 := by
+        rw [hA]
+        nlinarith [hKpos, hDle]
+      omega
+    have hM1 : (1:ℤ) ≤ (M:ℤ) ^ 2 := by
+      nlinarith [show (0:ℤ) < (M:ℤ) by exact_mod_cast hMp]
+    have hN1 : (1:ℤ) ≤ (N:ℤ) ^ 2 := by
+      nlinarith [show (0:ℤ) < (N:ℤ) by exact_mod_cast hNp]
+    have h2 : ((k.natAbs:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2)) ^ 2
+        + (2 * (k.natAbs:ℤ) * (M:ℤ) * (N:ℤ)) ^ 2 = (c:ℤ) ^ 2 := by
+      rw [← hA, ← hbI]
+      exact hsum
+    have h3 : ((k.natAbs:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2)) ^ 2
+        + (2 * (k.natAbs:ℤ) * (M:ℤ) * (N:ℤ)) ^ 2
+        = ((k.natAbs:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2)) ^ 2 := by ring
+    have hc2 : (c:ℤ) ^ 2 = ((k.natAbs:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2)) ^ 2 := by
+      linarith [h2, h3]
+    rcases (sq_eq_sq_iff_eq_or_eq_neg).mp hc2 with hceq | hceq
+    · refine ⟨k.natAbs, M, N, hKp, hlt, hA, hbI, hceq, hgc⟩
+    · exfalso
+      have hCpos : (0:ℤ) < (k.natAbs:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2) := by
+        refine mul_pos hKpos ?_
+        linarith
+      have hcpos : (0:ℤ) < (c:ℤ) := by exact_mod_cast (by omega : 0 < c)
+      linarith
+  rcases pos_diff_abs a ha k (m.natAbs : ℤ) (n.natAbs : ℤ) hdiff'' with hA | hA
+  · have hA1 : (a:ℤ) = (k.natAbs:ℤ) * ((m.natAbs:ℤ) ^ 2 - (n.natAbs:ℤ) ^ 2) := by
+      rw [pow_two, pow_two]; exact hA
+    exact finish (m.natAbs) (n.natAbs) hA1 hbK (by exact hg)
+  · have hA2 : (a:ℤ) = (k.natAbs:ℤ) * ((n.natAbs:ℤ) ^ 2 - (m.natAbs:ℤ) ^ 2) := by
+      rw [pow_two, pow_two]; exact hA
+    exact finish (n.natAbs) (m.natAbs) hA2 (by rw [hbK]; ring) (by rw [Int.gcd_comm]; exact hg)
+
+theorem nat_param2 (a b c : ℕ) (ha : 0 < a) (hb : 0 < b)
+    (hsum : (a:ℤ) ^ 2 + (b:ℤ) ^ 2 = (c:ℤ) ^ 2) :
+    ∃ K M N : ℕ, 0 < K ∧ N < M ∧
+      (((a:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2) ∧ (b:ℤ) = 2 * (K:ℤ) * (M:ℤ) * (N:ℤ)) ∨
+       ((a:ℤ) = 2 * (K:ℤ) * (M:ℤ) * (N:ℤ) ∧ (b:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2))) ∧
+      (c:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2) ∧
+      (M:ℤ).gcd (N:ℤ) = 1 := by
+  have hP : PythagoreanTriple (a:ℤ) (b:ℤ) (c:ℤ) := by
+    unfold PythagoreanTriple
+    rw [← pow_two, ← pow_two, ← pow_two]
+    exact hsum
+  rcases PythagoreanTriple.classified hP with ⟨k, m, n, hcase, hg⟩
+  rcases hcase with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · rcases param_step a b c ha hb hsum k m n hg h1 h2 with ⟨K, M, N, hK, hlt, hA, hB, hC, hG⟩
+    exact ⟨K, M, N, hK, hlt, Or.inl ⟨hA, hB⟩, hC, hG⟩
+  · have hsum' : (b:ℤ) ^ 2 + (a:ℤ) ^ 2 = (c:ℤ) ^ 2 := by linarith
+    rcases param_step b a c hb ha hsum' k m n hg h2 h1 with ⟨K, M, N, hK, hlt, hA, hB, hC, hG⟩
+    exact ⟨K, M, N, hK, hlt, Or.inr ⟨hB, hA⟩, hC, hG⟩
+
+theorem coprime_sq_sq {p q : ℕ} (h : Nat.gcd p q = 1) : Nat.gcd (p * p) (q * q) = 1 := by
+  rcases Nat.eq_zero_or_pos p with hp0 | hp
+  · subst hp0
+    simp at h
+    simp [h]
+  · rcases Nat.eq_zero_or_pos q with hq0 | hq
+    · subst hq0
+      simp at h
+      simp [h]
+    · by_contra hne
+      have hp0' : p ≠ 0 := by omega
+      have hq0' : q ≠ 0 := by omega
+      have hg0 : Nat.gcd (p * p) (q * q) ≠ 0 := by
+        rintro h0
+        have h1 : Nat.gcd (p * p) (q * q) ∣ p * p := Nat.gcd_dvd_left _ _
+        rw [h0] at h1
+        have hdd : p * p = 0 := Nat.eq_zero_of_zero_dvd h1
+        rcases Nat.mul_eq_zero.mp hdd with hz | hz
+        · omega
+        · omega
+      have hg1 : 1 < Nat.gcd (p * p) (q * q) := by omega
+      have hPprime : Nat.Prime (Nat.minFac (Nat.gcd (p * p) (q * q))) := Nat.minFac_prime hne
+      have hdP : Nat.minFac (Nat.gcd (p * p) (q * q)) ∣ Nat.gcd (p * p) (q * q) :=
+        Nat.minFac_dvd _
+      have hpp : Nat.minFac (Nat.gcd (p * p) (q * q)) ∣ p * p := hdP.trans (Nat.gcd_dvd_left _ _)
+      have hqq : Nat.minFac (Nat.gcd (p * p) (q * q)) ∣ q * q :=
+        hdP.trans (Nat.gcd_dvd_right _ _)
+      have hdp : Nat.minFac (Nat.gcd (p * p) (q * q)) ∣ p := by
+        rcases (Nat.Prime.dvd_mul hPprime).mp hpp with h1 | h1
+        · exact h1
+        · exact h1
+      have hdq : Nat.minFac (Nat.gcd (p * p) (q * q)) ∣ q := by
+        rcases (Nat.Prime.dvd_mul hPprime).mp hqq with h1 | h1
+        · exact h1
+        · exact h1
+      have hd1 : Nat.minFac (Nat.gcd (p * p) (q * q)) ∣ Nat.gcd p q := Nat.dvd_gcd hdp hdq
+      rw [h] at hd1
+      have h2le : 2 ≤ Nat.minFac (Nat.gcd (p * p) (q * q)) := Nat.Prime.two_le hPprime
+      have hle1 : Nat.minFac (Nat.gcd (p * p) (q * q)) ≤ 1 := Nat.le_of_dvd (by omega) hd1
+      omega
+
+theorem sq_mod4_even {n : ℕ} (h : n % 2 = 0) : n * n % 4 = 0 := by
+  obtain ⟨k, hk⟩ : ∃ k, n = 2 * k := ⟨n / 2, by omega⟩
+  subst hk
+  have h4 : (2 * k) * (2 * k) = 4 * (k * k) := by ring
+  omega
+
+theorem sq_mod4_odd {n : ℕ} (h : n % 2 = 1) : n * n % 4 = 1 := by
+  obtain ⟨k, hk⟩ : ∃ k, n = 2 * k + 1 := ⟨n / 2, by omega⟩
+  subst hk
+  have h4 : (2 * k + 1) * (2 * k + 1) = 4 * (k * k + k) + 1 := by ring
+  omega
+
+theorem sq_mod8_odd {n : ℕ} (h : n % 2 = 1) : n * n % 8 = 1 := by
+  obtain ⟨k, hk⟩ : ∃ k, n = 2 * k + 1 := ⟨n / 2, by omega⟩
+  subst hk
+  show (2 * k + 1) * (2 * k + 1) % 8 = 1
+  rcases Nat.mod_two_eq_zero_or_one k with h0 | h1
+  · obtain ⟨m, hm⟩ : ∃ m, k = 2 * m := ⟨k / 2, by omega⟩
+    subst hm
+    have h4 : (2 * (2 * m) + 1) * ((2 * (2 * m) + 1)) = 8 * (2 * m * m + m) + 1 := by ring
+    omega
+  · obtain ⟨m, hm⟩ : ∃ m, k = 2 * m + 1 := ⟨k / 2, by omega⟩
+    subst hm
+    have h4 : (2 * (2 * m + 1) + 1) * ((2 * (2 * m + 1) + 1)) = 8 * (2 * m * m + 3 * m + 1) + 1 := by
+      ring
+    omega
+
+theorem even4_mod4 {i : ℕ} : (2 * i) * (2 * i) * (2 * i) * (2 * i) % 4 = 0 := by
+  have h16 : (2 * i) * (2 * i) * (2 * i) * (2 * i) = 16 * (i * i * i * i) := by ring
+  omega
+
+theorem nat_sq_lt_sq {a b : ℕ} (h : a < b) : a * a < b * b := by
+  rcases Nat.eq_zero_or_pos a with h0 | hpos
+  · subst h0
+    have hb : 0 < b := h
+    have hb2 : 0 < b * b := Nat.mul_pos hb hb
+    omega
+  · have h1 : a * a < b * a := Nat.mul_lt_mul_of_pos_right h hpos
+    have h2 : b * a < b * b := Nat.mul_lt_mul_of_pos_left h (show (0:ℕ) < b by omega)
+    have hc : b * a = a * b := Nat.mul_comm b a
+    omega
+
+theorem nat_sq_inj {a b : ℕ} (h : a * a = b * b) : a = b := by
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h1 | h1
+  · have := nat_sq_lt_sq h1
+    omega
+  · have := nat_sq_lt_sq h1
+    omega
+
+theorem sub_add_sq (a b : ℕ) : (a - b) * (a + b) = a * a - b * b := by
+  rw [Nat.sub_mul, Nat.mul_add, Nat.mul_add]
+  have hc : a * b = b * a := Nat.mul_comm a b
+  omega
+
+theorem diff_sq_mul_add_sq (p q : ℕ) :
+    (p * p - q * q) * (p * p + q * q) = (p * p) * (p * p) - (q * q) * (q * q) := by
+  rcases Nat.le_total (q * q) (p * p) with hle | hle
+  · have h4 : (q * q) * (q * q) ≤ (p * p) * (p * p) := Nat.mul_le_mul hle hle
+    have h : (((p * p - q * q) * (p * p + q * q) : ℕ) : ℤ)
+        = (((p * p) * (p * p) - (q * q) * (q * q) : ℕ) : ℤ) := by
+      rw [Nat.cast_mul,
+        Nat.cast_sub (show q * q ≤ p * p by omega),
+        Nat.cast_sub h4,
+        Nat.cast_add]
+      push_cast
+      ring
+    exact Int.ofNat.inj h
+  · have e1 : p * p - q * q = 0 := by omega
+    have h4 : (p * p) * (p * p) ≤ (q * q) * (q * q) := Nat.mul_le_mul hle hle
+    have e2 : (p * p) * (p * p) - (q * q) * (q * q) = 0 := Nat.sub_eq_zero_of_le h4
+    rw [e1, e2]
+    ring
+
+theorem pq_contra {A B t ii jj : ℕ} (hA : A = 4 * (ii * ii)) (hB : B = 4 * (jj * jj) + 1)
+    (hij : jj < ii) (h : A * A - B * B = t * t) : False := by
+  obtain ⟨Z, hZ⟩ : ∃ z, z = (ii * ii) * (ii * ii) := ⟨_, rfl⟩
+  obtain ⟨W, hW⟩ : ∃ z, z = (jj * jj) * (jj * jj) := ⟨_, rfl⟩
+  have hAA : A * A = 16 * Z := by rw [hA, hZ]; ring
+  have hBB : B * B = 16 * W + 8 * (jj * jj) + 1 := by rw [hB, hW]; ring
+  -- W + 2*j^2 + 1 ≤ Z
+  have hiijj : jj * jj ≤ ii * ii := Nat.mul_le_mul (Nat.le_of_lt hij) (Nat.le_of_lt hij)
+  have hiipos : 0 < ii * ii := Nat.mul_pos (Nat.pos_of_ne_zero (by omega)) (Nat.pos_of_ne_zero (by omega))
+  have hZW : W + 2 * (jj * jj) + 1 ≤ Z := by
+    rcases Nat.eq_zero_or_pos jj with hj0 | hjp
+    · subst hj0
+      have h1 : 1 ≤ ii * ii := by omega
+      have h2 : (1:ℕ) * 1 ≤ (ii * ii) * (ii * ii) := Nat.mul_le_mul h1 h1
+      have h3 : (1:ℕ) * 1 = 1 := rfl
+      omega
+    · have hge : 2 * jj + 1 ≤ ii * ii - jj * jj := by
+        obtain ⟨Pp, hPp⟩ : ∃ z, z = (ii - jj) * (ii + jj) := ⟨_, rfl⟩
+        have h1 : ii * ii - jj * jj = Pp := by rw [hPp]; exact (sub_add_sq ii jj).symm
+        have h2 : 1 * (2 * jj + 1) ≤ (ii - jj) * (ii + jj) := by
+          refine Nat.mul_le_mul ?_ ?_ <;> omega
+        rw [← hPp] at h2
+        have e := Nat.one_mul (2 * jj + 1)
+        omega
+      have hZW2 : Z - W = (ii * ii - jj * jj) * (ii * ii + jj * jj) := by
+        rw [hZ, hW]
+        exact (diff_sq_mul_add_sq ii jj).symm
+      obtain ⟨P, hP⟩ : ∃ p', p' = (ii * ii - jj * jj) * (ii * ii + jj * jj) := ⟨_, rfl⟩
+      have hZW3 : Z - W = P := by rw [hP]; exact hZW2
+      have hprod : (2 * jj + 1) * (jj * jj) ≤ P := by
+        have s1 : (2 * jj + 1) * (jj * jj) ≤ (ii * ii - jj * jj) * (jj * jj) :=
+          Nat.mul_le_mul_right (jj * jj) hge
+        have s2 : (ii * ii - jj * jj) * (jj * jj) ≤ (ii * ii - jj * jj) * (ii * ii + jj * jj) :=
+          Nat.mul_le_mul_left (ii * ii - jj * jj)
+            (show jj * jj ≤ ii * ii + jj * jj by omega)
+        rw [← hP] at s2
+        omega
+      obtain ⟨j2, hj2def⟩ : ∃ z, z = jj * jj := ⟨_, rfl⟩
+      obtain ⟨g2, hg2def⟩ : ∃ z, z = jj * (jj * jj) := ⟨_, rfl⟩
+      obtain ⟨f2, hf2def⟩ : ∃ z, z = (2 * jj + 1) * (jj * jj) := ⟨_, rfl⟩
+      have hprodF : f2 ≤ P := by rw [hf2def]; exact hprod
+      have he3 : f2 = 2 * g2 + j2 := by rw [hf2def, hg2def, hj2def]; ring
+      have hgj : j2 ≤ g2 := by
+        rw [hg2def, hj2def]
+        exact Nat.mul_le_mul (le_refl _) (Nat.le_mul_of_pos_right jj hjp)
+      have hj2' : 0 < j2 := by rw [hj2def]; exact Nat.mul_pos hjp hjp
+      have hfinal : 2 * j2 + 1 ≤ P := by omega
+      have hwle : W ≤ Z := by
+        rw [hW, hZ]
+        exact Nat.mul_le_mul hiijj hiijj
+      have hsum : W + P ≤ Z := by rw [← hZW3]; omega
+      rw [← hj2def]
+      omega
+  have h2 := h
+  rw [hAA, hBB] at h2
+  rcases Nat.mod_two_eq_zero_or_one t with h0 | h1
+  · obtain ⟨k, hk⟩ : ∃ k, t = 2 * k := ⟨t / 2, by omega⟩
+    have htk : t * t = 4 * (k * k) := by rw [hk]; ring
+    omega
+  · obtain ⟨k, hk⟩ : ∃ k, t = 2 * k + 1 := ⟨t / 2, by omega⟩
+    have htk : t * t = 4 * (k * k + k) + 1 := by rw [hk]; ring
+    omega
+
+theorem sq_mod2_odd {n : ℕ} (h : n % 2 = 1) : n * n % 2 = 1 := by
+  have h8 := sq_mod8_odd h
+  rcases Nat.mod_two_eq_zero_or_one (n * n) with h0 | h1
+  · omega
+  · exact h1
+
+theorem dvd_sub_nat {a b c : ℕ} (h1 : a ∣ b) (h2 : a ∣ c) (hle : c ≤ b) : a ∣ b - c := by
+  obtain ⟨u, hu⟩ := h1
+  obtain ⟨v, hv⟩ := h2
+  refine ⟨u - v, ?_⟩
+  rcases Nat.eq_zero_or_pos a with ha0 | hap
+  · subst ha0
+    have hb : b = 0 := by omega
+    have hc : c = 0 := by omega
+    omega
+  · have hvu : v ≤ u := Nat.le_of_mul_le_mul_left (by omega) hap
+    have e1 : a * (u - v) = a * u - a * v := Nat.mul_sub a u v
+    omega
+
+theorem odd_even_construction (p q t : ℕ)
+    (hp : p % 2 = 1) (hq : q % 2 = 0) (hgpq : Nat.gcd p q = 1)
+    (hq0 : 0 < q) (hpq : q < p)
+    (hT : t * t + (q * q) * (q * q) = (p * p) * (p * p)) :
+    ∃ x y f : ℕ, 0 < x ∧ 0 < y ∧ x * x + y * y = p * p ∧ x * y = 2 * f * f := by
+  have hqlt : q * q < p * p := nat_sq_lt_sq hpq
+  obtain ⟨X, hX⟩ : ∃ z, z = p * p - q * q := ⟨_, rfl⟩
+  obtain ⟨Y, hY⟩ : ∃ z, z = p * p + q * q := ⟨_, rfl⟩
+  have hXpos : 0 < X := by omega
+  have hpp : p * p % 2 = 1 := sq_mod2_odd hp
+  have hqq : q * q % 2 = 0 := by
+    have h4 := sq_mod4_even hq
+    omega
+  have hXodd : X % 2 = 1 := by omega
+  have hYodd : Y % 2 = 1 := by omega
+  have hXYle : X ≤ Y := by omega
+  obtain ⟨G, hGdef⟩ : ∃ z, z = Nat.gcd X Y := ⟨_, rfl⟩
+  have hGX : G ∣ X := by rw [hGdef]; exact Nat.gcd_dvd_left X Y
+  have hGY : G ∣ Y := by rw [hGdef]; exact Nat.gcd_dvd_right X Y
+  have hGQ2 : G ∣ 2 * (q * q) := by
+    have hd := dvd_sub_nat hGY hGX hXYle
+    have e : Y - X = 2 * (q * q) := by omega
+    rw [e] at hd
+    exact hd
+  have hGP2 : G ∣ 2 * (p * p) := by
+    have e : Y + X = 2 * (p * p) := by omega
+    have hd := Nat.dvd_add hGY hGX
+    rw [e] at hd
+    exact hd
+  have hG2 : G ∣ 2 := by
+    have hd := Nat.dvd_gcd hGP2 hGQ2
+    rw [Nat.gcd_mul_left 2 (p * p) (q * q), coprime_sq_sq hgpq, Nat.mul_one] at hd
+    exact hd
+  have hGpos : 0 < G := by
+    rcases Nat.eq_zero_or_pos G with h0 | hp
+    · rw [h0] at hGX
+      obtain ⟨m, hm⟩ := hGX
+      have hX0 : X = 0 := by rw [hm]; exact Nat.zero_mul m
+      omega
+    · exact hp
+  have hGoddd : G % 2 = 1 := by
+    rcases Nat.mod_two_eq_zero_or_one G with h0 | h1
+    · obtain ⟨k, hk⟩ : ∃ k, G = 2 * k := ⟨G / 2, by omega⟩
+      obtain ⟨m, hm⟩ := hGX
+      have hXe : X = 2 * (k * m) := by rw [hm, hk]; ring
+      have h0' : X % 2 = 0 := by rw [hXe]; exact Nat.mul_mod_right 2 (k * m)
+      omega
+    · exact h1
+  have hG1 : G = 1 := by
+    have hle : G ≤ 2 := Nat.le_of_dvd (show 0 < 2 by omega) hG2
+    omega
+  have hXYgcd : Nat.gcd X Y = 1 := by omega
+  have hprodXY : X * Y = t * t := by
+    have hXY : X * Y = (p * p) * (p * p) - (q * q) * (q * q) := by
+      rw [hX, hY]
+      exact diff_sq_mul_add_sq p q
+    omega
+  obtain ⟨x, y, hx, hy⟩ := sq_split X Y t hXYgcd hprodXY
+  have hxodd : x % 2 = 1 := by
+    rcases Nat.mod_two_eq_zero_or_one x with h0 | h1
+    · have he := sq_mod4_even h0
+      omega
+    · exact h1
+  have hyodd : y % 2 = 1 := by
+    rcases Nat.mod_two_eq_zero_or_one y with h0 | h1
+    · have he := sq_mod4_even h0
+      omega
+    · exact h1
+  have hj2q : 0 < q * q := Nat.mul_pos hq0 hq0
+  have hxlt : x < y := by
+    by_contra hge
+    push_neg at hge
+    have hsq' : y * y ≤ x * x := Nat.mul_le_mul hge hge
+    omega
+  have hs2 : (y - x) * (y + x) = 2 * (q * q) := by
+    rw [sub_add_sq y x]
+    omega
+  obtain ⟨u, hu⟩ : ∃ z, 2 * z = y - x := ⟨(y - x) / 2, by omega⟩
+  obtain ⟨v, hv⟩ : ∃ z, 2 * z = y + x := ⟨(y + x) / 2, by omega⟩
+  have hxuv : x = v - u := by omega
+  obtain ⟨s, hsq⟩ : ∃ z, q = 2 * z := ⟨q / 2, by omega⟩
+  have hq4 : q * q = 4 * (s * s) := by rw [hsq]; ring
+  obtain ⟨UV, hUV⟩ : ∃ z, z = u * v := ⟨_, rfl⟩
+  have hUV2 : UV = 2 * (s * s) := by
+    have h1 : (2 * u) * (2 * v) = 4 * (u * v) := by ring
+    rw [← hUV] at h1
+    have h2 : (2 * u) * (2 * v) = 2 * (q * q) := by rw [hu, hv]; exact hs2
+    omega
+  have hguv : Nat.gcd u v = 1 := by
+    have hup : 0 < u := by omega
+    have hvpos : 0 < v := by omega
+    have hgxy1 : Nat.gcd x y = 1 := by
+      have hd1 : Nat.gcd x y ∣ x := Nat.gcd_dvd_left x y
+      have hd2 : Nat.gcd x y ∣ y := Nat.gcd_dvd_right x y
+      have hdX : Nat.gcd x y ∣ X := by rw [hx]; exact dvd_mul_of_dvd_left' hd1
+      have hdY : Nat.gcd x y ∣ Y := by rw [hy]; exact dvd_mul_of_dvd_left' hd2
+      have hd := Nat.dvd_gcd hdX hdY
+      rw [hXYgcd, Nat.dvd_one] at hd
+      exact hd
+    have hgpos : 0 < Nat.gcd u v := by
+      rcases Nat.eq_zero_or_pos (Nat.gcd u v) with h0 | hp
+      · obtain ⟨d1, hd1⟩ := Nat.gcd_dvd_left u v
+        rw [h0] at hd1
+        have : u = 0 := by rw [hd1]; exact Nat.zero_mul d1
+        omega
+      · exact hp
+    have hd : 2 * Nat.gcd u v ∣ 2 := by
+      obtain ⟨d1, hd1⟩ := Nat.gcd_dvd_left u v
+      obtain ⟨d2, hd2⟩ := Nat.gcd_dvd_right u v
+      have hu1 : u = Nat.gcd u v * d1 := hd1
+      have hv1 : v = Nat.gcd u v * d2 := hd2
+      have eL : (2 * Nat.gcd u v) * d1 = 2 * (Nat.gcd u v * d1) := by ring
+      have eR : (2 * Nat.gcd u v) * d2 = 2 * (Nat.gcd u v * d2) := by ring
+      have hyx1 : y - x = (2 * Nat.gcd u v) * d1 := by omega
+      have hyx2 : y + x = (2 * Nat.gcd u v) * d2 := by omega
+      have hdvd1 : (2 * Nat.gcd u v) ∣ y - x := ⟨d1, hyx1⟩
+      have hdvd2 : (2 * Nat.gcd u v) ∣ y + x := ⟨d2, hyx2⟩
+      have hdvdsum : (2 * Nat.gcd u v) ∣ 2 * y := by
+        have hd := Nat.dvd_add hdvd1 hdvd2
+        have e : (y - x) + (y + x) = 2 * y := by omega
+        rw [e] at hd
+        exact hd
+      have hdvddiff : (2 * Nat.gcd u v) ∣ 2 * x := by
+        have hd := dvd_sub_nat hdvd2 hdvd1 (by omega)
+        have e : (y + x) - (y - x) = 2 * x := by omega
+        rw [e] at hd
+        exact hd
+      have hd := Nat.dvd_gcd hdvddiff hdvdsum
+      rw [Nat.gcd_mul_left 2 x y, hgxy1, Nat.mul_one] at hd
+      exact hd
+    have hle : 2 * Nat.gcd u v ≤ 2 := Nat.le_of_dvd (by omega) hd
+    omega
+  have hUVs : u * v = 2 * s * s := by rw [← hUV, hUV2]; ring
+  rcases two_sq_split (s := s) hguv hUVs with ⟨α, β, huα, hvβ⟩ | ⟨α, β, huα, hvβ⟩
+  · have hup2 : 0 < u := by omega
+    have hvp2 : 0 < v := by omega
+    have hsab : s * s = (α * β) * (α * β) := by
+      have hUVcase : u * v = 2 * (s * s) := by rw [hUVs]; ring
+      rw [huα, hvβ] at hUVcase
+      have e : 2 * (s * s) = 2 * ((α * β) * (α * β)) := by rw [← hUVcase]; ring
+      omega
+    have hab : s = α * β := nat_sq_inj hsab
+    have hqab : q = 2 * (α * β) := by
+      have e1 : q * q = (2 * (α * β)) * (2 * (α * β)) := by rw [hq4, hsab]; ring
+      exact nat_sq_inj e1
+    have hα : 0 < α := by
+      rcases Nat.eq_zero_or_pos α with h0 | hp
+      · rw [h0] at huα; omega
+      · exact hp
+    have hβ : 0 < β := by
+      rcases Nat.eq_zero_or_pos β with h0 | hp
+      · rw [h0] at hvβ; omega
+      · exact hp
+    have huα2 : u = 2 * (α * α) := by rw [huα]; ring
+    have kpos : 0 < α * α := Nat.mul_pos hα hα
+    have fpos : 0 < β * β := Nat.mul_pos hβ hβ
+    have hp2' : p * p = x * x + q * q := by omega
+    have hqq2 : q * q = 4 * ((α * α) * (β * β)) := by rw [hq4, hsab]; ring
+    have hb2 : β * β = 2 * (α * α) + x := by omega
+    refine ⟨β * β, 2 * (α * α), α * β, fpos, by omega, ?_, ?_⟩
+    · rw [hp2', hqq2, hb2]; ring
+    · ring
+  · have hup2 : 0 < u := by omega
+    have hvp2 : 0 < v := by omega
+    have hsab : s * s = (α * β) * (α * β) := by
+      have hUVcase : u * v = 2 * (s * s) := by rw [hUVs]; ring
+      rw [huα, hvβ] at hUVcase
+      have e : 2 * (s * s) = 2 * ((α * β) * (α * β)) := by rw [← hUVcase]; ring
+      omega
+    have hab : s = α * β := nat_sq_inj hsab
+    have hqab : q = 2 * (α * β) := by
+      have e1 : q * q = (2 * (α * β)) * (2 * (α * β)) := by rw [hq4, hsab]; ring
+      exact nat_sq_inj e1
+    have hα : 0 < α := by
+      rcases Nat.eq_zero_or_pos α with h0 | hp
+      · rw [h0] at hvβ; omega
+      · exact hp
+    have hβ : 0 < β := by
+      rcases Nat.eq_zero_or_pos β with h0 | hp
+      · rw [h0] at huα; omega
+      · exact hp
+    have hvβ2 : v = 2 * (α * α) := by rw [hvβ]; ring
+    have kpos : 0 < α * α := Nat.mul_pos hα hα
+    have fpos : 0 < β * β := Nat.mul_pos hβ hβ
+    have hp2' : p * p = x * x + q * q := by omega
+    have hqq2 : q * q = 4 * ((α * α) * (β * β)) := by rw [hq4, hsab]; ring
+    have hb2' : 2 * (α * α) = β * β + x := by omega
+    have hqq2' : q * q = 2 * (β * β + x) * (β * β) := by
+      rw [hqq2]
+      rw [show (4:ℕ) * ((α * α) * (β * β)) = 2 * (2 * (α * α)) * (β * β) from by ring]
+      rw [hb2']
+    refine ⟨2 * (α * α), β * β, α * β, by omega, fpos, ?_, ?_⟩
+    · rw [hp2', hqq2', hb2']; ring
+    · ring
+
+theorem halves_area (L1 L2 x0 p q x : ℕ)
+    (e4 : (p + q) * (p - q) = p * p - q * q)
+    (e5 : (2 * L1) * (2 * L2) = (p + q) * (p - q))
+    (e6 : (2 * L1) * (2 * L2) = 4 * (L1 * L2))
+    (e7 : 2 * (x * x) = p * p - q * q)
+    (e9 : x * x = 4 * (x0 * x0)) :
+    L1 * L2 = 2 * (x0 * x0) := by omega
+
+theorem halves_sum (L1 L2 y p q : ℕ)
+    (e1 : 2 * (y * y) = p * p + q * q)
+    (e2 : (2 * L1) * (2 * L1) + (2 * L2) * (2 * L2) = 2 * (p * p + q * q))
+    (e3a : (2 * L1) * (2 * L1) = 4 * (L1 * L1))
+    (e3b : (2 * L2) * (2 * L2) = 4 * (L2 * L2)) :
+    L1 * L1 + L2 * L2 = y * y := by omega
+
+theorem odd_odd_construction (p q t : ℕ)
+    (hp : p % 2 = 1) (hq : q % 2 = 1) (hgpq : Nat.gcd p q = 1)
+    (hq0 : 0 < q) (hpq : q < p)
+    (hT : t * t + (q * q) * (q * q) = (p * p) * (p * p)) :
+    ∃ x y z f : ℕ, 0 < x ∧ 0 < y ∧ x * x + y * y = z * z ∧ x * y = 2 * f * f ∧
+      2 * (z * z) = p * p + q * q := by
+  have hqlt : q * q < p * p := nat_sq_lt_sq hpq
+  have hpp8 : p * p % 8 = 1 := sq_mod8_odd hp
+  have hqq8 : q * q % 8 = 1 := sq_mod8_odd hq
+  obtain ⟨A, hA⟩ : ∃ z, 2 * z = p * p - q * q := ⟨(p * p - q * q) / 2, by omega⟩
+  obtain ⟨B, hB⟩ : ∃ z, 2 * z = p * p + q * q := ⟨(p * p + q * q) / 2, by omega⟩
+  have hAB : t * t = 4 * (A * B) := by
+    have e1 : (p * p - q * q) * (p * p + q * q) = (p * p) * (p * p) - (q * q) * (q * q) :=
+      diff_sq_mul_add_sq p q
+    have e2 : (2 * A) * (2 * B) = (p * p - q * q) * (p * p + q * q) := by rw [← hA, ← hB]
+    have e3 : (p * p) * (p * p) - (q * q) * (q * q) = t * t := by omega
+    rw [← e3, ← e1, ← e2]
+    ring
+  obtain ⟨t0, ht0⟩ : ∃ z, t = 2 * z := by
+    rcases Nat.mod_two_eq_zero_or_one t with h0 | h1
+    · exact ⟨t / 2, by omega⟩
+    · have hodd := sq_mod4_odd h1
+      omega
+  have hAB2 : A * B = t0 * t0 := by
+    have h4 : 4 * (A * B) = 4 * (t0 * t0) := by rw [← hAB]; rw [ht0]; ring
+    exact mul_left_cancel₀ (show (4:ℕ) ≠ 0 by decide) h4
+  have hApos : 0 < A := by omega
+  have hgcdAB : Nat.gcd A B = 1 := by
+    obtain ⟨d1, hd1⟩ := Nat.gcd_dvd_left A B
+    obtain ⟨d2, hd2⟩ := Nat.gcd_dvd_right A B
+    have hA1 : A = Nat.gcd A B * d1 := hd1
+    have hB1 : B = Nat.gcd A B * d2 := hd2
+    have eL : (2 * Nat.gcd A B) * d1 = 2 * (Nat.gcd A B * d1) := by ring
+    have eR : (2 * Nat.gcd A B) * d2 = 2 * (Nat.gcd A B * d2) := by ring
+    have hX1 : p * p - q * q = (2 * Nat.gcd A B) * d1 := by omega
+    have hX2 : p * p + q * q = (2 * Nat.gcd A B) * d2 := by omega
+    have hdvd1 : (2 * Nat.gcd A B) ∣ p * p - q * q := ⟨d1, hX1⟩
+    have hdvd2 : (2 * Nat.gcd A B) ∣ p * p + q * q := ⟨d2, hX2⟩
+    have hdvdP : (2 * Nat.gcd A B) ∣ 2 * (p * p) := by
+      have hd := Nat.dvd_add hdvd2 hdvd1
+      have e : (p * p + q * q) + (p * p - q * q) = 2 * (p * p) := by omega
+      rw [e] at hd
+      exact hd
+    have hdvdQ : (2 * Nat.gcd A B) ∣ 2 * (q * q) := by
+      have hd := dvd_sub_nat hdvd2 hdvd1 (by omega)
+      have e : (p * p + q * q) - (p * p - q * q) = 2 * (q * q) := by omega
+      rw [e] at hd
+      exact hd
+    have hd := Nat.dvd_gcd hdvdP hdvdQ
+    rw [Nat.gcd_mul_left 2 (p * p) (q * q), coprime_sq_sq hgpq, Nat.mul_one] at hd
+    have hgpos : 0 < Nat.gcd A B := by
+      rcases Nat.eq_zero_or_pos (Nat.gcd A B) with h0 | hp'
+      · rw [h0] at hd1
+        have : A = 0 := by rw [hd1]; exact Nat.zero_mul d1
+        omega
+      · exact hp'
+    have hle : 2 * Nat.gcd A B ≤ 2 := Nat.le_of_dvd (by omega) hd
+    omega
+  obtain ⟨x, y, hx, hy⟩ := sq_split A B t0 hgcdAB hAB2
+  have hAmod4 : A % 4 = 0 := by omega
+  obtain ⟨x0, hx0⟩ : ∃ z, x = 2 * z := by
+    rcases Nat.mod_two_eq_zero_or_one x with h0 | h1
+    · exact ⟨x / 2, by omega⟩
+    · have hodd := sq_mod4_odd h1
+      omega
+  obtain ⟨L1, hL1⟩ : ∃ z, 2 * z = p + q := ⟨(p + q) / 2, by omega⟩
+  obtain ⟨L2, hL2⟩ : ∃ z, 2 * z = p - q := ⟨(p - q) / 2, by omega⟩
+  have e1 : 2 * (y * y) = p * p + q * q := by omega
+  have hp' : p = q + 2 * L2 := by omega
+  have hl1' : 2 * L1 = 2 * q + 2 * L2 := by omega
+  have e2 : (2 * L1) * (2 * L1) + (2 * L2) * (2 * L2) = 2 * (p * p + q * q) := by
+    rw [hp', hl1']
+    ring
+  clear hp' hl1'
+  have e3a : (2 * L1) * (2 * L1) = 4 * (L1 * L1) := by ring
+  have e3b : (2 * L2) * (2 * L2) = 4 * (L2 * L2) := by ring
+  have e4 : (p + q) * (p - q) = p * p - q * q := by
+    rw [Nat.mul_comm (p + q) (p - q)]
+    exact sub_add_sq p q
+  have e5 : (2 * L1) * (2 * L2) = (p + q) * (p - q) := by rw [hL1, hL2]
+  have e6 : (2 * L1) * (2 * L2) = 4 * (L1 * L2) := by ring
+  have e7 : 2 * (x * x) = p * p - q * q := by omega
+  have e9 : x * x = 4 * (x0 * x0) := by rw [hx0]; ring
+  refine ⟨L1, L2, y, x0, ?_, ?_, ?_, ?_, e1⟩
+  · omega
+  · omega
+  · exact halves_sum L1 L2 y p q e1 e2 e3a e3b
+  · rw [halves_area L1 L2 x0 p q x e4 e5 e6 e7 e9]
+    ring
+
+theorem pq_contra2 {A B t i j : ℕ} (hA : A = 4 * (i * i))
+    (hB : B = 4 * (j * j) + 4 * j + 1) (hBA : B < A)
+    (h : A * A - B * B = t * t) : False := by
+  obtain ⟨n, hnv⟩ : ∃ n, A = 4 * n := ⟨i * i, by rw [hA]⟩
+  have hA4 : A * A % 4 = 0 := by
+    have e1 : A * A = (4 * n) * (4 * n) := by rw [hnv]
+    have e2 : (4 * n) * (4 * n) = 16 * (n * n) := by ring
+    rw [e1, e2]; omega
+  obtain ⟨m, hmv⟩ : ∃ m, B = 4 * m + 1 := ⟨j * j + j, by rw [hB]; ring⟩
+  have hB4 : B * B % 4 = 1 := by
+    have e1 : B * B = (4 * m + 1) * (4 * m + 1) := by rw [hmv]
+    have e2 : (4 * m + 1) * (4 * m + 1) = 4 * (4 * m * m + 2 * m) + 1 := by ring
+    rw [e1, e2]; omega
+  have hApos : 0 < A := by rw [hnv]; omega
+  have hBpos : 0 < B := by rw [hmv]; omega
+  have hBB : B * B < A * A :=
+    lt_trans (Nat.mul_lt_mul_of_pos_right hBA hBpos)
+      (Nat.mul_lt_mul_of_pos_left hBA hApos)
+  rcases Nat.mod_two_eq_zero_or_one t with ht0 | ht1
+  · have h4 : t * t % 4 = 0 := sq_mod4_even ht0
+    omega
+  · have h4 : t * t % 4 = 1 := sq_mod4_odd ht1
+    omega
+
+theorem descent_step {K M N e a b c : ℕ} (hK : 0 < K) (hlt : N < M)
+    (hG : (M:ℤ).gcd (N:ℤ) = 1) (hbpos : 0 < b)
+    (hA : (a:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 - (N:ℤ) ^ 2))
+    (hB : (b:ℤ) = 2 * (K:ℤ) * (M:ℤ) * (N:ℤ))
+    (hC : (c:ℤ) = (K:ℤ) * ((M:ℤ) ^ 2 + (N:ℤ) ^ 2))
+    (hab : a * b = 2 * e * e) :
+    ∃ a' b' c' e' : ℕ, 0 < a' ∧ 0 < b' ∧ a' * a' + b' * b' = c' * c' ∧
+      a' * b' = 2 * e' * e' ∧ c' < c := by
+  have hM1 : 0 < M := by omega
+  have hsub : ((M * M - N * N : ℕ) : ℤ) = (M:ℤ) ^ 2 - (N:ℤ) ^ 2 := by
+    rw [Nat.cast_sub (Nat.mul_le_mul hlt.le hlt.le)]
+    push_cast
+    ring
+  have hsub2 : ((M * M - N * N : ℕ) : ℤ)
+      = (M:ℤ) * (M:ℤ) - (N:ℤ) * (N:ℤ) := by
+    rw [hsub, pow_two, pow_two]
+  have haN : a = K * (M * M - N * N) := by
+    have h1 : (a:ℤ) = (K:ℤ) * ((M * M - N * N : ℕ) : ℤ) := by
+      rw [hsub2]
+      rw [pow_two, pow_two] at hA
+      exact hA
+    exact Int.ofNat.inj h1
+  have hbN : b = 2 * K * M * N := by
+    exact_mod_cast hB
+  have hcN : c = K * (M * M + N * N) := by
+    rw [pow_two, pow_two] at hC
+    exact_mod_cast hC
+  have hGN : Nat.gcd M N = 1 := by
+    rw [Int.gcd_natCast_natCast] at hG
+    exact_mod_cast hG
+  have hN1 : 0 < N := by
+    by_contra hN0
+    rw [show N = 0 by omega, Nat.mul_zero] at hbN
+    omega
+  have hprod : K * K * (M * (N * (M * M - N * N))) = e * e := by
+    rw [haN, hbN] at hab
+    have hee : 2 * (e * e) = 2 * e * e := by ring
+    have h2 : 2 * (K * K * (M * (N * (M * M - N * N)))) = 2 * (e * e) := by
+      rw [hee, ← hab]; ring
+    exact Nat.eq_of_mul_eq_mul_left (by decide : (0:ℕ) < 2) h2
+  obtain ⟨f, hf⟩ : K ∣ e :=
+    sq_dvd_sq ⟨M * (N * (M * M - N * N)), by rw [← hprod]⟩
+  rw [hf] at hprod
+  have hne : (K:ℕ) * K ≠ 0 := Nat.mul_ne_zero (by omega) (by omega)
+  have hfe : M * (N * (M * M - N * N)) = f * f :=
+    mul_left_cancel₀ hne (by rw [hprod]; ring)
+  have hMT : Nat.gcd M (M * M - N * N) = 1 := coprime_sq_sub_left hGN hlt.le hM1
+  have hNT : Nat.gcd N (M * M - N * N) = 1 := coprime_sq_sub_right hGN hlt.le hN1
+  obtain ⟨p, q, t, hMp, hNq, hTt⟩ := three_split hGN hMT hNT hfe
+  subst hMp
+  subst hNq
+  clear hfe hprod hf
+  have hgpq : Nat.gcd p q = 1 := by
+    have h3 : Nat.gcd p q ∣ Nat.gcd (p * p) (q * q) :=
+      Nat.dvd_gcd (dvd_mul_of_dvd_left' (Nat.gcd_dvd_left p q))
+        (dvd_mul_of_dvd_left' (Nat.gcd_dvd_right p q))
+    rw [hGN] at h3
+    exact Nat.dvd_one.mp h3
+  have hq1 : 0 < q := by
+    by_contra h0
+    rw [show q = 0 by omega] at hN1
+    simp at hN1
+  have hp2 : 2 ≤ p := by
+    by_contra h1
+    have hpp : p * p ≤ 1 := Nat.mul_le_mul (show p ≤ 1 by omega) (show p ≤ 1 by omega)
+    have hqq1 : 0 < q * q := Nat.mul_pos hq1 hq1
+    omega
+  have hpq : q < p := by
+    by_contra h1
+    have hle : p ≤ q := by omega
+    have h2 : p * p ≤ q * q := Nat.mul_le_mul hle hle
+    omega
+  have hA4 : (q * q) * (q * q) ≤ (p * p) * (p * p) := Nat.mul_le_mul hlt.le hlt.le
+  have hTT : t * t + (q * q) * (q * q) = (p * p) * (p * p) := by
+    rw [← hTt]; omega
+  have hcge : (p * p) * (p * p) + (q * q) * (q * q) ≤ c := by
+    rw [hcN]; exact Nat.le_mul_of_pos_left _ hK
+  have hP1 : p * p ≤ (p * p) * (p * p) :=
+    Nat.le_mul_of_pos_left _ (Nat.mul_pos (by omega) (by omega))
+  rcases Nat.mod_two_eq_zero_or_one p with hp0 | hp1
+  · rcases Nat.mod_two_eq_zero_or_one q with hq0 | hq1o
+    · obtain ⟨i, hi⟩ : ∃ i, p = 2 * i := ⟨p / 2, by omega⟩
+      obtain ⟨j, hj⟩ : ∃ j, q = 2 * j := ⟨q / 2, by omega⟩
+      have h2d : (2:ℕ) ∣ Nat.gcd p q := Nat.dvd_gcd ⟨i, hi⟩ ⟨j, hj⟩
+      rw [hgpq] at h2d
+      have := Nat.dvd_one.mp h2d
+      omega
+    · obtain ⟨i, hi⟩ : ∃ i, p = 2 * i := ⟨p / 2, by omega⟩
+      obtain ⟨j, hj⟩ : ∃ j, q = 2 * j + 1 := ⟨q / 2, by omega⟩
+      exact (pq_contra2 (A := p * p) (B := q * q) (i := i) (j := j)
+        (by rw [hi]; ring) (by rw [hj]; ring) hlt hTt).elim
+  · rcases Nat.mod_two_eq_zero_or_one q with hq0 | hq1o
+    · obtain ⟨x, y, f', hx, hy, hsum, harea⟩ :=
+        odd_even_construction p q t hp1 hq0 hgpq hq1 hpq hTT
+      refine ⟨x, y, p, f', hx, hy, hsum, harea, ?_⟩
+      have hppl0 : p * 1 < p * p :=
+        Nat.mul_lt_mul_of_pos_left (show 1 < p by omega) (show 0 < p by omega)
+      have hppl : p < p * p := by omega
+      omega
+    · obtain ⟨x, y, z, f', hx, hy, hsum, harea, hzz⟩ :=
+        odd_odd_construction p q t hp1 hq1o hgpq hq1 hpq hTT
+      refine ⟨x, y, z, f', hx, hy, hsum, harea, ?_⟩
+      have hp3 : 3 ≤ p := by omega
+      have hpp9 : 9 ≤ p * p := Nat.mul_le_mul hp3 hp3
+      have hqq1 : 0 < q * q := Nat.mul_pos hq1 hq1
+      have hzzle : z * z ≤ p * p + q * q := by omega
+      have a1 : p * p ≤ (p * p) * (p * p) :=
+        Nat.le_mul_of_pos_left _ (Nat.mul_pos (by omega) (by omega))
+      have a2 : q * q ≤ (q * q) * (q * q) :=
+        Nat.le_mul_of_pos_left _ hqq1
+      have hz2 : 2 ≤ z := by
+        by_contra h1
+        have hz1 : z * z ≤ 1 := Nat.mul_le_mul (show z ≤ 1 by omega) (show z ≤ 1 by omega)
+        have hz5 : 5 ≤ z * z := by omega
+        omega
+      have hzz2 : z * 2 ≤ z * z := Nat.mul_le_mul_left z hz2
+      have h1 : z < z * z := by omega
+      have h2 : z * z ≤ (p * p) * (p * p) + (q * q) * (q * q) := by omega
+      omega
+
+theorem fermat_no_right_triangle :
+    ¬ ∃ a b c e : ℕ, 0 < a ∧ 0 < b ∧ a * a + b * b = c * c ∧ a * b = 2 * e * e := by
+  rintro ⟨a, b, c, e, ha, hb, hsum, harea⟩
+  have hsq2 : ∀ x : ℕ, (x:ℤ) ^ 2 = ((x * x : ℕ) : ℤ) := by
+    intro x
+    rw [pow_two, ← Nat.cast_mul]
+  have main : ∀ n : ℕ, ∀ a b c e : ℕ, c = n → 0 < a → 0 < b →
+      a * a + b * b = c * c → a * b = 2 * e * e → False := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro a b c e hc ha hb hsum harea
+      subst hc
+      rcases nat_param2 a b c ha hb (by rw [hsq2 a, hsq2 b, hsq2 c]; exact_mod_cast hsum) with
+        ⟨K, M, N, hK, hlt, hdisj, hC, hG⟩
+      rcases hdisj with ⟨hA, hB⟩ | ⟨hB, hA⟩
+      · obtain ⟨a', b', c', e', ha', hb', hsum', harea', hlt'⟩ :=
+          descent_step hK hlt hG hb hA hB hC harea
+        exact ih c' hlt' a' b' c' e' rfl ha' hb' hsum' harea'
+      · obtain ⟨a', b', c', e', ha', hb', hsum', harea', hlt'⟩ :=
+          descent_step hK hlt hG ha hA hB hC (by rw [Nat.mul_comm b a]; exact harea)
+        exact ih c' hlt' a' b' c' e' rfl ha' hb' hsum' harea'
+  exact main c a b c e rfl ha hb hsum harea
+
+/-! ## Quartic interface: the exact form the descent step consumes. -/
+
+theorem quartic_interface (m n u v E F : ℕ) (hvu : v < u)
+    (h1 : ((m*m + n*n) * (u*u + v*v)) * ((m*m + n*n) * (u*u + v*v))
+        = (2*m*n*(u*u - v*v)) * (2*m*n*(u*u - v*v)) + E * E)
+    (h2 : ((m*m + n*n) * (u*u + v*v)) * ((m*m + n*n) * (u*u + v*v))
+        = (4*m*n*u*v) * (4*m*n*u*v) + F * F) :
+    ((m*m + n*n) * (u*u + v*v) - 2*m*n*(u*u - v*v))
+      * ((m*m + n*n) * (u*u + v*v) + 2*m*n*(u*u - v*v)) = E * E ∧
+    ((m*m + n*n) * (u*u + v*v) - 4*m*n*u*v)
+      * ((m*m + n*n) * (u*u + v*v) + 4*m*n*u*v) = F * F ∧
+    (2*m*n*(u*u - v*v)) * (2*m*n*(u*u - v*v)) + (4*m*n*u*v) * (4*m*n*u*v)
+      = (2*m*n*(u*u + v*v)) * (2*m*n*(u*u + v*v)) := by
+  have hXge1 : 2*m*n*(u*u - v*v) ≤ (m*m + n*n) * (u*u + v*v) := by
+    by_contra hlt
+    have hlt2 : (m*m + n*n) * (u*u + v*v) < 2*m*n*(u*u - v*v) := by omega
+    have := nat_sq_lt_sq hlt2
+    omega
+  have hXge2 : 4*m*n*u*v ≤ (m*m + n*n) * (u*u + v*v) := by
+    by_contra hlt
+    have hlt2 : (m*m + n*n) * (u*u + v*v) < 4*m*n*u*v := by omega
+    have := nat_sq_lt_sq hlt2
+    omega
+  refine ⟨?_, ?_, ?_⟩
+  · have e := sub_add_sq ((m*m + n*n) * (u*u + v*v)) (2*m*n*(u*u - v*v))
+    rw [e]
+    omega
+  · have e := sub_add_sq ((m*m + n*n) * (u*u + v*v)) (4*m*n*u*v)
+    rw [e]
+    omega
+  · have hge : v*v ≤ u*u := Nat.mul_le_mul (Nat.le_of_lt hvu) (Nat.le_of_lt hvu)
+    have e3 : (2*u*v)*(2*u*v) = 4 * ((u*v)*(u*v)) := by ring
+    have hk2 : (u*v)*(u*v) = (u*u)*(v*v) := by ring
+    obtain ⟨k, hk⟩ : ∃ k, u * u = v * v + k := ⟨u*u - v*v, by omega⟩
+    have s1 : v*v + k - v*v = k := by omega
+    have diff2 : (u*u - v*v)*(u*u - v*v) + (2*u*v)*(2*u*v) = (u*u + v*v)*(u*u + v*v) := by
+      rw [e3, hk2, hk, s1]; ring
+    have expand : (2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v)) + (4*m*n*u*v)*(4*m*n*u*v)
+        = (2*m*n)*(2*m*n)*((u*u - v*v)*(u*u - v*v) + (2*u*v)*(2*u*v)) := by ring
+    rw [expand, diff2]
+    ring
+
+
+end FermatEngine
+
+open FermatEngine in
+/-- The interface form consumed by the quartic descent. -/
+theorem quartic_interface' (m n u v E F : ℕ) (hvu : v < u)
+    (h1 : ((m*m + n*n) * (u*u + v*v)) * ((m*m + n*n) * (u*u + v*v))
+        = (2*m*n*(u*u - v*v)) * (2*m*n*(u*u - v*v)) + E * E)
+    (h2 : ((m*m + n*n) * (u*u + v*v)) * ((m*m + n*n) * (u*u + v*v))
+        = (4*m*n*u*v) * (4*m*n*u*v) + F * F) :
+    ((m*m + n*n) * (u*u + v*v) - 2*m*n*(u*u - v*v))
+      * ((m*m + n*n) * (u*u + v*v) + 2*m*n*(u*u - v*v)) = E * E ∧
+    ((m*m + n*n) * (u*u + v*v) - 4*m*n*u*v)
+      * ((m*m + n*n) * (u*u + v*v) + 4*m*n*u*v) = F * F ∧
+    (2*m*n*(u*u - v*v)) * (2*m*n*(u*u - v*v)) + (4*m*n*u*v) * (4*m*n*u*v)
+      = (2*m*n*(u*u + v*v)) * (2*m*n*(u*u + v*v)) :=
+  quartic_interface m n u v E F hvu h1 h2
+
+
+
+/-- Congruent-number-one transport, forward direction: a right triangle with
+square area yields three squares in arithmetic progression whose common
+difference is a square. -/
+theorem square_area_to_ap {a b c e : ℕ} (ha : 0 < a) (hb : 0 < b) (hba : b ≤ a)
+    (hsum : a * a + b * b = c * c) (harea : a * b = 2 * e * e) :
+    ∃ r s t d : ℕ, r * r + t * t = 2 * s * s ∧ s * s - r * r = d * d ∧ r < s ∧ s < t := by
+  obtain ⟨k, hk⟩ : ∃ k, a = b + k := ⟨a - b, by omega⟩
+  have hab : a - b = k := by omega
+  have hab2 : a + b = b + b + k := by omega
+  have hsum' : (b + k) * (b + k) + b * b = c * c := by rw [← hk]; exact hsum
+  have harea' : (b + k) * b = 2 * e * e := by rw [← hk]; exact harea
+  refine ⟨a - b, c, a + b, 2 * e, ?_, ?_, ?_, ?_⟩
+  · rw [hab, hab2]
+    have e2 : k * k + (b + b + k) * (b + b + k)
+        = 2 * ((b + k) * (b + k) + b * b) := by ring
+    rw [e2, hsum']
+    ring_nf
+  · rw [hab]
+    have e2 : (b + k) * (b + k) + b * b = k * k + 2 * ((b + k) * b) := by ring
+    rw [← hsum', e2, Nat.add_sub_cancel_left, harea']
+    ring
+  · have hac : a < c := by
+      by_contra hle
+      have hle2 : c ≤ a := by omega
+      have hcc : c * c ≤ a * a := Nat.mul_le_mul hle2 hle2
+      have hbb : 0 < b * b := Nat.mul_pos hb hb
+      omega
+    omega
+  · have hexp : (a + b) * (a + b) = a * a + b * b + 2 * (a * b) := by ring
+    have hlt : c < a + b := by
+      by_contra hle
+      have hle2 : a + b ≤ c := by omega
+      have := Nat.mul_le_mul hle2 hle2
+      have hbb : 0 < a * b := Nat.mul_pos ha hb
+      omega
+    omega
+
+/-- Congruent-number-one transport, backward direction: three squares in
+arithmetic progression whose common difference is a square yield a right
+triangle with square area. -/
+theorem ap_to_square_area {r s t e : ℕ} (hrs : r < s) (hst : s < t)
+    (hap : r * r + t * t = 2 * s * s) (hd : s * s - r * r = e * e) :
+    ∃ a b c e' : ℕ, 0 < a ∧ 0 < b ∧ a * a + b * b = c * c ∧ a * b = 2 * e' * e' := by
+  obtain ⟨k, hk⟩ : ∃ k, t = r + k := ⟨t - r, by omega⟩
+  rw [hk] at hap
+  refine ⟨k, r + k + r, 2 * s, e, ?_, ?_, ?_, ?_⟩
+  · omega
+  · omega
+  · have e3 : (r + k + r) * (r + k + r)
+        = (r + k) * (r + k) + r * r + 2 * r * (r + k) := by ring
+    have e4 : k * k + ((r + k) * (r + k) + r * r + 2 * r * (r + k))
+        = 2 * (r * r + (r + k) * (r + k)) := by ring
+    rw [e3, e4, hap]
+    ring
+  · have hrk2 : r * r ≤ s * s := Nat.mul_le_mul (Nat.le_of_lt hrs) (Nat.le_of_lt hrs)
+    have hE : e * e + r * r = s * s := by rw [← hd, Nat.sub_add_cancel hrk2]
+    have hE2 : 2 * (e * e) + 2 * (r * r) = 2 * s * s := by
+      have h1 : 2 * (e * e) + 2 * (r * r) = 2 * (e * e + r * r) := by rw [← Nat.mul_add]
+      rw [h1, hE, Nat.mul_assoc]
+    have hap' : (r + k) * (r + k) + r * r = 2 * s * s := by
+      rw [Nat.add_comm]
+      exact hap
+    have e_final : k * (r + k + r) + 2 * (r * r) = 2 * s * s := by
+      have ex4 : k * (r + k + r) + 2 * (r * r)
+          = (r + k) * (r + k) + r * r := by ring
+      rw [ex4, hap']
+    have hb : 2 * e * e = 2 * (e * e) := by ring
+    omega
+
+/-! ## Squarefree synchronization: a square product splits into equal
+squarefree parts times squares. -/
+
+theorem sqfree_one : IsSqFreeNat 1 := by
+  refine ⟨Nat.zero_lt_one, ?_⟩
+  intro k hk1 hdvd
+  have hle : k * k ≤ 1 := Nat.le_of_dvd (by decide) hdvd
+  have h4 : 4 ≤ k * k := Nat.mul_le_mul hk1 hk1
+  omega
+
+/-- A squarefree divisor of a square divides the root. -/
+theorem sqfree_dvd_of_dvd_sq (q : ℕ) : ∀ s : ℕ, IsSqFreeNat q → q ∣ s * s → q ∣ s := by
+  induction q using Nat.strong_induction_on with
+  | _ q ih =>
+    intro s hsq h
+    rcases Nat.eq_zero_or_pos q with hq0 | hqpos
+    · exact absurd hsq.1 (by rw [hq0]; exact Nat.lt_irrefl 0)
+    · by_cases h1 : q = 1
+      · rw [h1]
+        exact ⟨s, by rw [Nat.one_mul]⟩
+      · have hq1 : 1 < q := by omega
+        have hprime : Nat.Prime (Nat.minFac q) := Nat.minFac_prime (by omega)
+        have hdvdq : Nat.minFac q ∣ q := Nat.minFac_dvd q
+        obtain ⟨q₁, hq₁⟩ : ∃ q₁, q = Nat.minFac q * q₁ := (dvd_def).mp hdvdq
+        have hp2 : 2 ≤ Nat.minFac q := hprime.two_le
+        have hq₁pos : 0 < q₁ := by
+          rcases Nat.eq_zero_or_pos q₁ with h0 | h0
+          · rw [h0, Nat.mul_zero] at hq₁
+            omega
+          · exact h0
+        have hq₁lt : q₁ < q := by omega
+        have hq₁dvd : q₁ ∣ q := ⟨Nat.minFac q, by rw [Nat.mul_comm]; exact hq₁⟩
+        have hq₁sf : IsSqFreeNat q₁ :=
+          ⟨hq₁pos, fun k hk1' hkk => hsq.2 k hk1' (dvd_trans' hkk hq₁dvd)⟩
+        have hpq₁ : ¬ Nat.minFac q ∣ q₁ := by
+          intro hd
+          obtain ⟨t, ht⟩ := hd
+          have hsq' : Nat.minFac q * Nat.minFac q ∣ q :=
+            ⟨t, by show q = Nat.minFac q * (Nat.minFac q * t); rw [hq₁, ht]⟩
+          exact hsq.2 _ hp2 (by rw [sqeq k]; exact hsq')
+        have hps : Nat.minFac q ∣ s * s := dvd_trans' hdvdq h
+        have hproot : Nat.minFac q ∣ s := prime_dvd_sq hprime (by rw [sqeq]; exact hps)
+        obtain ⟨s₁, hs₁⟩ : ∃ s₁, s = Nat.minFac q * s₁ := (dvd_def).mp hproot
+        have ess : s * s = Nat.minFac q * (Nat.minFac q * (s₁ * s₁)) := by
+          rw [hs₁]; ring
+        rw [ess] at h
+        obtain ⟨t, ht⟩ := h
+        have hcanc : q₁ * t = Nat.minFac q * (s₁ * s₁) := by
+          refine mul_cancel_nat (show 0 < Nat.minFac q by omega) ?_
+          calc Nat.minFac q * (q₁ * t) = (Nat.minFac q * q₁) * t := (mul_assoc _ _ _).symm
+            _ = q * t := by rw [← hq₁]
+            _ = Nat.minFac q * (Nat.minFac q * (s₁ * s₁)) := by rw [← ht]
+        have hq₁pd : q₁ ∣ (s₁ * s₁) * Nat.minFac q := ⟨t, by rw [hcanc]; ring⟩
+        have hcop : Nat.Coprime q₁ (Nat.minFac q) :=
+          Nat.Coprime.symm (hprime.coprime_iff_not_dvd.mpr hpq₁)
+        have hq₁s₁ : q₁ ∣ s₁ * s₁ := Nat.Coprime.dvd_of_dvd_mul_right hcop hq₁pd
+        obtain ⟨w, hw⟩ := ih q₁ hq₁lt s₁ hq₁sf hq₁s₁
+        refine ⟨w, ?_⟩
+        calc s = Nat.minFac q * (q₁ * w) := by rw [hs₁, hw]
+          _ = q * w := by rw [hq₁]; ring
+
+/-- Squarefree synchronization: if a product of two positive naturals is a
+perfect square, both factors are the same squarefree part times a square. -/
+theorem sqfree_sync (q : ℕ) : ∀ r s : ℕ, 0 < q → 0 < r → q * r = s * s →
+    ∃ d ym yp : ℕ, q = d * ym * ym ∧ r = d * yp * yp ∧
+      0 < d ∧ 0 < ym ∧ 0 < yp ∧ IsSqFreeNat d := by
+  induction q using Nat.strong_induction_on with
+  | _ q ih =>
+    intro r s hq hrr hqr
+    by_cases hcase : ∃ k : ℕ, 1 < k ∧ sq k ∣ q
+    · obtain ⟨k, hk1, hkk⟩ := hcase
+      obtain ⟨q₀, hq₀⟩ : ∃ q₀, q = sq k * q₀ := (dvd_def).mp hkk
+      have hk2 : 2 ≤ k := by omega
+      have hq₀pos : 0 < q₀ := by
+        rcases Nat.eq_zero_or_pos q₀ with h0 | h0
+        · rw [h0, Nat.mul_zero] at hq₀
+          omega
+        · exact h0
+      have hq₀lt : q₀ < q := by
+        have h4 : 4 ≤ sq k := Nat.mul_le_mul hk2 hk2
+        have hle : 4 * q₀ ≤ sq k * q₀ := Nat.mul_le_mul_right q₀ h4
+        omega
+      have hss : s * s = sq k * (q₀ * r) := by rw [← hqr, hq₀]; ring
+      have hkks : sq k ∣ s * s := ⟨q₀ * r, hss⟩
+      obtain ⟨t, ht⟩ := dvd_of_sq_dvd_sq (Nat.zero_lt_of_lt hk1) hkks
+      have hq₀r : q₀ * r = t * t := by
+        refine Nat.eq_of_mul_eq_mul_left (show 0 < sq k by rw [sqeq]; exact Nat.mul_pos hk2 hk2) ?_
+        calc sq k * (q₀ * r) = s * s := hss.symm
+          _ = (k * t) * (k * t) := by rw [ht]; ring
+          _ = sq k * (t * t) := by rw [sqeq]; ring
+      obtain ⟨d, ym, yp, hd, hryp, hdpos, hympos, hyppos, hsfd⟩ :=
+        ih q₀ hq₀lt r t hq₀pos hrr hq₀r
+      refine ⟨d, k * ym, yp, ?_, hryp, hdpos, Nat.mul_pos (show 0 < k by omega) hympos,
+        hyppos, hsfd⟩
+      rw [hq₀, hd, sqeq k]; ring
+    · have hsq : IsSqFreeNat q := ⟨hq, fun k hk1 hkk => hcase ⟨k, hk1, hkk⟩⟩
+      obtain ⟨yp, hyp⟩ := sqfree_dvd_of_dvd_sq q s hsq ⟨r, hqr.symm⟩
+      have hspos : 0 < s := by
+        by_contra hs0
+        have hs0' : s = 0 := by omega
+        have hss0 : s * s = 0 := by rw [hs0']; ring
+        rw [hss0] at hqr
+        rcases Nat.mul_eq_zero.mp hqr with h1' | h1'
+        · omega
+        · omega
+      have hyppos : 0 < yp := by
+        by_contra hy0
+        rw [show yp = 0 by omega, Nat.mul_zero] at hyp
+        omega
+      refine ⟨q, 1, yp, ?_, ?_, hq, Nat.zero_lt_one, hyppos, hsq⟩
+      · rw [Nat.mul_one, Nat.mul_one]
+      · refine mul_cancel_nat hq ?_
+        have key : s * s = q * (q * (yp * yp)) := by rw [hyp]; ring
+        calc q * r = s * s := hqr
+          _ = q * (q * (yp * yp)) := by rw [key]
+
+#print axioms sqfree_one
+#print axioms sqfree_dvd_of_dvd_sq
+#print axioms sqfree_sync
+
+#print axioms square_area_to_ap
+#print axioms ap_to_square_area
+#print axioms EulerBrickPrimaLogicaComplete.FermatEngine.descent_step
+#print axioms EulerBrickPrimaLogicaComplete.FermatEngine.nat_param2
+#print axioms EulerBrickPrimaLogicaComplete.FermatEngine.quartic_interface
 #print axioms coreSplit_gives_coprimeOppositeParity
 #print axioms noCoreSplit_of_uniformObstruction
 #print axioms noCoreSplit_of_no_primitive_perfectCuboid
