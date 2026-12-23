@@ -390,4 +390,39 @@ def geneticcode_winding_bridge : String :=
     gate_separation arithmetic fact. -/
 def geneticcode_winding_word : String := "∈⊡∋"
 
+#print axioms nucToB4_injective
+#print axioms nucToB4_surjective
+#print axioms nucToB4_bijective
+#print axioms wcComplement_involution
+#print axioms wcComplement_fixpoint_free
+#print axioms bnot_fixpoint_iff
+#print axioms bnot_fixpoints
+#print axioms wc_ne_b4_negation
+#print axioms wc_never_b4_negation
+#print axioms codon_card
+#print axioms crystal_fiber
+#print axioms crystal_exact
+#print axioms fiber_times_codons
+#print axioms exactness_rule_sound
+#print axioms exact_box_count
+#print axioms split_box_count
+#print axioms stop_not_in_exact_box
+#print axioms ground_layer_card
+#print axioms promoted_card
+#print axioms ground_promoted_disjoint
+#print axioms ground_promoted_cover
+#print axioms twenty_eq_eight_plus_twelve
+#print axioms stop_card
+#print axioms primitive_section
+#print axioms aa_section
+#print axioms primitive_bijection
+#print axioms aaToPrimitive_injective
+#print axioms all_primitives_covered
+#print axioms exact_stratum_card
+#print axioms split_stratum_card
+#print axioms stop_stratum_card
+#print axioms codon_partition
+#print axioms frobenius_at_codon_level
+#print axioms geneticcode_winding_form
+
 end Imscribing.GeneticCode

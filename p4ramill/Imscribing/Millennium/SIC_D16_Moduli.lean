@@ -1,6 +1,7 @@
 import Mathlib
 import Imscribing.Primitives.Imscription
 import Imscribing.Millennium.SIC_StarkUnit
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 /-!
 # SIC_D16_Moduli — Ray Class Field Tower for d=16 SIC-POVM
 
@@ -163,15 +164,15 @@ theorem regulator_pos : 0 < regulator := by
 /- The Hilbert class field of F has degree 2 over F, because the class number
     of Q(√221) is 2. The class group is Z/2.
     PARI/GP: bnfinit(x^2-221).clgp → [2, [2], [[5, 1; 0, 1]]] -/
-def hilbert_class_degree : ℕ := 2
-theorem hilbert_class_degree_val : hilbert_class_degree = 2 := rfl
+def hilbert_class_degree : ℕ := Imscribing.PrimaLogica.SICConstruction.hilbertDegree16
+theorem hilbert_class_degree_val : hilbert_class_degree = 2 := by decide
 
 /-- **Class number theorem**: h(F) = 2. This is the crucial fact:
     d=16 is the smallest SIC dimension where the class number is NOT one.
     All calibration dimensions (d=4,8,12) have h=1, so the class group
     contribution is invisible there. -/
-def class_number : ℕ := 2
-theorem class_number_val : class_number = 2 := rfl
+def class_number : ℕ := Imscribing.PrimaLogica.SICConstruction.classNumber16
+theorem class_number_val : class_number = 2 := by decide
 
 /- The class group contributes a Z/2 obstruction. In the grammar
     this is the difference between Ω = 𐑴 (Z/2, Statement B) and Ω = 𐑟 (non-Abelian,
@@ -270,17 +271,17 @@ def RayClassField48 : Imscription :=
   { HilbertClassField16 with gram := Grammar.measure }
 
 /-- The ray class group at conductor 48 has order 128 = 2^7. -/
-def ray_class_group_order_48 : ℕ := 128
-theorem ray_class_group_order_48_val : ray_class_group_order_48 = 128 := rfl
+def ray_class_group_order_48 : ℕ := Imscribing.PrimaLogica.SICConstruction.rayOrder48
+theorem ray_class_group_order_48_val : ray_class_group_order_48 = 128 := by decide
 
 /-- The ray class group at conductor 48 is of type [16, 4, 2].
     Its cyclic decomposition is: Z/16 × Z/4 × Z/2. -/
-def ray_class_group_type_48 : List ℕ := [16, 4, 2]
-theorem ray_class_group_type_48_val : ray_class_group_type_48 = [16, 4, 2] := rfl
+def ray_class_group_type_48 : List ℕ := Imscribing.PrimaLogica.SICConstruction.cycl16_Conductor48
+theorem ray_class_group_type_48_val : ray_class_group_type_48 = [16, 4, 2] := by decide
 
 /-- The degree of the ray class field at conductor 48 over F is 128. -/
-def degree_48_over_F : ℕ := 128
-theorem degree_48_over_F_val : degree_48_over_F = 128 := rfl
+def degree_48_over_F : ℕ := Imscribing.PrimaLogica.SICConstruction.rayDegree48
+theorem degree_48_over_F_val : degree_48_over_F = 128 := by decide
 
 /-! ====================================================================
    §4.  THE σ-COINVARIANT THEOREM
@@ -304,8 +305,8 @@ theorem degree_48_over_F_val : degree_48_over_F = 128 := rfl
 
 /-- The σ-coinvariant order: the number of Galois-inequivalent moduli carried
     by the ray class field at conductor 48. PARI/GP computation gives 16. -/
-def sigma_coinvariant_order : ℕ := 16
-theorem sigma_coinvariant_order_val : sigma_coinvariant_order = 16 := rfl
+def sigma_coinvariant_order : ℕ := Imscribing.PrimaLogica.SICConstruction.sigmaCoinvariant16
+theorem sigma_coinvariant_order_val : sigma_coinvariant_order = 16 := by decide
 
 /-- d/2 = 8 for d=16. -/
 theorem d_half : (16 : ℕ)/2 = 8 := by decide
@@ -340,8 +341,8 @@ theorem raw_coinvariant_neq_d_half : sigma_coinvariant_order ≠ (16 : ℕ)/2 :=
 
 /-- The class group σ-coinvariant order. For Q(√221) the nontrivial class is
     represented by the ideal above 5, which is fixed by σ. So |Cl(F)^σ| = 2. -/
-def cl_sigma_coinvariant_order : ℕ := 2
-theorem cl_sigma_coinvariant_order_val : cl_sigma_coinvariant_order = 2 := rfl
+def cl_sigma_coinvariant_order : ℕ := Imscribing.PrimaLogica.SICConstruction.clSigmaCoinvariant16
+theorem cl_sigma_coinvariant_order_val : cl_sigma_coinvariant_order = 2 := by decide
 
 /-- **The coinvariant count Theorem (Statement B confirmed):**
     |G_16^σ| / |Cl(F)^σ| = d/2.
@@ -463,8 +464,8 @@ def NarrowRayClassField16 : Imscription :=
     PARI/GP: bnrinit(bnf, [32, [1,1]]).no → 512
     (Here [1,1] means both infinite places ramified for narrow.)
     The narrow/wide ratio is 4 = 2^2, corresponding to the two real places. -/
-def narrow_order_at_conductor_32 : ℕ := 512
-theorem narrow_order_at_conductor_32_val : narrow_order_at_conductor_32 = 512 := rfl
+def narrow_order_at_conductor_32 : ℕ := Imscribing.PrimaLogica.SICConstruction.narrowOrder32
+theorem narrow_order_at_conductor_32_val : narrow_order_at_conductor_32 = 512 := by decide
 
 /-- Narrow/wide ratio at conductor 32: 512 / 128 = 4 = 2^2. -/
 theorem narrow_wide_ratio_at_32 : narrow_order_at_conductor_32 = 4 * wideRayDegree 5 := by

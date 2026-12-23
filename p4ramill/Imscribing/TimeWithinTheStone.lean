@@ -156,4 +156,20 @@ theorem organism_rhythmic_time_production :
     compute_join lucaImscription timeConceptImscription = lucaImscription :=
   join_luca_time_equals_luca
 
+#print axioms luca_is_compound_boundary_operator
+#print axioms join_luca_time_equals_luca
+#print axioms temps_is_tick_below_gates
+#print axioms duree_is_lived_time
+#print axioms bergson_gap_is_odot_seam
+#print axioms temps_has_eternal_chirality
+#print axioms duree_has_two_step_chirality
+#print axioms join_chirality_picks_temps
+#print axioms meet_chirality_picks_duree
+#print axioms temps_chirality_exceeds_duree_chirality
+#print axioms luca_frobenius_closed
+#print axioms duree_frobenius_closed
+#print axioms temps_is_frobenius_closed
+#print axioms luca_produces_time
+#print axioms organism_rhythmic_time_production
+
 end Imscribing.TimeWithinTheStone

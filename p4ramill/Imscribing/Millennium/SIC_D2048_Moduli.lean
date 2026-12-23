@@ -1,6 +1,7 @@
 import Mathlib
 import Imscribing.Primitives.Imscription
 import Imscribing.Millennium.SIC_StarkUnit
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 /-!
 # SIC_D2048_Moduli — Ray Class Field Tower for d=2048 SIC-POVM
 Author: Lando⊗⊙perator
@@ -144,8 +145,8 @@ theorem regulator_pos : 0 < regulator := by
 /-- h(F) = 64 for F = Q(sqrt 4190205), class group [32, 2]. A value, not an
     assumption: `d2048 tower` and `d2048 redei` both return it, the latter with
     4-rank 1 matching [32, 2]. -/
-def hilbert_class_degree : ℕ := 64
-theorem hilbert_class_degree_val : hilbert_class_degree = 64 := rfl
+def hilbert_class_degree : ℕ := Imscribing.PrimaLogica.SICConstruction.hilbertDegree2048
+theorem hilbert_class_degree_val : hilbert_class_degree = 64 := by decide
 
 /-- The Hilbert class field H/F, as its imscription.
 
@@ -307,16 +308,17 @@ def sicModuliReceipt2048 : SICModuliReceipt2048 := {
   conductorExponent := 12
   realPlacesInModulus := 1
   classNumber := 64
-  rayClassCyclicFactors := [4096, 1024, 8, 4]
+  rayClassCyclicFactors := Imscribing.PrimaLogica.SICConstruction.cycl2048_Conductor4096
   rayClassOrder := 2^27
   degreeOverF := 2^21
-  ray_order_eq_product := by norm_num
+  ray_order_eq_product := by
+    decide
   degree_eq_class_quotient := by norm_num
 }
 
 /-- The mixed-signature ray group has the cyclic type reported by PARI/GP. -/
 theorem sic_moduli_ray_class_type_2048 :
-    sicModuliReceipt2048.rayClassCyclicFactors = [4096, 1024, 8, 4] := rfl
+    sicModuliReceipt2048.rayClassCyclicFactors = [4096, 1024, 8, 4] := by decide
 
 /-- Its full ray class group has order 2²⁷. -/
 theorem sic_moduli_ray_class_order_2048 :
@@ -334,7 +336,8 @@ theorem sic_moduli_class_group_quotient_2048 :
 
 /-- Quotienting the mixed-signature ray class group by the class group of order
     64 gives the SIC moduli degree 2²¹ over F. -/
-theorem moduli_field_degree_over_F : sicModuliReceipt2048.degreeOverF = 2^21 := rfl
+theorem moduli_field_degree_over_F : sicModuliReceipt2048.degreeOverF = 2^21 :=
+  Imscribing.PrimaLogica.SICConstruction.wideDegree4096_constructed
 
 /-- Since [F : ℚ] = 2, the mixed-signature SIC moduli degree is 2²² over ℚ. -/
 theorem moduli_field_degree_over_Q : 2 * sicModuliReceipt2048.degreeOverF = 2^22 := by

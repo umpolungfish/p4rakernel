@@ -71,4 +71,7 @@ theorem rosarium_loop_closure :
   refine' ⟨rosarium_20step_protocol, rfl, h₁⟩
   <;> decide
 
+#print axioms rosarium_tier
+#print axioms rosarium_loop_closure
+
 end Imscribing

@@ -205,12 +205,12 @@ def strandedState : State (Fin 4) := depositedState.clear
 
 theorem deposited_register_matches : ∀ i : Fin 4,
     depositedState.reg i = exposedWeights i := by decide
-theorem original_fuse_leaves_exposed : depositedState.fuse.frames = [] := rfl
+theorem original_fuse_leaves_exposed : depositedState.fuse.frames = [] := by decide
 theorem stranded_register_empty : ∀ i : Fin 4, strandedState.reg i = 0 := by decide
 theorem stranded_frame_weight :
     strandedState.frames.head?.map (fun f => ∑ i : Fin 4, f i) = some 4 := by decide
 theorem final_fuse_recovers_four : (∑ i : Fin 4, strandedState.fuse.reg i) = 4 := by decide
-theorem final_fuse_closes : strandedState.fuse.frames = [] := rfl
+theorem final_fuse_closes : strandedState.fuse.frames = [] := by decide
 
 theorem exposed_total : (∑ i : Fin 4, exposedCheckpoint.reg i) = 5 := by decide
 theorem exposed_reversal_loses_all : ∀ i : Fin 4,
@@ -226,7 +226,7 @@ theorem enclosing_repair_restores : ∀ i : Fin 4,
     enclosingRepair.reg i = exposedWeights i := by decide
 theorem enclosing_repair_preserves_total : (∑ i : Fin 4, enclosingRepair.reg i) = 5 :=
   by decide
-theorem enclosing_repair_closes_frames : enclosingRepair.frames = [] := rfl
+theorem enclosing_repair_closes_frames : enclosingRepair.frames = [] := by decide
 
 /-- The analytic and dual-coordinate results can be carried together through
 the Grammar's existing self-fusion law. -/

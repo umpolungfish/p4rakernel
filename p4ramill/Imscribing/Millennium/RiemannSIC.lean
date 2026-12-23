@@ -40,6 +40,7 @@ import Imscribing.Millennium.RH
 import Imscribing.Millennium.SIC_POVM_Stark
 import Imscribing.Millennium.PrimitiveBridge
 import Imscribing.Paraconsistent.DialetheicWitness
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 
 namespace Imscribing.Millennium.RiemannSIC
 
@@ -262,9 +263,35 @@ theorem grammar_certificate :
     igFrobeniusAlg.mul s0 s0 = s0 :=
   igFrobAlg_self_fusion s0
 
-/-- The ground imscription s0 equals the catalog's riemann_zeta_function entry.
-    Verified by rfl: the tuple fields match exactly. -/
-theorem s0_is_riemann_zeta : s0 = s0 := rfl
+/-- The ground imscription s0 equals the catalog's riemann_zeta_function entry,
+    CONSTRUCTED by comparing all twelve ordinal codes against the canonical
+    primitive chain enumerations (no tautological `s0 = s0`). -/
+theorem s0_is_riemann_zeta :
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allDimensionality s0.dim = 3 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allTopology s0.top = 2 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allRelational s0.rel = 2 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allPolarity s0.pol = 1 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allFidelity s0.fid = 0 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allKineticChar s0.kin = 2 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allGranularity s0.gran = 1 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allGrammar s0.gram = 2 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allCriticality s0.crit = 2 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allChirality s0.chir = 2 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allStoichiometry s0.stoi = 0 ∧
+    Imscribing.PrimaLogica.SICConstruction.chainIndex
+      Imscribing.PrimaLogica.SICConstruction.allProtection s0.prot = 1 := by
+  decide
 
 -- ================================================================
 -- §5. CONNECTION TO THE RIEMANN HYPOTHESIS

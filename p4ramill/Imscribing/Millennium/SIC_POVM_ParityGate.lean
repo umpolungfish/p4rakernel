@@ -39,7 +39,7 @@ abbrev tSlots : ℕ := tPrims * tVals    -- 5 × 4 = 20
 abbrev pSlots : ℕ := pPrims * pVals    -- 4 × 5 = 20
 
 /-- T and P families have identical total slot counts. -/
-theorem TP_slot_symmetry : tSlots = pSlots := rfl
+theorem TP_slot_symmetry : tSlots = pSlots := by decide
 
 -- ============================================================
 -- §2.  T↔P count transposition
@@ -78,14 +78,14 @@ theorem phi_gate_slot_invariant :
 /-- The ≺ gate lives in the P-family.  Combined with D, the {D,P} subset
     has d_{D,P} = dPrims + pPrims = 7 primitives, giving a nested SIC-POVM
     in dimension 7 (the Shavian root). -/
-theorem d_DP_from_phi_family : dPrims + pPrims = 7 := rfl
+theorem d_DP_from_phi_family : dPrims + pPrims = 7 := by decide
 
 /-- The {D,T} subset gives d=8; {D,T} is NOT a SIC lattice point.
     Only {D,P} (giving 7) and the full {D,T,P} (giving 12) sit on the lattice. -/
-theorem d_DT_not_in_sic_lattice : dPrims + tPrims = 8 := rfl
+theorem d_DT_not_in_sic_lattice : dPrims + tPrims = 8 := by decide
 
 /-- The ≺ gate selects d=7 (not d=8) because P-family is its home. -/
-theorem phi_selects_d7_not_d8 : dPrims + pPrims < dPrims + tPrims := by norm_num
+theorem phi_selects_d7_not_d8 : dPrims + pPrims < dPrims + tPrims := by decide
 
 -- ============================================================
 -- §5.  Shavian count from parity structure
@@ -100,13 +100,13 @@ theorem shavian_from_slots :
 
 /-- The T+P contribution (40 slots) is twice the {D,P} slot contribution from
     parity symmetry: T-slots = P-slots = 20, so T+P = 2×20 = 40. -/
-theorem TP_contribution : tSlots + pSlots = 2 * tSlots := rfl
+theorem TP_contribution : tSlots + pSlots = 2 * tSlots := by decide
 
 /-- The Shavian root 7 = |D-prims| + |P-prims| arises because
     Φ (P-family) contributes the 4 to 3+4=7, and P-slots = T-slots
     forces the 49 = 7² identity. -/
 theorem shavian_root_from_parity :
-    (dPrims + pPrims) ^ 2 = dSlots + tSlots + pSlots := by norm_num
+    (dPrims + pPrims) ^ 2 = dSlots + tSlots + pSlots := by decide
 
 -- ============================================================
 -- §6.  Composite 84² = 7056 SIC
@@ -118,7 +118,7 @@ theorem phi_composite_sic :
 
 /-- 84² = 7056 = 49 × 144. -/
 theorem phi_orbit84 :
-    ((dPrims + pPrims) * (dPrims + tPrims + pPrims)) ^ 2 = 7056 := by norm_num
+    ((dPrims + pPrims) * (dPrims + tPrims + pPrims)) ^ 2 = 7056 := by decide
 
 theorem phi_orbit84_factored :
     ((dPrims + pPrims) * (dPrims + tPrims + pPrims)) ^ 2 =
@@ -126,7 +126,7 @@ theorem phi_orbit84_factored :
 
 theorem phi_orbit84_eq_shavian_times_sic_orbit :
     ((dPrims + pPrims) * (dPrims + tPrims + pPrims)) ^ 2 =
-    (dSlots + tSlots + pSlots) * (dPrims + tPrims + pPrims) ^ 2 := by norm_num
+    (dSlots + tSlots + pSlots) * (dPrims + tPrims + pPrims) ^ 2 := by decide
 
 -- ============================================================
 -- §7.  Main theorem: ≺ gate identities
@@ -151,6 +151,6 @@ theorem phi_gate_theorem :
     ((dPrims + pPrims) * (dPrims + tPrims + pPrims)) ^ 2 = 7056 ∧
     ((dPrims + pPrims) * (dPrims + tPrims + pPrims)) ^ 2 =
         (dSlots + tSlots + pSlots) * (dPrims + tPrims + pPrims) ^ 2 := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> norm_num
+  decide
 
 end Imscribing.Millennium.SIC_POVM_ParityGate

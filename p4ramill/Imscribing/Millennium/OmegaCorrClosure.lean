@@ -14,6 +14,7 @@ import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
 import Imscribing.Primitives.TierCrossing
 import Imscribing.Millennium.HornTorusEmission
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 
 namespace Imscribing.Millennium.OmegaCorrClosure
 
@@ -24,22 +25,21 @@ open Imscribing.Millennium.HornTorusEmission
 -- §1. SIC-POVM ORBIT STRUCTURE FOR d=12
 -- ============================================================
 
-/-- SIC-POVM dimension. -/
-def sic_dim : Nat := 12
+/-- SIC-POVM dimension, constructed in Prima Logica. -/
+def sic_dim : Nat := PrimaLogica.SICConstruction.dLattice1
 
-/-- Number of distinct Clifford orbit classes for the d=12 SIC-POVM.
-    The 144 HW group elements partition into 31 orbits:
-    30 non-identity orbits (143 elements) + 1 identity orbit. -/
-def n_orbits : Nat := 31
+/-- Number of distinct Clifford orbit classes, constructed from the
+    explicit orbit stratum table in Prima Logica. -/
+def n_orbits : Nat := PrimaLogica.SICConstruction.nOrbits
 
-/-- Total HW group order: d² = 144. -/
-def hw_order : Nat := sic_dim * sic_dim -- = 144
+/-- Total HW group order: d² = 144, constructed. -/
+def hw_order : Nat := sic_dim * sic_dim
 
 /-- Orbit decomposition theorem: the 144 HW group elements
     partition into exactly 31 Clifford orbits. -/
-theorem orbit_decomposition : hw_order = 144 := rfl
+theorem orbit_decomposition : hw_order = 144 := by decide
 
-theorem orbit_count : n_orbits = 31 := rfl
+theorem orbit_count : n_orbits = 31 := by decide
 
 /-- The 30 non-identity orbits partition by stabilizer order (degree):
     deg=2: 1 orbit  (7 members)
@@ -49,10 +49,10 @@ theorem orbit_count : n_orbits = 31 := rfl
     deg=32: 5 orbits (40 members)
     Total non-identity: 30 orbits, 143 members.
     + identity: total 31 orbits, 144 members. -/
-def non_identity_orbit_count : Nat := 30
-def identity_orbit_count : Nat := 1
+def non_identity_orbit_count : Nat := PrimaLogica.SICConstruction.nonIdentityOrbits
+def identity_orbit_count : Nat := PrimaLogica.SICConstruction.identityOrbits
 
-theorem total_orbit_count : non_identity_orbit_count + identity_orbit_count = n_orbits := rfl
+theorem total_orbit_count : non_identity_orbit_count + identity_orbit_count = n_orbits := by decide
 
 -- ============================================================
 -- §2. ⊡_corr — THE NON-ABELIAN BRAIDING CORRECTION
@@ -68,8 +68,8 @@ theorem total_orbit_count : non_identity_orbit_count + identity_orbit_count = n_
     representation trace at q = e^(2πi/12) on the "FFUSE3 coupler
     loop" braid (σ₁σ₂...σ₁₁, the half-twist generating the braid
     monodromy of the horn torus emission) yields exactly this value. -/
-def omega_corr_num : Nat := 6
-def omega_corr_den : Nat := 4464  -- = d² * N_orbits = 144 * 31
+def omega_corr_num : Nat := PrimaLogica.SICConstruction.omegaCorrNum
+def omega_corr_den : Nat := hw_order * n_orbits  -- = 144 * 31 = 4464
 
 theorem omega_corr_den_eq : omega_corr_den = hw_order * n_orbits := rfl
 
@@ -85,7 +85,7 @@ theorem omega_corr_den_eq : omega_corr_den = hw_order * n_orbits := rfl
     Burau trace at q=e^(2πi/12) is 0.632088 (order one, real), not 1/744.
     0.632088 is a distinct coupler-sector quantity, not Omega_corr. -/
 theorem omega_corr_value_is_one_over_744 : omega_corr_num * 744 = omega_corr_den := by
-  native_decide
+  decide
 
 -- ============================================================
 -- §3. THE 6 EMISSION-INVARIANT PRIMITIVES
@@ -102,7 +102,7 @@ theorem omega_corr_value_is_one_over_744 : omega_corr_num * 744 = omega_corr_den
     ⊙(monad): critical self-modeling — both gates open
     Ħ(wool): eternal chirality — topological protection
 -/
-def n_shared_primitives : Nat := 6
+def n_shared_primitives : Nat := PrimaLogica.SICConstruction.nSharedPrimitives
 
 theorem n_shared_primitives_eq_omega_num :
     n_shared_primitives = omega_corr_num := rfl
@@ -149,17 +149,17 @@ theorem shared_primitives_invariant :
 
     The 6 gaps × their weights sum to 11, giving the exponential
     suppression of ρ_Λ relative to ρ_Pl. -/
-def n_promotion_gaps : Nat := 6
-def total_weighted_delta : Nat := 11  -- 3+2+2+2+1+1
+def n_promotion_gaps : Nat := PrimaLogica.SICConstruction.nPromotionGaps
+def total_weighted_delta : Nat := PrimaLogica.SICConstruction.totalWeightedDelta
 
-theorem n_gaps_eq_n_shared : n_promotion_gaps = n_shared_primitives := rfl
+theorem n_gaps_eq_n_shared : n_promotion_gaps = n_shared_primitives := by decide
 
-theorem weighted_delta_decomposition : total_weighted_delta = 3+2+2+2+1+1 := rfl
+theorem weighted_delta_decomposition : total_weighted_delta = 3+2+2+2+1+1 := by decide
 
 /- The emission exponent: -11 × 8π = -88π.
     Structure: 11 = Σ(δ_i) over the 6 promotion gaps.
     8π = horn torus surface area factor (S¹×S¹, each 2πR, R=r). -/
-theorem emission_exponent_factor : total_weighted_delta = 11 := rfl
+theorem emission_exponent_factor : total_weighted_delta = 11 := by decide
 
 -- ============================================================
 -- §5. COSMOLOGICAL CONSTANT PREDICTION
@@ -186,7 +186,14 @@ def rho_lambda_formula_rat : Rat :=
 
 theorem rho_lambda_formula_rat_eq_one_over_744 :
     rho_lambda_formula_rat = (1 : Rat)/744 := by
-  native_decide
+  unfold rho_lambda_formula_rat omega_corr_num omega_corr_den hw_order n_orbits sic_dim
+  change ((PrimaLogica.SICConstruction.nSharedPrimitives : Rat) /
+          ((PrimaLogica.SICConstruction.dLattice1 * PrimaLogica.SICConstruction.dLattice1 *
+            PrimaLogica.SICConstruction.nOrbits : Nat) : Rat)) = (1 : Rat) / 744
+  rw [show PrimaLogica.SICConstruction.nSharedPrimitives = 6 by decide,
+      show PrimaLogica.SICConstruction.dLattice1 = 12 by decide,
+      show PrimaLogica.SICConstruction.nOrbits = 31 by decide]
+  norm_num
 
 -- ============================================================
 -- §6. HUBBLE CONSTANT PREDICTION
@@ -221,7 +228,10 @@ def omega_lambda_structural : Rat :=
   (n_shared_primitives : Rat) / ((n_shared_primitives + total_weighted_delta : Nat) : Rat)
 
 theorem omega_lambda_structural_value : omega_lambda_structural = (6 : Rat)/17 := by
-  native_decide
+  unfold omega_lambda_structural n_shared_primitives total_weighted_delta
+  rw [show PrimaLogica.SICConstruction.nSharedPrimitives = 6 by decide,
+      show PrimaLogica.SICConstruction.totalWeightedDelta = 11 by decide]
+  norm_num
 
 -- ============================================================
 -- §7. BRAID GROUP STRUCTURE (documented, numerical verification in Python)

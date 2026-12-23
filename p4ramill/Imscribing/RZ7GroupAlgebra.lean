@@ -279,4 +279,11 @@ def shavianGlyphs : String := "𐑛 𐑥 𐑩 𐑿 𐑱 𐑘 𐑔 𐑝 ⊙ 𐑖 
 theorem basis_card : Finset.card (Finset.range 7 : Finset ℕ) = 7 := by
   native_decide
 
+#print axioms rz7GroupAlgebra_tier
+#print axioms frobenius_mu_compose_delta_eq_seven_id
+#print axioms frobenius_condition
+#print axioms counit_unit
+#print axioms rz7_is_frobenius_algebra
+#print axioms basis_card
+
 end Imscribing.RZ7GroupAlgebra

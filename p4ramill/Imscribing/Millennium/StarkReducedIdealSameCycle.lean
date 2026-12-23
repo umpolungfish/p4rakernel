@@ -286,7 +286,9 @@ lemma knr_unconditional :
     have hr := congrArg Complex.re hcplx
     simpa [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im] using hr
   have h64 : ((hField : ℕ) : ℝ) = 64 := by
-    norm_num [SIC.D2048.Moduli.hilbert_class_degree, hField]
+    rw [show hField = 64 by
+      exact Imscribing.PrimaLogica.SICConstruction.hilbertDegree2048_constructed]
+    norm_num
   calc (∑ j : ZMod con, qcharR j *
       -(Real.log (2 * Real.sin (Real.pi * (j.val : ℝ) / (con : ℝ)))))
       = Real.sqrt (con : ℝ) * (ZMod.LFunction qchar 1).re := hre.symm

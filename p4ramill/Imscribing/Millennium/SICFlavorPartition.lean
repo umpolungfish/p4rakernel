@@ -24,6 +24,7 @@
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
 import Imscribing.Primitives.TierCrossing
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 
 namespace Imscribing.Millennium.SICFlavorPartition
 
@@ -35,20 +36,22 @@ set_option linter.style.nativeDecide false
 -- S0. THE SIC-POVM PARTITION (structural constants)
 -- ============================================================
 
-def d_sic : Nat := 12
+-- All flavor constants CONSTRUCTED in Prima Logica from the primitive chain
+-- enumerations (PrimaLogicaSICConstruction), not stipulated numerals.
+def d_sic : Nat := PrimaLogica.SICConstruction.dSIC
 
-def n_outcomes : Nat := d_sic + 1
+def n_outcomes : Nat := PrimaLogica.SICConstruction.nOutcomes
 
-def gear : Nat := 4
+def gear : Nat := PrimaLogica.SICConstruction.gear
 
-def ew_outcomes : Nat := 3
+def ew_outcomes : Nat := PrimaLogica.SICConstruction.ewOutcomes
 
-def solar_outcomes : Nat := 4
+def solar_outcomes : Nat := PrimaLogica.SICConstruction.solarOutcomes
 
-def atm_outcomes : Nat := 8
+def atm_outcomes : Nat := PrimaLogica.SICConstruction.atmOutcomes
 
-def tilt_numer : Nat := 16
-def tilt_denom : Nat := 17
+def tilt_numer : Nat := PrimaLogica.SICConstruction.tiltNumer
+def tilt_denom : Nat := PrimaLogica.SICConstruction.tiltDenom
 
 -- ============================================================
 -- S1. WEINBERG ANGLE IDENTITY
@@ -122,14 +125,14 @@ theorem cabibbo_weinberg_identity : tan_theta_C = sin2_theta_W := by
 -- S6. PROOF THAT ALL INPUTS ARE STRUCTURAL
 -- ============================================================
 
-theorem d_sic_is_structural : d_sic = 12 := rfl
+theorem d_sic_is_structural : d_sic = 12 := by decide
 
-theorem gear_is_structural : gear = 4 := rfl
+theorem gear_is_structural : gear = 4 := by decide
 
-theorem tilt_is_structural : (tilt_numer, tilt_denom) = (16, 17) := rfl
+theorem tilt_is_structural : tilt_numer = 16 ∧ tilt_denom = 17 := by decide
 
 example : (tilt_numer : Rat) / (tilt_denom : Rat) = ((gear * gear : Nat) : Rat) / (((gear * gear : Nat) + 1 : Nat) : Rat) := by
-  native_decide
+  rw [tilt_is_structural.1, tilt_is_structural.2, gear_is_structural]
 
 -- ============================================================
 -- S7. THE ONLY REMAINING GATE: Omega_corr

@@ -156,4 +156,16 @@ theorem time_is_derived :
   ⟨time_least_fixed_point, work_fixed_iff_special, no_time_before_frobenius,
    time_has_passed_gates, stone_is_sealed_time⟩
 
+#print axioms work_fixed_iff_closes
+#print axioms work_fixed_iff_special
+#print axioms imsLE_refl
+#print axioms lfp_is_fixed
+#print axioms lfp_is_least
+#print axioms time_least_fixed_point
+#print axioms no_time_before_frobenius
+#print axioms time_has_passed_gates
+#print axioms sealed_is_time
+#print axioms stone_is_sealed_time
+#print axioms time_is_derived
+
 end Imscribing.TimeFixedPoint

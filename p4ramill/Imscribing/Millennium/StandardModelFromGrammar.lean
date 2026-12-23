@@ -78,9 +78,9 @@ def n_outcomes_sm : ℕ := n_outcomes
 /-- The SIC phase space cardinality: d² = 144. -/
 def phase_space : ℕ := d * d
 
-theorem d_sm_value : d = 12 := rfl
-theorem gear_sm_value : gear_sm = 4 := rfl
-theorem n_outcomes_sm_value : n_outcomes_sm = 13 := rfl
+theorem d_sm_value : d = 12 := by decide
+theorem gear_sm_value : gear_sm = 4 := by decide
+theorem n_outcomes_sm_value : n_outcomes_sm = 13 := by decide
 theorem phase_space_value : phase_space = 144 := by native_decide
 
 /- ====================================================================

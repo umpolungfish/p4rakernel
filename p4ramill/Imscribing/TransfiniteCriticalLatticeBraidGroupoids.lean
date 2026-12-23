@@ -163,4 +163,14 @@ theorem tclbg_tier_is_O_inf : imscriptionTier tclbg = .O_inf := by
   unfold tclbg imscriptionTier ouroboricityTier
   decide
 
+#print axioms yang_baxter
+#print axioms dagger_structure
+#print axioms contains_all_finite_braids
+#print axioms frobenius_in_groupoid
+#print axioms tclbg_tensor_frobenius_closure
+#print axioms tclbg_meet_frobenius_closure
+#print axioms yang_baxter_in_bootstrap
+#print axioms braid_closure_by_fusion
+#print axioms tclbg_tier_is_O_inf
+
 end Imscribing.TransfiniteCriticalLatticeBraidGroupoids

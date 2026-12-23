@@ -119,10 +119,28 @@ private lemma mat_eq_sum_single (X : Matrix (Fin d) (Fin d) ℂ) :
   rw [Finset.sum_eq_single a]
   · rw [Finset.sum_eq_single b]
     · simp
-    · intro j _ hj; simp [Ne.symm hj]
+    · intro j _ hj
+      simp_all [hj]
+      <;>
+      (try aesop)
+      <;>
+      (try simp_all [Matrix.single_apply])
+      <;>
+      (try ring_nf)
+      <;>
+      (try norm_num)
     · intro hb; exact absurd (Finset.mem_univ b) hb
   · intro i _ hi
-    exact Finset.sum_eq_zero fun j _ => by simp [Ne.symm hi]
+    exact Finset.sum_eq_zero fun j _ => by
+      simp_all [hi]
+      <;>
+      (try aesop)
+      <;>
+      (try simp_all [Matrix.single_apply])
+      <;>
+      (try ring_nf)
+      <;>
+      (try norm_num)
   · intro ha; exact absurd (Finset.mem_univ a) ha
 
 /-- Explicit rank-sum form of the Choi matrix of a Kraus channel. -/
@@ -367,7 +385,7 @@ theorem covariant_of_strong_intertwine
 
 /-- For any normal matrix `M` (`Mᴴ M = M Mᴴ`), `M² x = 0` implies `M x = 0`. -/
 theorem normal_ker_sq_eq_ker {n : Type*} [Fintype n] [DecidableEq n] (M : Matrix n n ℂ)
-    (hNorm : Mᴴ * M = M * Mᴴ) (x : Fin n → ℂ)
+    (hNorm : Mᴴ * M = M * Mᴴ) (x : n → ℂ)
     (hsq : M *ᵥ (M *ᵥ x) = 0) : M *ᵥ x = 0 := by
   have h1 : star (Mᴴ *ᵥ (M *ᵥ x)) ⬝ᵥ (Mᴴ *ᵥ (M *ᵥ x)) = 0 := by
     have hnorm_eq :
@@ -413,21 +431,26 @@ private lemma stinespring_intertwine_mat
     · intro β _ hβ; simp [Ne.symm hβ]
     · intro hα; exact absurd (Finset.mem_univ α) hα
   have hR :
-      (Matrix.kroneckerMap (· * ·) U (1 : Matrix (Fin h) (Fin h) ℂ) *ᵥ
-          stinespringCol K (Eη *ᵥ v)) (α, a) =
-        ((∑ β : Fin m, U α β • (K β * Eη)) *ᵥ v) a := by
-    simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply, Matrix.one_apply,
-      Fintype.sum_prod_type, stinespringCol, Matrix.sum_apply, Matrix.smul_apply,
-      smul_eq_mul, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun β _ => ?_
-    rw [Finset.sum_eq_single a]
-    · simp only [if_true, mul_one, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
+      ((∑ β : Fin m, U α β • (K β * Eη)) *ᵥ v) a =
+        (Matrix.kroneckerMap (· * ·) U (1 : Matrix (Fin h) (Fin h) ℂ) *ᵥ
+          stinespringCol K (Eη *ᵥ v)) (α, a) := by
+    trans ∑ β : Fin m, U α β * (K β *ᵥ (Eη *ᵥ v)) a
+    · simp only [Matrix.mulVec, dotProduct, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+        Matrix.mul_apply, Finset.sum_mul]
       rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
-    · intro b _ hb; simp [Ne.symm hb]
-    · intro ha; exact absurd (Finset.mem_univ a) ha
-  rw [hL, hR, hInt α]
+      refine Finset.sum_congr rfl fun β _ => ?_
+      simp only [Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
+    · simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply, Matrix.one_apply,
+        Fintype.sum_prod_type, stinespringCol]
+      rw [eq_comm]
+      refine Finset.sum_congr rfl fun γ _ => ?_
+      rw [Finset.sum_eq_single a]
+      · simp only [if_true, one_mul, mul_one]
+      · intro c _ hc; simp [Ne.symm hc]
+      · intro h; exact absurd (Finset.mem_univ a) h
+  rw [hL, hInt α, hR]
 
 /-- Unitary Jordan absorption: under `T_W K_α = ∑_β U_{αβ} K_β E_η` with
     Hermitian `T_W` and unitary `U`, every non-terminal vector of any Jordan
@@ -596,37 +619,45 @@ theorem jordan_absorption_strong {r : ℕ}
     · simp [hInt α]
     · intro β _ hβ; simp [Matrix.one_apply, Ne.symm hβ]
     · intro hα; exact absurd (Finset.mem_univ α) hα
-  have h := jordan_absorption_unitary TW hTW Eη K 1 (by simp) (by simp) hU_int lam v h0 hstep
-  dsimp only at h
+  have h_jordan := jordan_absorption_unitary TW hTW Eη K 1 (by simp) (by simp) hU_int lam v h0 hstep
+  dsimp only at h_jordan
   refine ⟨?_, ?_⟩
   · intro j α
     funext a
-    exact congrFun (h.1 j) (α, a)
+    exact congrFun (h_jordan.1 j) (α, a)
   · intro α
     funext a
-    have hm := congrFun h.2 (α, a)
+    have hm := congrFun h_jordan.2 (α, a)
     have hL :
         ((Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin m) (Fin m) ℂ) TW -
           lam • Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin m) (Fin m) ℂ)
             (1 : Matrix (Fin h) (Fin h) ℂ)) *ᵥ stinespringCol K (v (Fin.last r))) (α, a) =
         (TW *ᵥ (K α *ᵥ v (Fin.last r))) a - lam * (K α *ᵥ v (Fin.last r)) a := by
-      simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Pi.sub_apply, Pi.smul_apply,
-        smul_eq_mul, Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply, Matrix.one_apply,
-        Fintype.sum_prod_type, stinespringCol]
-      congr 1
-      · rw [Finset.sum_eq_single α]
-        · simp
-        · intro β _ hβ; simp [Ne.symm hβ]
-        · intro hα; exact absurd (Finset.mem_univ α) hα
-      · congr 1
+      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      have hA :
+          (Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin m) (Fin m) ℂ) TW *ᵥ
+              stinespringCol K (v (Fin.last r))) (α, a) =
+            (TW *ᵥ (K α *ᵥ v (Fin.last r))) a := by
+        simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply, Matrix.one_apply,
+          Fintype.sum_prod_type, stinespringCol]
         rw [Finset.sum_eq_single α]
         · simp only [if_true, one_mul]
-          rw [Finset.sum_eq_single a]
-          · simp
+        · intro β _ hβ; simp [Ne.symm hβ]
+        · intro hα; exact absurd (Finset.mem_univ α) hα
+      have hB :
+          (Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin m) (Fin m) ℂ)
+              (1 : Matrix (Fin h) (Fin h) ℂ) *ᵥ stinespringCol K (v (Fin.last r))) (α, a) =
+            (K α *ᵥ v (Fin.last r)) a := by
+        simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerMap_apply, Matrix.one_apply,
+          Fintype.sum_prod_type, stinespringCol]
+        rw [Finset.sum_eq_single α]
+        · rw [Finset.sum_eq_single a]
+          · simp only [if_true, one_mul]
           · intro b _ hb; simp [Ne.symm hb]
           · intro ha; exact absurd (Finset.mem_univ a) ha
         · intro β _ hβ; simp [Ne.symm hβ]
         · intro hα; exact absurd (Finset.mem_univ α) hα
+      rw [hA, hB]
     rw [hL] at hm
     exact sub_eq_zero.mp hm
 
@@ -656,7 +687,7 @@ theorem eigenchannel_modulus_condition
   have hlc_eq : lam * c = ((lam * c).re : ℂ) := Complex.ext (Complex.ofReal_re _).symm hlc_im
   have hnorm_eq : ‖lam * c‖ = ‖lam‖ := by rw [norm_mul, hc, mul_one]
   have hre_eq : (lam * c).re = ‖lam‖ := by
-    rw [← hnorm_eq, hlc_eq, Complex.norm_real, Real.norm_of_nonneg hlc_re]
+    rw [← hnorm_eq, hlc_eq, Complex.norm_real, Real.norm_of_nonneg hlc_re, Complex.ofReal_re]
   rw [hlc_eq, hre_eq]
 
 end KrausUnitaryAndJordan
@@ -717,9 +748,9 @@ theorem gramOp_stinespring_inner (K : Fin m → Matrix (Fin h) (Fin d) ℂ)
           refine Finset.sum_congr rfl fun α _ => ?_
           rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
     _ = star v ⬝ᵥ (gramOp K *ᵥ w) := by
-          simp only [gramOp, Matrix.sum_mulVec, dotProduct, Matrix.sum_apply, Finset.mul_sum]
+          simp only [gramOp, Matrix.sum_mulVec, dotProduct, Matrix.sum_apply, Finset.sum_apply,
+            Finset.mul_sum]
           rw [Finset.sum_comm]
-          exact Finset.sum_congr rfl fun _ _ => rfl
 
 /-- The Gram operator is always positive semidefinite. -/
 theorem gramOp_posSemidef (K : Fin m → Matrix (Fin h) (Fin d) ℂ) :
@@ -792,7 +823,7 @@ theorem strong_intertwine_iff_shared_real_eigenvalue
         (∃ φ : Fin d → ℂ, φ ≠ 0 ∧ Eηᴴ *ᵥ φ = (t : ℂ) • φ) := by
   constructor
   · rintro ⟨K, hK_ne, hInt⟩
-    have hbasis := hTW.eigenvectorBasis
+    set hbasis := hTW.eigenvectorBasis
     have hK_exists : ∃ k : Fin h, Kᴴ *ᵥ (hbasis k) ≠ 0 := by
       by_contra hall
       push_neg at hall

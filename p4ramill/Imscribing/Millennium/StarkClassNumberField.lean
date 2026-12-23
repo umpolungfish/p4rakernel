@@ -1476,7 +1476,9 @@ theorem residue_eq_L_one_re (h : StarkAnalyticInputs) :
   rw [hcon] at hcnfre
   have hsqrt_pos : 0 < Real.sqrt (4190205 : ℝ) := Real.sqrt_pos.2 (by norm_num)
   have hfieldval : ((hField : ℕ) : ℝ) = 64 := by
-    norm_num [SIC.D2048.Moduli.hilbert_class_degree, hField]
+    rw [show hField = 64 by
+      exact Imscribing.PrimaLogica.SICConstruction.hilbertDegree2048_constructed]
+    norm_num
   rw [hfieldval] at hcnfre
   norm_num at hcnfre
   have hLmul : Real.sqrt 4190205 * (ZMod.LFunction qchar 1).re =

@@ -263,3 +263,25 @@ theorem tripleFrame_tier_not_O_inf : TierFunctor.obj tripleFrame ≠ .O_inf := b
   dsimp [TierFunctor, tierOrderHom, imscriptionTier, ouroboricityTier]
   unfold tripleFrame troq
   decide
+
+#print axioms qA_eq_qB
+#print axioms qB_eq_qC
+#print axioms qA_eq_qC
+#print axioms qA_tensor_identity
+#print axioms triangular_identity
+#print axioms three_cycle_completes
+#print axioms winding_number_three
+#print axioms ouroboric_fixed_point
+#print axioms troq_frobenius_closure
+#print axioms troq_tensor_frobenius_closure
+#print axioms troq_meet_frobenius_closure
+#print axioms self_application_closed
+#print axioms endomorphism_quantale_isomorphism
+#print axioms troq_tier_is_O_inf
+#print axioms troq_tier_O_inf_r1
+#print axioms troq_in_O_inf_fiber
+#print axioms troq_tensor_tier_preserved
+#print axioms troq_cardinal_is_inaccessible
+#print axioms troq_cardinality_justifies_gran
+#print axioms tripleFrame_to_troq_hamming_distance
+#print axioms tripleFrame_tier_not_O_inf

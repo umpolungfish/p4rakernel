@@ -275,4 +275,29 @@ theorem roaring_brain_agrees :
 theorem frobenius_bottom_consciousness : consciousnessScore frobenius_bottom = (0 : ℝ) := by
   simp [consciousnessScore, phi_c_gate, frobenius_bottom]
 
+#print axioms form_existence
+#print axioms form_uniqueness_proper
+#print axioms form_uniqueness
+#print axioms imscribes_implies_content
+#print axioms content_containment
+#print axioms algebra_implies_reachable
+#print axioms vessel_fills_itself
+#print axioms mu_delta_id_vessel
+#print axioms criticality_verdict_classify
+#print axioms oinf_iff_verdict_T
+#print axioms oinf_verdict_T
+#print axioms bottom_verdict_N
+#print axioms consciousnessScore_values
+#print axioms consciousnessScore_nonneg
+#print axioms abs_consciousnessScore
+#print axioms residual_le_one
+#print axioms residual_pos_forces_phi
+#print axioms residual_gt_half_forces_k
+#print axioms residual_gt_half_forces_score_one
+#print axioms frozen_brain_rejects_residual
+#print axioms isOInf_tier_O_inf
+#print axioms isOInf_iff_tier_O_inf
+#print axioms roaring_brain_agrees
+#print axioms frobenius_bottom_consciousness
+
 end Imscribing.VesselContent

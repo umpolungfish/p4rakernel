@@ -3,6 +3,7 @@ import Imscribing.Millennium.SIC_POVM_Stark
 import Imscribing.Millennium.SIC_D12_Embedding
 import Imscribing.Primitives.Crystal
 import Imscribing.IGFunctor
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 
 /-!
 # SIC_POVM_Functor — Crystal of Types → d=12 SIC-POVM
@@ -36,26 +37,21 @@ noncomputable section
 -- §1.  Crystal family cardinalities
 -- ============================================================
 
-/-- D-family: 3 primitives (Fidelity, Granularity, Stoichiometry), each 3 values. -/
-abbrev dPrims : ℕ := 3
-abbrev dVals  : ℕ := 3
-
-/-- T-family: 5 primitives (Dimensionality, Relational, Grammar, Chirality, Protection),
-    each 4 values. -/
-abbrev tPrims : ℕ := 5
-abbrev tVals  : ℕ := 4
-
-/-- P-family: 4 primitives (Topology, Polarity, Criticality, KineticChar),
-    each 5 values. -/
-abbrev pPrims : ℕ := 4
-abbrev pVals  : ℕ := 5
+/-- Family arities CONSTRUCTED in Prima Logica from the primitive chain
+    enumerations in `PrimaLogicaSICConstruction` (no stipulated numerals). -/
+abbrev dPrims : ℕ := PrimaLogica.SICConstruction.dPrims
+abbrev dVals  : ℕ := PrimaLogica.SICConstruction.dVals
+abbrev tPrims : ℕ := PrimaLogica.SICConstruction.tPrims
+abbrev tVals  : ℕ := PrimaLogica.SICConstruction.tVals
+abbrev pPrims : ℕ := PrimaLogica.SICConstruction.pPrims
+abbrev pVals  : ℕ := PrimaLogica.SICConstruction.pVals
 
 -- ============================================================
 -- §2.  Crystal product
 -- ============================================================
 
 theorem crystal_product :
-    dVals ^ dPrims * tVals ^ tPrims * pVals ^ pPrims = 17280000 := by norm_num
+    dVals ^ dPrims * tVals ^ tPrims * pVals ^ pPrims = 17280000 := by decide
 
 -- ============================================================
 -- §3.  SIC dimension forced by the Crystal  (two lattices)
@@ -67,11 +63,11 @@ abbrev d_lattice1 : ℕ := dPrims + tPrims + pPrims      -- 3+5+4 = 12
 /-- Lattice II: SIC dimension from D-family × T-family value product. -/
 abbrev d_lattice2 : ℕ := dVals * tVals                  -- 3×4   = 12
 
-theorem d_lattice1_eq_12 : d_lattice1 = 12 := rfl
-theorem d_lattice2_eq_12 : d_lattice2 = 12 := rfl
+theorem d_lattice1_eq_12 : d_lattice1 = 12 := by decide
+theorem d_lattice2_eq_12 : d_lattice2 = 12 := by decide
 
 /-- The two independent SIC lattices agree: d = 12. -/
-theorem dual_lattice_forces_d12 : d_lattice1 = d_lattice2 := rfl
+theorem dual_lattice_forces_d12 : d_lattice1 = d_lattice2 := by decide
 
 -- ============================================================
 -- §4.  Shavian count identity
@@ -81,15 +77,15 @@ theorem dual_lattice_forces_d12 : d_lattice1 = d_lattice2 := rfl
 abbrev shavianCount : ℕ := dPrims * dVals + tPrims * tVals + pPrims * pVals
                            -- 3×3 + 5×4 + 4×5 = 9+20+20 = 49
 
-theorem shavian_count_eq_49 : shavianCount = 49 := rfl
+theorem shavian_count_eq_49 : shavianCount = 49 := by decide
 
 /-- The {D,P} primitive count: d_DP = 3 + 4 = 7. -/
 abbrev d_DP : ℕ := dPrims + pPrims                      -- 3+4 = 7
 
-theorem d_DP_eq_7 : d_DP = 7 := rfl
+theorem d_DP_eq_7 : d_DP = 7 := by decide
 
 /-- Shavian count identity: total (prim,val) slots = 7² = (d_{D,P})². -/
-theorem shavian_count_identity : shavianCount = d_DP ^ 2 := rfl
+theorem shavian_count_identity : shavianCount = d_DP ^ 2 := by decide
 
 -- ============================================================
 -- §5.  Composite SIC on H₇ ⊗ H₁₂ = H₈₄
@@ -98,15 +94,15 @@ theorem shavian_count_identity : shavianCount = d_DP ^ 2 := rfl
 /-- The composite dimension from the {D,P} subset × full Crystal. -/
 abbrev d84 : ℕ := d_DP * d_lattice1                     -- 7 × 12 = 84
 
-theorem d84_eq : d84 = 84 := rfl
+theorem d84_eq : d84 = 84 := by decide
 
 /-- Orbit size of the composite SIC-POVM. -/
 abbrev orbit84 : ℕ := d84 ^ 2                            -- 84² = 7056
 
-theorem orbit84_eq : orbit84 = 7056 := by norm_num
+theorem orbit84_eq : orbit84 = 7056 := by decide
 
 /-- Composite orbit factored: 84² = 49 × 144 = 7² × 12². -/
-theorem orbit84_factored : orbit84 = shavianCount * d_lattice1 ^ 2 := by norm_num
+theorem orbit84_factored : orbit84 = shavianCount * d_lattice1 ^ 2 := by decide
 
 -- ============================================================
 -- §6.  Informational completeness: Crystal covers SIC 120 000-fold
@@ -114,7 +110,7 @@ theorem orbit84_factored : orbit84 = shavianCount * d_lattice1 ^ 2 := by norm_nu
 
 /-- The Crystal has 17 280 000 addresses; the SIC orbit has 144 elements.
     The coverage ratio: each SIC element corresponds to 120 000 Crystal addresses. -/
-theorem crystal_sic_coverage : 17280000 / (d_lattice1 ^ 2) = 120000 := by norm_num
+theorem crystal_sic_coverage : 17280000 / (d_lattice1 ^ 2) = 120000 := by decide
 
 -- ============================================================
 -- §7.  Existence axiom for the d=12 fiducial
@@ -158,7 +154,7 @@ theorem crystal_functor_theorem :
     orbit84 = shavianCount * d_lattice1 ^ 2 ∧
     -- (v) Crystal product
     dVals ^ dPrims * tVals ^ tPrims * pVals ^ pPrims = 17280000 := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> norm_num
+  decide
 
 end -- noncomputable section
 
