@@ -4255,7 +4255,9 @@ theorem sqfree_dvd_of_dvd_sq (q : ℕ) : ∀ s : ℕ, IsSqFreeNat q → q ∣ s 
           · rw [h0, Nat.mul_zero] at hq₁
             omega
           · exact h0
-        have hq₁lt : q₁ < q := by omega
+        have hq₁lt : q₁ < q := by
+          have h2q : 2 * q₁ ≤ Nat.minFac q * q₁ := Nat.mul_le_mul_right q₁ hp2
+          omega
         have hq₁dvd : q₁ ∣ q := ⟨Nat.minFac q, by rw [Nat.mul_comm]; exact hq₁⟩
         have hq₁sf : IsSqFreeNat q₁ :=
           ⟨hq₁pos, fun k hk1' hkk => hsq.2 k hk1' (dvd_trans' hkk hq₁dvd)⟩
@@ -4263,8 +4265,12 @@ theorem sqfree_dvd_of_dvd_sq (q : ℕ) : ∀ s : ℕ, IsSqFreeNat q → q ∣ s 
           intro hd
           obtain ⟨t, ht⟩ := hd
           have hsq' : Nat.minFac q * Nat.minFac q ∣ q :=
-            ⟨t, by show q = Nat.minFac q * (Nat.minFac q * t); rw [hq₁, ht]⟩
-          exact hsq.2 _ hp2 (by rw [sqeq k]; exact hsq')
+            ⟨t, by
+              calc q = Nat.minFac q * q₁ := hq₁
+                _ = Nat.minFac q * (Nat.minFac q * t) := by rw [ht]
+                _ = Nat.minFac q * Nat.minFac q * t :=
+                  (Nat.mul_assoc _ _ _).symm⟩
+          exact hsq.2 (Nat.minFac q) hp2 (by rw [sqeq]; exact hsq')
         have hps : Nat.minFac q ∣ s * s := dvd_trans' hdvdq h
         have hproot : Nat.minFac q ∣ s := prime_dvd_sq hprime (by rw [sqeq]; exact hps)
         obtain ⟨s₁, hs₁⟩ : ∃ s₁, s = Nat.minFac q * s₁ := (dvd_def).mp hproot
@@ -4284,7 +4290,7 @@ theorem sqfree_dvd_of_dvd_sq (q : ℕ) : ∀ s : ℕ, IsSqFreeNat q → q ∣ s 
         obtain ⟨w, hw⟩ := ih q₁ hq₁lt s₁ hq₁sf hq₁s₁
         refine ⟨w, ?_⟩
         calc s = Nat.minFac q * (q₁ * w) := by rw [hs₁, hw]
-          _ = q * w := by rw [hq₁]; ring
+          _ = q * w := by rw [← Nat.mul_assoc, ← hq₁]
 
 /-- Squarefree synchronization: if a product of two positive naturals is a
 perfect square, both factors are the same squarefree part times a square. -/
@@ -4311,9 +4317,9 @@ theorem sqfree_sync (q : ℕ) : ∀ r s : ℕ, 0 < q → 0 < r → q * r = s * s
       have hkks : sq k ∣ s * s := ⟨q₀ * r, hss⟩
       obtain ⟨t, ht⟩ := dvd_of_sq_dvd_sq (Nat.zero_lt_of_lt hk1) hkks
       have hq₀r : q₀ * r = t * t := by
-        refine Nat.eq_of_mul_eq_mul_left (show 0 < sq k by rw [sqeq]; exact Nat.mul_pos hk2 hk2) ?_
+        refine Nat.eq_of_mul_eq_mul_left (show 0 < sq k by rw [sqeq]; exact Nat.mul_pos (show 0 < k by omega) (show 0 < k by omega)) ?_
         calc sq k * (q₀ * r) = s * s := hss.symm
-          _ = (k * t) * (k * t) := by rw [ht]; ring
+          _ = (k * t) * (k * t) := by rw [ht]
           _ = sq k * (t * t) := by rw [sqeq]; ring
       obtain ⟨d, ym, yp, hd, hryp, hdpos, hympos, hyppos, hsfd⟩ :=
         ih q₀ hq₀lt r t hq₀pos hrr hq₀r
@@ -4325,7 +4331,7 @@ theorem sqfree_sync (q : ℕ) : ∀ r s : ℕ, 0 < q → 0 < r → q * r = s * s
       have hspos : 0 < s := by
         by_contra hs0
         have hs0' : s = 0 := by omega
-        have hss0 : s * s = 0 := by rw [hs0']; ring
+        have hss0 : s * s = 0 := by rw [hs0']
         rw [hss0] at hqr
         rcases Nat.mul_eq_zero.mp hqr with h1' | h1'
         · omega
@@ -4337,13 +4343,1184 @@ theorem sqfree_sync (q : ℕ) : ∀ r s : ℕ, 0 < q → 0 < r → q * r = s * s
       refine ⟨q, 1, yp, ?_, ?_, hq, Nat.zero_lt_one, hyppos, hsq⟩
       · rw [Nat.mul_one, Nat.mul_one]
       · refine mul_cancel_nat hq ?_
-        have key : s * s = q * (q * (yp * yp)) := by rw [hyp]; ring
-        calc q * r = s * s := hqr
-          _ = q * (q * (yp * yp)) := by rw [key]
+        have key : q * r = q * (q * yp * yp) := by
+          rw [hqr, hyp]; ring
+        exact key
+
+/-! ## Bridge: the coprime opposite-parity quartic system induces a core split -/
+
+private theorem sq_pos_z {a : ℤ} (h : a ≠ 0) : 0 < sq (a) := by
+  rw [sqeq]
+  rcases Int.lt_or_gt_of_ne h with hh | hh
+  · have t := Int.mul_pos (show (0:ℤ) < -a by omega) (show (0:ℤ) < -a by omega)
+    rwa [mul_neg, neg_mul, neg_neg] at t
+  · exact Int.mul_pos hh hh
+
+private theorem sq_nonneg_z (a : ℤ) : 0 ≤ sq (a) := by
+  rw [sqeq]
+  rcases Int.lt_or_le a 0 with h | h
+  · have t := Int.mul_nonneg (show (0:ℤ) ≤ -a by omega) (show (0:ℤ) ≤ -a by omega)
+    rwa [mul_neg, neg_mul, neg_neg] at t
+  · exact Int.mul_nonneg h h
+
+private theorem sq_mod_four_even_z {k : ℤ} (h : k % 2 = 0) : sq (k) % 4 = 0 := by
+  have hk : sq (k) = 4 * (k / 2 * (k / 2)) := zsq_even h
+  omega
+
+/-- Squares of two integers of opposite parity sum to 1 mod 4. -/
+private theorem sq_sum_mod_four {x y : ℤ} (h : (x + y) % 2 = 1) :
+    (sq (x) + sq (y)) % 4 = 1 := by
+  rcases (by omega : x % 2 = 0 ∨ x % 2 = 1) with hx | hx
+  · have e1 : sq (x) % 4 = 0 := sq_mod_four_even_z hx
+    have e2 : sq (y) % 4 = 1 := sq_mod_four_odd_z (by omega)
+    omega
+  · have e1 : sq (x) % 4 = 1 := sq_mod_four_odd_z hx
+    have e2 : sq (y) % 4 = 0 := sq_mod_four_even_z (by omega)
+    omega
+
+/-- If `a ≡ b ≡ 1 (mod 4)` and `x + y ≡ 1 (mod 4)`, then both `a*x + b*y` and
+`b*x + a*y` are 1 mod 4. -/
+private theorem odd_squares_sum_mod_four {a b x y : ℤ} (ha : a % 4 = 1) (hb : b % 4 = 1)
+    (hxy : (x + y) % 4 = 1) : (a * x + b * y) % 4 = 1 ∧ (b * x + a * y) % 4 = 1 := by
+  obtain ⟨A, hA⟩ : ∃ A : ℤ, a = 4 * A + 1 := ⟨(a - 1) / 4, by omega⟩
+  obtain ⟨B, hB⟩ : ∃ B : ℤ, b = 4 * B + 1 := ⟨(b - 1) / 4, by omega⟩
+  obtain ⟨C, hC⟩ : ∃ C : ℤ, x + y = 4 * C + 1 := ⟨(x + y - 1) / 4, by omega⟩
+  constructor
+  · have t : a * x + b * y = 4 * (A * x + B * y) + (x + y) := by rw [hA, hB]; ring
+    omega
+  · have t : b * x + a * y = 4 * (B * x + A * y) + (x + y) := by rw [hA, hB]; ring
+    omega
+
+private theorem odd_prod_mod_two {a b : ℤ} (ha : a % 2 = 1) (hb : b % 2 = 1) :
+    (a * b) % 2 = 1 := by
+  obtain ⟨x, hx⟩ : ∃ x : ℤ, a = 2 * x + 1 := ⟨(a - 1) / 2, by omega⟩
+  obtain ⟨y, hy⟩ : ∃ y : ℤ, b = 2 * y + 1 := ⟨(b - 1) / 2, by omega⟩
+  have t : a * b = 2 * (2 * x * y + x + y) + 1 := by rw [hx, hy]; ring
+  omega
+
+/-- The `Q1` pair is 1 mod 4. -/
+private theorem q1_mod_four {m n u v : ℤ} (hmn : (m + n) % 2 = 1) (huv : (u + v) % 2 = 1) :
+    Q1Minus m n u v % 4 = 1 ∧ Q1Plus m n u v % 4 = 1 := by
+  have hms : (m - n) % 2 = 1 := by omega
+  have hs : (sq (u) + sq (v)) % 4 = 1 := sq_sum_mod_four huv
+  have e1 : sq (m - n) % 4 = 1 := sq_mod_four_odd_z hms
+  have e2 : sq (m + n) % 4 = 1 := sq_mod_four_odd_z hmn
+  exact odd_squares_sum_mod_four e1 e2 hs
+
+/-- The `Q2` pair is 1 mod 4: the two summands of each `Q2` element have opposite
+parity since their sum is `(m ∓ n)(u + v)`, odd. -/
+private theorem q2_mod_four {m n u v : ℤ} (hmn : (m + n) % 2 = 1) (huv : (u + v) % 2 = 1) :
+    Q2Minus m n u v % 4 = 1 ∧ Q2Plus m n u v % 4 = 1 := by
+  have hms : (m - n) % 2 = 1 := by omega
+  have hs1 : ((m * u - n * v) + (m * v - n * u)) % 2 = 1 := by
+    have t : (m * u - n * v) + (m * v - n * u) = (m - n) * (u + v) := by ring
+    rw [t]; exact odd_prod_mod_two hms huv
+  have hs2 : ((m * u + n * v) + (m * v + n * u)) % 2 = 1 := by
+    have t : (m * u + n * v) + (m * v + n * u) = (m + n) * (u + v) := by ring
+    rw [t]; exact odd_prod_mod_two hmn huv
+  constructor
+  · unfold Q2Minus; exact sq_sum_mod_four hs1
+  · unfold Q2Plus; exact sq_sum_mod_four hs2
+
+/-- Over `ZMod p` (p prime): if `X² + Y² ≡ 0` and not both `X, Y` are divisible by `p`,
+then `p % 4 ≠ 3`. -/
+private theorem mod4_of_sq_sum_zero {p : ℕ} (hp : Nat.Prime p) {X Y : ℕ}
+    (h : ((X:ℤ) : ZMod p) * ((X:ℤ) : ZMod p)
+        + ((Y:ℤ) : ZMod p) * ((Y:ℤ) : ZMod p) = 0)
+    (hne : ¬ (p ∣ X ∧ p ∣ Y)) : p % 4 ≠ 3 := by
+  haveI : Fact (Nat.Prime p) := ⟨hp⟩
+  have hy0 : (((Y:ℤ) : ZMod p)) ≠ 0 := by
+    intro h0
+    have hYd : (p:ℤ) ∣ (Y:ℤ) := (ZMod.intCast_zmod_eq_zero_iff_dvd (Y:ℤ) p).mp h0
+    have hXX : (((X:ℤ) : ZMod p) * ((X:ℤ) : ZMod p)) = 0 := by
+      have hh := h
+      rw [h0] at hh
+      simpa using hh
+    have hX0 : (((X:ℤ) : ZMod p)) = 0 := by
+      rcases mul_eq_zero.mp hXX with hx | hx
+      · exact hx
+      · exact hx
+    have hXd : (p:ℤ) ∣ (X:ℤ) := (ZMod.intCast_zmod_eq_zero_iff_dvd (X:ℤ) p).mp hX0
+    exact hne ⟨Int.natCast_dvd_natCast.mp hXd, Int.natCast_dvd_natCast.mp hYd⟩
+  refine ZMod.mod_four_ne_three_of_sq_eq_neg_sq' (x := ((X:ℤ) : ZMod p)) hy0 ?_
+  show (((X:ℤ) : ZMod p)) ^ 2 = -(((Y:ℤ) : ZMod p)) ^ 2
+  rw [pow_two, pow_two]
+  exact eq_neg_of_add_eq_zero_left h
+
+/-- If an odd prime `p` divides the common squarefree part `d` of a `Q`-pair whose sum
+is `2 * (sq m + sq n) * (sq u + sq v)` with `gcd m n = gcd u v = 1`, then `p ≡ 1 mod 4`. -/
+private theorem prime_four_of_dvd_Q {p d ym yp m n u v : ℕ} (hp : Nat.Prime p)
+    (hdodd : d % 2 = 1) (hdvd : p ∣ d)
+    {QM QP : ℤ}
+    (hQm : QM = (d:ℤ) * sq ((ym:ℤ))) (hQp : QP = (d:ℤ) * sq ((yp:ℤ)))
+    (hId : QM + QP = 2 * (sq ((m:ℤ)) + sq ((n:ℤ))) * (sq ((u:ℤ)) + sq ((v:ℤ))))
+    (hcop1 : Nat.gcd m n = 1) (hcop2 : Nat.gcd u v = 1) : p % 4 = 1 := by
+  haveI : Fact (Nat.Prime p) := ⟨hp⟩
+  have hp2 : p ≠ 2 := by intro h; rw [h] at hdvd; omega
+  have hpd : (p:ℤ) ∣ (d:ℤ) := Int.natCast_dvd_natCast.mpr hdvd
+  have hd1 : (p:ℤ) ∣ QM := by
+    rw [hQm]
+    obtain ⟨t, ht⟩ := hpd
+    exact ⟨t * sq ((ym:ℤ)), by rw [ht]; ring⟩
+  have hd2 : (p:ℤ) ∣ QP := by
+    rw [hQp]
+    obtain ⟨t, ht⟩ := hpd
+    exact ⟨t * sq ((yp:ℤ)), by rw [ht]; ring⟩
+  have castmul : ∀ a b : ℤ, ((a * b : ℤ) : ZMod p) = ((a:ℤ) : ZMod p) * ((b:ℤ) : ZMod p) :=
+    fun a b => map_mul (Int.castRingHom (ZMod p)) a b
+  have castadd : ∀ a b : ℤ, ((a + b : ℤ) : ZMod p) = ((a:ℤ) : ZMod p) + ((b:ℤ) : ZMod p) :=
+    fun a b => map_add (Int.castRingHom (ZMod p)) a b
+  have hsum : ((QM + QP : ℤ) : ZMod p) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr (Int.dvd_add hd1 hd2)
+  have hz : ((2 * (sq ((m:ℤ)) + sq ((n:ℤ))) * (sq ((u:ℤ)) + sq ((v:ℤ))) : ℤ) : ZMod p) = 0 := by
+    rw [← hId]; exact hsum
+  have hsqh : ∀ a : ℤ, ((sq a : ℤ) : ZMod p) = sq (((a : ℤ) : ZMod p)) := by
+    intro a; rw [sqeq, sqeq]; exact castmul a a
+  have key : (((2:ℤ) : ZMod p)) * (((sq ((m:ℤ)) + sq ((n:ℤ))) : ℤ) : ZMod p)
+      * (((sq ((u:ℤ)) + sq ((v:ℤ))) : ℤ) : ZMod p) = 0 := by
+    rw [← castmul, ← castmul]; exact hz
+  rw [mul_eq_zero] at key
+  rcases key with hA | hR
+  · rw [mul_eq_zero] at hA
+    rcases hA with h2z | hL
+    · exfalso
+      have hd2' : (p:ℤ) ∣ 2 := (ZMod.intCast_zmod_eq_zero_iff_dvd 2 p).mp h2z
+      have hdnat : p ∣ 2 := Int.natCast_dvd_natCast.mp hd2'
+      have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hdnat
+      refine hp2 ?_
+      have := hp.two_le
+      omega
+    · rw [castadd, hsqh, hsqh] at hL
+      have hex : sq (((m:ℤ) : ZMod p)) + sq (((n:ℤ) : ZMod p))
+          = ((m:ℤ) : ZMod p) * ((m:ℤ) : ZMod p) + ((n:ℤ) : ZMod p) * ((n:ℤ) : ZMod p) := by
+        rw [sqeq, sqeq]
+      rw [hex] at hL
+      have hne : ¬ (p ∣ m ∧ p ∣ n) := by
+        rintro ⟨hpm, hpn⟩
+        have hdv : p ∣ Nat.gcd m n := Nat.dvd_gcd hpm hpn
+        rw [hcop1] at hdv
+        exact hp.not_dvd_one hdv
+      have h43 := mod4_of_sq_sum_zero hp hL hne
+      rcases hp.eq_two_or_odd with h' | hpo
+      · exact absurd h' hp2
+      · omega
+  · rw [castadd, hsqh, hsqh] at hR
+    have hex : sq (((u:ℤ) : ZMod p)) + sq (((v:ℤ) : ZMod p))
+        = ((u:ℤ) : ZMod p) * ((u:ℤ) : ZMod p) + ((v:ℤ) : ZMod p) * ((v:ℤ) : ZMod p) := by
+      rw [sqeq, sqeq]
+    rw [hex] at hR
+    have hne : ¬ (p ∣ u ∧ p ∣ v) := by
+      rintro ⟨hpu, hpv⟩
+      have hdv : p ∣ Nat.gcd u v := Nat.dvd_gcd hpu hpv
+      rw [hcop2] at hdv
+      exact hp.not_dvd_one hdv
+    have h43 := mod4_of_sq_sum_zero hp hR hne
+    rcases hp.eq_two_or_odd with h' | hpo
+    · exact absurd h' hp2
+    · omega
+/-- **The bridge.** A solution of the coprime opposite-parity quartic system induces a
+core split: `sqfree_sync` applied to `Q1Minus * Q1Plus = sq E` and `Q2Minus * Q2Plus = sq F`
+extracts the common squarefree parts `d1, d2`; each `Q`-pair is `1 mod 4`, forcing
+`d1 ≡ d2 ≡ 1 (mod 4)` with odd companion squares; and any prime divisor of `d1` or `d2`
+divides a sum of two coprime squares over `ZMod p`, hence is `1 mod 4`. -/
+theorem coprimeOppositeParity_gives_coreSplit {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ d1 d2 y1m y1p y2m y2p : ℕ, CoreSplitQuartic m n u v d1 d2 y1m y1p y2m y2p := by
+  obtain ⟨hn, hnm, hv, hvu, hE, hF, hcop1, hcop2, hpar1, hpar2, hQ1, hQ2⟩ := h
+  have hm : 0 < m := Nat.lt_trans hn hnm
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hmz : (0:ℤ) < (m:ℤ) := by omega
+  have hnz : (0:ℤ) < (n:ℤ) := by omega
+  have huz : (0:ℤ) < (u:ℤ) := by omega
+  have hvz : (0:ℤ) < (v:ℤ) := by omega
+  have hmnz : ((m:ℤ) + (n:ℤ)) % 2 = 1 := by omega
+  have huvz : ((u:ℤ) + (v:ℤ)) % 2 = 1 := by omega
+  -- positivity of the four Q values
+  have hQ1Mpos : 0 < Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := by
+    unfold Q1Minus
+    refine Int.add_pos (Int.mul_pos (sq_pos_z ?_) (sq_pos_z ?_))
+      (Int.mul_pos (sq_pos_z ?_) (sq_pos_z ?_))
+    · omega
+    · exact fun hc => by omega
+    · exact fun hc => by omega
+    · exact fun hc => by omega
+  have hQ1Ppos : 0 < Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := by
+    unfold Q1Plus
+    refine Int.add_pos (Int.mul_pos (sq_pos_z ?_) (sq_pos_z ?_))
+      (Int.mul_pos (sq_pos_z ?_) (sq_pos_z ?_))
+    · exact fun hc => by omega
+    · exact fun hc => by omega
+    · omega
+    · exact fun hc => by omega
+  have hQ2Mpos : 0 < Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := by
+    unfold Q2Minus
+    by_contra hc
+    have h0 : sq ((m:ℤ) * (u:ℤ) - (n:ℤ) * (v:ℤ))
+        + sq ((m:ℤ) * (v:ℤ) - (n:ℤ) * (u:ℤ)) = 0 := by
+      have g1 := sq_nonneg_z ((m:ℤ) * (u:ℤ) - (n:ℤ) * (v:ℤ))
+      have g2 := sq_nonneg_z ((m:ℤ) * (v:ℤ) - (n:ℤ) * (u:ℤ))
+      omega
+    have z1 : (m:ℤ) * (u:ℤ) - (n:ℤ) * (v:ℤ) = 0 := by
+      have h1 : sq ((m:ℤ) * (u:ℤ) - (n:ℤ) * (v:ℤ)) = 0 := by
+        have g1 := sq_nonneg_z ((m:ℤ) * (u:ℤ) - (n:ℤ) * (v:ℤ))
+        have g2 := sq_nonneg_z ((m:ℤ) * (v:ℤ) - (n:ℤ) * (u:ℤ))
+        omega
+      rcases Int.mul_eq_zero.mp (by rw [sqeq] at h1; exact h1) with hh | hh
+      · exact hh
+      · exact hh
+    have z2 : (m:ℤ) * (v:ℤ) - (n:ℤ) * (u:ℤ) = 0 := by
+      have h2 : sq ((m:ℤ) * (v:ℤ) - (n:ℤ) * (u:ℤ)) = 0 := by
+        have g1 := sq_nonneg_z ((m:ℤ) * (u:ℤ) - (n:ℤ) * (v:ℤ))
+        have g2 := sq_nonneg_z ((m:ℤ) * (v:ℤ) - (n:ℤ) * (u:ℤ))
+        omega
+      rcases Int.mul_eq_zero.mp (by rw [sqeq] at h2; exact h2) with hh | hh
+      · exact hh
+      · exact hh
+    have mu_eq : (m:ℤ) * (u:ℤ) = (n:ℤ) * (v:ℤ) := by omega
+    have mv_eq : (m:ℤ) * (v:ℤ) = (n:ℤ) * (u:ℤ) := by omega
+    have huv0 : (u:ℤ) * (v:ℤ) ≠ 0 := Int.mul_ne_zero (by omega) (by omega)
+    have hmn2 : (m:ℤ) * (m:ℤ) = (n:ℤ) * (n:ℤ) := by
+      have e2 : (m:ℤ) * (m:ℤ) * ((u:ℤ) * (v:ℤ)) = (n:ℤ) * (n:ℤ) * ((u:ℤ) * (v:ℤ)) := by
+        calc (m:ℤ) * (m:ℤ) * ((u:ℤ) * (v:ℤ))
+            = (m:ℤ) * (u:ℤ) * ((m:ℤ) * (v:ℤ)) := by ring
+          _ = (n:ℤ) * (v:ℤ) * ((n:ℤ) * (u:ℤ)) := by rw [mu_eq, mv_eq]
+          _ = (n:ℤ) * (n:ℤ) * ((u:ℤ) * (v:ℤ)) := by ring
+      exact Int.eq_of_mul_eq_mul_right huv0 e2
+    have t : ((m:ℤ) - (n:ℤ)) * ((m:ℤ) + (n:ℤ)) = (m:ℤ) * (m:ℤ) - (n:ℤ) * (n:ℤ) := by ring
+    rcases Int.mul_eq_zero.mp (by rw [t, hmn2, sub_self]) with hc1 | hc1
+    · omega
+    · omega
+  have hQ2Ppos : 0 < Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := by
+    unfold Q2Plus
+    exact Int.add_pos
+      (sq_pos_z (by
+        intro hc
+        have t1 := Int.mul_pos hmz huz
+        have t2 := Int.mul_pos hnz hvz
+        omega))
+      (sq_pos_z (by
+        intro hc
+        have t1 := Int.mul_pos hmz hvz
+        have t2 := Int.mul_pos hnz huz
+        omega))
+  -- Q1 pair: transfer to ℕ, apply sqfree_sync
+  have c1 : (((Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat : ℕ) : ℤ)
+      = Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := Int.toNat_of_nonneg hQ1Mpos.le
+  have c2 : (((Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat : ℕ) : ℤ)
+      = Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := Int.toNat_of_nonneg hQ1Ppos.le
+  have hq1pos : 0 < (Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat := by omega
+  have hr1pos : 0 < (Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat := by omega
+  have hq1r1 : (Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat
+      * (Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat = E * E := by
+    have z : (((Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat
+        * (Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat : ℕ) : ℤ) = sq ((E:ℤ)) := by
+      rw [Int.natCast_mul, c1, c2]; exact hQ1
+    rw [sqeq] at z
+    exact Nat.cast_injective (by rw [Int.natCast_mul, Int.natCast_mul]; exact z)
+  obtain ⟨d1, y1m, y1p, hq1d, hr1d, hd1pos, hy1mpos, hy1ppos, hsfd1⟩ :=
+    sqfree_sync _ _ _ hq1pos hr1pos hq1r1
+  have h1m : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) = (d1:ℤ) * sq ((y1m:ℤ)) := by
+    rw [← c1, hq1d, Int.natCast_mul, Int.natCast_mul, sqeq]
+    ring
+  have h1p : Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) = (d1:ℤ) * sq ((y1p:ℤ)) := by
+    rw [← c2, hr1d, Int.natCast_mul, Int.natCast_mul, sqeq]
+    ring
+  -- Q2 pair
+  have c3 : (((Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat : ℕ) : ℤ)
+      = Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := Int.toNat_of_nonneg hQ2Mpos.le
+  have c4 : (((Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat : ℕ) : ℤ)
+      = Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := Int.toNat_of_nonneg hQ2Ppos.le
+  have hq2pos : 0 < (Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat := by omega
+  have hr2pos : 0 < (Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat := by omega
+  have hq2r2 : (Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat
+      * (Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat = F * F := by
+    have z : (((Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat
+        * (Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)).toNat : ℕ) : ℤ) = sq ((F:ℤ)) := by
+      rw [Int.natCast_mul, c3, c4]; exact hQ2
+    rw [sqeq] at z
+    exact Nat.cast_injective (by rw [Int.natCast_mul, Int.natCast_mul]; exact z)
+  obtain ⟨d2, y2m, y2p, hq2d, hr2d, hd2pos, hy2mpos, hy2ppos, hsfd2⟩ :=
+    sqfree_sync _ _ _ hq2pos hr2pos hq2r2
+  have h2m : Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) = (d2:ℤ) * sq ((y2m:ℤ)) := by
+    rw [← c3, hq2d, Int.natCast_mul, Int.natCast_mul, sqeq]
+    ring
+  have h2p : Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) = (d2:ℤ) * sq ((y2p:ℤ)) := by
+    rw [← c4, hr2d, Int.natCast_mul, Int.natCast_mul, sqeq]
+    ring
+  -- sum identities
+  have hQ1sum : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) + Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+      = 2 * (sq ((m:ℤ)) + sq ((n:ℤ))) * (sq ((u:ℤ)) + sq ((v:ℤ))) := by
+    unfold Q1Minus Q1Plus; repeat rw [sqeq]; ring
+  have hQ2sum : Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) + Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+      = 2 * (sq ((m:ℤ)) + sq ((n:ℤ))) * (sq ((u:ℤ)) + sq ((v:ℤ))) := by
+    unfold Q2Minus Q2Plus; repeat rw [sqeq]; ring
+  -- d1 ≡ 1 mod 4, d2 ≡ 1 mod 4
+  have hmod1 := q1_mod_four hmnz huvz
+  have hmod2 := q2_mod_four hmnz huvz
+  have hd1mod4 : d1 % 4 = 1 := by
+    rcases (by omega : (y1m:ℤ) % 2 = 0 ∨ (y1m:ℤ) % 2 = 1) with hy | hy
+    · exfalso
+      have hsq : sq ((y1m:ℤ)) = 4 * ((y1m:ℤ) / 2 * ((y1m:ℤ) / 2)) := zsq_even hy
+      have h4 : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+          = 4 * ((d1:ℤ) * ((y1m:ℤ) / 2 * ((y1m:ℤ) / 2))) := by rw [h1m, hsq]; ring
+      have := hmod1.1
+      omega
+    · have e1 : sq ((y1m:ℤ)) % 4 = 1 := sq_mod_four_odd_z hy
+      obtain ⟨K, hK⟩ : ∃ K : ℤ, sq ((y1m:ℤ)) = 4 * K + 1 := ⟨(sq ((y1m:ℤ)) - 1) / 4, by omega⟩
+      have h4 : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) = 4 * ((d1:ℤ) * K) + (d1:ℤ) := by
+        rw [h1m, hK]; ring
+      have := hmod1.1
+      omega
+  have hd2mod4 : d2 % 4 = 1 := by
+    rcases (by omega : (y2m:ℤ) % 2 = 0 ∨ (y2m:ℤ) % 2 = 1) with hy | hy
+    · exfalso
+      have hsq : sq ((y2m:ℤ)) = 4 * ((y2m:ℤ) / 2 * ((y2m:ℤ) / 2)) := zsq_even hy
+      have h4 : Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+          = 4 * ((d2:ℤ) * ((y2m:ℤ) / 2 * ((y2m:ℤ) / 2))) := by rw [h2m, hsq]; ring
+      have := hmod2.1
+      omega
+    · have e1 : sq ((y2m:ℤ)) % 4 = 1 := sq_mod_four_odd_z hy
+      obtain ⟨K, hK⟩ : ∃ K : ℤ, sq ((y2m:ℤ)) = 4 * K + 1 := ⟨(sq ((y2m:ℤ)) - 1) / 4, by omega⟩
+      have h4 : Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) = 4 * ((d2:ℤ) * K) + (d2:ℤ) := by
+        rw [h2m, hK]; ring
+      have := hmod2.1
+      omega
+  have hd1odd : d1 % 2 = 1 := by omega
+  have hd2odd : d2 % 2 = 1 := by omega
+  -- prime divisors are 1 mod 4
+  have hprim1 : ∀ p : ℕ, Nat.Prime p → p ∣ d1 → p % 4 = 1 := by
+    intro p hp hdvd
+    exact prime_four_of_dvd_Q hp hd1odd hdvd h1m h1p hQ1sum hcop1 hcop2
+  have hprim2 : ∀ p : ℕ, Nat.Prime p → p ∣ d2 → p % 4 = 1 := by
+    intro p hp hdvd
+    exact prime_four_of_dvd_Q hp hd2odd hdvd h2m h2p hQ2sum hcop1 hcop2
+  exact ⟨d1, d2, y1m, y1p, y2m, y2p, hn, hnm, hv, hvu, hy1mpos, hy1ppos, hy2mpos,
+    hy2ppos, hcop1, hcop2, hpar1, hpar2, hsfd1, hsfd2, hd1mod4, hd2mod4,
+    hprim1, hprim2, h1m, h1p, h2m, h2p⟩
+
+/-! ## Part VII: Prime incidence of the core split
+
+The core split pins every prime divisor of `d1` and `d2` to a specific factor of
+the parametrization. Over `ZMod p` (p odd, `p ≡ 1 mod 4`): the common hypotenuse
+`X = (sq m + sq n) * (sq u + sq v)` vanishes mod p, and the `Q`-pair differences
+`4mn(u²−v²)` and `8mnuv` vanish mod p, forcing the incidence statements below. -/
+
+private theorem zcast_mul {p : ℕ} (a b : ℤ) :
+    (((a * b : ℤ) : ZMod p)) = (((a : ℤ) : ZMod p)) * (((b : ℤ) : ZMod p)) :=
+  map_mul (Int.castRingHom (ZMod p)) a b
+
+private theorem zcast_add {p : ℕ} (a b : ℤ) :
+    (((a + b : ℤ) : ZMod p)) = (((a : ℤ) : ZMod p)) + (((b : ℤ) : ZMod p)) :=
+  map_add (Int.castRingHom (ZMod p)) a b
+
+private theorem zcast_sub {p : ℕ} (a b : ℤ) :
+    (((a - b : ℤ) : ZMod p)) = (((a : ℤ) : ZMod p)) - (((b : ℤ) : ZMod p)) :=
+  map_sub (Int.castRingHom (ZMod p)) a b
+
+private theorem zcast_sq {p : ℕ} (a : ℤ) :
+    (((sq a : ℤ) : ZMod p)) = (((a : ℤ) : ZMod p)) * (((a : ℤ) : ZMod p)) := by
+  rw [sqeq]; exact zcast_mul a a
+
+/-- `p ∣ 2` is impossible for the primes produced by the core split (`p ≡ 1 mod 4`). -/
+private theorem core_ne_two {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 1) : p ≠ 2 := by
+  intro h
+  rw [h] at hp4
+  omega
+
+private theorem zcast_two_int_ne_zero {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 1) :
+    (((2 : ℤ) : ZMod p)) ≠ 0 := by
+  intro h0
+  have hd : (p : ℤ) ∣ 2 := (ZMod.intCast_zmod_eq_zero_iff_dvd 2 p).mp h0
+  have hdnat : p ∣ 2 := Int.natCast_dvd_natCast.mp hd
+  have hle : p ≤ 2 := Nat.le_of_dvd (by decide) hdnat
+  have h2p := hp.two_le
+  exact core_ne_two hp hp4 (by omega)
+
+private theorem zcast_two_ne_zero {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 1) :
+    (2 : ZMod p) ≠ 0 := by
+  intro h0
+  have hd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h0
+  have hle : p ≤ 2 := Nat.le_of_dvd (by decide) hd
+  have h2p := hp.two_le
+  exact core_ne_two hp hp4 (by omega)
+
+private theorem zcast_four_ne_zero {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 1) :
+    (((4 : ℤ) : ZMod p)) ≠ 0 := by
+  intro h0
+  have hd : (p : ℤ) ∣ 4 := (ZMod.intCast_zmod_eq_zero_iff_dvd 4 p).mp h0
+  have hdnat : p ∣ 4 := Int.natCast_dvd_natCast.mp hd
+  have hle : p ≤ 4 := Nat.le_of_dvd (by decide) hdnat
+  have h2 := hp.two_le
+  rcases Nat.Prime.eq_two_or_odd hp with h' | hpo
+  · exact core_ne_two hp hp4 h'
+  · have h3 : p = 3 := by omega
+    rw [h3] at hp4
+    omega
+
+/-- Not both of two coprime naturals are divisible by `p`. -/
+private theorem not_both_dvd_of_gcd {p a b : ℕ} (hp : Nat.Prime p)
+    (hcop : Nat.gcd a b = 1) : ¬ (p ∣ a ∧ p ∣ b) := by
+  rintro ⟨ha, hb⟩
+  have hdv : p ∣ Nat.gcd a b := Nat.dvd_gcd ha hb
+  rw [hcop] at hdv
+  exact hp.not_dvd_one hdv
+
+private theorem dvd_of_zcast_eq_zero {p : ℕ} {a : ℕ} (h : (((a : ℤ) : ZMod p)) = 0) :
+    p ∣ a :=
+  Int.natCast_dvd_natCast.mp (ZMod.intCast_zmod_eq_zero_iff_dvd ((a : ℤ)) p |>.mp h)
+
+private theorem nat_sq_sum_cast (a b : ℕ) :
+    (((a * a + b * b : ℕ) : ℤ)) = sq ((a : ℤ)) + sq ((b : ℤ)) := by
+  rw [Int.natCast_add, Int.natCast_mul, Int.natCast_mul, sqeq, sqeq]
+
+private theorem nat_sq_sub_cast {a b : ℕ} (hab : b * b ≤ a * a) :
+    (((a * a - b * b : ℕ) : ℤ)) = sq ((a : ℤ)) - sq ((b : ℤ)) := by
+  rw [Int.ofNat_sub hab, Int.natCast_mul, Int.natCast_mul]
+  try rw [sqeq, sqeq]
+
+/-- The `Q1` pair sums to `2 * (sq m + sq n) * (sq u + sq v)`. -/
+private theorem q1_sum_id (m n u v : ℤ) :
+    Q1Minus m n u v + Q1Plus m n u v = 2 * (sq m + sq n) * (sq u + sq v) := by
+  unfold Q1Minus Q1Plus
+  repeat rw [sqeq]
+  ring
+
+/-- The `Q1` pair difference is `4 * (m * (n * (sq u - sq v)))`. -/
+private theorem q1_diff_id (m n u v : ℤ) :
+    Q1Plus m n u v - Q1Minus m n u v = 4 * (m * (n * (sq u - sq v))) := by
+  unfold Q1Minus Q1Plus
+  repeat rw [sqeq]
+  ring
+
+/-- The `Q2` pair sums to `2 * (sq m + sq n) * (sq u + sq v)`. -/
+private theorem q2_sum_id (m n u v : ℤ) :
+    Q2Minus m n u v + Q2Plus m n u v = 2 * (sq m + sq n) * (sq u + sq v) := by
+  unfold Q2Minus Q2Plus
+  repeat rw [sqeq]
+  ring
+
+/-- The `Q2` pair difference is `2 * (4 * (m * (n * (u * v))))`. -/
+private theorem q2_diff_id (m n u v : ℤ) :
+    Q2Plus m n u v - Q2Minus m n u v = 2 * (4 * (m * (n * (u * v)))) := by
+  unfold Q2Minus Q2Plus
+  repeat rw [sqeq]
+  ring
+
+/-- **Prime incidence for `d1`.** Every prime divisor `p` of the first squarefree
+part satisfies `(p ∣ m²+n² ∧ p ∣ u²−v²) ∨ (p ∣ m*n ∧ p ∣ u²+v²)`. -/
+theorem coreSplit_d1_prime_incidence {m n u v d1 d2 y1m y1p y2m y2p : ℕ}
+    (hc : CoreSplitQuartic m n u v d1 d2 y1m y1p y2m y2p)
+    {p : ℕ} (hp : Nat.Prime p) (hdvd : p ∣ d1) :
+    (p ∣ m * m + n * n ∧ p ∣ u * u - v * v) ∨
+    (p ∣ m * n ∧ p ∣ u * u + v * v) := by
+  obtain ⟨_, _, _, hvu, _, _, _, _, hcop1, hcop2, _, _, _, _, _, _, hprim1, _,
+    h1m, h1p, _, _⟩ := hc
+  haveI : Fact (Nat.Prime p) := ⟨hp⟩
+  have hp4 : p % 4 = 1 := hprim1 p hp hdvd
+  have hp2ne : (2 : ZMod p) ≠ 0 := zcast_two_ne_zero hp hp4
+  have hp4ne : (((4 : ℤ) : ZMod p)) ≠ 0 := zcast_four_ne_zero hp hp4
+  have hdvdz : (p : ℤ) ∣ (d1 : ℤ) := by
+    rw [Int.natCast_dvd_natCast]
+    exact hdvd
+  have hd1z : (((d1 : ℤ) : ZMod p)) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd ((d1 : ℤ)) p).mpr hdvdz
+  have hQ1M0 : (((Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) : ℤ) : ZMod p)) = 0 := by
+    rw [h1m, zcast_mul, hd1z, zero_mul]
+  have hQ1P0 : (((Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) : ℤ) : ZMod p)) = 0 := by
+    rw [h1p, zcast_mul, hd1z, zero_mul]
+  -- the common hypotenuse vanishes mod p
+  have hX0 : (((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) = 0 := by
+    have hXsum : (((2 * ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))) : ℤ)) : ZMod p) = 0 := by
+      have hasso : (2 : ℤ) * ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+          = 2 * (sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) := by ring
+      rw [hasso, ← q1_sum_id (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ), zcast_add, hQ1M0, hQ1P0]
+      exact zero_add 0
+    have h2 : (((2 : ℤ) : ZMod p))
+        * (((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) = 0 :=
+      (zcast_mul 2 ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))).symm.trans hXsum
+    rcases mul_eq_zero.mp h2 with h2z | hX
+    · exact absurd h2z (zcast_two_int_ne_zero hp hp4)
+    · exact hX
+  have hXsplit : (((sq (m:ℤ) + sq (n:ℤ)) : ℤ) : ZMod p)
+      * (((sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) = 0 := by
+    rw [← zcast_mul]; exact hX0
+  -- the Q1 difference vanishes mod p
+  have hstep : (((4 * ((m:ℤ) * ((n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))) : ℤ)) : ZMod p) = 0 := by
+    rw [← q1_diff_id, zcast_sub, hQ1P0, hQ1M0, sub_zero]
+  have hD4 : (((4 : ℤ) : ZMod p))
+      * (((((m:ℤ) * ((n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))) : ℤ)) : ZMod p) = 0 := by
+    rw [← zcast_mul]; exact hstep
+  rw [mul_eq_zero] at hD4
+  rcases hD4 with h4z | hD4
+  · exact absurd h4z hp4ne
+  have hDm : (((m : ℤ) : ZMod p)) * (((((n:ℤ) * (sq (u:ℤ) - sq (v:ℤ))) : ℤ)) : ZMod p) = 0 := by
+    rw [← zcast_mul]; exact hD4
+  rw [mul_eq_zero] at hDm
+  rcases hDm with hm0 | hDm
+  · -- p ∣ m
+    have hpm : p ∣ m := dvd_of_zcast_eq_zero hm0
+    refine Or.inr ⟨dvd_mul_of_dvd_left hpm n, ?_⟩
+    have hAne : (((sq (m:ℤ) + sq (n:ℤ)) : ℤ) : ZMod p) ≠ 0 := by
+      intro h0
+      have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h0
+      rw [← nat_sq_sum_cast] at hz
+      have hnn : p ∣ n * n := by
+        have hx := Nat.dvd_sub (Int.natCast_dvd_natCast.mp hz) (dvd_mul_of_dvd_left hpm m)
+        rwa [Nat.add_sub_cancel_left] at hx
+      exact not_both_dvd_of_gcd hp hcop1 ⟨hpm, prime_dvd_sq hp (by rw [sqeq]; exact hnn)⟩
+    rcases mul_eq_zero.mp hXsplit with hA | hB
+    · exact absurd hA hAne
+    · have hz : (p:ℤ) ∣ (sq (u:ℤ) + sq (v:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hB
+      exact Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz)
+  -- p ∣ m fails; split further
+  have hDn : (((n : ℤ) : ZMod p)) * ((((sq (u:ℤ) - sq (v:ℤ)) : ℤ)) : ZMod p) = 0 := by
+    rw [← zcast_mul]; exact hDm
+  rw [mul_eq_zero] at hDn
+  rcases hDn with hn0 | hDD
+  · -- p ∣ n
+    have hpn : p ∣ n := dvd_of_zcast_eq_zero hn0
+    refine Or.inr ⟨dvd_mul_of_dvd_right hpn m, ?_⟩
+    have hAne : (((sq (m:ℤ) + sq (n:ℤ)) : ℤ) : ZMod p) ≠ 0 := by
+      intro h0
+      have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h0
+      rw [← nat_sq_sum_cast] at hz
+      have hmm : p ∣ m * m := by
+        have hx := Nat.dvd_sub (Int.natCast_dvd_natCast.mp hz) (dvd_mul_of_dvd_right hpn n)
+        rwa [Nat.add_sub_cancel_right] at hx
+      exact not_both_dvd_of_gcd hp hcop1 ⟨prime_dvd_sq hp (by rw [sqeq]; exact hmm), hpn⟩
+    rcases mul_eq_zero.mp hXsplit with hA | hB
+    · exact absurd hA hAne
+    · have hz : (p:ℤ) ∣ (sq (u:ℤ) + sq (v:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hB
+      exact Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz)
+  · -- u² ≡ v² mod p
+    have hDeq : (((u:ℤ) : ZMod p)) * (((u:ℤ) : ZMod p))
+        = (((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p)) := by
+      have h1 : (((sq (u:ℤ) : ℤ)) : ZMod p) = (((sq (v:ℤ) : ℤ)) : ZMod p) := by
+        rw [zcast_sub, sub_eq_zero] at hDD
+        exact hDD
+      rw [← zcast_sq, ← zcast_sq]
+      exact h1
+    have huvne : (((sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) ≠ 0 := by
+      intro h0
+      rw [zcast_add, zcast_sq, zcast_sq] at h0
+      rw [hDeq] at h0
+      have h2v : (2 : ZMod p)
+          * ((((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p))) = 0 := by
+        have hsum : (((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p))
+            + (((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p)) = 0 := h0
+        have hr : (2 : ZMod p) * ((((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p)))
+            = (((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p))
+              + (((v:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p)) := by ring
+        rw [hr]
+        exact hsum
+      rw [mul_eq_zero] at h2v
+      rcases h2v with h2z | hv0
+      · exact hp2ne h2z
+      · rcases mul_eq_zero.mp hv0 with h | h
+        · have hpu : p ∣ u := by
+            have : (((u:ℤ) : ZMod p)) * (((u:ℤ) : ZMod p)) = 0 := by
+              rw [hDeq, h, zero_mul]
+            exact dvd_of_zcast_eq_zero (mul_eq_zero.mp this |>.elim id id)
+          exact not_both_dvd_of_gcd hp hcop2 ⟨hpu, dvd_of_zcast_eq_zero h⟩
+        · have hpu : p ∣ u := by
+            have : (((u:ℤ) : ZMod p)) * (((u:ℤ) : ZMod p)) = 0 := by
+              rw [hDeq, h, zero_mul]
+            exact dvd_of_zcast_eq_zero (mul_eq_zero.mp this |>.elim id id)
+          exact not_both_dvd_of_gcd hp hcop2 ⟨hpu, dvd_of_zcast_eq_zero h⟩
+    rcases mul_eq_zero.mp hXsplit with hA | hB
+    · -- p ∣ m²+n²
+      have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hA
+      refine Or.inl ⟨?_, ?_⟩
+      · exact Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz)
+      · have hzz : (p:ℤ) ∣ (sq (u:ℤ) - sq (v:ℤ) : ℤ) := by
+          apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp
+          rw [zcast_sub, zcast_sq, zcast_sq, sub_eq_zero]
+          exact hDeq
+        exact Int.natCast_dvd_natCast.mp
+          (by rw [nat_sq_sub_cast (Nat.mul_le_mul hvu.le hvu.le)]; exact hzz)
+    · exact absurd hB huvne
+
+/-- **Prime incidence for `d2`.** Every prime divisor `p` of the second squarefree
+part satisfies `(p ∣ m²+n² ∧ p ∣ u*v) ∨ (p ∣ m*n ∧ p ∣ u²+v²)`. -/
+theorem coreSplit_d2_prime_incidence {m n u v d1 d2 y1m y1p y2m y2p : ℕ}
+    (hc : CoreSplitQuartic m n u v d1 d2 y1m y1p y2m y2p)
+    {p : ℕ} (hp : Nat.Prime p) (hdvd : p ∣ d2) :
+    (p ∣ m * m + n * n ∧ p ∣ u * v) ∨
+    (p ∣ m * n ∧ p ∣ u * u + v * v) := by
+  obtain ⟨_, _, _, hvu, _, _, _, _, hcop1, hcop2, _, _, _, _, _, _, _, hprim2,
+    _, _, h2m, h2p⟩ := hc
+  haveI : Fact (Nat.Prime p) := ⟨hp⟩
+  have hp4 : p % 4 = 1 := hprim2 p hp hdvd
+  have hp4ne : (((4 : ℤ) : ZMod p)) ≠ 0 := zcast_four_ne_zero hp hp4
+  have hdvdz : (p : ℤ) ∣ (d2 : ℤ) := by
+    rw [Int.natCast_dvd_natCast]
+    exact hdvd
+  have hd2z : (((d2 : ℤ) : ZMod p)) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd ((d2 : ℤ)) p).mpr hdvdz
+  have hQ2M0 : (((Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) : ℤ) : ZMod p)) = 0 := by
+    rw [h2m, zcast_mul, hd2z, zero_mul]
+  have hQ2P0 : (((Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) : ℤ) : ZMod p)) = 0 := by
+    rw [h2p, zcast_mul, hd2z, zero_mul]
+  -- the common hypotenuse vanishes mod p
+  have hX0 : (((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) = 0 := by
+    have hXsum : (((2 * ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))) : ℤ)) : ZMod p) = 0 := by
+      have hasso : (2 : ℤ) * ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+          = 2 * (sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) := by ring
+      rw [hasso, ← q2_sum_id (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ), zcast_add, hQ2M0, hQ2P0]
+      exact zero_add 0
+    have h2 : (((2 : ℤ) : ZMod p))
+        * (((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) = 0 :=
+      (zcast_mul 2 ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))).symm.trans hXsum
+    rcases mul_eq_zero.mp h2 with h2z | hX
+    · exact absurd h2z (zcast_two_int_ne_zero hp hp4)
+    · exact hX
+  have hXsplit : (((sq (m:ℤ) + sq (n:ℤ)) : ℤ) : ZMod p)
+      * (((sq (u:ℤ) + sq (v:ℤ)) : ℤ) : ZMod p) = 0 := by
+    rw [← zcast_mul]; exact hX0
+  -- the Q2 difference vanishes mod p
+  have hstep2 : (((2 * (4 * ((m:ℤ) * ((n:ℤ) * ((u:ℤ) * (v:ℤ))))) : ℤ)) : ZMod p) = 0 := by
+    rw [← q2_diff_id, zcast_sub, hQ2P0, hQ2M0, sub_zero]
+  have hD2 : (((2 : ℤ) : ZMod p))
+      * ((((4 * ((m:ℤ) * ((n:ℤ) * ((u:ℤ) * (v:ℤ))))) : ℤ)) : ZMod p) = 0 :=
+    (zcast_mul 2 ((4 * ((m:ℤ) * ((n:ℤ) * ((u:ℤ) * (v:ℤ)))) : ℤ))).symm.trans hstep2
+  rcases mul_eq_zero.mp hD2 with h2z | hD2
+  · exact absurd h2z (zcast_two_int_ne_zero hp hp4)
+  have hD4 : (((4 : ℤ) : ZMod p))
+      * (((((m:ℤ) * ((n:ℤ) * ((u:ℤ) * (v:ℤ)))) : ℤ)) : ZMod p) = 0 :=
+    (zcast_mul 4 (((m:ℤ) * ((n:ℤ) * ((u:ℤ) * (v:ℤ)))) : ℤ)).symm.trans hD2
+  rw [mul_eq_zero] at hD4
+  rcases hD4 with h4z | hT
+  · exact absurd h4z hp4ne
+  have hDm : (((m : ℤ) : ZMod p))
+      * (((((n:ℤ) * ((u:ℤ) * (v:ℤ))) : ℤ)) : ZMod p) = 0 :=
+    (zcast_mul (m:ℤ) ((n:ℤ) * ((u:ℤ) * (v:ℤ)) : ℤ)).symm.trans hT
+  rw [mul_eq_zero] at hDm
+  rcases hDm with hm0 | hDm
+  · -- p ∣ m
+    have hpm : p ∣ m := dvd_of_zcast_eq_zero hm0
+    refine Or.inr ⟨dvd_mul_of_dvd_left hpm n, ?_⟩
+    have hAne : (((sq (m:ℤ) + sq (n:ℤ)) : ℤ) : ZMod p) ≠ 0 := by
+      intro h0
+      have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h0
+      rw [← nat_sq_sum_cast] at hz
+      have hnn : p ∣ n * n := by
+        have hx := Nat.dvd_sub (Int.natCast_dvd_natCast.mp hz) (dvd_mul_of_dvd_left hpm m)
+        rwa [Nat.add_sub_cancel_left] at hx
+      exact not_both_dvd_of_gcd hp hcop1 ⟨hpm, prime_dvd_sq hp (by rw [sqeq]; exact hnn)⟩
+    rcases mul_eq_zero.mp hXsplit with hA | hB
+    · exact absurd hA hAne
+    · have hz : (p:ℤ) ∣ (sq (u:ℤ) + sq (v:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hB
+      exact Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz)
+  -- p ∣ m fails; split further
+  have hDn : (((n : ℤ) : ZMod p)) * (((((u:ℤ) * (v:ℤ)) : ℤ)) : ZMod p) = 0 :=
+    (zcast_mul (n:ℤ) (((u:ℤ) * (v:ℤ)) : ℤ)).symm.trans hDm
+  rw [mul_eq_zero] at hDn
+  rcases hDn with hn0 | hT
+  · -- p ∣ n
+    have hpn : p ∣ n := dvd_of_zcast_eq_zero hn0
+    refine Or.inr ⟨dvd_mul_of_dvd_right hpn m, ?_⟩
+    have hAne : (((sq (m:ℤ) + sq (n:ℤ)) : ℤ) : ZMod p) ≠ 0 := by
+      intro h0
+      have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h0
+      rw [← nat_sq_sum_cast] at hz
+      have hmm : p ∣ m * m := by
+        have hx := Nat.dvd_sub (Int.natCast_dvd_natCast.mp hz) (dvd_mul_of_dvd_right hpn n)
+        rwa [Nat.add_sub_cancel_right] at hx
+      exact not_both_dvd_of_gcd hp hcop1 ⟨prime_dvd_sq hp (by rw [sqeq]; exact hmm), hpn⟩
+    rcases mul_eq_zero.mp hXsplit with hA | hB
+    · exact absurd hA hAne
+    · have hz : (p:ℤ) ∣ (sq (u:ℤ) + sq (v:ℤ) : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hB
+      exact Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz)
+  · -- p ∣ u or p ∣ v
+    have hTu : (((u:ℤ) : ZMod p)) * (((v:ℤ) : ZMod p)) = 0 :=
+      (zcast_mul (u:ℤ) (v:ℤ)).symm.trans hT
+    rcases mul_eq_zero.mp hTu with hu0 | hv0
+    · -- p ∣ u
+      have hpu : p ∣ u := dvd_of_zcast_eq_zero hu0
+      rcases mul_eq_zero.mp hXsplit with hA | hB
+      · -- p ∣ m²+n²
+        have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+          (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hA
+        exact Or.inl ⟨Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz),
+          dvd_mul_of_dvd_left hpu v⟩
+      · -- p ∣ u²+v² with p ∣ u forces p ∣ v, contradicting gcd u v
+        have hz : (p:ℤ) ∣ (sq (u:ℤ) + sq (v:ℤ) : ℤ) :=
+          (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hB
+        rw [← nat_sq_sum_cast] at hz
+        have hvv : p ∣ v * v := by
+          have hx := Nat.dvd_sub (Int.natCast_dvd_natCast.mp hz) (dvd_mul_of_dvd_left hpu u)
+          rwa [Nat.add_sub_cancel_left] at hx
+        exact absurd (prime_dvd_sq hp (by rw [sqeq]; exact hvv))
+          (fun hpv => not_both_dvd_of_gcd hp hcop2 ⟨hpu, hpv⟩)
+    · -- p ∣ v
+      have hpv : p ∣ v := dvd_of_zcast_eq_zero hv0
+      rcases mul_eq_zero.mp hXsplit with hA | hB
+      · -- p ∣ m²+n²
+        have hz : (p:ℤ) ∣ (sq (m:ℤ) + sq (n:ℤ) : ℤ) :=
+          (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hA
+        exact Or.inl ⟨Int.natCast_dvd_natCast.mp (by rw [nat_sq_sum_cast]; exact hz),
+          dvd_mul_of_dvd_right hpv u⟩
+      · -- p ∣ u²+v² with p ∣ v forces p ∣ u, contradicting gcd u v
+        have hz : (p:ℤ) ∣ (sq (u:ℤ) + sq (v:ℤ) : ℤ) :=
+          (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hB
+        rw [← nat_sq_sum_cast] at hz
+        have huu : p ∣ u * u := by
+          have hx := Nat.dvd_sub (Int.natCast_dvd_natCast.mp hz) (dvd_mul_of_dvd_right hpv v)
+          rwa [Nat.add_sub_cancel_right] at hx
+        exact absurd (prime_dvd_sq hp (by rw [sqeq]; exact huu))
+          (fun hpu => not_both_dvd_of_gcd hp hcop2 ⟨hpu, hpv⟩)
+
+#print axioms coreSplit_d1_prime_incidence
+#print axioms coreSplit_d2_prime_incidence
+
+/-! ## Part VIII: the two descent routes, tried in parallel
+
+Route 2 (self-similarity grid): the quartic system realizes the full five-triangle
+grid over edges `A = 2mn(u²−v²)`, `B = 4mnuv`, `C = (m²−n²)(u²+v²)` with face
+diagonals `c, F, E` and space diagonal `X`. In particular `E² = B² + C²` and
+`F² = A² + C²`: the grid restarts with roles permuted.
+
+Route 1 (scaling descent): a core split with `d1 > 1` produces a strictly smaller
+right triangle `x'² = a'² + e'²` with `x'·d1 = X`, `a'·d1 = A`, `e' = y1m·y1p`. -/
+
+/-- **Route 2, grid relations.** The two shared-hypotenuse triangles of the quartic
+system close into the full cuboid grid: `c² + C² = X²`, `E² = B² + C²`, `F² = A² + C²`. -/
+theorem quartic_grid {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    sq (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) + sq (v:ℤ)))
+      + sq ((sq (m:ℤ) - sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+      = sq ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))) ∧
+    sq (E:ℤ) = sq (4 * (m:ℤ) * (n:ℤ) * (u:ℤ) * (v:ℤ))
+      + sq ((sq (m:ℤ) - sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))) ∧
+    sq (F:ℤ) = sq (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))
+      + sq ((sq (m:ℤ) - sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))) := by
+  obtain ⟨e1, e2⟩ := coprimeQuartic_pythagorean h
+  have face : sq (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) + sq (v:ℤ)))
+      = sq (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))
+        + sq (4 * (m:ℤ) * (n:ℤ) * (u:ℤ) * (v:ℤ)) := by
+    repeat rw [sqeq]
+    ring
+  have space : sq (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) + sq (v:ℤ)))
+      + sq ((sq (m:ℤ) - sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+      = sq ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))) := by
+    repeat rw [sqeq]
+    ring
+  refine ⟨space, ?_, ?_⟩
+  · linarith [e1, face, space]
+  · linarith [e2, face, space]
+
+/-- **Route 1, scaling seed.** A core split with `d1 > 1` scales the first
+shared-hypotenuse triangle down by `d1`: there are positive `x', a', e'` with
+`x'² = a'² + e'²`, `x'·d1 = (m²+n²)(u²+v²)`, `a'·d1 = 2mn(u²−v²)`, `e' = y1m·y1p`,
+and `x' < (m²+n²)(u²+v²)`. -/
+
+theorem coreSplit_d1_scale_down {m n u v d1 d2 y1m y1p y2m y2p : ℕ}
+    (hc : CoreSplitQuartic m n u v d1 d2 y1m y1p y2m y2p) (hd1 : 1 < d1) :
+    ∃ x' a' e' : ℕ, 0 < x' ∧ 0 < a' ∧ 0 < e' ∧
+      x' * x' = a' * a' + e' * e' ∧
+      x' * d1 = (m*m + n*n) * (u*u + v*v) ∧
+      a' * d1 = 2*m*n*(u*u - v*v) ∧
+      e' = y1m * y1p ∧
+      x' < (m*m + n*n) * (u*u + v*v) := by
+  obtain ⟨hn, hnm, hv, hvu, hy1m, hy1p, hy2m, hy2p, hcop1, hcop2, hpar1, hpar2,
+    -, -, hd1m4, -, -, -, h1m, h1p, -, _⟩ := hc
+  have hm : 0 < m := Nat.lt_trans hn hnm
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  -- the Q1 pair is 1 mod 4, so the companion squares are odd
+  have hpar1z : ((m:ℤ) + (n:ℤ)) % 2 = 1 := by omega
+  have hpar2z : ((u:ℤ) + (v:ℤ)) % 2 = 1 := by omega
+  have hQ1M1 : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) % 4 = 1 := (q1_mod_four hpar1z hpar2z).1
+  have hQ1P1 : Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) % 4 = 1 := (q1_mod_four hpar1z hpar2z).2
+  have hy1moddN : y1m % 2 = 1 := by
+    have d : y1m % 2 = 0 ∨ y1m % 2 = 1 := by omega
+    rcases d with he | ho
+    · exfalso
+      have hyz : ((y1m:ℤ)) % 2 = 0 := by omega
+      have hz4 : sq ((y1m:ℤ)) % 4 = 0 := sq_mod_four_even_z hyz
+      have hq : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) % 4 = 0 := by
+        refine Int.dvd_iff_emod_eq_zero.mp ?_
+        rw [h1m, Int.mul_comm (d1:ℤ) (sq ((y1m:ℤ)))]
+        exact dvd_mul_of_dvd_left (Int.dvd_iff_emod_eq_zero.mpr hz4) (d1:ℤ)
+      omega
+    · omega
+  have hy1poddN : y1p % 2 = 1 := by
+    have d : y1p % 2 = 0 ∨ y1p % 2 = 1 := by omega
+    rcases d with he | ho
+    · exfalso
+      have hyz : ((y1p:ℤ)) % 2 = 0 := by omega
+      have hz4 : sq ((y1p:ℤ)) % 4 = 0 := sq_mod_four_even_z hyz
+      have hq : Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) % 4 = 0 := by
+        refine Int.dvd_iff_emod_eq_zero.mp ?_
+        rw [h1p, Int.mul_comm (d1:ℤ) (sq ((y1p:ℤ)))]
+        exact dvd_mul_of_dvd_left (Int.dvd_iff_emod_eq_zero.mpr hz4) (d1:ℤ)
+      omega
+    · omega
+  have hy1modd : ((y1m:ℤ)) % 2 = 1 := by omega
+  have hy1podd : ((y1p:ℤ)) % 2 = 1 := by omega
+  -- the two scaling identities
+  have hi1 : (d1:ℤ) * (sq (y1m:ℤ) + sq (y1p:ℤ))
+      = 2 * (sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) := by
+    rw [← q1_sum_id (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ), h1m, h1p]
+    ring
+  rw [sqeq, sqeq] at hi1
+  have hi2 : (d1:ℤ) * (sq (y1p:ℤ) - sq (y1m:ℤ))
+      = 4 * ((m:ℤ) * ((n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))) := by
+    rw [← q1_diff_id (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ), h1p, h1m]
+    ring
+  -- the hypotenuse identity at scale d1²
+  have hXE : ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+      * ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+      = (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))
+        * (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))
+        + ((d1:ℤ) * (y1m:ℤ) * (y1p:ℤ)) * ((d1:ℤ) * (y1m:ℤ) * (y1p:ℤ)) := by
+    have hgen : (Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) + Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ))^2
+        - (Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) - Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ))^2
+        = 4 * (Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)) := by
+      ring
+    rw [q1_sum_id (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ), q1_diff_id (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ),
+      h1m, h1p] at hgen
+    rw [sqeq, sqeq, sqeq, sqeq, sqeq, sqeq] at hgen
+    have h4eq : (4:ℤ) * (((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)))
+          * ((sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ))))
+        = (4:ℤ) * ((2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))
+            * (2 * (m:ℤ) * (n:ℤ) * (sq (u:ℤ) - sq (v:ℤ)))
+          + ((d1:ℤ) * (y1m:ℤ) * (y1p:ℤ)) * ((d1:ℤ) * (y1m:ℤ) * (y1p:ℤ))) := by
+      rw [sqeq, sqeq, sqeq, sqeq]
+      linear_combination hgen
+    exact mul_left_cancel₀ (show ((4:ℤ)) ≠ 0 by decide) h4eq
+  -- parity and order facts
+  have huvpos : (0:ℤ) < (sq (u:ℤ) - sq (v:ℤ)) := by
+    have h1' : (v:ℤ) * (v:ℤ) < (v:ℤ) * (u:ℤ) :=
+      Int.mul_lt_mul_of_pos_left (by exact_mod_cast hvu) (by exact_mod_cast hv)
+    have h2' : (v:ℤ) * (u:ℤ) < (u:ℤ) * (u:ℤ) :=
+      Int.mul_lt_mul_of_pos_right (by exact_mod_cast hvu) (by exact_mod_cast hu)
+    rw [sqeq, sqeq]
+    omega
+  have hy1plt : (y1m:ℤ) < (y1p:ℤ) := by
+    by_contra hle
+    have hle2 : (y1p:ℤ) ≤ (y1m:ℤ) := by omega
+    have hsle : (y1p:ℤ) * (y1p:ℤ) ≤ (y1m:ℤ) * (y1m:ℤ) :=
+      Int.mul_le_mul hle2 hle2 (by omega) (by omega)
+    have hpos : (0:ℤ) < (d1:ℤ) * (sq (y1p:ℤ) - sq (y1m:ℤ)) := by
+      rw [hi2]
+      have h4 : (0:ℤ) < 4 := by decide
+      exact Int.mul_pos h4 (Int.mul_pos (by exact_mod_cast hm)
+        (Int.mul_pos (by exact_mod_cast hn) huvpos))
+    rw [sqeq, sqeq, Int.mul_sub] at hpos
+    have hmul : (d1:ℤ) * ((y1p:ℤ) * (y1p:ℤ))
+        ≤ (d1:ℤ) * ((y1m:ℤ) * (y1m:ℤ)) :=
+      mul_le_mul_of_nonneg_left hsle (by omega)
+    omega
+  have hm1 : (y1m:ℤ) * (y1m:ℤ) % 2 = 1 := by
+    have h1 : sq ((y1m:ℤ)) % 2 = 1 := by rw [sq_mod_two_z]; omega
+    rw [sqeq] at h1; exact h1
+  have hp1 : (y1p:ℤ) * (y1p:ℤ) % 2 = 1 := by
+    have h1 : sq ((y1p:ℤ)) % 2 = 1 := by rw [sq_mod_two_z]; omega
+    rw [sqeq] at h1; exact h1
+  have hy1mltN : y1m < y1p := by omega
+  have hsqNlt : y1m * y1m < y1p * y1p := FermatEngine.nat_sq_lt_sq hy1mltN
+  have hDpos : 0 < y1p * y1p - y1m * y1m := by omega
+  -- cast helpers
+  have hcastX : (((m*m + n*n) * (u*u + v*v) : ℕ) : ℤ)
+      = (sq (m:ℤ) + sq (n:ℤ)) * (sq (u:ℤ) + sq (v:ℤ)) := by
+    rw [Int.natCast_mul, nat_sq_sum_cast, nat_sq_sum_cast]
+  have hcastS : (((y1m * y1m + y1p * y1p : ℕ) : ℤ))
+      = (y1m:ℤ) * (y1m:ℤ) + (y1p:ℤ) * (y1p:ℤ) := by
+    rw [Int.natCast_add, Int.natCast_mul, Int.natCast_mul]
+  have hcastD : (((y1p * y1p - y1m * y1m : ℕ) : ℤ))
+      = (y1p:ℤ) * (y1p:ℤ) - (y1m:ℤ) * (y1m:ℤ) := by
+    rw [Int.ofNat_sub (Nat.le_of_lt hsqNlt), Int.natCast_mul, Int.natCast_mul]
+  have hAz : (((2*m*n*(u*u - v*v) : ℕ) : ℤ))
+      = 2*(m:ℤ)*(n:ℤ)*(sq (u:ℤ) - sq (v:ℤ)) := by
+    rw [Int.natCast_mul, Int.natCast_mul, Int.natCast_mul,
+      nat_sq_sub_cast (Nat.mul_le_mul (Nat.le_of_lt hvu) (Nat.le_of_lt hvu))]
+    ring
+  have hEz : (((d1*y1m*y1p : ℕ) : ℤ)) = (d1:ℤ)*(y1m:ℤ)*(y1p:ℤ) := by
+    rw [Int.natCast_mul, Int.natCast_mul]
+  -- integrality of the halves
+  obtain ⟨T, hT⟩ : ∃ T, y1m * y1m + y1p * y1p = 2 * T :=
+    ⟨(y1m * y1m + y1p * y1p) / 2, by omega⟩
+  have hcastT : (((T : ℕ) : ℤ))
+      = ((y1m:ℤ) * (y1m:ℤ) + (y1p:ℤ) * (y1p:ℤ)) / 2 := by
+    have h1 : ((y1m*y1m + y1p*y1p : ℕ) : ℤ) = (2:ℤ) * ((T:ℕ):ℤ) := by
+      rw [hT, Int.natCast_mul]
+      rfl
+    have h2 := hcastS
+    omega
+  have hXT : (m*m + n*n) * (u*u + v*v) = d1 * T := by
+    have hz : (((m*m + n*n) * (u*u + v*v) : ℕ) : ℤ) = ((d1 * T : ℕ) : ℤ) := by
+      rw [hcastX, Int.natCast_mul, hcastT]
+      refine mul_left_cancel₀ (show ((2:ℤ)) ≠ 0 by decide) ?_
+      have hT3' : (2:ℤ) * (((y1m:ℤ)*(y1m:ℤ) + (y1p:ℤ)*(y1p:ℤ)) / 2)
+          = (y1m:ℤ)*(y1m:ℤ) + (y1p:ℤ)*(y1p:ℤ) := by omega
+      have e1 : (2:ℤ) * ((d1:ℤ) * (((y1m:ℤ)*(y1m:ℤ) + (y1p:ℤ)*(y1p:ℤ)) / 2))
+          = (d1:ℤ) * ((2:ℤ) * (((y1m:ℤ)*(y1m:ℤ) + (y1p:ℤ)*(y1p:ℤ)) / 2)) := by
+        ring
+      rw [e1, hT3', hi1]
+      ring
+    exact Nat.cast_injective hz
+  -- the second half is an integer and positive
+  have hDmodN : (y1p * y1p - y1m * y1m) % 2 = 0 := by
+    have hc : (((y1p * y1p - y1m * y1m : ℕ) : ℤ)) % 2 = 0 := by
+      rw [hcastD]
+      omega
+    omega
+  have hDdvd : 2 ∣ (y1p * y1p - y1m * y1m) := Nat.dvd_of_mod_eq_zero hDmodN
+  have hDd1 : (y1p * y1p - y1m * y1m) * d1 = 2 * (2*m*n*(u*u - v*v)) := by
+    have hz : ((((y1p*y1p - y1m*y1m)*d1 : ℕ) : ℤ))
+        = (2:ℤ) * ((2*m*n*(u*u - v*v) : ℕ) : ℤ) := by
+      rw [Nat.cast_mul, hcastD]
+      rw [sqeq, sqeq] at hi2
+      have e2 : (2:ℤ) * (2*(m:ℤ)*(n:ℤ)*(sq (u:ℤ) - sq (v:ℤ)))
+          = 4*((m:ℤ)*((n:ℤ)*(sq (u:ℤ) - sq (v:ℤ)))) := by ring
+      rw [hAz, e2, ← hi2]
+      ring
+    exact Nat.cast_injective hz
+  have had1 : (y1p * y1p - y1m * y1m) / 2 * d1 = 2*m*n*(u*u - v*v) := by
+    have hstep : (2:ℕ) * ((y1p * y1p - y1m * y1m) / 2 * d1)
+        = (2:ℕ) * (2*m*n*(u*u - v*v)) := by
+      have s1 : (2:ℕ) * ((y1p * y1p - y1m * y1m) / 2 * d1)
+          = (2 * ((y1p * y1p - y1m * y1m) / 2)) * d1 := by ring
+      have h2D : (2:ℕ) * ((y1p * y1p - y1m * y1m) / 2) = y1p * y1p - y1m * y1m :=
+        Nat.mul_div_cancel' hDdvd
+      rw [s1, h2D, hDd1]
+    exact Nat.mul_left_cancel (show (0:ℕ) < 2 by decide) hstep
+  -- assemble
+  have hdvd : d1 ∣ (m*m + n*n) * (u*u + v*v) := ⟨T, hXT⟩
+  obtain ⟨xw, hxw⟩ : ∃ xw, xw * d1 = (m*m + n*n) * (u*u + v*v) :=
+    ⟨_, Nat.div_mul_cancel hdvd⟩
+  have hApos : 0 < 2*m*n*(u*u - v*v) := by
+    have q1 : v * v < u * v := Nat.mul_lt_mul_of_pos_right hvu hv
+    have q2 : u * v < u * u := Nat.mul_lt_mul_of_pos_left hvu hu
+    have huv : 0 < u*u - v*v := by omega
+    exact Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) huv
+  have hxwpos : 0 < xw := by
+    have p1 : 0 < m*m := Nat.mul_pos hm hm
+    have p2 : 0 < n*n := Nat.mul_pos hn hn
+    have p3 : 0 < u*u := Nat.mul_pos hu hu
+    have p4 : 0 < v*v := Nat.mul_pos hv hv
+    have hXpos : 0 < (m*m + n*n) * (u*u + v*v) :=
+      Nat.mul_pos (by omega) (by omega)
+    have hx0 : xw ≠ 0 := by
+      rintro rfl
+      rw [Nat.zero_mul] at hxw
+      omega
+    exact Nat.pos_of_ne_zero hx0
+  have hawpos : 0 < (y1p * y1p - y1m * y1m) / 2 := by
+    have h2' : 2 * ((y1p * y1p - y1m * y1m) / 2) = y1p * y1p - y1m * y1m :=
+      Nat.mul_div_cancel' hDdvd
+    omega
+  -- ℕ hypotenuse identity
+  have hXsq : ((m*m + n*n)*(u*u+v*v)) * ((m*m+n*n)*(u*u+v*v))
+      = (2*m*n*(u*u - v*v)) * (2*m*n*(u*u - v*v))
+        + (d1*y1m*y1p) * (d1*y1m*y1p) := by
+    have g := hXE
+    rw [← hcastX, ← hAz, ← hEz] at g
+    rw [← Int.natCast_mul, ← Int.natCast_mul, ← Int.natCast_mul, ← Int.natCast_add] at g
+    exact Nat.cast_injective g
+  have hEd1 : (y1m * y1p) * d1 = d1 * y1m * y1p := by ring
+  refine ⟨xw, (y1p * y1p - y1m * y1m) / 2, y1m * y1p, hxwpos, hawpos,
+    Nat.mul_pos hy1m hy1p, ?_, hxw, had1, rfl, ?_⟩
+  · rw [← had1] at hXsq
+    have e1 : (d1*d1)*(xw*xw)
+        = ((y1p*y1p - y1m*y1m)/2*d1)*((y1p*y1p - y1m*y1m)/2*d1)
+          + (d1*y1m*y1p)*(d1*y1m*y1p) := by
+      rw [show (d1*d1)*(xw*xw) = (xw*d1)*(xw*d1) from by ring, hxw]
+      exact hXsq
+    have key : (d1*d1)*(xw*xw)
+        = (d1*d1)*(((y1p*y1p - y1m*y1m)/2)*((y1p*y1p - y1m*y1m)/2)
+            + (y1m*y1p)*(y1m*y1p)) := by
+      rw [e1]
+      ring
+    exact Nat.mul_left_cancel (Nat.mul_pos (by omega) (by omega)) key
+  · have hlt : (1:ℕ) * xw < d1 * xw :=
+      Nat.mul_lt_mul_of_pos_right hd1 hxwpos
+    rw [Nat.one_mul, Nat.mul_comm d1 xw] at hlt
+    rw [← hxw]
+    exact hlt
+
+
+/-! ## Funnel bridge: the Euler triangle of the product-form cuboid.
+
+The quartic system builds the product-form cuboid with edges `A = 2mn(u²−v²)`,
+`B = 4mnuv`, `C = (m²−n²)(u²+v²)`, face diagonals `H = 2mn(u²+v²)` (automatic),
+`E`, `F`, and space diagonal `X = (m²+n²)(u²+v²)` (automatic). Its Euler
+triangle has legs `A·B` and `C·X`, hypotenuse `E·F`, and leg product
+`2·H²·T` with `T = uv(u²−v²)(m²−n²)(m²+n²)`. So a square `T` feeds
+`fermat_no_right_triangle` directly. -/
+
+theorem quartic_funnel {m n u v E F w : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F)
+    (hT : u * v * (u*u - v*v) * ((m*m - n*n) * (m*m + n*n)) = w * w) :
+    False := by
+  obtain ⟨hn, hnm, hv, hvu, hEpos, hFpos, -, -, -, -, h1, h2⟩ := h
+  have hm : 0 < m := Nat.lt_trans hn hnm
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hvv : v * v < u * u := by
+    have t1 : v * v ≤ v * u := Nat.mul_le_mul_left v (Nat.le_of_lt hvu)
+    have t2 : v * u < u * u := Nat.mul_lt_mul_of_pos_right hvu hu
+    omega
+  have hnn : n * n < m * m := by
+    have t1 : n * n ≤ n * m := Nat.mul_le_mul_left n (Nat.le_of_lt hnm)
+    have t2 : n * m < m * m := Nat.mul_lt_mul_of_pos_right hnm hm
+    omega
+  have hvvuu : v * v ≤ u * u := by omega
+  have hnnmm : n * n ≤ m * m := by omega
+  have cU : (((u*u - v*v : ℕ) : ℤ)) = (u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ) := by
+    rw [nat_sq_sub_cast hvvuu]
+    simp only [sqeq]
+  have cM : (((m*m - n*n : ℕ) : ℤ)) = (m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ) := by
+    rw [nat_sq_sub_cast hnnmm]
+    simp only [sqeq]
+  -- the two Pythagorean identities at the shared hypotenuse, in ℤ
+  have pid := quartic_pythagorean_identities (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+  have p1 : (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      - (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+        * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+      = Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := by
+    simpa only [sqeq] using pid.1
+  have eE : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+      = (E:ℤ)*(E:ℤ) := by simpa only [sqeq] using h1
+  have hXAz : (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      = (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+        * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ))) + (E:ℤ)*(E:ℤ) := by
+    rw [← eE]; linarith [p1]
+  have p2 : (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      - (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ)) * (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ))
+      = Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) := by
+    simpa only [sqeq] using pid.2
+  have eF : Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+      = (F:ℤ)*(F:ℤ) := by simpa only [sqeq] using h2
+  have hXBz : (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      = (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ)) * (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ)) + (F:ℤ)*(F:ℤ) := by
+    rw [← eF]; linarith [p2]
+  -- the face identity and the (H, C, X) identity, pure ring
+  have hABHz : (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+        * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+      + (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ)) * (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ))
+      = (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+        * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ))) := by ring
+  have hHCXz : (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+        * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      + (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+        * (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+      = (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+        * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ))) := by ring
+  -- Euler triangle: (A·B)² + (C·X)² = (E·F)²
+  have hkeyN : ((2*m*n*(u*u - v*v))*(4*m*n*u*v))*((2*m*n*(u*u - v*v))*(4*m*n*u*v))
+      + (((m*m - n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v)))
+        * (((m*m - n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v)))
+      = (E*F)*(E*F) := by
+    apply Nat.cast_injective (R := ℤ)
+    rw [Int.natCast_add]
+    push_cast [cU, cM]
+    have h5 : (E:ℤ)*(E:ℤ)
+        = (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ))*(4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ))
+          + (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+            * (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ))) := by
+      linarith [hXAz, hABHz, hHCXz]
+    have h6 : (F:ℤ)*(F:ℤ)
+        = (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+          * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+          + (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+            * (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ))) := by
+      linarith [hXBz, hABHz, hHCXz]
+    linear_combination ((F:ℤ)*(F:ℤ)) • hXAz
+      + (((((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+            * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+          - (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+            * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ))))) • hXBz
+      + ((((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+          * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))) • hABHz
+      + ((((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+          * (((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))) • hHCXz
+  -- leg product: (A·B)·(C·X) = 2·(H·w)²
+  have hTz : (u:ℤ)*(v:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ))
+        * (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ)))
+      = (w:ℤ)*(w:ℤ) := by
+    have hz2 : (((u*v*(u*u - v*v)*((m*m - n*n)*(m*m + n*n)) : ℕ) : ℤ)) = (w:ℤ)*(w:ℤ) := by
+      rw [hT, Int.natCast_mul]
+    push_cast [cU, cM] at hz2
+    exact hz2
+  have hprodN : ((2*m*n*(u*u - v*v))*(4*m*n*u*v))
+        * (((m*m - n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v)))
+      = 2*((2*m*n*(u*u + v*v))*w)*((2*m*n*(u*u + v*v))*w) := by
+    have hz : (((((2*m*n*(u*u - v*v))*(4*m*n*u*v))
+        * (((m*m - n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v))) : ℕ) : ℤ))
+        = ((((2*((2*m*n*(u*u + v*v))*w))*((2*m*n*(u*u + v*v))*w) : ℕ) : ℤ)) := by
+      push_cast [cU, cM]
+      have hT1z : (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ)))
+            * (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ))
+            * (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ))
+                * ((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+          = 2*(2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+            * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+            * ((u:ℤ)*(v:ℤ)*((u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ))
+                * (((m:ℤ)*(m:ℤ) - (n:ℤ)*(n:ℤ))*((m:ℤ)*(m:ℤ) + (n:ℤ)*(n:ℤ)))) := by
+        ring
+      linear_combination hT1z
+        + (2*(2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))
+            * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ) + (v:ℤ)*(v:ℤ)))) • hTz
+    exact Nat.cast_injective hz
+  -- positivity and the funnel
+  have huvpos : 0 < u*u - v*v := by omega
+  have htwo : 0 < (2:ℕ) := Nat.succ_pos 1
+  have hfour : 0 < (4:ℕ) := Nat.succ_pos 3
+  have hC1 : 0 < m*m - n*n := by omega
+  have hC2 : 0 < u*u + v*v := by omega
+  have hC3 : 0 < m*m + n*n := by omega
+  have q1 : 0 < 2*m := Nat.mul_pos htwo hm
+  have q2 : 0 < (2*m)*n := Nat.mul_pos q1 hn
+  have q3 : 0 < 4*m := Nat.mul_pos hfour hm
+  have q4 : 0 < (4*m)*n := Nat.mul_pos q3 hn
+  have q5 : 0 < ((4*m)*n)*u := Nat.mul_pos q4 hu
+  have hABN : 0 < 2*m*n*(u*u - v*v) := Nat.mul_pos q2 huvpos
+  have hBBN : 0 < 4*m*n*u*v := Nat.mul_pos q5 hv
+  have hCNpos : 0 < (m*m - n*n)*(u*u + v*v) := Nat.mul_pos hC1 hC2
+  have hXNpos : 0 < (m*m + n*n)*(u*u + v*v) := Nat.mul_pos hC3 hC2
+  exact FermatEngine.fermat_no_right_triangle
+    ⟨(2*m*n*(u*u - v*v))*(4*m*n*u*v),
+     ((m*m - n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v)),
+     E*F, (2*m*n*(u*u + v*v))*w,
+     Nat.mul_pos hABN hBBN,
+     Nat.mul_pos hCNpos hXNpos,
+     hkeyN, hprodN⟩
+
+/-- The quartic obstruction follows from the square-`T` funnel lemma: if every
+coprime opposite-parity quartic solution forced `T = uv(u²−v²)(m²−n²)(m²+n²)`
+to be a perfect square, the Euler triangle `(A·B, C·X, E·F)` of the
+product-form cuboid would contradict Fermat's right triangle theorem. -/
+
+theorem uniformQuarticObstruction_of_squareT
+    (hfun : ∀ m n u v E F : ℕ, CoprimeOppositeParityQuartic m n u v E F →
+      ∃ w : ℕ, u * v * (u*u - v*v) * ((m*m - n*n) * (m*m + n*n)) = w * w) :
+    UniformQuarticObstruction := by
+  rintro ⟨m, n, u, v, E, F, hq⟩
+  obtain ⟨w, hw⟩ := hfun m n u v E F hq
+  exact quartic_funnel hq hw
+
+#print axioms quartic_funnel
+#print axioms uniformQuarticObstruction_of_squareT
+#print axioms quartic_grid
+#print axioms coreSplit_d1_scale_down
 
 #print axioms sqfree_one
 #print axioms sqfree_dvd_of_dvd_sq
 #print axioms sqfree_sync
+#print axioms coprimeOppositeParity_gives_coreSplit
 
 #print axioms square_area_to_ap
 #print axioms ap_to_square_area

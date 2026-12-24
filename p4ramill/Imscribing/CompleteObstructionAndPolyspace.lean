@@ -29,33 +29,54 @@ theorem isPoly_add {f g : ℕ → ℕ} (hf : IsPoly f) (hg : IsPoly g) :
 def sat3Side (n : ℕ) : ℕ := Nat.sqrt (n / 6)
 
 theorem sat3Side_le (n : ℕ) : sat3Side n ≤ n :=
-  le_trans (Nat.sqrt_le (n / 6)) (Nat.div_le_self n 6)
+  le_trans (Nat.sqrt_le_self (n / 6)) (Nat.div_le_self n 6)
 
 theorem sat3Side_of_six_mul_sq (M : ℕ) : sat3Side (6 * M * M) = M := by
   dsimp [sat3Side]
   have hdiv : 6 * M * M / 6 = M * M := by
-    rw [show 6 * M * M = 6 * (M * M) by ring, Nat.mul_div_right _ (by norm_num)]
+    rw [show 6 * M * M = 6 * (M * M) by ring, Nat.mul_div_cancel_left _ (by norm_num)]
   rw [hdiv, Nat.sqrt_eq]
 
 private lemma poly_growth_dominated (c d : ℕ) :
     ∃ M : ℕ, ∀ m ≥ M, c * (6 * m * m + 1) ^ d < 2 ^ m := by
+  -- Step 1: (7m² + 1)^d / 2^m → 0
   have htend : Filter.Tendsto (fun m : ℕ => ((7 * (m : ℝ) ^ 2 + 1) ^ d) / (2 : ℝ) ^ m)
       Filter.atTop (nhds 0) := by
     have h0 := tendsto_pow_const_div_const_pow_of_one_lt (2 * d) (by norm_num : (1 : ℝ) < 2)
-    have hle : ∀ᶠ (m : ℕ) in Filter.atTop,
-        ((7 * (m : ℝ) ^ 2 + 1) ^ d) ≤ (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) := by
+    -- h0 : Tendsto (fun n => n^(2*d) / 2^n) atTop (nhds 0)
+    -- Upper bound: (7m²+1)^d / 2^m ≤ 8^d * (m^(2d) / 2^m) for m ≥ 1
+    have h_upper : ∀ᶠ (m : ℕ) in Filter.atTop,
+        ((7 * (m : ℝ) ^ 2 + 1) ^ d) / (2 : ℝ) ^ m ≤ (8 : ℝ) ^ d * ((m : ℝ) ^ (2 * d) / (2 : ℝ) ^ m) := by
       filter_upwards [Filter.eventually_ge_atTop 1] with m hm
       have hm1 : 1 ≤ (m : ℝ) := by exact_mod_cast hm
       have h7 : 7 * (m : ℝ) ^ 2 + 1 ≤ 8 * (m : ℝ) ^ 2 := by
         linarith [show 1 ≤ (m : ℝ) ^ 2 by nlinarith]
-      calc (7 * (m : ℝ) ^ 2 + 1) ^ d
-          ≤ (8 * (m : ℝ) ^ 2) ^ d := pow_le_pow_left₀ (by positivity) h7 d
-        _ = (8 : ℝ) ^ d * ((m : ℝ) ^ 2) ^ d := mul_pow _ _ _
-        _ = (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) := by rw [← pow_mul]
-    refine tendsto_zero_of_eventually_le_top (fun m => by positivity) ?_
-    refine Filter.Tendsto.congr' ?_ ((h0.const_mul ((8 : ℝ) ^ d)))
-    filter_upwards [hle] with m hm
-    dsimp; exact div_le_div_of_nonneg_right hm (by positivity)
+      have hpow : (7 * (m : ℝ) ^ 2 + 1) ^ d ≤ (8 * (m : ℝ) ^ 2) ^ d :=
+        pow_le_pow_left₀ (by positivity) h7 d
+      have hpow2 : (8 * (m : ℝ) ^ 2) ^ d = (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) := by
+        rw [mul_pow, ← pow_mul]
+      calc ((7 * (m : ℝ) ^ 2 + 1) ^ d) / (2 : ℝ) ^ m
+          ≤ ((8 : ℝ) ^ d * (m : ℝ) ^ (2 * d)) / (2 : ℝ) ^ m := by
+            rw [hpow2] at hpow; exact div_le_div_of_nonneg_right hpow (by positivity)
+        _ = (8 : ℝ) ^ d * ((m : ℝ) ^ (2 * d) / (2 : ℝ) ^ m) := by
+            rw [mul_div_assoc]
+    -- Lower bound: 0 ≤ f(m)
+    have h_lower : ∀ᶠ (m : ℕ) in Filter.atTop,
+        (0 : ℝ) ≤ ((7 * (m : ℝ) ^ 2 + 1) ^ d) / (2 : ℝ) ^ m := by
+      filter_upwards with m
+      exact div_nonneg (by positivity) (by positivity)
+    -- Upper function tends to 0: 8^d * (m^(2d)/2^m) → 8^d * 0 = 0
+    have htend_upper : Filter.Tendsto
+        (fun m : ℕ => (8 : ℝ) ^ d * ((m : ℝ) ^ (2 * d) / (2 : ℝ) ^ m))
+        Filter.atTop (nhds 0) := by
+      have h := h0.const_mul ((8 : ℝ) ^ d)
+      simpa [mul_zero] using h
+    -- Lower function (constant 0) tends to 0
+    have htend_lower : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0) :=
+      tendsto_const_nhds
+    -- Squeeze
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' htend_lower htend_upper h_lower h_upper
+  -- Step 2: extract threshold
   have hc_pos : (0 : ℝ) < (c : ℝ) + 1 := by positivity
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp htend) (c + 1)⁻¹ (by positivity)
   refine ⟨M + 1, fun m hm => ?_⟩
@@ -64,39 +85,70 @@ private lemma poly_growth_dominated (c d : ℕ) :
   have hmul : ((7 * (m : ℝ) ^ 2 + 1) ^ d) < ((c : ℝ) + 1)⁻¹ * (2 : ℝ) ^ m :=
     (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)).mp hdist
   have hmul2 : ((c : ℝ) + 1) * ((7 * (m : ℝ) ^ 2 + 1) ^ d) < (2 : ℝ) ^ m := by
-    have := mul_lt_mul_of_pos_left hmul hc_pos
-    rwa [mul_inv_cancel₀ hc_pos.ne', one_mul] at this
-  have hle_c : (c : ℝ) * ((6 * (m : ℝ) ^ 2 + 1) ^ d) <
+    calc ((c : ℝ) + 1) * ((7 * (m : ℝ) ^ 2 + 1) ^ d)
+        < ((c : ℝ) + 1) * (((c : ℝ) + 1)⁻¹ * (2 : ℝ) ^ m) :=
+          mul_lt_mul_of_pos_left hmul hc_pos
+      _ = (2 : ℝ) ^ m := by rw [← mul_assoc, mul_inv_cancel₀ hc_pos.ne', one_mul]
+  have hle_c : (c : ℝ) * ((6 * (m : ℝ) * (m : ℝ) + 1) ^ d) <
       ((c : ℝ) + 1) * ((7 * (m : ℝ) ^ 2 + 1) ^ d) := by
     have h1 : (c : ℝ) < (c : ℝ) + 1 := by linarith
-    have h2 : (6 * (m : ℝ) ^ 2 + 1) ^ d ≤ (7 * (m : ℝ) ^ 2 + 1) ^ d := by
+    have h2 : (6 * (m : ℝ) * (m : ℝ) + 1) ^ d ≤ (7 * (m : ℝ) ^ 2 + 1) ^ d := by
       refine pow_le_pow_left₀ (by positivity) ?_ d
+      have : (m : ℝ) * (m : ℝ) = (m : ℝ) ^ 2 := by ring
       linarith [show 0 ≤ (m : ℝ) ^ 2 by positivity]
+    have h3 : 0 ≤ (6 * (m : ℝ) * (m : ℝ) + 1) ^ d := by positivity
+    have h4 : 0 < (7 * (m : ℝ) ^ 2 + 1) ^ d := by positivity
     nlinarith
-  exact_mod_cast lt_trans hle_c hmul2
+  have hcast : c * (6 * m * m + 1) ^ d < 2 ^ m := by
+    have h : (c : ℝ) * (6 * (m : ℝ) * (m : ℝ) + 1) ^ d < (2 : ℝ) ^ m :=
+      lt_trans hle_c hmul2
+    exact_mod_cast h
+  exact hcast
 
 theorem not_isPoly_two_pow_sat3Side :
     ¬ IsPoly (fun n => 2 ^ (sat3Side n)) := by
   rintro ⟨c, d, hpoly⟩
   obtain ⟨M, hM⟩ := poly_growth_dominated c d
-  set m := M + 1
-  set n := 6 * m * m
-  have hside : sat3Side n = m := sat3Side_of_six_mul_sq m
-  have hle := hpoly n
-  rw [hside] at hle
+  let m := M + 1
+  have hside : sat3Side (6 * m * m) = m := sat3Side_of_six_mul_sq m
+  have hle : 2 ^ m ≤ c * (6 * m * m + 1) ^ d := by
+    have := hpoly (6 * m * m)
+    simp only [] at this
+    rw [show sat3Side (6 * m * m) = m from hside] at this
+    exact this
   have hgt := hM m (by omega)
+  -- hgt : c * (6 * m * m + 1) ^ d < 2 ^ m
+  -- hle : 2 ^ m ≤ c * (6 * m * m + 1) ^ d
   omega
 
 private lemma poly_growth_dominated_linear (α c d : ℕ) (hα : 1 ≤ α) :
     ∃ M : ℕ, ∀ m ≥ M, c * (α * m + 1) ^ d < 2 ^ m := by
+  -- Step 1: ((α+1)m)^d / 2^m → 0
   have htend : Filter.Tendsto (fun m : ℕ => (((α + 1 : ℝ) * (m : ℝ)) ^ d) / (2 : ℝ) ^ m)
       Filter.atTop (nhds 0) := by
     have h0 := tendsto_pow_const_div_const_pow_of_one_lt d (by norm_num : (1 : ℝ) < 2)
-    refine tendsto_zero_of_eventually_le_top (fun m => by positivity) ?_
-    refine Filter.Tendsto.congr' ?_ (h0.const_mul (((α + 1 : ℝ)) ^ d))
-    filter_upwards with m
-    dsimp
-    rw [mul_pow, mul_div_assoc]
+    -- h0 : Tendsto (fun n => n^d / 2^n) atTop (nhds 0)
+    -- ((α+1)m)^d / 2^m ≤ (α+1)^d * (m^d / 2^m) (equality actually)
+    have h_upper : ∀ᶠ (m : ℕ) in Filter.atTop,
+        (((α + 1 : ℝ) * (m : ℝ)) ^ d) / (2 : ℝ) ^ m ≤
+        ((α + 1 : ℝ)) ^ d * ((m : ℝ) ^ d / (2 : ℝ) ^ m) := by
+      filter_upwards with m
+      have h_eq : ((α + 1 : ℝ) * (m : ℝ)) ^ d = ((α + 1 : ℝ)) ^ d * (m : ℝ) ^ d := by
+        rw [mul_pow]
+      rw [h_eq, mul_div_assoc]
+    have h_lower : ∀ᶠ (m : ℕ) in Filter.atTop,
+        (0 : ℝ) ≤ (((α + 1 : ℝ) * (m : ℝ)) ^ d) / (2 : ℝ) ^ m := by
+      filter_upwards with m
+      exact div_nonneg (by positivity) (by positivity)
+    have htend_upper : Filter.Tendsto
+        (fun m : ℕ => ((α + 1 : ℝ)) ^ d * ((m : ℝ) ^ d / (2 : ℝ) ^ m))
+        Filter.atTop (nhds 0) := by
+      have h := h0.const_mul (((α + 1 : ℝ)) ^ d)
+      simpa [mul_zero] using h
+    have htend_lower : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0) :=
+      tendsto_const_nhds
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' htend_lower htend_upper h_lower h_upper
+  -- Step 2: extract threshold
   have hc_pos : (0 : ℝ) < (c : ℝ) + 1 := by positivity
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp htend) (c + 1)⁻¹ (by positivity)
   refine ⟨M + 1, fun m hm => ?_⟩
@@ -105,8 +157,10 @@ private lemma poly_growth_dominated_linear (α c d : ℕ) (hα : 1 ≤ α) :
   have hmul : (((α + 1 : ℝ) * (m : ℝ)) ^ d) < ((c : ℝ) + 1)⁻¹ * (2 : ℝ) ^ m :=
     (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)).mp hdist
   have hmul2 : ((c : ℝ) + 1) * (((α + 1 : ℝ) * (m : ℝ)) ^ d) < (2 : ℝ) ^ m := by
-    have := mul_lt_mul_of_pos_left hmul hc_pos
-    rwa [mul_inv_cancel₀ hc_pos.ne', one_mul] at this
+    calc ((c : ℝ) + 1) * (((α + 1 : ℝ) * (m : ℝ)) ^ d)
+        < ((c : ℝ) + 1) * (((c : ℝ) + 1)⁻¹ * (2 : ℝ) ^ m) :=
+          mul_lt_mul_of_pos_left hmul hc_pos
+      _ = (2 : ℝ) ^ m := by rw [← mul_assoc, mul_inv_cancel₀ hc_pos.ne', one_mul]
   have hle_c : (c : ℝ) * (((α : ℝ) * (m : ℝ) + 1) ^ d) <
       ((c : ℝ) + 1) * (((α + 1 : ℝ) * (m : ℝ)) ^ d) := by
     have h1 : (c : ℝ) < (c : ℝ) + 1 := by linarith
@@ -114,19 +168,29 @@ private lemma poly_growth_dominated_linear (α c d : ℕ) (hα : 1 ≤ α) :
     have h2 : ((α : ℝ) * (m : ℝ) + 1) ^ d ≤ ((α + 1 : ℝ) * (m : ℝ)) ^ d := by
       refine pow_le_pow_left₀ (by positivity) ?_ d
       nlinarith
+    have h3 : 0 ≤ ((α : ℝ) * (m : ℝ) + 1) ^ d := by positivity
+    have h4 : 0 < ((α + 1 : ℝ) * (m : ℝ)) ^ d := by positivity
     nlinarith
-  exact_mod_cast lt_trans hle_c hmul2
+  have hcast : c * (α * m + 1) ^ d < 2 ^ m := by
+    have h : (c : ℝ) * ((α : ℝ) * (m : ℝ) + 1) ^ d < (2 : ℝ) ^ m :=
+      lt_trans hle_c hmul2
+    exact_mod_cast h
+  exact hcast
 
 theorem not_isPoly_two_pow_linear (α : ℕ) (hα : 1 ≤ α) :
     ¬ IsPoly (fun n => 2 ^ (n / α)) := by
   rintro ⟨c, d, hpoly⟩
   obtain ⟨M, hM⟩ := poly_growth_dominated_linear α c d hα
-  set m := M + 1
-  set n := α * m
-  have hdiv : n / α = m := Nat.mul_div_right m (by omega)
-  have hle := hpoly n
-  rw [hdiv] at hle
+  let m := M + 1
+  have hdiv : α * m / α = m := Nat.div_eq_of_eq_mul_left (by omega) (by ring)
+  have hle : 2 ^ m ≤ c * (α * m + 1) ^ d := by
+    have := hpoly (α * m)
+    simp only [] at this
+    rw [show α * m / α = m from hdiv] at this
+    exact this
   have hgt := hM m (by omega)
+  -- hgt : c * (α * m + 1) ^ d < 2 ^ m
+  -- hle : 2 ^ m ≤ c * (α * m + 1) ^ d
   omega
 
 /-! ## 2. Corrected Family-Level Time-Space-Treewidth Inseparability -/
@@ -209,12 +273,37 @@ theorem RevGate.eval_involutive {k : ℕ} (g : RevGate k) (b : Fin k → Bool) :
     split_ifs with hc1 hj hc2 <;> simp_all
 
 theorem RevCircuit.eval_reverse {k : ℕ} (C : RevCircuit k) (b : Fin k → Bool) :
-    C.reverse.eval (C.eval b) = b := by
+    RevCircuit.eval C.reverse (RevCircuit.eval C b) = b := by
   induction C generalizing b with
   | nil => rfl
   | cons g gs ih =>
-    simp only [RevCircuit.eval, List.reverse_cons, RevCircuit.eval_append]
-    rw [ih, g.eval_involutive]
+    -- Key facts:
+    -- (g :: gs).reverse = gs.reverse ++ [g]
+    -- RevCircuit.eval (g :: gs) b = RevCircuit.eval gs (g.eval b)  [by definition]
+    -- RevCircuit.eval (C₁ ++ C₂) b = RevCircuit.eval C₂ (RevCircuit.eval C₁ b)  [eval_append]
+    -- ih : RevCircuit.eval gs.reverse (RevCircuit.eval gs b') = b' for any b'
+    -- 
+    -- Goal: RevCircuit.eval (gs.reverse ++ [g]) (RevCircuit.eval gs (g.eval b)) = b
+    --       = g.eval (RevCircuit.eval gs.reverse (RevCircuit.eval gs (g.eval b)))  [append]
+    --       = g.eval (g.eval b)  [by ih applied to g.eval b]
+    --       = b  [by involutivity]
+    have h_eval_cons : RevCircuit.eval (g :: gs) b = RevCircuit.eval gs (g.eval b) := rfl
+    have h_reverse_cons : (g :: gs).reverse = gs.reverse ++ [g] := List.reverse_cons
+    have h_append_g : ∀ (b' : Fin k → Bool),
+        RevCircuit.eval (gs.reverse ++ [g]) b' = g.eval (RevCircuit.eval gs.reverse b') := by
+      intro b'
+      rw [RevCircuit.eval_append]
+      -- goal: RevCircuit.eval [g] (RevCircuit.eval gs.reverse b') = g.eval (RevCircuit.eval gs.reverse b')
+      rfl
+    rw [h_reverse_cons]
+    -- goal: RevCircuit.eval (gs.reverse ++ [g]) (RevCircuit.eval (g :: gs) b) = b
+    rw [h_eval_cons]
+    -- goal: RevCircuit.eval (gs.reverse ++ [g]) (RevCircuit.eval gs (g.eval b)) = b
+    rw [h_append_g]
+    -- goal: g.eval (RevCircuit.eval gs.reverse (RevCircuit.eval gs (g.eval b))) = b
+    rw [ih (g.eval b)]
+    -- goal: g.eval (g.eval b) = b
+    exact RevGate.eval_involutive g b
 
 /-! ### Complete Flag-Accumulating Polyspace 3-SAT Circuit (Zero Missing Wiring) -/
 
@@ -298,10 +387,10 @@ def revOrAccum {K : ℕ} (ctrl anc out : Fin K)
     (hca : ctrl ≠ anc) (hco : ctrl ≠ out) (hao : anc ≠ out) : RevCircuit K :=
   [ .x ctrl,
     .x out,
-    .ccnot ctrl out anc hca hao hco,
+    .ccnot ctrl out anc hca hao.symm hco,
     .x out,
     .cnot anc out hao,
-    .ccnot ctrl out anc hca hao hco,
+    .ccnot ctrl out anc hca hao.symm hco,
     .x ctrl ]
 
 theorem revOrAccum_eval {K : ℕ} (ctrl anc out : Fin K)
