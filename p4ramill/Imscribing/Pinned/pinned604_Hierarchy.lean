@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.ProductFormula
+import Imscribing.OAI.Geometry.PinnedDistances.ProductFormula
 
 namespace OAI
 

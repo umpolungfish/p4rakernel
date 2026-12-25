@@ -1,5 +1,5 @@
 import Imscribing.ReEntryConstructions
-import Imscribing.IUTT
+import Imscribing.IUTT.IUTT
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 
 /-! Source-bound reversible residual charts. The coefficients are the executed

@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.CutApproximation
+import Imscribing.OAI.Geometry.PinnedDistances.CutApproximation
 
 namespace OAI
 

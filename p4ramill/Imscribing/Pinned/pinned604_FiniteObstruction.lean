@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.MeasureLimits
+import Imscribing.OAI.Geometry.PinnedDistances.MeasureLimits
 
 namespace OAI
 

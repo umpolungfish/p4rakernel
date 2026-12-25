@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.OverlapRates
+import Imscribing.OAI.Geometry.PinnedDistances.OverlapRates
 
 namespace OAI
 

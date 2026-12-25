@@ -5530,8 +5530,12 @@ two-biquadrates descent (leaf `FermatBiquadrateGap`). -/
 
 private theorem dsq_mod_two (x : ℕ) : (x * x) % 2 = x % 2 := by
   rcases Nat.mod_two_eq_zero_or_one x with h | h
-  · rw [Nat.mul_mod, h]; norm_num
-  · rw [Nat.mul_mod, h]; norm_num
+  · rw [Nat.mul_mod, h]
+  · rw [Nat.mul_mod, h]
+
+private theorem two_mul_mod_two (x : ℕ) : (2 * x) % 2 = 0 := by
+  rw [Nat.mul_mod]
+  norm_num
 
 private theorem pos_of_sq_pos {x y : ℕ} (h : x = y * y) (hx : 0 < x) : 0 < y := by
   rcases Nat.eq_zero_or_pos y with h0 | h0
@@ -5554,143 +5558,82 @@ theorem exists_sq_of_coprime_mul_sq : ∀ a b c : ℕ, 0 < a → 0 < b →
     intro b c ha hb hcop hp
     rcases Nat.lt_trichotomy a 1 with h0 | h0 | h0
     · omega
-    · exact ⟨1, by rw [h0]; norm_num⟩
-    · obtain ⟨p, hpP, hpa⟩ := Nat.exists_prime_and_dvd (by omega)
-      have habcc : a ∣ c * c := by rw [hp]; exact Nat.dvd_mul_right a b
-      have hpc : p ∣ c := hpP.dvd_of_dvd_mul_left (Nat.dvd_trans hpa habcc)
+    · exact ⟨1, by rw [h0]⟩
+    · obtain ⟨p, hpP, hpa⟩ := Nat.exists_prime_and_dvd (n := a) (by omega)
+      have hpPr : Nat.Prime p := hpP
       have hnb : ¬ p ∣ b := by
         rintro hpb
-        exact hpP.not_dvd_one (by rw [hcop]; exact Nat.dvd_gcd hpa hpb)
-      obtain ⟨a₁, rfl⟩ := hpa
+        exact hpPr.not_dvd_one (by
+          have hh := Nat.dvd_gcd hpa hpb
+          rwa [hcop] at hh)
+      obtain ⟨a₀, rfl⟩ := hpa
+      have hpab : p ∣ (p * a₀) * b := ⟨a₀ * b, by ring⟩
+      have hpcc : p ∣ c * c := by rw [← hp]; exact hpab
+      have hpc : p ∣ c := by
+        rcases (Nat.Prime.dvd_mul hpPr).mp hpcc with hcc | hcc
+        · exact hcc
+        · exact hcc
       obtain ⟨c₁, rfl⟩ := hpc
-      have hstep : a₁ * b = p * (c₁ * c₁) := by
-        have h2 : p * a₁ * b = p * p * (c₁ * c₁) := by rw [hp]; ring
-        exact Nat.mul_right_cancel hpP.pos h2
-      have hpa1 : p ∣ a₁ := by
-        rcases hpP.dvd_mul.mp (by rw [hstep]; exact Nat.dvd_mul_right p (c₁ * c₁)) with h | h
+      have hstep : a₀ * b = p * (c₁ * c₁) := by
+        have h2 : p * (a₀ * b) = p * (p * (c₁ * c₁)) := by
+          rw [← Nat.mul_assoc, hp]; ring
+        exact Nat.eq_of_mul_eq_mul_left (Nat.Prime.pos hpPr) h2
+      have hpa0 : p ∣ a₀ := by
+        rcases (Nat.Prime.dvd_mul hpPr).mp (by rw [hstep]; exact Nat.dvd_mul_right p (c₁ * c₁)) with h | h
         · exact h
         · exact absurd h hnb
-      obtain ⟨a₂, rfl⟩ := hpa1
+      obtain ⟨a₂, rfl⟩ := hpa0
       have hp2 : a₂ * b = c₁ * c₁ := by
         have h3 : p * (a₂ * b) = p * (c₁ * c₁) := by rw [← hstep]; ring
-        exact Nat.mul_right_cancel hpP.pos h3
+        exact Nat.eq_of_mul_eq_mul_left (Nat.Prime.pos hpPr) h3
       have hcop2 : Nat.gcd a₂ b = 1 := by
         have hd1 : Nat.gcd a₂ b ∣ a₂ := Nat.gcd_dvd_left _ _
         have hd2 : Nat.gcd a₂ b ∣ b := Nat.gcd_dvd_right _ _
-        have hd3 : Nat.gcd a₂ b ∣ a :=
+        have hd3 : Nat.gcd a₂ b ∣ p * (p * a₂) :=
           Nat.dvd_trans hd1 ⟨p * p, by ring⟩
         have h4 := Nat.dvd_gcd hd3 hd2
         rw [hcop] at h4
         exact Nat.dvd_one.mp h4
       have ha2 : 0 < a₂ := by
         rcases Nat.eq_zero_or_pos a₂ with h | h
-        · subst h
+        · rw [h, Nat.mul_zero, Nat.mul_zero] at ha
           omega
         · exact h
-      have hlt : a₂ < a := by
-        have h2p : 1 < p * p := by
-          have h5 : 2 ≤ p := hpP.two_le
-          omega
-        calc a₂ = a₂ * 1 := (Nat.mul_one a₂).symm
-          _ < a₂ * (p * p) := Nat.mul_lt_mul_of_pos_right h2p ha2
-          _ = a := by ring
+      have h2p : 1 < p * p := by
+        have h5 : 2 ≤ p := Nat.Prime.two_le hpPr
+        have h6 := Nat.mul_le_mul h5 h5
+        omega
+      have hlt : a₂ < p * (p * a₂) := by
+        have k1 : a₂ * 1 < a₂ * (p * p) := Nat.mul_lt_mul_of_pos_left h2p ha2
+        have k2 : a₂ * (p * p) = (p * p) * a₂ := Nat.mul_comm a₂ (p * p)
+        rw [Nat.mul_one] at k1
+        rw [← Nat.mul_assoc]
+        rwa [k2] at k1
       obtain ⟨x, hx⟩ := ih a₂ hlt b c₁ ha2 hb hcop2 hp2
       exact ⟨p * x, by rw [hx]; ring⟩
-
-private theorem dvd_of_sq_dvd_sq {g k : ℕ} (h : g * g ∣ k * k) : g ∣ k := by
-  rcases Nat.eq_zero_or_pos g with h0 | hg
-  · subst h0
-    have hk : k * k = 0 := Nat.eq_zero_of_zero_dvd h
-    rcases Nat.mul_eq_zero.mp hk with hk | hk
-    · exact hk ▸ dvd_rfl
-    · exact hk ▸ dvd_rfl
-  · have hdg : Nat.gcd g k ∣ g := Nat.gcd_dvd_left g k
-    have hdk : Nat.gcd g k ∣ k := Nat.gcd_dvd_right g k
-    obtain ⟨g₁, hg₁⟩ := hdg
-    obtain ⟨k₁, hk₁⟩ := hdk
-    have hdpos : 0 < Nat.gcd g k := by
-      rcases Nat.eq_zero_or_pos (Nat.gcd g k) with hd | hd
-      · rw [hd] at hg₁
-        omega
-      · exact hd
-    have hcop : Nat.gcd g₁ k₁ = 1 := by
-      by_contra hne
-      have h1 : 1 < Nat.gcd g₁ k₁ := by
-        rcases Nat.lt_trichotomy (Nat.gcd g₁ k₁) 1 with hh | hh | hh
-        · exfalso
-          have h2 : g₁ = 0 := by
-            have h3 := Nat.gcd_dvd_left g₁ k₁
-            rw [hh, Nat.zero_dvd_iff] at h3
-            exact h3
-          rw [h2] at hg₁
-          omega
-        · omega
-        · exact hh
-      obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (by omega)
-      have hpg1 : p ∣ g₁ := hp
-      have hpk1 : p ∣ k₁ := Nat.dvd_trans hp (Nat.gcd_dvd_right g₁ k₁)
-      have hdpdg : Nat.gcd g k * p ∣ g := by
-        obtain ⟨q, hq⟩ := hpg1
-        refine ⟨q, ?_⟩
-        rw [hg₁, hq]
-        ring
-      have hdpdk : Nat.gcd g k * p ∣ k := by
-        obtain ⟨q, hq⟩ := hpk1
-        refine ⟨q, ?_⟩
-        rw [hk₁, hq]
-        ring
-      have hdpdd : Nat.gcd g k * p ∣ Nat.gcd g k := Nat.dvd_gcd hdpdg hdpdk
-      obtain ⟨q, hq⟩ := hdpdd
-      have hq2 : Nat.gcd g k * 1 = Nat.gcd g k * (p * q) := by
-        rw [Nat.mul_one]
-        exact hq
-      have hq3 : 1 = p * q := Nat.mul_right_cancel hdpos hq2
-      exact hpP.not_dvd_one ⟨q, hq3⟩
-    obtain ⟨j, hj⟩ := h
-    have hj2 : (Nat.gcd g k * Nat.gcd g k) * (k₁ * k₁)
-        = (Nat.gcd g k * Nat.gcd g k) * (g₁ * g₁ * j) := by
-      rw [hg₁, hk₁] at hj
-      calc (Nat.gcd g k * Nat.gcd g k) * (k₁ * k₁)
-          = (Nat.gcd g k * k₁) * (Nat.gcd g k * k₁) := by ring
-        _ = k * k := by rw [hk₁]
-        _ = g * g * j := hj
-        _ = (Nat.gcd g k * g₁) * (Nat.gcd g k * g₁) * j := by rw [hg₁]
-        _ = (Nat.gcd g k * Nat.gcd g k) * (g₁ * g₁ * j) := by ring
-    have hj3 : k₁ * k₁ = g₁ * g₁ * j :=
-      Nat.mul_right_cancel (Nat.mul_pos hdpos hdpos) hj2
-    have hgp1 : g₁ = 1 := by
-      by_contra hne
-      have hg1pos : 0 < g₁ := by
-        rcases Nat.eq_zero_or_pos g₁ with hh | hh
-        · rw [hh] at hg₁
-          omega
-        · exact hh
-      obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (by omega)
-      have hpg1sq : p ∣ g₁ * g₁ := Nat.dvd_mul_of_dvd_left hp g₁
-      have hpdvd : p ∣ k₁ * k₁ := Nat.dvd_trans hpg1sq ⟨j, hj3⟩
-      have hpk1 : p ∣ k₁ := hpP.dvd_of_dvd_mul_left hpdvd
-      exact hpP.not_dvd_one (by rw [hcop]; exact Nat.dvd_gcd hp hpk1)
-    refine ⟨Nat.gcd g k, ?_⟩
-    rw [hg₁, hgp1, Nat.mul_one]
-    exact hdk
 
 private theorem gcd_one_mul (a b c : ℕ) (ha : 0 < a) (h1 : Nat.gcd a b = 1)
     (h2 : Nat.gcd a c = 1) : Nat.gcd a (b * c) = 1 := by
   by_contra hne
   have h0 : Nat.gcd a (b * c) ≠ 0 := by
-    rintro h0
+    rintro h0'
     have h4 : a = 0 := by
       have h5 := Nat.gcd_dvd_left a (b * c)
-      rw [h0, Nat.zero_dvd_iff] at h5
-      exact h5
+      rw [h0'] at h5
+      exact Nat.eq_zero_of_zero_dvd h5
     omega
   have h3 : 1 < Nat.gcd a (b * c) := by omega
-  obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (by omega)
+  obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (n := Nat.gcd a (b * c)) (by omega)
+  have hpPr : Nat.Prime p := hpP
   have hpa : p ∣ a := Nat.dvd_trans hp (Nat.gcd_dvd_left a (b * c))
   have hpb : p ∣ b * c := Nat.dvd_trans hp (Nat.gcd_dvd_right a (b * c))
-  rcases hpP.dvd_mul.mp hpb with h | h
-  · exact hpP.not_dvd_one (by rw [h1]; exact Nat.dvd_gcd hpa h)
-  · exact hpP.not_dvd_one (by rw [h2]; exact Nat.dvd_gcd hpa h)
+  rcases (Nat.Prime.dvd_mul hpPr).mp hpb with h | h
+  · exact Nat.Prime.not_dvd_one hpPr (by
+      have hh := Nat.dvd_gcd hpa h
+      rwa [h1] at hh)
+  · exact Nat.Prime.not_dvd_one hpPr (by
+      have hh := Nat.dvd_gcd hpa h
+      rwa [h2] at hh)
 
 /-- The square-`T` hypothesis on a coprime opposite-parity quartic solution
 forces the two-biquadrates configuration. -/
@@ -5711,6 +5654,13 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
     have t1 : n * n ≤ n * m := Nat.mul_le_mul_left n (Nat.le_of_lt hnm)
     have t2 : n * m < m * m := Nat.mul_lt_mul_of_pos_right hnm hm
     omega
+  have hnn : n * n < m * m := by
+    have t1 : n * n ≤ n * m := Nat.mul_le_mul_left n (Nat.le_of_lt hnm)
+    have t2 : n * m < m * m := Nat.mul_lt_mul_of_pos_right hnm hm
+    omega
+  have huu : 0 < u * u := Nat.mul_pos hu hu
+  have hvv2 : 0 < v * v := Nat.mul_pos hv hv
+  have hmm : 0 < m * m := Nat.mul_pos hm hm
   have cU : (((u*u - v*v : ℕ) : ℤ)) = (u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ) := by
     rw [nat_sq_sub_cast hvvuu]
     simp only [sqeq]
@@ -5808,7 +5758,7 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
   have hkeyNz : (E:ℤ)*(F:ℤ)*((E:ℤ)*(F:ℤ))
       = (A:ℤ)*(B:ℤ)*((A:ℤ)*(B:ℤ)) + ((C:ℤ)*(X:ℤ))*((C:ℤ)*(X:ℤ)) := by
     have e1 : (E:ℤ)*(E:ℤ)*((F:ℤ)*(F:ℤ)) = (E:ℤ)*(F:ℤ)*((E:ℤ)*(F:ℤ)) := by ring
-    rw [e1, hE2, hF2]
+    rw [← e1, hE2, hF2]
     have e3 : (X:ℤ)*(X:ℤ) - (A:ℤ)*(A:ℤ) - (B:ℤ)*(B:ℤ) = (C:ℤ)*(C:ℤ) := by
       linarith [hXsum]
     linear_combination (X:ℤ)*(X:ℤ) • e3
@@ -5849,45 +5799,50 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
     rw [hpuv] at h1u
     omega
   have oddC : C % 2 = 1 := by
+    have a1 : (m*m) % 2 = m % 2 := dsq_mod_two m
+    have a2 : (n*n) % 2 = n % 2 := dsq_mod_two n
+    have a3 : (u*u) % 2 = u % 2 := dsq_mod_two u
+    have a4 : (v*v) % 2 = v % 2 := dsq_mod_two v
     have e1 : (m*m - n*n) % 2 = 1 := by omega
     have e2 : (u*u + v*v) % 2 = 1 := by omega
     rw [hCdef, Nat.mul_mod, e1, e2]
-    norm_num
   have oddX : X % 2 = 1 := by
+    have a1 : (m*m) % 2 = m % 2 := dsq_mod_two m
+    have a2 : (n*n) % 2 = n % 2 := dsq_mod_two n
+    have a3 : (u*u) % 2 = u % 2 := dsq_mod_two u
+    have a4 : (v*v) % 2 = v % 2 := dsq_mod_two v
     have e1 : (m*m + n*n) % 2 = 1 := by omega
     have e2 : (u*u + v*v) % 2 = 1 := by omega
     rw [hXdef, Nat.mul_mod, e1, e2]
-    norm_num
   have oddCX : CX % 2 = 1 := by
     rw [hCXdef, Nat.mul_mod, oddC, oddX]
-    norm_num
   have evenA : A % 2 = 0 := by
     have e1 : (2*m*n*(u*u - v*v)) = 2*(m*n*(u*u - v*v)) := by ring
-    rw [hAdef, e1, Nat.mul_mod_left]
+    rw [hAdef, e1]
+    exact two_mul_mod_two _
   have evenB : B % 2 = 0 := by
     have e1 : (4*m*n*u*v) = 2*(2*m*n*u*v) := by ring
-    rw [hBdef, e1, Nat.mul_mod_left]
+    rw [hBdef, e1]
+    exact two_mul_mod_two _
   have oddE : E % 2 = 1 := by
-    have h5 : ((E*E) % 2 + (A*A) % 2) % 2 = (X*X) % 2 := by
-      have h6 := congrArg (fun x : ℕ => x % 2) hEn2
-      rw [Nat.add_mod, Nat.mul_mod, Nat.mul_mod] at h6
-      exact h6
-    have h3 : (X*X) % 2 = 1 := by rw [Nat.mul_mod, oddX]; norm_num
-    have h4 : (A*A) % 2 = 0 := by rw [Nat.mul_mod, evenA]; norm_num
-    rw [h3, h4] at h5
-    have h6 : (E*E) % 2 = 1 := by omega
-    exact odd_of_sq_odd h6
+    have h3 : (X*X) % 2 = 1 := by rw [Nat.mul_mod, oddX]
+    have h4 : (A*A) % 2 = 0 := by rw [Nat.mul_mod, evenA]
+    have h7 : (E*E) % 2 = 1 := by
+      have h10 : (E*E + A*A) % 2 = (X*X) % 2 := by rw [hEn2]
+      rw [h3] at h10
+      rw [Nat.add_mod, h4] at h10
+      omega
+    exact odd_of_sq_odd h7
   have oddF : F % 2 = 1 := by
-    have h5 : ((F*F) % 2 + (B*B) % 2) % 2 = (X*X) % 2 := by
-      have h6 := congrArg (fun x : ℕ => x % 2) hFn2
-      rw [Nat.add_mod, Nat.mul_mod, Nat.mul_mod] at h6
-      exact h6
-    have h3 : (X*X) % 2 = 1 := by rw [Nat.mul_mod, oddX]; norm_num
-    have h4 : (B*B) % 2 = 0 := by rw [Nat.mul_mod, evenB]; norm_num
-    rw [h3, h4] at h5
-    have h6 : (F*F) % 2 = 1 := by omega
-    exact odd_of_sq_odd h6
-  have oddW : W % 2 = 1 := by rw [hWdef, Nat.mul_mod, oddE, oddF]; norm_num
+    have h3 : (X*X) % 2 = 1 := by rw [Nat.mul_mod, oddX]
+    have h4 : (B*B) % 2 = 0 := by rw [Nat.mul_mod, evenB]
+    have h7 : (F*F) % 2 = 1 := by
+      have h10 : (F*F + B*B) % 2 = (X*X) % 2 := by rw [hFn2]
+      rw [h3] at h10
+      rw [Nat.add_mod, h4] at h10
+      omega
+    exact odd_of_sq_odd h7
+  have oddW : W % 2 = 1 := by rw [hWdef, Nat.mul_mod, oddE, oddF]
   -- factor (W − CX)(W + CX) = (A·B)²
   have hWCX : CX < W := by
     have h1 : CX * CX < CX * CX + (A*B)*(A*B) :=
@@ -5913,8 +5868,12 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
     (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (by norm_num) hm) hn) (by omega))
     (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (by norm_num) hm) hn) hu) hv)
   have hABsq : (W - CX)*(W + CX) = (A*B)*(A*B) := by
-    have h2 : (W - CX)*(W + CX) + CX*CX = W*W := by ring
-    omega
+    apply Nat.cast_injective (R := ℤ)
+    have h5 : (((W - CX : ℕ):ℤ)) = (W:ℤ) - (CX:ℤ) := Int.ofNat_sub (le_of_lt hWCX)
+    push_cast [h5]
+    have h7 : (((A*B)*(A*B) + CX*CX : ℕ) : ℤ) = ((W*W : ℕ) : ℤ) := by rw [hkeyN]
+    push_cast at h7
+    linarith [h7]
   have hUVeq : U * V = M * M := by
     have h3 : (2*U)*(2*V) = (A*B)*(A*B) := by rw [← hWX2, ← hWY2]; exact hABsq
     have h5 : (A*B)*(A*B) = 4*(M*M) := by rw [hAB2M]; ring
@@ -5947,14 +5906,16 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
       · exfalso
         have h2 : u₁ = 0 := by
           have h3 := Nat.gcd_dvd_left u₁ v₁
-          rw [hh, Nat.zero_dvd_iff] at h3
-          exact h3
+          have h4 : Nat.gcd u₁ v₁ = 0 := by omega
+          rw [h4] at h3
+          exact Nat.eq_zero_of_zero_dvd h3
         rw [h2] at hu₁
         omega
       · omega
       · exact hh
-    obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (by omega)
-    have hpu₁ : p ∣ u₁ := hp
+    obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (n := Nat.gcd u₁ v₁) (by omega)
+    have hpPr : Nat.Prime p := hpP
+    have hpu₁ : p ∣ u₁ := Nat.dvd_trans hp (Nat.gcd_dvd_left u₁ v₁)
     have hpv₁ : p ∣ v₁ := Nat.dvd_trans hp (Nat.gcd_dvd_right u₁ v₁)
     have hgU : g * p ∣ U := by
       obtain ⟨q, hq⟩ := hpu₁
@@ -5971,23 +5932,18 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
       rw [← hgd] at h0
       exact h0
     obtain ⟨q, hq⟩ := hgg
-    have hq2 : g * 1 = g * (p * q) := by rw [Nat.mul_one]; exact hq
-    have hq3 : 1 = p * q := Nat.mul_right_cancel hgpos hq2
-    exact hpP.not_dvd_one ⟨q, hq3⟩
-  have hgsq : g * g ∣ M * M := by
-    refine ⟨u₁ * v₁, ?_⟩
-    have e2 : (g*g)*(u₁*v₁) = (g*u₁)*(g*v₁) := by ring
-    rw [e2, ← hu₁, ← hv₁]
-    exact hUVeq.symm
-  obtain ⟨wM, hwM⟩ := dvd_of_sq_dvd_sq hgsq
-  have hu₁v₁ : u₁ * v₁ = wM * wM := by
-    have e1 : (g*g)*(u₁*v₁) = (g*u₁)*(g*v₁) := by ring
-    have e2 : U * V = (g*g)*(u₁*v₁) := by rw [hu₁, hv₁]; exact e1.symm
-    have e3 : (g*g)*(wM*wM) = M*M := by rw [← hwM]; ring
-    have e4 : (g*g)*(u₁*v₁) = (g*g)*(wM*wM) := (e2.trans hUVeq).trans e3.symm
-    exact Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hg hg) e4
-  obtain ⟨s, hs⟩ := exists_sq_of_coprime_mul_sq u₁ v₁ wM hu₁pos hv₁pos hcop hu₁v₁
-  obtain ⟨t, ht⟩ := exists_sq_of_coprime_mul_sq v₁ u₁ wM hv₁pos hu₁pos
+    have hq2 : g * 1 = g * (p * q) := by rw [Nat.mul_one, ← Nat.mul_assoc]; exact hq
+    have hq3 : 1 = p * q := Nat.eq_of_mul_eq_mul_left hgpos hq2
+    exact Nat.Prime.not_dvd_one hpPr ⟨q, hq3⟩
+  have hMM : M*M = (g*g)*(u₁*v₁) := by
+    rw [← hUVeq, hu₁, hv₁]
+    ring
+  obtain ⟨c, hc⟩ := dvd_of_sq_dvd_sq hgpos ⟨u₁*v₁, hMM⟩
+  have hu₁v₁ : u₁ * v₁ = c * c := by
+    have e1 : (g*g)*(c*c) = M*M := by rw [hc]; ring
+    exact Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hgpos hgpos) (hMM.symm.trans e1.symm)
+  obtain ⟨s, hs⟩ := exists_sq_of_coprime_mul_sq u₁ v₁ c hu₁pos hv₁pos hcop hu₁v₁
+  obtain ⟨t, ht⟩ := exists_sq_of_coprime_mul_sq v₁ u₁ c hv₁pos hu₁pos
     (by rw [Nat.gcd_comm]; exact hcop) (by rw [Nat.mul_comm]; exact hu₁v₁)
   have hsp : 0 < s := pos_of_sq_pos hs hu₁pos
   have htp : 0 < t := pos_of_sq_pos ht hv₁pos
@@ -6016,7 +5972,7 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
   have hoddsum : (u₁ + v₁) % 2 = 1 := by
     rcases Nat.mod_two_eq_zero_or_one (u₁ + v₁) with h | h
     · exfalso
-      have h2 : W % 2 = 0 := by rw [hwsum, Nat.mul_mod, hoddg, h]; norm_num
+      have h2 : W % 2 = 0 := by rw [hwsum, Nat.mul_mod, hoddg, h]
       omega
     · exact h
   have hpar : s % 2 + t % 2 = 1 := by
@@ -6027,86 +5983,108 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
     omega
   -- g(t² − s²) = C·X and the bridge identity
   have hgts : g * (t*t - s*s) = CX := by
-    have h3 : g*(t*t) = V := by rw [← hv₁, ht]; ring
-    have h4 : g*(s*s) = U := by rw [← hu₁, hs]; ring
+    have h3 : g*(t*t) = V := by rw [hv₁, ht]
+    have h4 : g*(s*s) = U := by rw [hu₁, hs]
     have h5 : t*t - s*s + s*s = t*t := Nat.sub_add_cancel hssle
     have h6 : g*(t*t) = g*(t*t - s*s) + g*(s*s) := by rw [← Nat.mul_add, h5]
     rw [h3, h4] at h6
     omega
-  have hwst : wM = s * t := by
-    have h0 : u₁ * v₁ = (s*t)*(s*t) := by rw [hs, ht]; ring
-    have h1 : (s*t)*(s*t) = wM*wM := h0.trans hu₁v₁
-    rcases Nat.lt_trichotomy (s*t) wM with h2 | h2 | h2
-    · exfalso
-      have h3 : (s*t)*(s*t) < wM*wM := Nat.mul_lt_mul h2 (Nat.le_of_lt h2)
+  have cpos : 0 < c := by
+    rcases Nat.eq_zero_or_pos c with h | h
+    · rw [h] at hc
       omega
-    · exact h2.symm
+    · exact h
+  have hwst : c = s * t := by
+    have h0 : u₁ * v₁ = (s*t)*(s*t) := by rw [hs, ht]; ring
+    have h1 : u₁ * v₁ = c * c := hu₁v₁
+    rcases Nat.lt_trichotomy c (s*t) with h2 | h2 | h2
     · exfalso
-      have h3 : wM*wM < (s*t)*(s*t) := Nat.mul_lt_mul h2 (Nat.le_of_lt h2)
+      have k1 : c * c < (s*t) * c := Nat.mul_lt_mul_of_pos_right h2 cpos
+      have k2 : (s*t) * c < (s*t) * (s*t) := Nat.mul_lt_mul_of_pos_left h2 (Nat.mul_pos hsp htp)
+      omega
+    · exact h2
+    · exfalso
+      have k1 : (s*t)*(s*t) < c * (s*t) := Nat.mul_lt_mul_of_pos_right h2 (Nat.mul_pos hsp htp)
+      have k2 : c * (s*t) < c * c := Nat.mul_lt_mul_of_pos_left h2 cpos
       omega
   have e4 : M * CX = (H*w)*(H*w) := by
-    have e1 : (A*B)*CX = (2*M)*CX := by rw [hAB2M]; ring
-    have e3 : (2*M)*CX = 2*((H*w)*(H*w)) := by
-      have hpx := e1.symm.trans hprodN
+    have e1 : (A*B)*CX = (2*M)*CX := by rw [hAB2M]
+    have e3 : 2 * (M * CX) = 2 * ((H*w)*(H*w)) := by
+      have e2 : 2 * (M * CX) = (2*M)*CX := by ring
+      rw [e2]
       calc (2*M)*CX = (A*B)*CX := e1.symm
         _ = 2*(H*w)*(H*w) := hprodN
         _ = 2*((H*w)*(H*w)) := by ring
     exact Nat.eq_of_mul_eq_mul_left (by norm_num) e3
-  have hbridge : (g*g)*(wM*(t*t - s*s)) = (H*w)*(H*w) := by
-    calc (g*g)*(wM*(t*t - s*s)) = (g*wM)*(g*(t*t - s*s)) := by ring
-      _ = M*CX := by rw [← hwM, ← hgts]
+  have hbridge : (g*g)*(c*(t*t - s*s)) = (H*w)*(H*w) := by
+    calc (g*g)*(c*(t*t - s*s)) = (g*c)*(g*(t*t - s*s)) := by ring
+      _ = M*CX := by rw [hc, ← hgts]
       _ = (H*w)*(H*w) := e4
-  obtain ⟨z, hz⟩ := dvd_of_sq_dvd_sq
+  obtain ⟨z, hz⟩ := dvd_of_sq_dvd_sq hgpos
     (show (g*g) ∣ (H*w)*(H*w) from ⟨_, hbridge.symm⟩)
-  have hfinal : wM*(t*t - s*s) = z*z := by
-    have e5 : (H*w)*(H*w) = (g*z)*(g*z) := by rw [hz]; ring
-    have e6 : (g*g)*(wM*(t*t - s*s)) = (g*g)*(z*z) := by
-      calc (g*g)*(wM*(t*t - s*s)) = (H*w)*(H*w) := hbridge
+  have hfinal : c*(t*t - s*s) = z*z := by
+    have e5 : (H*w)*(H*w) = (g*z)*(g*z) := by rw [hz]
+    have e6 : (g*g)*(c*(t*t - s*s)) = (g*g)*(z*z) := by
+      calc (g*g)*(c*(t*t - s*s)) = (H*w)*(H*w) := hbridge
         _ = (g*z)*(g*z) := e5
         _ = (g*g)*(z*z) := by ring
-    exact Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hg hg) e6
+    exact Nat.eq_of_mul_eq_mul_left (Nat.mul_pos hgpos hgpos) e6
+  have hstle : s ≤ t := le_of_lt hts
   have hstsq : s * t * (t - s) * (t + s) = z * z := by
-    have e8 : wM*(t*t - s*s) = s*t*(t-s)*(t+s) := by rw [← hwst]; ring
-    exact (e8.symm.trans hfinal)
+    have hdiff : (t - s)*(t + s) = t*t - s*s := by
+      rw [Nat.sub_mul, Nat.mul_add, Nat.mul_add]
+      have htts : s * t ≤ t * t := Nat.mul_le_mul_right t hstle
+      have hcomm : t * s = s * t := Nat.mul_comm t s
+      omega
+    have e8 : c*(t*t - s*s) = s*t*(t-s)*(t+s) := by
+      rw [← hdiff, hwst]
+      ring
+    exact e8.symm.trans hfinal
   obtain ⟨w₂, hstw⟩ : ∃ w₂, s * t * (t - s) * (t + s) = w₂ * w₂ := ⟨z, hstsq⟩
   -- pairwise coprimality of s, t, t−s, t+s
   have hcopst : Nat.gcd s t = 1 := by
     have hd : Nat.gcd s t ∣ u₁ := by
-      refine Nat.dvd_trans (Nat.dvd_mul_of_dvd_left (Nat.gcd_dvd_left s t) s) ?_
       rw [hs]
-      exact dvd_rfl
+      exact Nat.dvd_trans (Nat.gcd_dvd_left s t) ⟨s, rfl⟩
     have hd2 : Nat.gcd s t ∣ v₁ := by
-      refine Nat.dvd_trans (Nat.dvd_mul_of_dvd_left (Nat.gcd_dvd_right s t) t) ?_
       rw [ht]
-      exact dvd_rfl
+      exact Nat.dvd_trans (Nat.gcd_dvd_right s t) ⟨t, rfl⟩
     have h3 := Nat.dvd_gcd hd hd2
     rw [hcop] at h3
     exact Nat.dvd_one.mp h3
   have cg1 : Nat.gcd s (t - s) = 1 := by
     have h1 : Nat.gcd s (t - s) ∣ s := Nat.gcd_dvd_left s (t - s)
-    have h2 : Nat.gcd s (t - s) ∣ t :=
-      Nat.dvd_trans (Nat.gcd_dvd_right s (t - s)) (Nat.dvd_add h1 (Nat.gcd_dvd_right s (t - s)))
+    have hb : Nat.gcd s (t - s) ∣ t - s := Nat.gcd_dvd_right s (t - s)
+    have h2 : Nat.gcd s (t - s) ∣ s + (t - s) := Nat.dvd_add h1 hb
+    have e1 : s + (t - s) = t := Nat.add_sub_cancel' hstle
+    rw [e1] at h2
     have h3 := Nat.dvd_gcd h1 h2
     rw [hcopst] at h3
     exact Nat.dvd_one.mp h3
   have cg2 : Nat.gcd s (t + s) = 1 := by
     have h1 : Nat.gcd s (t + s) ∣ s := Nat.gcd_dvd_left s (t + s)
-    have h2 : Nat.gcd s (t + s) ∣ t :=
-      Nat.dvd_trans (Nat.gcd_dvd_right s (t + s)) (Nat.dvd_sub' (Nat.gcd_dvd_right s (t + s)) h1)
+    have hb : Nat.gcd s (t + s) ∣ t + s := Nat.gcd_dvd_right s (t + s)
+    have h2 : Nat.gcd s (t + s) ∣ (t + s) - s := Nat.dvd_sub hb h1
+    have e1 : (t + s) - s = t := by omega
+    rw [e1] at h2
     have h3 := Nat.dvd_gcd h1 h2
     rw [hcopst] at h3
     exact Nat.dvd_one.mp h3
   have cg3 : Nat.gcd t (t - s) = 1 := by
     have h1 : Nat.gcd t (t - s) ∣ t := Nat.gcd_dvd_left t (t - s)
-    have h2 : Nat.gcd t (t - s) ∣ s :=
-      Nat.dvd_trans (Nat.gcd_dvd_right t (t - s)) (Nat.dvd_sub' h1 (Nat.gcd_dvd_right t (t - s)))
+    have hb : Nat.gcd t (t - s) ∣ t - s := Nat.gcd_dvd_right t (t - s)
+    have h2 : Nat.gcd t (t - s) ∣ t - (t - s) := Nat.dvd_sub h1 hb
+    have e1 : t - (t - s) = s := by omega
+    rw [e1] at h2
     have h3 := Nat.dvd_gcd h2 h1
     rw [hcopst] at h3
     exact Nat.dvd_one.mp h3
   have cg4 : Nat.gcd t (t + s) = 1 := by
     have h1 : Nat.gcd t (t + s) ∣ t := Nat.gcd_dvd_left t (t + s)
-    have h2 : Nat.gcd t (t + s) ∣ s :=
-      Nat.dvd_trans (Nat.gcd_dvd_right t (t + s)) (Nat.dvd_sub' (Nat.gcd_dvd_right t (t + s)) h1)
+    have hb : Nat.gcd t (t + s) ∣ t + s := Nat.gcd_dvd_right t (t + s)
+    have h2 : Nat.gcd t (t + s) ∣ (t + s) - t := Nat.dvd_sub hb h1
+    have e1 : (t + s) - t = s := by omega
+    rw [e1] at h2
     have h3 := Nat.dvd_gcd h2 h1
     rw [hcopst] at h3
     exact Nat.dvd_one.mp h3
@@ -6114,67 +6092,71 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
   have cg5 : Nat.gcd (t - s) (t + s) = 1 := by
     by_contra hne
     have hd0 : Nat.gcd (t - s) (t + s) ≠ 0 := by
-      rintro h0
+      rintro h0'
       have h4 := Nat.gcd_dvd_left (t - s) (t + s)
-      rw [h0, Nat.zero_dvd_iff] at h4
+      rw [h0'] at h4
       omega
     have h3 : 1 < Nat.gcd (t - s) (t + s) := by omega
-    obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (by omega)
+    obtain ⟨p, hpP, hp⟩ := Nat.exists_prime_and_dvd (n := Nat.gcd (t - s) (t + s)) (by omega)
+    have hpPr : Nat.Prime p := hpP
     have hdd : Nat.gcd (t - s) (t + s) ∣ 2 := by
       have ha : Nat.gcd (t - s) (t + s) ∣ (t + s) + (t - s) :=
         Nat.dvd_add (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _)
       have hb : Nat.gcd (t - s) (t + s) ∣ (t + s) - (t - s) :=
-        Nat.dvd_sub' (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _)
+        Nat.dvd_sub (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _)
       have ha2 : (t + s) + (t - s) = 2 * t := by omega
       have hb2 : (t + s) - (t - s) = 2 * s := by omega
       rw [ha2] at ha
       rw [hb2] at hb
       have hc : Nat.gcd (t - s) (t + s) ∣ Nat.gcd (2*t) (2*s) := Nat.dvd_gcd ha hb
-      rw [Nat.gcd_mul_left] at hc
-      rw [hcopst] at hc
+      rw [Nat.gcd_mul_left, ← Nat.gcd_comm s t, hcopst] at hc
       exact hc
     have hp2t : p ∣ 2 * t := Nat.dvd_trans hp (Nat.dvd_trans hdd ⟨t, rfl⟩)
     have hp2s : p ∣ 2 * s := Nat.dvd_trans hp (Nat.dvd_trans hdd ⟨s, rfl⟩)
     have hdvdts : p ∣ t - s := Nat.dvd_trans hp (Nat.gcd_dvd_left _ _)
-    rcases hpP.dvd_mul.mp hp2t with hq1 | hq1
+    rcases (Nat.Prime.dvd_mul hpPr).mp hp2t with hq1 | hq1
     · have hp2 : p = 2 := by
-        have hppos : 1 < p := hpP.one_lt
+        have hppos : 1 < p := Nat.Prime.one_lt hpPr
         have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hq1
         omega
       rw [hp2] at hdvdts
       omega
-    · rcases hpP.dvd_mul.mp hp2s with hq2 | hq2
+    · rcases (Nat.Prime.dvd_mul hpPr).mp hp2s with hq2 | hq2
       · have hp2 : p = 2 := by
-          have hppos : 1 < p := hpP.one_lt
+          have hppos : 1 < p := Nat.Prime.one_lt hpPr
           have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hq2
           omega
         rw [hp2] at hdvdts
         omega
       · have hcontra := Nat.dvd_gcd hq1 hq2
-        rw [hcopst] at hcontra
-        exact hpP.not_dvd_one hcontra
+        rw [← Nat.gcd_comm s t, hcopst] at hcontra
+        exact Nat.Prime.not_dvd_one hpPr hcontra
   -- each factor of s·t·(t−s)·(t+s) is a square
   have hb1 : 0 < t * (t - s) * (t + s) :=
-    Nat.mul_pos htp (Nat.mul_pos (by omega) (by omega))
+    Nat.mul_pos (Nat.mul_pos htp (by omega)) (by omega)
   have hb2 : 0 < s * (t - s) * (t + s) :=
-    Nat.mul_pos hsp (Nat.mul_pos (by omega) (by omega))
+    Nat.mul_pos (Nat.mul_pos hsp (by omega)) (by omega)
   have hb3 : 0 < s * t * (t + s) :=
     Nat.mul_pos (Nat.mul_pos hsp htp) (by omega)
   have hb4 : 0 < s * t * (t - s) :=
     Nat.mul_pos (Nat.mul_pos hsp htp) (by omega)
-  have cgA : Nat.gcd s (t * (t - s) * (t + s)) = 1 :=
-    gcd_one_mul s t ((t - s) * (t + s)) hsp hcopst
-      (gcd_one_mul s (t - s) (t + s) hsp cg1 cg5)
-  have cgB : Nat.gcd t (s * (t - s) * (t + s)) = 1 :=
-    gcd_one_mul t s ((t - s) * (t + s)) htp (by rw [Nat.gcd_comm]; exact hcopst)
+  have cgA : Nat.gcd s (t * (t - s) * (t + s)) = 1 := by
+    have h1 := gcd_one_mul s t ((t - s) * (t + s)) hsp hcopst
+      (gcd_one_mul s (t - s) (t + s) hsp cg1 cg2)
+    rwa [← Nat.mul_assoc] at h1
+  have cgB : Nat.gcd t (s * (t - s) * (t + s)) = 1 := by
+    have h1 := gcd_one_mul t s ((t - s) * (t + s)) htp (by rw [Nat.gcd_comm]; exact hcopst)
       (gcd_one_mul t (t - s) (t + s) htp cg3 cg4)
-  have cgC : Nat.gcd (t - s) (s * t * (t + s)) = 1 :=
-    gcd_one_mul (t - s) s (t * (t + s)) (by omega) (by rw [Nat.gcd_comm]; exact cg1)
+    rwa [← Nat.mul_assoc] at h1
+  have cgC : Nat.gcd (t - s) (s * t * (t + s)) = 1 := by
+    have h1 := gcd_one_mul (t - s) s (t * (t + s)) (by omega) (by rw [Nat.gcd_comm]; exact cg1)
       (gcd_one_mul (t - s) t (t + s) (by omega) (by rw [Nat.gcd_comm]; exact cg3) cg5)
-  have cgD : Nat.gcd (t + s) (s * t * (t - s)) = 1 :=
-    gcd_one_mul (t + s) s (t * (t - s)) (by omega) (by rw [Nat.gcd_comm]; exact cg2)
+    rwa [← Nat.mul_assoc] at h1
+  have cgD : Nat.gcd (t + s) (s * t * (t - s)) = 1 := by
+    have h1 := gcd_one_mul (t + s) s (t * (t - s)) (by omega) (by rw [Nat.gcd_comm]; exact cg2)
       (gcd_one_mul (t + s) t (t - s) (by omega) (by rw [Nat.gcd_comm]; exact cg4)
         (by rw [Nat.gcd_comm]; exact cg5))
+    rwa [← Nat.mul_assoc] at h1
   obtain ⟨s₁, hs₁⟩ := exists_sq_of_coprime_mul_sq s (t * (t - s) * (t + s)) w₂ hsp hb1 cgA
     (by rw [← hstw]; ring)
   obtain ⟨t₁, ht₁⟩ := exists_sq_of_coprime_mul_sq t (s * (t - s) * (t + s)) w₂ htp hb2 cgB
@@ -6192,11 +6174,11 @@ theorem quartic_descent_data {m n u v E F w : ℕ}
     omega
   · have h1 : Nat.gcd s₁ t₁ ∣ s := by
       have hd1 : Nat.gcd s₁ t₁ ∣ s₁ := Nat.gcd_dvd_left s₁ t₁
-      have hd2 : s₁ ∣ s := by rw [hs₁]; exact Nat.dvd_mul_of_dvd_left dvd_rfl s₁
+      have hd2 : s₁ ∣ s := by rw [hs₁]; exact ⟨s₁, rfl⟩
       exact Nat.dvd_trans hd1 hd2
     have h2 : Nat.gcd s₁ t₁ ∣ t := by
       have hd1 : Nat.gcd s₁ t₁ ∣ t₁ := Nat.gcd_dvd_right s₁ t₁
-      have hd2 : t₁ ∣ t := by rw [ht₁]; exact Nat.dvd_mul_of_dvd_left dvd_rfl t₁
+      have hd2 : t₁ ∣ t := by rw [ht₁]; exact ⟨t₁, rfl⟩
       exact Nat.dvd_trans hd1 hd2
     have h3 := Nat.dvd_gcd h1 h2
     rw [hcopst] at h3
@@ -6213,6 +6195,86 @@ opposite-parity squares `s₁², t₁²` whose sum and difference are both squar
 def FermatBiquadrateGap : Prop :=
   ∀ s₁ t₁ ρ κ : ℕ, 0 < s₁ → s₁ < t₁ → Nat.gcd s₁ t₁ = 1 → (s₁ + t₁) % 2 = 1 →
     t₁ * t₁ = s₁ * s₁ + ρ * ρ → t₁ * t₁ + s₁ * s₁ = κ * κ → False
+
+/-- Fermat's two-biquadrates theorem: two coprime opposite-parity squares cannot
+differ by a square and sum to a square simultaneously.  Proof: the two relations
+make `(κ − ρ)/2, (κ + ρ)/2, t₁` a right triangle with square area `(s₁/2)²`,
+contradicting `fermat_no_right_triangle`. -/
+theorem fermat_biquadrate_gap : FermatBiquadrateGap := by
+  rintro s₁ t₁ ρ κ h1 h2 h3 h4 h5 h6
+  have h4' : s₁ % 2 + t₁ % 2 = 1 := by rw [Nat.add_mod] at h4; omega
+  have hκodd : κ % 2 = 1 := by
+    have e : (κ*κ) % 2 = 1 := by
+      rw [← h6, Nat.add_mod, dsq_mod_two, dsq_mod_two]
+      omega
+    exact odd_of_sq_odd e
+  have hsslt : s₁ * s₁ < t₁ * t₁ := by
+    have q1 : s₁ * s₁ < t₁ * s₁ := Nat.mul_lt_mul_of_pos_right h2 h1
+    have ht1 : 0 < t₁ := Nat.lt_trans h1 h2
+    have q2 : t₁ * s₁ < t₁ * t₁ := Nat.mul_lt_mul_of_pos_left h2 ht1
+    omega
+  have e2 : ρ*ρ = t₁*t₁ - s₁*s₁ := by omega
+  have hρpos : 0 < ρ := pos_of_sq_pos e2.symm (by omega)
+  have hρodd : ρ % 2 = 1 := by
+    have et := dsq_mod_two t₁
+    have es := dsq_mod_two s₁
+    have e : (ρ*ρ) % 2 = 1 := by rw [e2]; omega
+    exact odd_of_sq_odd e
+  have hκρ : ρ < κ := by
+    have hs₁sq : 0 < s₁ * s₁ := Nat.mul_pos h1 h1
+    by_contra hle
+    push_neg at hle
+    have hc : κ*κ ≤ ρ*ρ := Nat.mul_le_mul hle hle
+    omega
+  obtain ⟨a, haA⟩ : ∃ a, κ - ρ = 2 * a := ⟨(κ - ρ)/2, by omega⟩
+  obtain ⟨b, haB⟩ : ∃ b, κ + ρ = 2 * b := ⟨(κ + ρ)/2, by omega⟩
+  have hkA : κ = a + b := by omega
+  have hrρ : ρ = b - a := by omega
+  have hapos : 0 < a := by omega
+  have hbpos : 0 < b := by omega
+  -- a² + b² = t₁²
+  have hsqab : a*a + b*b = t₁*t₁ := by
+    have e0 : κ*κ + ρ*ρ = 2*(t₁*t₁) := by omega
+    rw [hkA, hrρ] at e0
+    obtain ⟨d, hd⟩ : ∃ d, b = a + d := ⟨b - a, by omega⟩
+    rw [hd] at e0 ⊢
+    rw [Nat.add_sub_cancel_left] at e0
+    have e3 : (a + (a+d))*(a + (a+d)) + d*d = 2*(a*a + (a+d)*(a+d)) := by ring
+    omega
+  -- a·b = 2·(s₁/2)²
+  have hprod : a * b = 2 * ((s₁/2)*(s₁/2)) := by
+    have h5z : ((t₁:ℤ))*((t₁:ℤ)) = ((s₁:ℤ))*((s₁:ℤ)) + ((ρ:ℤ))*((ρ:ℤ)) := by
+      exact_mod_cast h5
+    have h6z : ((t₁:ℤ))*((t₁:ℤ)) + ((s₁:ℤ))*((s₁:ℤ)) = ((κ:ℤ))*((κ:ℤ)) := by
+      exact_mod_cast h6
+    have eQz : ((κ:ℤ) - (ρ:ℤ))*((κ:ℤ) + (ρ:ℤ)) = 2*((s₁:ℤ)*(s₁:ℤ)) := by
+      have ex : ((κ:ℤ) - (ρ:ℤ))*((κ:ℤ) + (ρ:ℤ)) = ((κ:ℤ))*((κ:ℤ)) - ((ρ:ℤ))*((ρ:ℤ)) := by
+        ring
+      rw [ex]
+      omega
+    have hAz : ((κ:ℤ) - (ρ:ℤ)) = 2*(a:ℤ) := by omega
+    have hBz : ((κ:ℤ) + (ρ:ℤ)) = 2*(b:ℤ) := by omega
+    rw [hAz, hBz] at eQz
+    have eT : ((2:ℤ)*(a:ℤ))*((2:ℤ)*(b:ℤ)) = 4*((a:ℤ)*(b:ℤ)) := by ring
+    rw [eT] at eQz
+    have eU : 4*(a*b) = 2*(s₁*s₁) := by exact_mod_cast eQz
+    have hs₁even : s₁ % 2 = 0 := by
+      rcases Nat.mod_two_eq_zero_or_one s₁ with h0 | h0
+      · exact h0
+      · exfalso
+        have hso : (s₁*s₁) % 2 = 1 := by rw [dsq_mod_two]; exact h0
+        have tm := two_mul_mod_two (a * b)
+        omega
+    have hhalf : s₁ = 2*(s₁/2) := by omega
+    have eV := eU
+    rw [hhalf] at eV
+    have eW : (2*(s₁/2))*(2*(s₁/2)) = 4*((s₁/2)*(s₁/2)) := by ring
+    rw [eW] at eV
+    omega
+  exact FermatEngine.fermat_no_right_triangle ⟨a, b, t₁, s₁/2, hapos, hbpos, hsqab,
+    by rw [Nat.mul_assoc]; exact hprod⟩
+
+#print axioms EulerBrickPrimaLogicaComplete.fermat_biquadrate_gap
 
 /-- The square-`T` hypothesis is inconsistent with Fermat's two-biquadrates
 descent. -/
@@ -6252,5 +6314,1151 @@ theorem uniformQuarticObstruction_of_biquadrate_gap
 #print axioms noCoreSplit_of_uniformObstruction
 #print axioms noCoreSplit_of_no_primitive_perfectCuboid
 #print axioms diagonal_product_odd
+
+/-- The square-`T` obstruction is unconditional. -/
+theorem no_squareT_unconditional {m n u v E F w : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F)
+    (hT : u * v * (u*u - v*v) * ((m*m - n*n) * (m*m + n*n)) = w * w) : False :=
+  no_squareT_of_biquadrate_gap fermat_biquadrate_gap h hT
+
+#print axioms EulerBrickPrimaLogicaComplete.no_squareT_unconditional
+
+/-- The exact residual of the quartic obstruction after the square-`T` funnel:
+a coprime opposite-parity quartic solution whose characteristic
+`T = uv(u²−v²)(m²−n²)(m²+n²)` is a non-square.  The square-`T` branch is dead
+(`no_squareT_unconditional`); this definition isolates the open branch.  Since
+the space diagonal `(m²+n²)(u²+v²)` is automatic in the Euler parametrization,
+refuting this residual (or forcing `T` square) resolves the perfect cuboid
+problem for the family; `NoCoreSplit` is equivalent to the nonexistence of a
+primitive perfect cuboid by `coreSplit_primitive_perfectCuboid`,
+`perfectCuboid_primitive_diagonal_odd`, and `noCoreSplit_of_no_primitive_perfectCuboid`. -/
+def NonSquareTQuartic : Prop :=
+  ∃ m n u v E F : ℕ, CoprimeOppositeParityQuartic m n u v E F ∧
+    ¬ ∃ w : ℕ, u * v * (u*u - v*v) * ((m*m - n*n) * (m*m + n*n)) = w * w
+
+/-- The uniform quartic obstruction is unconditional once the non-square-`T`
+residual is refuted: the square-`T` branch is killed outright by
+`no_squareT_unconditional`. -/
+theorem uniformQuarticObstruction_of_no_nonSquareT (h : ¬ NonSquareTQuartic) :
+    UniformQuarticObstruction := by
+  rintro ⟨m, n, u, v, E, F, hq⟩
+  by_cases hw : ∃ w : ℕ, u * v * (u*u - v*v) * ((m*m - n*n) * (m*m + n*n)) = w * w
+  · obtain ⟨w, hw⟩ := hw
+    exact no_squareT_unconditional hq hw
+  · exact h ⟨m, n, u, v, E, F, hq, hw⟩
+
+/-- Refuting the non-square-`T` residual kills every core split, hence every
+primitive perfect cuboid with odd space diagonal. -/
+theorem noCoreSplit_of_no_nonSquareT (h : ¬ NonSquareTQuartic) : NoCoreSplit :=
+  noCoreSplit_of_uniformObstruction (uniformQuarticObstruction_of_no_nonSquareT h)
+
+#print axioms EulerBrickPrimaLogicaComplete.NonSquareTQuartic
+#print axioms EulerBrickPrimaLogicaComplete.uniformQuarticObstruction_of_no_nonSquareT
+#print axioms EulerBrickPrimaLogicaComplete.noCoreSplit_of_no_nonSquareT
+
+/-! ### Fermat-area strikes on the non-square-`T` residual.
+
+The Euler-family triangles `(2mn(u²−v²), 4mnuv, 2mn(u²+v²))` and
+`((m²−n²)(u²+v²), 2mn(u²+v²), (m²+n²)(u²+v²))` exist for every admissible
+`(m, n, u, v)` with no quartic hypothesis, and their areas are `4m²n²·uv(u²−v²)`
+and `mn(m²−n²)(u²+v²)²`.  Fermat's square-area theorem therefore kills the
+squareness of `uv(u²−v²)` and of `mn(m²−n²)` outright: the squarefree kernels
+`k₁ = sf(uv(u²−v²))` and `k₂ = sf(mn(m²−n²))` are both nontrivial on any
+`NonSquareTQuartic` solution. -/
+
+/-- Fermat-area corollary: `uv(u²−v²)` is never a perfect square. -/
+theorem euler_uv_prod_not_square (m n u v : ℕ) (hm : 0 < m) (hn : 0 < n)
+    (hv : 0 < v) (hvu : v < u) :
+    ¬ ∃ s : ℕ, u * v * (u*u - v*v) = s * s := by
+  rintro ⟨s, hs⟩
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hle : v*v ≤ u*u := Nat.mul_le_mul (Nat.le_of_lt hvu) (Nat.le_of_lt hvu)
+  have t1 : v*v ≤ v*u := Nat.mul_le_mul_left v (Nat.le_of_lt hvu)
+  have t2 : v*u < u*u := Nat.mul_lt_mul_of_pos_right hvu hu
+  have huvpos : 0 < u*u - v*v := by omega
+  have q1 : 0 < 2*m := Nat.mul_pos Nat.zero_lt_two hm
+  have q2 : 0 < 2*m*n := Nat.mul_pos q1 hn
+  have hA : 0 < 2*m*n*(u*u - v*v) := Nat.mul_pos q2 huvpos
+  have hB : 0 < 4*m*n*u*v := by positivity
+  have h4 : (2*u*v)*(2*u*v) = 4*(u*u)*(v*v) := by ring
+  have key : (u*u - v*v)*(u*u - v*v) + (2*u*v)*(2*u*v)
+      = (u*u + v*v)*(u*u + v*v) := by
+    obtain ⟨w, hw⟩ : ∃ w, u*u = v*v + w := ⟨u*u - v*v, by omega⟩
+    rw [h4, hw, Nat.add_sub_cancel_left]
+    ring
+  have f1 : (2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v))
+      = (2*m*n)*(2*m*n)*((u*u - v*v)*(u*u - v*v)) := by ring
+  have f2 : (4*m*n*u*v)*(4*m*n*u*v) = (2*m*n)*(2*m*n)*((2*u*v)*(2*u*v)) := by ring
+  have f3 : (2*m*n*(u*u + v*v))*(2*m*n*(u*u + v*v))
+      = (2*m*n)*(2*m*n)*((u*u + v*v)*(u*u + v*v)) := by ring
+  have hpyth : (2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v))
+      + (4*m*n*u*v)*(4*m*n*u*v) = (2*m*n*(u*u + v*v))*(2*m*n*(u*u + v*v)) := by
+    rw [f1, f2, f3, ← Nat.mul_add, key]
+  have hp : (2*m*n*(u*u - v*v))*(4*m*n*u*v) = 2*(2*m*n*s)*(2*m*n*s) := by
+    have e1 : (2*m*n*(u*u - v*v))*(4*m*n*u*v)
+        = 8*(m*m)*(n*n)*(u*v*(u*u - v*v)) := by ring
+    rw [e1, hs]; ring
+  exact FermatEngine.fermat_no_right_triangle
+    ⟨2*m*n*(u*u - v*v), 4*m*n*u*v, 2*m*n*(u*u + v*v), 2*m*n*s,
+     hA, hB, hpyth, hp⟩
+
+/-- Fermat-area corollary: `mn(m²−n²)` is never a perfect square. -/
+theorem euler_mn_prod_not_square (m n u v : ℕ) (hm : 0 < m) (hn : 0 < n)
+    (hnm : n < m) (hv : 0 < v) :
+    ¬ ∃ s : ℕ, m * n * (m*m - n*n) = s * s := by
+  rintro ⟨s, hs⟩
+  have q1 : n*n ≤ n*m := Nat.mul_le_mul_left n (Nat.le_of_lt hnm)
+  have q2 : n*m < m*m := Nat.mul_lt_mul_of_pos_right hnm hm
+  have hmnpos : 0 < m*m - n*n := by omega
+  have huvpos : 0 < u*u + v*v := by positivity
+  have q3 : 0 < 2*m*n := Nat.mul_pos (Nat.mul_pos Nat.zero_lt_two hm) hn
+  have hL2 : 0 < 2*m*n*(u*u + v*v) := Nat.mul_pos q3 huvpos
+  have hle : n*n ≤ m*m := Nat.mul_le_mul (Nat.le_of_lt hnm) (Nat.le_of_lt hnm)
+  have h4 : (2*m*n)*(2*m*n) = 4*(m*m)*(n*n) := by ring
+  have key : (m*m - n*n)*(m*m - n*n) + (2*m*n)*(2*m*n)
+      = (m*m + n*n)*(m*m + n*n) := by
+    obtain ⟨k, hk⟩ : ∃ k, m*m = n*n + k := ⟨m*m - n*n, by omega⟩
+    rw [h4, hk, Nat.add_sub_cancel_left]
+    ring
+  have f1 : ((m*m - n*n)*(u*u + v*v))*((m*m - n*n)*(u*u + v*v))
+      = (m*m - n*n)*(m*m - n*n)*((u*u + v*v)*(u*u + v*v)) := by ring
+  have f2 : (2*m*n*(u*u + v*v))*(2*m*n*(u*u + v*v))
+      = (2*m*n)*(2*m*n)*((u*u + v*v)*(u*u + v*v)) := by ring
+  have f3 : ((m*m + n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v))
+      = (m*m + n*n)*(m*m + n*n)*((u*u + v*v)*(u*u + v*v)) := by ring
+  have hpyth : ((m*m - n*n)*(u*u + v*v))*((m*m - n*n)*(u*u + v*v))
+      + (2*m*n*(u*u + v*v))*(2*m*n*(u*u + v*v))
+      = ((m*m + n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v)) := by
+    have eQ : ((m*m - n*n)*(m*m - n*n) + (2*m*n)*(2*m*n))
+        * ((u*u + v*v)*(u*u + v*v))
+        = (m*m + n*n)*(m*m + n*n)*((u*u + v*v)*(u*u + v*v)) := by rw [key]
+    have ex : ((m*m - n*n)*(u*u + v*v))*((m*m - n*n)*(u*u + v*v))
+        + (2*m*n*(u*u + v*v))*(2*m*n*(u*u + v*v))
+        = ((m*m - n*n)*(m*m - n*n) + (2*m*n)*(2*m*n)) * ((u*u + v*v)*(u*u + v*v)) := by
+      ring
+    rw [ex, eQ]
+    ring
+  have hprod : ((m*m - n*n)*(u*u + v*v))*(2*m*n*(u*u + v*v))
+      = 2*(s*(u*u + v*v))*(s*(u*u + v*v)) := by
+    have e1 : ((m*m - n*n)*(u*u + v*v))*(2*m*n*(u*u + v*v))
+        = (m*n*(m*m - n*n))*(2*((u*u + v*v)*(u*u + v*v))) := by ring
+    rw [e1, hs]; ring
+  exact FermatEngine.fermat_no_right_triangle
+    ⟨(m*m - n*n)*(u*u + v*v), 2*m*n*(u*u + v*v), (m*m + n*n)*(u*u + v*v),
+     s*(u*u + v*v), Nat.mul_pos hmnpos huvpos, hL2, hpyth, hprod⟩
+
+/-- Residual constraint 1: on any quartic solution, `uv(u²−v²)` is a non-square. -/
+theorem residual_uv_prod_not_square {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ¬ ∃ s : ℕ, u * v * (u*u - v*v) = s * s := by
+  obtain ⟨hn, hnm, hv, hvu, -, -, -, -, -, -, -, -⟩ := h
+  exact euler_uv_prod_not_square m n u v (Nat.lt_trans hn hnm) hn hv hvu
+
+/-- Residual constraint 2: on any quartic solution, `mn(m²−n²)` is a non-square. -/
+theorem residual_mn_prod_not_square {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ¬ ∃ s : ℕ, m * n * (m*m - n*n) = s * s := by
+  obtain ⟨hn, hnm, hv, hvu, -, -, -, -, -, -, -, -⟩ := h
+  exact euler_mn_prod_not_square m n u v (Nat.lt_trans hn hnm) hn hnm hv
+
+#print axioms EulerBrickPrimaLogicaComplete.euler_uv_prod_not_square
+#print axioms EulerBrickPrimaLogicaComplete.euler_mn_prod_not_square
+#print axioms EulerBrickPrimaLogicaComplete.residual_uv_prod_not_square
+#print axioms EulerBrickPrimaLogicaComplete.residual_mn_prod_not_square
+
+/-! ### The diagonal split: squarefree descent entry on the residual.
+
+For every quartic solution the space diagonal `D = (m²+n²)(u²+v²)` satisfies
+`D² = a² + E²` and `D² = b² + F²` with `a = 2mn(u²−v²)`, `b = 4mnuv` (ℕ-level,
+cast from the ℤ identities).  Hence `(D−a)(D+a) = E²` and `(D−b)(D+b) = F²`,
+and `sqfree_sync` splits both: `D − a = d·r²`, `D + a = d·s²`, `E = d·r·s`
+with `d` squarefree, and likewise for the `b`-leg.  The common squarefree
+multiplier is a genuine new arithmetic obstruction: it divides `4mn(u²−v²)`,
+`E`, `8mnuv`, and `F` simultaneously. -/
+
+/-- Square-root cancellation on `ℕ`. -/
+theorem sq_inj_nat : ∀ x y : ℕ, x * x = y * y → x = y := by
+  intro x y hxy
+  rcases Nat.lt_trichotomy x y with h | h | h
+  · exfalso
+    have hx0 : 0 < x := by
+      rcases Nat.eq_zero_or_pos x with h0 | h0
+      · exfalso
+        rw [h0, Nat.zero_mul] at hxy
+        rcases Nat.mul_eq_zero.mp hxy.symm with h1 | h1
+        · omega
+        · omega
+      · exact h0
+    have p2 : x * x < y * x := Nat.mul_lt_mul_of_pos_right h hx0
+    have p1 : y * x ≤ y * y := Nat.mul_le_mul_left y (Nat.le_of_lt h)
+    omega
+  · exact h
+  · exfalso
+    have hy0 : 0 < y := by
+      rcases Nat.eq_zero_or_pos y with h0 | h0
+      · exfalso
+        rw [h0, Nat.zero_mul] at hxy
+        rcases Nat.mul_eq_zero.mp hxy with h1 | h1
+        · omega
+        · omega
+      · exact h0
+    have p2 : y * y < x * y := Nat.mul_lt_mul_of_pos_right h hy0
+    have p1 : x * y ≤ x * x := Nat.mul_le_mul_left x (Nat.le_of_lt h)
+    omega
+
+/-- ℕ-level Pythagorean core of a quartic solution: `D² = a² + E²` and
+`D² = b² + F²` with `D = (m²+n²)(u²+v²)`, `a = 2mn(u²−v²)`, `b = 4mnuv`. -/
+theorem quartic_diagonal_nat {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ((m*m + n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v))
+      = (2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v)) + E*E ∧
+    ((m*m + n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v))
+      = (4*m*n*u*v)*(4*m*n*u*v) + F*F := by
+  obtain ⟨hn, hnm, hv, hvu, -, -, -, -, -, -, h1, h2⟩ := h
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hvv : v * v < u * u := by
+    have t1 : v * v ≤ v * u := Nat.mul_le_mul_left v (Nat.le_of_lt hvu)
+    have t2 : v * u < u * u := Nat.mul_lt_mul_of_pos_right hvu hu
+    omega
+  have hvvuu : v * v ≤ u * u := le_of_lt hvv
+  have cU : (((u*u - v*v : ℕ) : ℤ)) = (u:ℤ)*(u:ℤ) - (v:ℤ)*(v:ℤ) := by
+    rw [nat_sq_sub_cast hvvuu]
+    simp only [sqeq]
+  have cD : (((m*m + n*n)*(u*u + v*v) : ℕ) : ℤ)
+      = ((m:ℤ)*(m:ℤ)+(n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ)+(v:ℤ)*(v:ℤ)) := by
+    push_cast [sqeq]
+    try ring
+  have cA : (((2*m*n*(u*u - v*v) : ℕ) : ℤ))
+      = 2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ)-(v:ℤ)*(v:ℤ)) := by
+    push_cast [sqeq]
+    rw [cU]
+    try ring
+  have cB : (((4*m*n*u*v : ℕ) : ℤ))
+      = 4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ) := by
+    push_cast [sqeq]
+    try ring
+  have pid := quartic_pythagorean_identities (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+  have eE : Q1Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q1Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+      = (E:ℤ)*(E:ℤ) := by simpa only [sqeq] using h1
+  have eF : Q2Minus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ) * Q2Plus (m:ℤ) (n:ℤ) (u:ℤ) (v:ℤ)
+      = (F:ℤ)*(F:ℤ) := by simpa only [sqeq] using h2
+  have hXAz : ((m:ℤ)*(m:ℤ)+(n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ)+(v:ℤ)*(v:ℤ))
+        * (((m:ℤ)*(m:ℤ)+(n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ)+(v:ℤ)*(v:ℤ)))
+      = (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ)-(v:ℤ)*(v:ℤ)))
+        * (2*(m:ℤ)*(n:ℤ)*((u:ℤ)*(u:ℤ)-(v:ℤ)*(v:ℤ))) + (E:ℤ)*(E:ℤ) := by
+    have hx := pid.1
+    simp only [sqeq] at hx
+    rw [eE] at hx
+    linarith [hx]
+  have hXBz : ((m:ℤ)*(m:ℤ)+(n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ)+(v:ℤ)*(v:ℤ))
+        * (((m:ℤ)*(m:ℤ)+(n:ℤ)*(n:ℤ))*((u:ℤ)*(u:ℤ)+(v:ℤ)*(v:ℤ)))
+      = (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ)) * (4*(m:ℤ)*(n:ℤ)*(u:ℤ)*(v:ℤ))
+        + (F:ℤ)*(F:ℤ) := by
+    have hx := pid.2
+    simp only [sqeq] at hx
+    rw [eF] at hx
+    linarith [hx]
+  refine ⟨?_, ?_⟩
+  · have hz : ((((m*m + n*n)*(u*u + v*v)*((m*m + n*n)*(u*u + v*v)) : ℕ) : ℤ))
+        = ((((2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v)) + E*E : ℕ) : ℤ)) := by
+      push_cast [cD, cA]
+      linarith [hXAz]
+    exact Nat.cast_injective hz
+  · have hz : ((((m*m + n*n)*(u*u + v*v)*((m*m + n*n)*(u*u + v*v)) : ℕ) : ℤ))
+        = ((((4*m*n*u*v)*(4*m*n*u*v) + F*F : ℕ) : ℤ)) := by
+      push_cast [cD, cB]
+      linarith [hXBz]
+    exact Nat.cast_injective hz
+
+/-- Descent entry on the short leg: for every quartic solution,
+`D − a = d·r²`, `D + a = d·s²`, `E = d·r·s` with `d` squarefree and positive. -/
+theorem quartic_diagonal_split_E {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ d r s : ℕ,
+      (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) = d * r * r ∧
+      (m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v) = d * s * s ∧
+      E = d * r * s ∧ 0 < d ∧ 0 < r ∧ 0 < s ∧ IsSqFreeNat d := by
+  have hpyth := (quartic_diagonal_nat h).1
+  obtain ⟨hn, hnm, hv, hvu, hEpos, -, -, -, -, -, -, -⟩ := h
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hm : 0 < m := Nat.lt_trans hn hnm
+  have hvv : v * v < u * u := by
+    have t1 : v * v ≤ v * u := Nat.mul_le_mul_left v (Nat.le_of_lt hvu)
+    have t2 : v * u < u * u := Nat.mul_lt_mul_of_pos_right hvu hu
+    omega
+  have huvpos : 0 < u*u - v*v := by omega
+  have q2 : 0 < 2*m*n := Nat.mul_pos (Nat.mul_pos Nat.zero_lt_two hm) hn
+  have hD : 0 < (m*m + n*n)*(u*u + v*v) := by positivity
+  have hA : 0 < 2*m*n*(u*u - v*v) := Nat.mul_pos q2 huvpos
+  have hlt : 2*m*n*(u*u - v*v) < (m*m + n*n)*(u*u + v*v) := by
+    by_contra hle
+    push_neg at hle
+    have hc : ((m*m + n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v))
+        ≤ (2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v)) :=
+      Nat.mul_le_mul hle hle
+    have hEE : 0 < E*E := Nat.mul_pos hEpos hEpos
+    omega
+  have hDApos : 0 < (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) := by omega
+  have hDBpos : 0 < (m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v) := by omega
+  have hsplit : ((m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v))
+        * ((m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v)) = E*E := by
+    obtain ⟨k, hk⟩ : ∃ k, (m*m + n*n)*(u*u + v*v) = 2*m*n*(u*u - v*v) + k :=
+      ⟨(m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v), by omega⟩
+    rw [hk] at hpyth ⊢
+    rw [Nat.add_sub_cancel_left]
+    have e2 : k * (2*m*n*(u*u - v*v) + k + 2*m*n*(u*u - v*v)) = E*E := by
+      have e3 : k * (2*m*n*(u*u - v*v) + k + 2*m*n*(u*u - v*v))
+          = k*k + 2*(2*m*n*(u*u - v*v))*k := by ring
+      have e4 : (2*m*n*(u*u - v*v) + k)*(2*m*n*(u*u - v*v) + k)
+          = (2*m*n*(u*u - v*v))*(2*m*n*(u*u - v*v))
+            + 2*(2*m*n*(u*u - v*v))*k + k*k := by ring
+      omega
+    exact e2
+  obtain ⟨d, r, s, hd1, hd2, hdpos, hrpos, hspos, hsfd⟩ :=
+    sqfree_sync _ _ E hDApos hDBpos hsplit
+  refine ⟨d, r, s, hd1, hd2, ?_, hdpos, hrpos, hspos, hsfd⟩
+  have hsplit2 := hsplit
+  rw [hd1, hd2] at hsplit2
+  have e5 : (d*r*r)*(d*s*s) = (d*r*s)*(d*r*s) := by ring
+  rw [e5] at hsplit2
+  exact sq_inj_nat _ _ hsplit2.symm
+
+/-- Descent entry on the long leg: for every quartic solution,
+`D − b = d·r²`, `D + b = d·s²`, `F = d·r·s` with `d` squarefree and positive. -/
+theorem quartic_diagonal_split_F {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ d r s : ℕ,
+      (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v = d * r * r ∧
+      (m*m + n*n)*(u*u + v*v) + 4*m*n*u*v = d * s * s ∧
+      F = d * r * s ∧ 0 < d ∧ 0 < r ∧ 0 < s ∧ IsSqFreeNat d := by
+  have hpyth := (quartic_diagonal_nat h).2
+  obtain ⟨hn, hnm, hv, hvu, -, hFpos, -, -, -, -, -, -⟩ := h
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hm : 0 < m := Nat.lt_trans hn hnm
+  have hD : 0 < (m*m + n*n)*(u*u + v*v) := by positivity
+  have hB : 0 < 4*m*n*u*v := by positivity
+  have hlt : 4*m*n*u*v < (m*m + n*n)*(u*u + v*v) := by
+    by_contra hle
+    push_neg at hle
+    have hc : ((m*m + n*n)*(u*u + v*v))*((m*m + n*n)*(u*u + v*v))
+        ≤ (4*m*n*u*v)*(4*m*n*u*v) :=
+      Nat.mul_le_mul hle hle
+    have hFF : 0 < F*F := Nat.mul_pos hFpos hFpos
+    omega
+  have hDApos : 0 < (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v := by omega
+  have hDBpos : 0 < (m*m + n*n)*(u*u + v*v) + 4*m*n*u*v := by omega
+  have hsplit : ((m*m + n*n)*(u*u + v*v) - 4*m*n*u*v)
+        * ((m*m + n*n)*(u*u + v*v) + 4*m*n*u*v) = F*F := by
+    obtain ⟨k, hk⟩ : ∃ k, (m*m + n*n)*(u*u + v*v) = 4*m*n*u*v + k :=
+      ⟨(m*m + n*n)*(u*u + v*v) - 4*m*n*u*v, by omega⟩
+    rw [hk] at hpyth ⊢
+    rw [Nat.add_sub_cancel_left]
+    have e2 : k * (4*m*n*u*v + k + 4*m*n*u*v) = F*F := by
+      have e3 : k * (4*m*n*u*v + k + 4*m*n*u*v)
+          = k*k + 2*(4*m*n*u*v)*k := by ring
+      have e4 : (4*m*n*u*v + k)*(4*m*n*u*v + k)
+          = (4*m*n*u*v)*(4*m*n*u*v) + 2*(4*m*n*u*v)*k + k*k := by ring
+      omega
+    exact e2
+  obtain ⟨d, r, s, hd1, hd2, hdpos, hrpos, hspos, hsfd⟩ :=
+    sqfree_sync _ _ F hDApos hDBpos hsplit
+  refine ⟨d, r, s, hd1, hd2, ?_, hdpos, hrpos, hspos, hsfd⟩
+  have hsplit2 := hsplit
+  rw [hd1, hd2] at hsplit2
+  have e5 : (d*r*r)*(d*s*s) = (d*r*s)*(d*r*s) := by ring
+  rw [e5] at hsplit2
+  exact sq_inj_nat _ _ hsplit2.symm
+
+/-- The squarefree descent multipliers on a quartic solution: `d` divides
+`4mn(u²−v²)` and `E`, `e` divides `8mnuv` and `F`, both squarefree. -/
+theorem quartic_split_common_dvd {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ d e : ℕ, 0 < d ∧ 0 < e ∧ IsSqFreeNat d ∧ IsSqFreeNat e ∧
+      d ∣ 4*m*n*(u*u - v*v) ∧ d ∣ E ∧ e ∣ 8*m*n*u*v ∧ e ∣ F := by
+  obtain ⟨d₁, r₁, s₁, hdA, hdB, hdE, hdpos₁, hrpos₁, hspos₁, hsf₁⟩ :=
+    quartic_diagonal_split_E h
+  obtain ⟨d₂, r₂, s₂, hdA', hdB', hdF, hdpos₂, hrpos₂, hspos₂, hsf₂⟩ :=
+    quartic_diagonal_split_F h
+  obtain ⟨hn, hnm, hv, hvu, -, -, -, -, -, -, -, -⟩ := h
+  have hm : 0 < m := Nat.lt_trans hn hnm
+  have hu : 0 < u := Nat.lt_trans hv hvu
+  have hvv : v * v < u * u := by
+    have t1 : v * v ≤ v * u := Nat.mul_le_mul_left v (Nat.le_of_lt hvu)
+    have t2 : v * u < u * u := Nat.mul_lt_mul_of_pos_right hvu hu
+    omega
+  have hDgea : (m*m + n*n)*(u*u + v*v) ≥ 2*m*n*(u*u - v*v) := by
+    have hp : 0 < d₁ * r₁ * r₁ :=
+      Nat.mul_pos (Nat.mul_pos hdpos₁ hrpos₁) hrpos₁
+    omega
+  have hDgeb : (m*m + n*n)*(u*u + v*v) ≥ 4*m*n*u*v := by
+    have hp : 0 < d₂ * r₂ * r₂ :=
+      Nat.mul_pos (Nat.mul_pos hdpos₂ hrpos₂) hrpos₂
+    omega
+  have keyE : d₁ * s₁ * s₁ - d₁ * r₁ * r₁ = 2*(2*m*n*(u*u - v*v)) := by
+    rw [← hdB, ← hdA]
+    omega
+  have keyF : d₂ * s₂ * s₂ - d₂ * r₂ * r₂ = 2*(4*m*n*u*v) := by
+    rw [← hdB', ← hdA']
+    omega
+  have wE : d₁ * (s₁*s₁ - r₁*r₁) = 2*(2*m*n*(u*u - v*v)) := by
+    rw [Nat.mul_sub, ← Nat.mul_assoc, ← Nat.mul_assoc, ← keyE]
+  have wF : d₂ * (s₂*s₂ - r₂*r₂) = 2*(4*m*n*u*v) := by
+    rw [Nat.mul_sub, ← Nat.mul_assoc, ← Nat.mul_assoc, ← keyF]
+  refine ⟨d₁, d₂, hdpos₁, hdpos₂, hsf₁, hsf₂, ⟨s₁*s₁ - r₁*r₁, ?_⟩, ⟨r₁*s₁, ?_⟩,
+    ⟨s₂*s₂ - r₂*r₂, ?_⟩, ⟨r₂*s₂, ?_⟩⟩
+  · have h2a : 4*m*n*(u*u - v*v) = 2*(2*m*n*(u*u - v*v)) := by ring
+    rw [wE, h2a]
+  · rw [hdE, Nat.mul_assoc]
+  · have h2b : 8*m*n*u*v = 2*(4*m*n*u*v) := by ring
+    rw [wF, h2b]
+  · rw [hdF, Nat.mul_assoc]
+
+#print axioms EulerBrickPrimaLogicaComplete.sq_inj_nat
+#print axioms EulerBrickPrimaLogicaComplete.quartic_diagonal_nat
+#print axioms EulerBrickPrimaLogicaComplete.quartic_diagonal_split_E
+#print axioms EulerBrickPrimaLogicaComplete.quartic_diagonal_split_F
+#print axioms EulerBrickPrimaLogicaComplete.quartic_split_common_dvd
+
+/-! ### The descent multiplier is coprime to the `uv`-world.
+
+The expanded identity `(D − a) + 2mnu² = m²u² + m²v² + n²u² + n²v² + 2mnv²`
+shows that a prime `p` dividing the split multiplier `d` (hence `D − a`)
+cannot divide `u` or `v`: if `p ∣ u` and `p ∣ m` (or `p ∣ n`), every term but
+`n²v²` (resp. the mirrored survivor) vanishes mod `p`, forcing `p` to divide
+both members of a coprime pair.  Hence `gcd(d, uv) = 1` on every quartic
+solution, with `d` odd, `d ∣ D`, and `d ∣ mn(u²−v²)`. -/
+
+/-- Cancellation: `k ∣ a + b` and `k ∣ a` imply `k ∣ b`. -/
+theorem dvd_add_cancel {k a b : ℕ} (h1 : k ∣ a + b) (h2 : k ∣ a) : k ∣ b := by
+  by_cases hk0 : k = 0
+  · subst hk0
+    obtain ⟨c, hc⟩ := h2
+    obtain ⟨t, ht⟩ := h1
+    refine ⟨t, ?_⟩
+    rw [hc, Nat.zero_mul, Nat.zero_add] at ht
+    exact ht
+  · obtain ⟨c, hc⟩ := h2
+    obtain ⟨t, ht⟩ := h1
+    have hpos : 0 < k := by omega
+    have hct : c ≤ t :=
+      Nat.le_of_mul_le_mul_left (show k * c ≤ k * t by omega) hpos
+    obtain ⟨w, hw⟩ : ∃ w, t = c + w := ⟨t - c, by omega⟩
+    refine ⟨w, ?_⟩
+    rw [hw] at ht
+    rw [Nat.mul_add] at ht
+    omega
+
+/-- The expanded split identity: `(D − a) + 2mnu² = m²u² + m²v² + n²u² + n²v² + 2mnv²`. -/
+theorem split_sum_S {m n u v : ℕ} (hvu : v ≤ u) :
+    (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) + 2*m*n*u*u
+      = m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v := by
+  have eD : (m*m + n*n)*(u*u + v*v)
+      = m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v := by ring
+  have eA : 2*m*n*(u*u - v*v) = 2*m*n*u*u - 2*m*n*v*v := by
+    rw [Nat.mul_sub]; ring
+  have h2mn : 2*m*n ≤ m*m + n*n := by
+    rcases Nat.le_total m n with hle | hle
+    · obtain ⟨k, hk⟩ : ∃ k, n = m + k := ⟨n - m, by omega⟩
+      have g1 : 2*m*n = 2*m*(m + k) := by rw [hk]
+      have g2 : m*m + n*n = m*m + (m + k)*(m + k) := by rw [hk]
+      have g3 : m*m + (m + k)*(m + k) = 2*m*(m + k) + k*k := by ring
+      omega
+    · obtain ⟨k, hk⟩ : ∃ k, m = n + k := ⟨m - n, by omega⟩
+      have g1 : 2*m*n = 2*n*(n + k) := by rw [hk]; ring
+      have g2 : m*m + n*n = (n + k)*(n + k) + n*n := by rw [hk]
+      have g3 : (n + k)*(n + k) + n*n = 2*n*(n + k) + k*k := by ring
+      omega
+  have hDAge : 2*m*n*(u*u - v*v) ≤ (m*m + n*n)*(u*u + v*v) := by
+    have t0 : u*u - v*v ≤ u*u := by omega
+    have t1 : 2*m*n*(u*u - v*v) ≤ (2*m*n)*(u*u) :=
+      Nat.mul_le_mul (Nat.le_refl (2*m*n)) t0
+    have t2 : (2*m*n)*(u*u) ≤ (m*m + n*n)*(u*u) :=
+      Nat.mul_le_mul h2mn (Nat.le_refl (u*u))
+    have t3 : (m*m + n*n)*(u*u) ≤ (m*m + n*n)*(u*u + v*v) :=
+      Nat.mul_le_mul (Nat.le_refl (m*m + n*n)) (show u*u ≤ u*u + v*v by omega)
+    exact Nat.le_trans t1 (Nat.le_trans t2 t3)
+  have hring : (m*m + n*n)*(u*u + v*v) + 2*m*n*u*u
+      = m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v
+        + 2*m*n*(u*u - v*v) := by
+    have hvv : v*v ≤ u*u := Nat.mul_le_mul hvu hvu
+    have hXV : 2*m*n*v*v ≤ 2*m*n*u*u :=
+      Nat.mul_le_mul (Nat.mul_le_mul (Nat.le_refl (2*m*n)) hvu) hvu
+    omega
+  omega
+
+/-- Survivor `n²v²`: everything else in `S` dies mod `p` when `p ∣ m` and `p ∣ u`. -/
+theorem kill_nvv {m n u v p : ℕ}
+    (hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v)
+    (hr : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + 2*m*n*v*v) :
+    p ∣ n*n*v*v := by
+  have hid : m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v
+      = n*n*v*v + (m*m*u*u + m*m*v*v + n*n*u*u + 2*m*n*v*v) := by ring
+  rw [hid, Nat.add_comm] at hS
+  exact dvd_add_cancel hS hr
+
+/-- Survivor `m²v²`. -/
+theorem kill_mvv {m n u v p : ℕ}
+    (hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v)
+    (hr : p ∣ m*m*u*u + n*n*u*u + n*n*v*v + 2*m*n*v*v) :
+    p ∣ m*m*v*v := by
+  have hid : m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v
+      = m*m*v*v + (m*m*u*u + n*n*u*u + n*n*v*v + 2*m*n*v*v) := by ring
+  rw [hid, Nat.add_comm] at hS
+  exact dvd_add_cancel hS hr
+
+/-- Survivor `n²u²`. -/
+theorem kill_nuu {m n u v p : ℕ}
+    (hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v)
+    (hr : p ∣ m*m*u*u + m*m*v*v + n*n*v*v + 2*m*n*v*v) :
+    p ∣ n*n*u*u := by
+  have hid : m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v
+      = n*n*u*u + (m*m*u*u + m*m*v*v + n*n*v*v + 2*m*n*v*v) := by ring
+  rw [hid, Nat.add_comm] at hS
+  exact dvd_add_cancel hS hr
+
+/-- Survivor `m²u²`. -/
+theorem kill_muu {m n u v p : ℕ}
+    (hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v)
+    (hr : p ∣ m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v) :
+    p ∣ m*m*u*u := by
+  have hid : m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v
+      = m*m*u*u + (m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v) := by ring
+  rw [hid, Nat.add_comm] at hS
+  exact dvd_add_cancel hS hr
+
+/-- A prime dividing the split multiplier `D − a` and one member of each
+coprime pair `(m, n)`, `(u, v)` is impossible. -/
+theorem quartic_p_uv_kill {m n u v p : ℕ}
+    (hgmn : Nat.gcd m n = 1) (hguv : Nat.gcd u v = 1) (hvu : v ≤ u)
+    (hp : Nat.Prime p) (hp2 : p % 2 = 1)
+    (hpD : p ∣ (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v))
+    (hpamn : p ∣ m*n*(u*u - v*v))
+    (hpuv : p ∣ u*v) : False := by
+  have hp2le : 2 ≤ p := hp.two_le
+  have hvv : v*v ≤ u*u := by
+    have q1 : v*v ≤ v*u := Nat.mul_le_mul (Nat.le_refl v) hvu
+    have q2 : v*u ≤ u*u := Nat.mul_le_mul hvu (Nat.le_refl u)
+    omega
+  have nomn : ¬ (p ∣ m ∧ p ∣ n) := by
+    rintro ⟨h1, h2⟩
+    have hd : p ∣ Nat.gcd m n := Nat.dvd_gcd h1 h2
+    rw [hgmn] at hd
+    have hle : p ≤ 1 := Nat.le_of_dvd (by decide) hd
+    omega
+  have nomuv : ¬ (p ∣ u ∧ p ∣ v) := by
+    rintro ⟨h1, h2⟩
+    have hd : p ∣ Nat.gcd u v := Nat.dvd_gcd h1 h2
+    rw [hguv] at hd
+    have hle : p ≤ 1 := Nat.le_of_dvd (by decide) hd
+    omega
+  rcases (hp.dvd_mul).mp hpuv with hpu | hpv
+  · -- p ∣ u
+    have hexu : ∃ c, u = p * c := hpu
+    obtain ⟨cu, hcu⟩ := hexu
+    have hnv : ¬ p ∣ v := fun hd => nomuv ⟨hpu, hd⟩
+    have hpuu : p ∣ u*u := ⟨u*cu, by rw [hcu]; ring⟩
+    have hnv2 : ¬ p ∣ u*u - v*v := by
+      intro hd
+      have e : p ∣ (u*u - v*v) + v*v := by
+        rw [show (u*u - v*v) + v*v = u*u by omega]
+        exact hpuu
+      have hv2 : p ∣ v*v := dvd_add_cancel e hd
+      rcases (hp.dvd_mul).mp hv2 with h | h
+      · exact hnv h
+      · exact hnv h
+    rcases (hp.dvd_mul).mp hpamn with hmn | hduv
+    · rcases (hp.dvd_mul).mp hmn with hpm | hpn
+      · -- p ∣ m, p ∣ u
+        have hexm : ∃ c, m = p * c := hpm
+        obtain ⟨cm, hcm⟩ := hexm
+        have hterm : p ∣ 2*m*n*u*u := ⟨2*cm*n*u*u, by rw [hcm]; ring⟩
+        have hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v := by
+          have h1 : p ∣ (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) + 2*m*n*u*u :=
+            Nat.dvd_add hpD hterm
+          rw [split_sum_S hvu] at h1
+          exact h1
+        have t1 : p ∣ m*m*u*u := ⟨cm*(p*cm)*u*u, by rw [hcm]; ring⟩
+        have t2 : p ∣ m*m*v*v := ⟨cm*(p*cm)*v*v, by rw [hcm]; ring⟩
+        have t3 : p ∣ n*n*u*u := ⟨n*n*cu*u, by rw [hcu]; ring⟩
+        have t4 : p ∣ 2*m*n*v*v := ⟨2*cm*n*v*v, by rw [hcm]; ring⟩
+        have hr : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + 2*m*n*v*v :=
+          Nat.dvd_add (Nat.dvd_add (Nat.dvd_add t1 t2) t3) t4
+        have hkv := kill_nvv hS hr
+        rcases (hp.dvd_mul).mp hkv with h1 | h2
+        · rcases (hp.dvd_mul).mp h1 with h3 | h2'
+          · rcases (hp.dvd_mul).mp h3 with h4 | h4'
+            · exact nomn ⟨hpm, h4⟩
+            · exact nomn ⟨hpm, h4'⟩
+          · exact hnv h2'
+        · exact hnv h2
+      · -- p ∣ n, p ∣ u
+        have hexn : ∃ c, n = p * c := hpn
+        obtain ⟨cn, hcn⟩ := hexn
+        have hterm : p ∣ 2*m*n*u*u := ⟨2*m*cn*u*u, by rw [hcn]; ring⟩
+        have hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v := by
+          have h1 : p ∣ (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) + 2*m*n*u*u :=
+            Nat.dvd_add hpD hterm
+          rw [split_sum_S hvu] at h1
+          exact h1
+        have t1 : p ∣ m*m*u*u := ⟨m*m*cu*u, by rw [hcu]; ring⟩
+        have t2 : p ∣ n*n*u*u := ⟨cn*(p*cn)*u*u, by rw [hcn]; ring⟩
+        have t3 : p ∣ n*n*v*v := ⟨cn*(p*cn)*v*v, by rw [hcn]; ring⟩
+        have t4 : p ∣ 2*m*n*v*v := ⟨2*m*cn*v*v, by rw [hcn]; ring⟩
+        have hr : p ∣ m*m*u*u + n*n*u*u + n*n*v*v + 2*m*n*v*v :=
+          Nat.dvd_add (Nat.dvd_add (Nat.dvd_add t1 t2) t3) t4
+        have hkv := kill_mvv hS hr
+        rcases (hp.dvd_mul).mp hkv with h1 | h2
+        · rcases (hp.dvd_mul).mp h1 with h3 | h2'
+          · rcases (hp.dvd_mul).mp h3 with h4 | h4'
+            · exact nomn ⟨h4, hpn⟩
+            · exact nomn ⟨h4', hpn⟩
+          · exact hnv h2'
+        · exact hnv h2
+    · exact absurd hduv hnv2
+  · -- p ∣ v
+    have hexv : ∃ c, v = p * c := hpv
+    obtain ⟨cv, hcv⟩ := hexv
+    have hnu : ¬ p ∣ u := fun hd => nomuv ⟨hd, hpv⟩
+    have hpvv : p ∣ v*v := ⟨v*cv, by rw [hcv]; ring⟩
+    have hnv2 : ¬ p ∣ u*u - v*v := by
+      intro hd
+      have e : p ∣ (u*u - v*v) + v*v := Nat.dvd_add hd hpvv
+      rw [show (u*u - v*v) + v*v = u*u by omega] at e
+      rcases (hp.dvd_mul).mp e with h | h
+      · exact hnu h
+      · exact hnu h
+    rcases (hp.dvd_mul).mp hpamn with hmn | hduv
+    · rcases (hp.dvd_mul).mp hmn with hpm | hpn
+      · -- p ∣ m, p ∣ v
+        have hexm : ∃ c, m = p * c := hpm
+        obtain ⟨cm, hcm⟩ := hexm
+        have hterm : p ∣ 2*m*n*u*u := ⟨2*cm*n*u*u, by rw [hcm]; ring⟩
+        have hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v := by
+          have h1 : p ∣ (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) + 2*m*n*u*u :=
+            Nat.dvd_add hpD hterm
+          rw [split_sum_S hvu] at h1
+          exact h1
+        have t1 : p ∣ m*m*u*u := ⟨cm*(p*cm)*u*u, by rw [hcm]; ring⟩
+        have t2 : p ∣ m*m*v*v := ⟨cm*(p*cm)*v*v, by rw [hcm]; ring⟩
+        have t3 : p ∣ n*n*v*v := ⟨n*n*cv*v, by rw [hcv]; ring⟩
+        have t4 : p ∣ 2*m*n*v*v := ⟨2*cm*n*v*v, by rw [hcm]; ring⟩
+        have hr : p ∣ m*m*u*u + m*m*v*v + n*n*v*v + 2*m*n*v*v :=
+          Nat.dvd_add (Nat.dvd_add (Nat.dvd_add t1 t2) t3) t4
+        have hkv := kill_nuu hS hr
+        rcases (hp.dvd_mul).mp hkv with h1 | h2
+        · rcases (hp.dvd_mul).mp h1 with h3 | h2'
+          · rcases (hp.dvd_mul).mp h3 with h4 | h4'
+            · exact nomn ⟨hpm, h4⟩
+            · exact nomn ⟨hpm, h4'⟩
+          · exact hnu h2'
+        · exact hnu h2
+      · -- p ∣ n, p ∣ v
+        have hexn : ∃ c, n = p * c := hpn
+        obtain ⟨cn, hcn⟩ := hexn
+        have hterm : p ∣ 2*m*n*u*u := ⟨2*m*cn*u*u, by rw [hcn]; ring⟩
+        have hS : p ∣ m*m*u*u + m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v := by
+          have h1 : p ∣ (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) + 2*m*n*u*u :=
+            Nat.dvd_add hpD hterm
+          rw [split_sum_S hvu] at h1
+          exact h1
+        have t1 : p ∣ m*m*v*v := ⟨m*m*cv*v, by rw [hcv]; ring⟩
+        have t2 : p ∣ n*n*u*u := ⟨cn*(p*cn)*u*u, by rw [hcn]; ring⟩
+        have t3 : p ∣ n*n*v*v := ⟨cn*(p*cn)*v*v, by rw [hcn]; ring⟩
+        have t4 : p ∣ 2*m*n*v*v := ⟨2*m*cn*v*v, by rw [hcn]; ring⟩
+        have hr : p ∣ m*m*v*v + n*n*u*u + n*n*v*v + 2*m*n*v*v :=
+          Nat.dvd_add (Nat.dvd_add (Nat.dvd_add t1 t2) t3) t4
+        have hkv := kill_muu hS hr
+        rcases (hp.dvd_mul).mp hkv with h1 | h2
+        · rcases (hp.dvd_mul).mp h1 with h3 | h2'
+          · rcases (hp.dvd_mul).mp h3 with h4 | h4'
+            · exact nomn ⟨h4, hpn⟩
+            · exact nomn ⟨h4', hpn⟩
+          · exact hnu h2'
+        · exact hnu h2
+    · exact absurd hduv hnv2
+
+/-- Main sharpened frame: on every quartic solution the squarefree split
+multiplier `d` of the diagonal pair `(D − a, D + a)` is odd, divides the
+space diagonal `D`, divides `mn(u²−v²)`, and is coprime to `uv`. -/
+theorem quartic_split_d_coprime_uv {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ d r s : ℕ, 0 < d ∧ IsSqFreeNat d ∧ d % 2 = 1 ∧
+      Nat.gcd d (u*v) = 1 ∧
+      d ∣ (m*m + n*n)*(u*u + v*v) ∧
+      d ∣ m*n*(u*u - v*v) ∧
+      E = d * r * s ∧
+      (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) = d * r * r ∧
+      (m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v) = d * s * s := by
+  have hsplit := quartic_diagonal_split_E h
+  obtain ⟨hn, hnm, hv, hvu, hEpos, hFpos, hgmn, hguv, hpmn, hpuv, -, -⟩ := h
+  obtain ⟨d, r, s, hdA, hdB, hdE, hdpos, hrpos, hspos, hsfd⟩ := hsplit
+  have sqmod : ∀ x : ℕ, (x % 2) * (x % 2) = x % 2 := by
+    intro x; rcases Nat.mod_two_eq_zero_or_one x with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have pmn : m % 2 + n % 2 = 1 := by
+    have e := hpmn
+    rw [Nat.add_mod] at e
+    omega
+  have puv : u % 2 + v % 2 = 1 := by
+    have e := hpuv
+    rw [Nat.add_mod] at e
+    omega
+  have p1 : (m*m) % 2 = m % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one m with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have p2 : (n*n) % 2 = n % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one n with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have p3 : (u*u) % 2 = u % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one u with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have p4 : (v*v) % 2 = v % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one v with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have e1 : (m*m + n*n) % 2 = 1 := by
+    rw [Nat.add_mod, p1, p2, pmn]
+  have e2 : (u*u + v*v) % 2 = 1 := by
+    rw [Nat.add_mod, p3, p4, puv]
+  have hDodd : ((m*m + n*n)*(u*u + v*v)) % 2 = 1 := by
+    rw [Nat.mul_mod, e1, e2]
+  have haev : 2*m*n*(u*u - v*v) % 2 = 0 := by
+    have e : 2*m*n*(u*u - v*v) = 2*(m*n*(u*u - v*v)) := by ring
+    rw [e, Nat.mul_mod_right]
+  have hp2 : 0 < d * r * r := by
+    have q1 : 0 < d * r := Nat.mul_pos hdpos hrpos
+    exact Nat.mul_pos q1 hrpos
+  have hDgea : (m*m + n*n)*(u*u + v*v) ≥ 2*m*n*(u*u - v*v) := by omega
+  have hDAodd : ((m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v)) % 2 = 1 := by omega
+  have hodd : d % 2 = 1 := by
+    have hdr : (d*r*r) % 2 = 1 := by rw [← hdA]; exact hDAodd
+    rcases Nat.mod_two_eq_zero_or_one d with h0 | h0
+    · exfalso
+      have hdd : 2 ∣ d := Nat.dvd_of_mod_eq_zero h0
+      obtain ⟨c, hc⟩ := hdd
+      have hz : d*r*r = 2*(c*r*r) := by rw [hc]; ring
+      have hz2 : (d*r*r) % 2 = 0 := by rw [hz, Nat.mul_mod_right]
+      omega
+    · exact h0
+  have hcop2 : Nat.Coprime d 2 := by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hodd]
+    decide
+  have hcop4 : Nat.Coprime d 4 := by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec]
+    have h4 : d % 4 = 1 ∨ d % 4 = 3 := by omega
+    rcases h4 with h | h
+    · rw [h]; decide
+    · rw [h]; decide
+  have eD : d*(r*r + s*s) = d*r*r + d*s*s := by ring
+  have hsum : (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v)
+      + ((m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v))
+      = 2*((m*m + n*n)*(u*u + v*v)) := by omega
+  have hsum2 : (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v)
+      + ((m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v))
+      = d*r*r + d*s*s := by rw [hdA, hdB]
+  have h2D : 2*((m*m + n*n)*(u*u + v*v)) = d*(r*r + s*s) :=
+    hsum.symm.trans (hsum2.trans eD.symm)
+  have hdvd2D : d ∣ 2*((m*m + n*n)*(u*u + v*v)) := ⟨r*r + s*s, h2D⟩
+  have hdvdD : d ∣ (m*m + n*n)*(u*u + v*v) :=
+    Nat.Coprime.dvd_of_dvd_mul_left hcop2 hdvd2D
+  have keyE : d * s * s - d * r * r = 2*(2*(m*n*(u*u - v*v))) := by
+    have e1 : d*s*s = (m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v) := hdB.symm
+    have e2 : d*r*r = (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) := hdA.symm
+    have e3 : 2*(2*(m*n*(u*u - v*v))) = 2*(2*m*n*(u*u - v*v)) := by ring
+    have e4 : (m*m + n*n)*(u*u + v*v) + 2*m*n*(u*u - v*v)
+        - ((m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v))
+        = 2*(2*m*n*(u*u - v*v)) := by
+      have hge := hDgea
+      omega
+    rw [e3, e1, e2]
+    exact e4
+  have h4dvd : d ∣ 4*(m*n*(u*u - v*v)) := ⟨s*s - r*r, by
+    have h2a : 4*(m*n*(u*u - v*v)) = 2*(2*(m*n*(u*u - v*v))) := by ring
+    have wE : d * (s*s - r*r) = 2*(2*(m*n*(u*u - v*v))) := by
+      rw [Nat.mul_sub, ← Nat.mul_assoc, ← Nat.mul_assoc, ← keyE]
+    rw [h2a]; exact wE.symm⟩
+  have hdvdmnuv : d ∣ m*n*(u*u - v*v) :=
+    Nat.Coprime.dvd_of_dvd_mul_left hcop4 h4dvd
+  have hcopuv : Nat.Coprime d (u*v) := by
+    by_contra hnc
+    have hpg : Nat.Prime (Nat.minFac (Nat.gcd d (u*v))) := Nat.minFac_prime hnc
+    have hpd : Nat.minFac (Nat.gcd d (u*v)) ∣ d :=
+      Nat.dvd_trans (Nat.minFac_dvd _) (Nat.gcd_dvd_left _ _)
+    have hpuv' : Nat.minFac (Nat.gcd d (u*v)) ∣ u*v :=
+      Nat.dvd_trans (Nat.minFac_dvd _) (Nat.gcd_dvd_right _ _)
+    have hp2' : Nat.minFac (Nat.gcd d (u*v)) % 2 = 1 := by
+      rcases Nat.Prime.eq_two_or_odd hpg with h | h
+      · exfalso
+        rw [h] at hpd
+        have hz : d % 2 = 0 := Nat.mod_eq_zero_of_dvd hpd
+        omega
+      · exact h
+    have hpD' : Nat.minFac (Nat.gcd d (u*v)) ∣
+        (m*m + n*n)*(u*u + v*v) - 2*m*n*(u*u - v*v) :=
+      Nat.dvd_trans hpd ⟨r*r, by rw [← Nat.mul_assoc]; exact hdA⟩
+    have hpc4 : Nat.Coprime (Nat.minFac (Nat.gcd d (u*v))) 4 := by
+      rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec]
+      have h4 : Nat.minFac (Nat.gcd d (u*v)) % 4 = 1
+          ∨ Nat.minFac (Nat.gcd d (u*v)) % 4 = 3 := by
+        have h2 := hp2'
+        omega
+      rcases h4 with h | h
+      · rw [h]; decide
+      · rw [h]; decide
+    have hpamn' : Nat.minFac (Nat.gcd d (u*v)) ∣ m*n*(u*u - v*v) :=
+      Nat.Coprime.dvd_of_dvd_mul_left hpc4 (Nat.dvd_trans hpd h4dvd)
+    exact quartic_p_uv_kill hgmn hguv (le_of_lt hvu) hpg hp2' hpD' hpamn' hpuv'
+  exact ⟨d, r, s, hdpos, hsfd, hodd, hcopuv, hdvdD, hdvdmnuv, hdE, hdA, hdB⟩
+
+#print axioms EulerBrickPrimaLogicaComplete.dvd_sum_sq_mod_four
+#print axioms EulerBrickPrimaLogicaComplete.prime_dvd_mul_two
+#print axioms EulerBrickPrimaLogicaComplete.quartic_d_primes_mod_four
+
+theorem my_int_dvd_mul_left {a b c : ℤ} (h : a ∣ b) : a ∣ b * c := by
+  obtain ⟨k, hk⟩ := h
+  exact ⟨k*c, by rw [hk]; ring⟩
+
+theorem my_dvd_mul_left {a k m : ℕ} (h : a ∣ k) : a ∣ k * m :=
+  FermatEngine.dvd_mul_of_dvd_left' h
+
+theorem my_dvd_mul_right {a k m : ℕ} (h : a ∣ k) : a ∣ m * k := by
+  obtain ⟨c, hc⟩ := h
+  exact ⟨m*c, by rw [hc]; ring⟩
+
+/-- Transfer: `(p : ℤ) ∣ ((a : ℤ) − (b : ℤ))` gives `a ≡ b [MOD p]` over `ℕ`. -/
+theorem natModEq_of_int_sub_dvd {p a b : ℕ} (h : (p:ℤ) ∣ ((a:ℤ) - (b:ℤ))) :
+    a ≡ b [MOD p] := by
+  rcases Nat.le_total b a with hle | hle
+  · have hc : ((a:ℤ) - (b:ℤ)) = ((a - b : ℕ) : ℤ) := (Nat.cast_sub hle).symm
+    have hnat : p ∣ a - b := Int.natCast_dvd_ofNat.mp (by rw [← hc]; exact h)
+    have h1 : a - b ≡ 0 [MOD p] := Nat.modEq_zero_iff_dvd.mpr hnat
+    have h2 : (a - b) + b ≡ 0 + b [MOD p] := h1.add_right b
+    rw [Nat.zero_add] at h2
+    rw [show a = (a - b) + b from by omega]
+    exact h2
+  · have hneg : (p:ℤ) ∣ ((b:ℤ) - (a:ℤ)) := by
+      have hz : ((b:ℤ) - (a:ℤ)) = -((a:ℤ) - (b:ℤ)) := by ring
+      rw [hz]
+      exact Int.dvd_neg.mpr h
+    have hc : ((b:ℤ) - (a:ℤ)) = ((b - a : ℕ) : ℤ) := (Nat.cast_sub hle).symm
+    have hnat : p ∣ b - a := Int.natCast_dvd_ofNat.mp (by rw [← hc]; exact hneg)
+    have h1 : b - a ≡ 0 [MOD p] := Nat.modEq_zero_iff_dvd.mpr hnat
+    have h2 : (b - a) + a ≡ 0 + a [MOD p] := h1.add_right a
+    rw [Nat.zero_add] at h2
+    rw [show b = (b - a) + a from by omega]
+    exact h2.symm
+
+/-- Fermat step over the integers: a prime `p ≡ 3 (mod 4)` dividing `X² + Y²`
+over `ℤ` divides both `X` and `Y`. -/
+theorem dvd_sum_sq_mod_four_int {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3)
+    (X Y : ℤ) (h : (p:ℤ) ∣ (X*X + Y*Y : ℤ)) :
+    (p:ℤ) ∣ X ∧ (p:ℤ) ∣ Y := by
+  by_cases hx : (p:ℤ) ∣ X
+  · refine ⟨hx, ?_⟩
+    have h2 : (p:ℤ) ∣ X*X := my_int_dvd_mul_left hx
+    have h3 : (p:ℤ) ∣ (X*X + Y*Y) - X*X := Int.dvd_sub h h2
+    rw [show (X*X + Y*Y) - X*X = Y*Y from by ring] at h3
+    have h5 : p ∣ (Y*Y).natAbs := Int.dvd_natAbs.mpr h3
+    rw [Int.natAbs_mul] at h5
+    have hYa : p ∣ Y.natAbs := by
+      rcases (hp.dvd_mul).mp h5 with h6 | h6
+      · exact h6
+      · exact h6
+    exact Int.dvd_natAbs.mp (Int.natCast_dvd_ofNat.mpr hYa)
+  · by_cases hy : (p:ℤ) ∣ Y
+    · refine ⟨?_, hy⟩
+      have h2 : (p:ℤ) ∣ Y*Y := my_int_dvd_mul_left hy
+      have h3 : (p:ℤ) ∣ (X*X + Y*Y) - Y*Y := Int.dvd_sub h h2
+      rw [show (X*X + Y*Y) - Y*Y = X*X from by ring] at h3
+      have h5 : p ∣ (X*X).natAbs := Int.dvd_natAbs.mpr h3
+      rw [Int.natAbs_mul] at h5
+      have hXa : p ∣ X.natAbs := by
+        rcases (hp.dvd_mul).mp h5 with h6 | h6
+        · exact h6
+        · exact h6
+      exact Int.dvd_natAbs.mp (Int.natCast_dvd_ofNat.mpr hXa)
+    · exfalso
+      haveI : Fact p.Prime := ⟨hp⟩
+      have hp2 : 2 ≤ p := hp.two_le
+      have hx0 : (X:ZMod p) ≠ 0 := fun hz => hx ((ZMod.intCast_zmod_eq_zero_iff_dvd X p).mp hz)
+      have hy0 : (Y:ZMod p) ≠ 0 := fun hz => hy ((ZMod.intCast_zmod_eq_zero_iff_dvd Y p).mp hz)
+      have hxy0 : ((X*X + Y*Y : ℤ) : ZMod p) = 0 :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd (X*X + Y*Y) p).mpr h
+      have hsq : (X:ZMod p)*(X:ZMod p) + (Y:ZMod p)*(Y:ZMod p) = 0 := by
+        simpa only [Int.cast_add, Int.cast_mul] using hxy0
+      have hneg : (X:ZMod p)*(X:ZMod p) = -((Y:ZMod p)*(Y:ZMod p)) := by
+        rw [eq_neg_iff_add_eq_zero]
+        exact hsq
+      have hxfer : (X:ZMod p)^(p-1) = 1 := ZMod.pow_card_sub_one_eq_one hx0
+      have hyfer : (Y:ZMod p)^(p-1) = 1 := ZMod.pow_card_sub_one_eq_one hy0
+      have hsplit : p - 1 = 2 * ((p - 1)/2) := by omega
+      have hq : 4 * (p/4) + 3 = p := by
+        have hm := Nat.div_add_mod p 4
+        rw [hp4] at hm
+        exact hm
+      have hj : (p - 1)/2 = 2*(p/4) + 1 := by
+        have h5 : (4*(p/4) + 3) - 1 = 4*(p/4) + 2 := by omega
+        have h2 : p - 1 = 4*(p/4) + 2 := by
+          conv_lhs => rw [← hq]
+          exact h5
+        have h3 : 4*(p/4) + 2 = 2*(2*(p/4) + 1) := by ring
+        rw [h2, h3, Nat.mul_div_cancel_left _ (by decide : (0:ℕ) < 2)]
+      have negone_odd : ((-1 : ZMod p))^(2*(p/4)+1) = -1 := by
+        rw [pow_add, pow_mul, show ((-1 : ZMod p))^2 = 1 from by ring,
+          one_pow, one_mul, pow_one]
+      have step1 : ((X:ZMod p)*(X:ZMod p))^(2*(p/4)+1)
+          = -((Y:ZMod p)*(Y:ZMod p))^(2*(p/4)+1) := by
+        rw [hneg, neg_pow, negone_odd, neg_one_mul]
+      have hx2 : (X:ZMod p)^(p-1) = -((Y:ZMod p)^(p-1)) := by
+        rw [hsplit, hj, pow_mul, pow_mul, pow_two, pow_two]
+        exact step1
+      have h1e : (1 : ZMod p) = -1 := hxfer.symm.trans (hx2.trans (by rw [hyfer]))
+      have h2z : (2 : ZMod p) = 0 := by
+        rw [show (2 : ZMod p) = (1 : ZMod p) + (1 : ZMod p) from by ring,
+          congrArg ((1 : ZMod p) + ·) h1e, add_neg_cancel]
+      have hd2 : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h2z
+      have hple : p ≤ 2 := Nat.le_of_dvd (by decide) hd2
+      omega
+
+/-- The squarefree split multiplier `e` of the `Q2` pair `(D − 4mnuv, D + 4mnuv)`
+is odd, divides the space diagonal `D` and `mnuv`, and carries `F` and both
+`Q2` legs. -/
+theorem quartic_split_e {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ e r s : ℕ, 0 < e ∧ IsSqFreeNat e ∧ e % 2 = 1 ∧
+      e ∣ (m*m + n*n)*(u*u + v*v) ∧
+      e ∣ m*n*u*v ∧
+      F = e * r * s ∧
+      (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v = e * r * r ∧
+      (m*m + n*n)*(u*u + v*v) + 4*m*n*u*v = e * s * s := by
+  obtain ⟨e, r, s, hdA, hdB, hdF, hepos, hrpos, hspos, hsfe⟩ :=
+    quartic_diagonal_split_F h
+  obtain ⟨hn, hnm, hv, hvu, -, -, -, -, hpmn, hpuv, -, -⟩ := h
+  have pmn : m % 2 + n % 2 = 1 := by
+    have e := hpmn
+    rw [Nat.add_mod] at e
+    omega
+  have puv : u % 2 + v % 2 = 1 := by
+    have e := hpuv
+    rw [Nat.add_mod] at e
+    omega
+  have p1 : (m*m) % 2 = m % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one m with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have p2 : (n*n) % 2 = n % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one n with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have p3 : (u*u) % 2 = u % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one u with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have p4 : (v*v) % 2 = v % 2 := by
+    rw [Nat.mul_mod]
+    rcases Nat.mod_two_eq_zero_or_one v with h0 | h0
+    · rw [h0]
+    · rw [h0]
+  have e1 : (m*m + n*n) % 2 = 1 := by
+    rw [Nat.add_mod, p1, p2, pmn]
+  have e2 : (u*u + v*v) % 2 = 1 := by
+    rw [Nat.add_mod, p3, p4, puv]
+  have hDodd : ((m*m + n*n)*(u*u + v*v)) % 2 = 1 := by
+    rw [Nat.mul_mod, e1, e2]
+  have h4Qeven : 4*m*n*u*v % 2 = 0 := by
+    rw [show 4*m*n*u*v = 2*(2*m*n*u*v) from by ring, Nat.mul_mod_right]
+  have hge : 4*m*n*u*v ≤ (m*m + n*n)*(u*u + v*v) := by
+    have hpz : 0 < e * r * r :=
+      Nat.mul_pos (Nat.mul_pos hepos hrpos) hrpos
+    omega
+  have hDAodd : ((m*m + n*n)*(u*u + v*v) - 4*m*n*u*v) % 2 = 1 := by omega
+  have hodd : e % 2 = 1 := by
+    have her : (e*r*r) % 2 = 1 := by rw [← hdA]; exact hDAodd
+    rcases Nat.mod_two_eq_zero_or_one e with h0 | h0
+    · exfalso
+      have hdd : 2 ∣ e := Nat.dvd_of_mod_eq_zero h0
+      obtain ⟨c, hc⟩ := hdd
+      have hz : e*r*r = 2*(c*r*r) := by rw [hc]; ring
+      have hz2 : (e*r*r) % 2 = 0 := by rw [hz, Nat.mul_mod_right]
+      omega
+    · exact h0
+  have hcop2 : Nat.Coprime e 2 := by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hodd]
+    decide
+  have hcop4 : Nat.Coprime e 4 := by
+    rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec]
+    have h4 : e % 4 = 1 ∨ e % 4 = 3 := by omega
+    rcases h4 with h | h
+    · rw [h]; decide
+    · rw [h]; decide
+  have eD : e*(r*r + s*s) = e*r*r + e*s*s := by ring
+  have hsum : (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v
+      + ((m*m + n*n)*(u*u + v*v) + 4*m*n*u*v)
+      = 2*((m*m + n*n)*(u*u + v*v)) := by omega
+  have hsum2 : (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v
+      + ((m*m + n*n)*(u*u + v*v) + 4*m*n*u*v)
+      = e*r*r + e*s*s := by rw [hdA, hdB]
+  have h2D : 2*((m*m + n*n)*(u*u + v*v)) = e*(r*r + s*s) :=
+    hsum.symm.trans (hsum2.trans eD.symm)
+  have hedvd2D : e ∣ 2*((m*m + n*n)*(u*u + v*v)) := ⟨r*r + s*s, h2D⟩
+  have hedvdD : e ∣ (m*m + n*n)*(u*u + v*v) :=
+    Nat.Coprime.dvd_of_dvd_mul_left hcop2 hedvd2D
+  have keyF : e * s * s - e * r * r = 2*(4*m*n*u*v) := by
+    have g1 : e*s*s = (m*m + n*n)*(u*u + v*v) + 4*m*n*u*v := hdB.symm
+    have g2 : e*r*r = (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v := hdA.symm
+    have g4 : (m*m + n*n)*(u*u + v*v) + 4*m*n*u*v
+        - ((m*m + n*n)*(u*u + v*v) - 4*m*n*u*v) = 2*(4*m*n*u*v) := by
+      have hge' := hge
+      omega
+    rw [g1, g2]
+    exact g4
+  have h8dvd : e ∣ 4*(2*m*n*u*v) := ⟨s*s - r*r, by
+    have h2b : 4*(2*m*n*u*v) = 2*(4*m*n*u*v) := by ring
+    have wF : e * (s*s - r*r) = 2*(4*m*n*u*v) := by
+      rw [Nat.mul_sub, ← Nat.mul_assoc, ← Nat.mul_assoc, ← keyF]
+    rw [h2b]; exact wF.symm⟩
+  have he2 : e ∣ 2*(m*n*u*v) := by
+    have hz : 4*(2*m*n*u*v) = 4*2*(m*n*u*v) := by ring
+    rw [hz] at h8dvd
+    exact Nat.Coprime.dvd_of_dvd_mul_left hcop4 h8dvd
+  have henuv : e ∣ m*n*u*v :=
+    Nat.Coprime.dvd_of_dvd_mul_left hcop2 he2
+  exact ⟨e, r, s, hepos, hsfe, hodd, hedvdD, henuv, hdF, hdA, hdB⟩
+
+/-- The mod-four constraint on the `Q2` descent multiplier: every prime of `e`
+is `≡ 1 (mod 4)`, with the full split data. -/
+theorem quartic_e_primes_mod_four {m n u v E F : ℕ}
+    (h : CoprimeOppositeParityQuartic m n u v E F) :
+    ∃ e r s : ℕ, 0 < e ∧ IsSqFreeNat e ∧ e % 2 = 1 ∧
+      e ∣ (m*m + n*n)*(u*u + v*v) ∧
+      e ∣ m*n*u*v ∧
+      F = e * r * s ∧
+      (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v = e * r * r ∧
+      (m*m + n*n)*(u*u + v*v) + 4*m*n*u*v = e * s * s ∧
+      ∀ p : ℕ, Nat.Prime p → p ∣ e → p % 4 = 1 := by
+  obtain ⟨e, r, s, hepos, hsfe, hodd, hedvdD, henuv, hdF, hdA, hdB⟩ :=
+    quartic_split_e h
+  obtain ⟨-, -, -, -, -, -, hgmn, hguv, -, -, -, -⟩ := h
+  refine ⟨e, r, s, hepos, hsfe, hodd, hedvdD, henuv, hdF, hdA, hdB, ?_⟩
+  intro p hp hpe
+  by_contra hne1
+  have hp2 : 2 ≤ p := hp.two_le
+  have hne2 : p ≠ 2 := by
+    intro hEq
+    rw [hEq] at hpe
+    have hz := Nat.mod_eq_zero_of_dvd hpe
+    omega
+  have h3 : p % 4 = 3 := by
+    have h4 : p % 4 < 4 := Nat.mod_lt p (by decide)
+    have hz0 : p % 4 ≠ 0 := by
+      intro h0
+      have hd4 : 4 ∣ p := Nat.dvd_of_mod_eq_zero h0
+      have hd2p : 2 ∣ p := Nat.dvd_trans (by decide) hd4
+      rcases Nat.Prime.eq_one_or_self_of_dvd hp 2 hd2p with h1 | h1
+      · exact absurd h1 (by decide)
+      · exact hne2 h1.symm
+    have hz2 : p % 4 ≠ 2 := by
+      intro h2m
+      have hev : p % 2 = 0 := by omega
+      have hd2p : 2 ∣ p := Nat.dvd_of_mod_eq_zero hev
+      rcases Nat.Prime.eq_one_or_self_of_dvd hp 2 hd2p with h1 | h1
+      · exact absurd h1 (by decide)
+      · exact hne2 h1.symm
+    omega
+  exfalso
+  have hge : 4*m*n*u*v ≤ (m*m + n*n)*(u*u + v*v) := by
+    have hz : (((m*m + n*n)*(u*u + v*v) : ℕ) : ℤ) - ((4*m*n*u*v : ℕ) : ℤ)
+        = ((m:ℤ)*(u:ℤ) - (n:ℤ)*(v:ℤ))^2 + ((m:ℤ)*(v:ℤ) - (n:ℤ)*(u:ℤ))^2 := by
+      push_cast
+      ring
+    have h0 : 0 ≤ ((m:ℤ)*(u:ℤ) - (n:ℤ)*(v:ℤ))^2 + ((m:ℤ)*(v:ℤ) - (n:ℤ)*(u:ℤ))^2 :=
+      add_nonneg (sq_nonneg _) (sq_nonneg _)
+    have hle : 0 ≤ (((m*m + n*n)*(u*u + v*v) : ℕ) : ℤ) - ((4*m*n*u*v : ℕ) : ℤ) := by
+      rw [hz]
+      exact h0
+    omega
+  have hpmnuv : p ∣ m*n*u*v := Nat.dvd_trans hpe henuv
+  have hpQ2 : p ∣ (m*m + n*n)*(u*u + v*v) - 4*m*n*u*v :=
+    Nat.dvd_trans hpe ⟨r*r, by rw [← Nat.mul_assoc]; exact hdA⟩
+  -- the sum-of-two-squares structure of Q2⁻ over ℤ and the Fermat step
+  have hX : (p:ℤ) ∣ ((m:ℤ)*(u:ℤ) - (n:ℤ)*(v:ℤ)) ∧
+      (p:ℤ) ∣ ((m:ℤ)*(v:ℤ) - (n:ℤ)*(u:ℤ)) := by
+    have hZ : ((m:ℤ)*(u:ℤ) - (n:ℤ)*(v:ℤ))*((m:ℤ)*(u:ℤ) - (n:ℤ)*(v:ℤ))
+        + ((m:ℤ)*(v:ℤ) - (n:ℤ)*(u:ℤ))*((m:ℤ)*(v:ℤ) - (n:ℤ)*(u:ℤ))
+        = (((m*m + n*n)*(u*u + v*v) - 4*m*n*u*v : ℕ) : ℤ) := by
+      push_cast [Nat.cast_sub hge]
+      ring
+    have hd : (p:ℤ) ∣ (((m*m + n*n)*(u*u + v*v) - 4*m*n*u*v : ℕ) : ℤ) :=
+      Int.natCast_dvd_ofNat.mpr hpQ2
+    exact dvd_sum_sq_mod_four_int hp h3 _ _ (by rw [hZ]; exact hd)
+  obtain ⟨hXm, hYm⟩ := hX
+  have hmod1 : m*u ≡ n*v [MOD p] := natModEq_of_int_sub_dvd hXm
+  have hmod2 : m*v ≡ n*u [MOD p] := natModEq_of_int_sub_dvd hYm
+  rcases (hp.dvd_mul).mp hpmnuv with hpmnu | hpv
+  · rcases (hp.dvd_mul).mp hpmnu with hpmn | hpu
+    · rcases (hp.dvd_mul).mp hpmn with hpm | hpn
+      · -- p ∣ m: `nv ≡ 0` and `nu ≡ 0` kill a gcd pair
+        have hmu0 : m*u ≡ 0 [MOD p] :=
+          Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_left hpm)
+        have hmv0 : m*v ≡ 0 [MOD p] :=
+          Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_left hpm)
+        have h1 : n*v ≡ 0 [MOD p] := hmod1.symm.trans hmu0
+        have h2 : n*u ≡ 0 [MOD p] := hmod2.symm.trans hmv0
+        rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
+        · exact (prime_dvd_gcd_false hp2 hpm ha hgmn).elim
+        · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
+          · exact (prime_dvd_gcd_false hp2 hpm hc hgmn).elim
+          · exact (prime_dvd_gcd_false hp2 hd hb hguv).elim
+      · -- p ∣ n: `mu ≡ 0` and `mv ≡ 0` kill a gcd pair
+        have hnv0 : n*v ≡ 0 [MOD p] :=
+          Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_left hpn)
+        have hnu0 : n*u ≡ 0 [MOD p] :=
+          Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_left hpn)
+        have h1 : m*u ≡ 0 [MOD p] := hmod1.trans hnv0
+        have h2 : m*v ≡ 0 [MOD p] := hmod2.trans hnu0
+        rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
+        · exact (prime_dvd_gcd_false hp2 ha hpn hgmn).elim
+        · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
+          · exact (prime_dvd_gcd_false hp2 hc hpn hgmn).elim
+          · exact (prime_dvd_gcd_false hp2 hb hd hguv).elim
+    · -- p ∣ u: `nv ≡ 0` and `mv ≡ 0` kill a gcd pair
+      have hmu0 : m*u ≡ 0 [MOD p] :=
+        Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_right hpu)
+      have hnu0 : n*u ≡ 0 [MOD p] :=
+        Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_right hpu)
+      have h1 : n*v ≡ 0 [MOD p] := hmod1.symm.trans hmu0
+      have h2 : m*v ≡ 0 [MOD p] := hmod2.trans hnu0
+      rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
+      · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
+        · exact (prime_dvd_gcd_false hp2 hc ha hgmn).elim
+        · exact (prime_dvd_gcd_false hp2 hpu hd hguv).elim
+      · exact (prime_dvd_gcd_false hp2 hpu hb hguv).elim
+  · -- p ∣ v: `mu ≡ 0` and `nu ≡ 0` kill a gcd pair
+    have hmv0 : m*v ≡ 0 [MOD p] :=
+      Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_right hpv)
+    have hnv0 : n*v ≡ 0 [MOD p] :=
+      Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_right hpv)
+    have h1 : m*u ≡ 0 [MOD p] := hmod1.trans hnv0
+    have h2 : n*u ≡ 0 [MOD p] := hmod2.symm.trans hmv0
+    rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
+    · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
+      · exact (prime_dvd_gcd_false hp2 hc ha hgmn).elim
+      · exact (prime_dvd_gcd_false hp2 hd hpv hguv).elim
+    · exact (prime_dvd_gcd_false hp2 hb hpv hguv).elim
+#print axioms EulerBrickPrimaLogicaComplete.natModEq_of_int_sub_dvd
+#print axioms EulerBrickPrimaLogicaComplete.dvd_sum_sq_mod_four_int
+#print axioms EulerBrickPrimaLogicaComplete.quartic_split_e
+#print axioms EulerBrickPrimaLogicaComplete.quartic_e_primes_mod_four
 
 end EulerBrickPrimaLogicaComplete

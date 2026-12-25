@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.FiniteMixtures
+import Imscribing.OAI.Geometry.PinnedDistances.FiniteMixtures
 
 namespace OAI
 

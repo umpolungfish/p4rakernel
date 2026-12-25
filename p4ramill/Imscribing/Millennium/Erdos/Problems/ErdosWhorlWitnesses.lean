@@ -65,7 +65,7 @@ structure Dialectic where
 
 /-! ## The PrimeWhorl certified-divisor channel, re-exposed -/
 
-open Imscribing.PrimeWhorl.Theory in
+open Imscribing.PrimeWhorl.Theory
 
 /-- The two composites whose proper divisors the braid defect certifies. -/
 structure CertifiedDivisor where

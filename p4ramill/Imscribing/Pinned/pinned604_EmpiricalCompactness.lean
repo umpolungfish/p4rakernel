@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.LogBounds
+import Imscribing.OAI.Geometry.PinnedDistances.LogBounds
 
 namespace OAI
 

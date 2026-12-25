@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.SmallCells
+import Imscribing.OAI.Geometry.PinnedDistances.SmallCells
 
 namespace OAI
 

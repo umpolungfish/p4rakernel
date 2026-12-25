@@ -73,9 +73,9 @@ theorem imscriptionToC12_is_vessel_amplitudes (im : Imscription) :
     Frobenius + SIC). Expanding μ_C/δ_C here would collide DualLinkVessel.Imscription
     with Primitives.Imscription; the packaged theorem keeps the faces distinct. -/
 theorem port_kernel_spine :
-    ((Imscribing.Frobenius.μ_C
-        (Imscribing.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).1
-        (Imscribing.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).2
+    ((Imscribing.Registers.Frobenius.μ_C
+        (Imscribing.Registers.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).1
+        (Imscribing.Registers.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).2
       = Imscribing.Primitives.scalarField_Kslow)
       ∧ SICPOVM_Exists 12)
     ∧ (imscriptionToC12 Imscription.allBoth
@@ -102,9 +102,9 @@ theorem port_both_is_superposition :
 
 /-- Convenience: PROVE pillars under PORT. -/
 theorem port_prove_pillars :
-    (Imscribing.Frobenius.μ_C
-        (Imscribing.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).1
-        (Imscribing.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).2
+    (Imscribing.Registers.Frobenius.μ_C
+        (Imscribing.Registers.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).1
+        (Imscribing.Registers.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).2
       = Imscribing.Primitives.scalarField_Kslow)
     ∧ SICPOVM_Exists 12 :=
   vae_vita_frobenius_and_sic

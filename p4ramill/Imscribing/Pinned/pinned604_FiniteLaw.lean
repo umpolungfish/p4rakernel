@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.Model
+import Imscribing.OAI.Geometry.PinnedDistances.Model
 
 namespace OAI
 

@@ -1,4 +1,4 @@
-import Imscribing.IUTT
+import Imscribing.IUTT.IUTT
 import Init.Paraconsistent
 
 enable_trilattice

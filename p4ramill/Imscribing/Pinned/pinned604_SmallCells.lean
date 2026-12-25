@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.ArithmeticVariance
+import Imscribing.OAI.Geometry.PinnedDistances.ArithmeticVariance
 
 namespace OAI
 

@@ -1,7 +1,7 @@
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Lattice
 import Imscribing.Paraconsistent.SixteenThreeTrilattice
-import Imscribing.IUTT
+import Imscribing.IUTT.IUTT
 import Imscribing.ABC
 import Mathlib.Data.Real.Basic
 import Mathlib.Topology.MetricSpace.Basic

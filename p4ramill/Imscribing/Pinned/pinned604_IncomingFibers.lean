@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.UniformCore
+import Imscribing.OAI.Geometry.PinnedDistances.UniformCore
 
 namespace OAI
 

@@ -1261,7 +1261,7 @@ theorem epOp_zero_not_diagonalizable :
     calc epOp 0 = (S * SInv) * epOp 0 * (S * SInv) := by rw [h1]; simp
       _ = S * (SInv * epOp 0 * S) * SInv := by simp only [Matrix.mul_assoc]
       _ = S * Matrix.diagonal 0 * SInv := by rw [hdiag, hd0]
-      _ = 0 := by simp
+      _ = 0 := by rw [show Matrix.diagonal (0 : Fin 2 → ℂ) = 0 from Matrix.diagonal_zero]; simp
   have h01 := congrFun (congrFun hE0 0) 1; simp [epOp] at h01
 
 theorem epOp_eigen_and_monodromy (ε s : ℂ) (hs : s ^ 2 = ε) :
@@ -3016,13 +3016,15 @@ set_option maxRecDepth 8192 in
 theorem RevGate.toMatrix_unitary {k : ℕ} (g : RevGate k) :
     g.toMatrix.conjTranspose * g.toMatrix = 1 := by
   have hh : g.toMatrix.conjTranspose = g.toMatrix := by
-    ext y x; simp only [Matrix.conjTranspose_apply, RevGate.toMatrix, Complex.star_def]
-    have hiff : x = g.eval y ↔ y = g.eval x :=
-      ⟨fun h => by rw [h, g.eval_involutive], fun h => by rw [h, g.eval_involutive]⟩
-    by_cases h1 : x = g.eval y <;> by_cases h2 : y = g.eval x <;>
-      simp only [h1, h2, ↓reduceIte, Complex.star_def, map_one, map_zero]
-    · exact absurd (hiff.mp h1) h2
-    · exact absurd (hiff.mpr h2) h1
+    ext y x
+    simp only [Matrix.conjTranspose_apply, RevGate.toMatrix]
+    by_cases h : x = g.eval y
+    · have h' : y = g.eval x := by rw [h, g.eval_involutive]
+      rw [if_pos h, if_pos h']
+      simp
+    · have h' : y ≠ g.eval x := fun hy => h (by rw [hy, g.eval_involutive])
+      rw [if_neg h, if_neg h']
+      simp
   rw [hh]; ext y x; rw [Matrix.mul_apply, Matrix.one_apply, Finset.sum_eq_single (g.eval x)]
   · simp only [RevGate.toMatrix, ↓reduceIte, mul_one, g.eval_involutive]
   · intro z _ hz; simp [RevGate.toMatrix, hz]
@@ -3136,7 +3138,11 @@ theorem remapCircuit_eval_outside {k K : ℕ} (f : Fin k ↪ Fin K) (C : RevCirc
 
 def castLEEmb (a b : ℕ) (h : a ≤ b) : Fin a ↪ Fin b := ⟨Fin.castLE h, Fin.castLE_injective h⟩
 def offsetEmb (off k K : ℕ) (h : off + k ≤ K) : Fin k ↪ Fin K :=
-  ⟨fun i => ⟨off + i.val, by omega⟩, fun _ _ heq => by ext; have := congrArg Fin.val heq; omega⟩
+  ⟨fun i => ⟨off + i.val, by omega⟩, fun a b heq => by
+    apply Fin.ext
+    have hv := congrArg Fin.val heq
+    change off + a.val = off + b.val at hv
+    omega⟩
 def skipBlockEmb (n skip rest K : ℕ) (h : n + skip + rest ≤ K) : Fin (n + rest) ↪ Fin K :=
   ⟨fun j => if hlt : j.val < n then ⟨j.val, by omega⟩ else ⟨j.val + skip, by omega⟩,
    fun a b heq => by ext; by_cases ha : a.val < n <;> by_cases hb : b.val < n <;>
@@ -3151,19 +3157,19 @@ theorem bennettClean_length {k : ℕ} (C : RevCircuit k) (out : Fin k) :
     (bennettClean C out).length = 2 * C.length + 1 := by simp [bennettClean, remapCircuit_length]; omega
 
 theorem bennettClean_eval_false {k : ℕ} (C : RevCircuit k) (out : Fin k) (b : Fin k → Bool) :
-    (bennettClean C out).eval (Fin.snoc b false) = Fin.snoc b (C.eval b out) := by
+    (bennettClean C out).eval (Fin.snoc (α := fun _ => Bool) b false) = Fin.snoc (α := fun _ => Bool) b (C.eval b out) := by
   let f := castLEEmb k (k + 1) (Nat.le_succ k)
   rw [bennettClean, RevCircuit.append_eval, RevCircuit.append_eval]
-  set b1 := (remapCircuit f C).eval (Fin.snoc b false) with hb1def
+  set b1 := (remapCircuit f C).eval (Fin.snoc (α := fun _ => Bool) b false) with hb1def
   have hb1_i : ∀ i : Fin k, b1 (f i) = C.eval b i := fun i => by
-    show (remapCircuit f C).eval (Fin.snoc b false) (f i) = C.eval b i
+    show (remapCircuit f C).eval (Fin.snoc (α := fun _ => Bool) b false) (f i) = C.eval b i
     rw [remapCircuit_eval_comp]; congr 1; funext j
-    show Fin.snoc b false j.castSucc = b j
-    exact Fin.snoc_castSucc false b j
+    show Fin.snoc (α := fun _ => Bool) b false j.castSucc = b j
+    exact Fin.snoc_castSucc (α := fun _ => Bool) false b j
   have hb1_last : b1 (Fin.last k) = false := by
     rw [hb1def, remapCircuit_eval_outside f C _ _ (fun i h => by
       have hv := congrArg Fin.val h; change k = i.val at hv; have hi := i.isLt; omega)]
-    exact Fin.snoc_last false b
+    exact Fin.snoc_last (α := fun _ => Bool) false b
   set gCopy : RevGate (k + 1) :=
     .cnot ⟨out.val, by omega⟩ (Fin.last k) (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)
   set b2 := gCopy.eval b1
@@ -3173,13 +3179,12 @@ theorem bennettClean_eval_false {k : ℕ} (C : RevCircuit k) (out : Fin k) (b : 
   have hb2_last : b2 (Fin.last k) = C.eval b out := by
     have hout : b1 ⟨out.val, by omega⟩ = C.eval b out := hb1_i out
     dsimp [b2, gCopy, RevGate.eval]
-    rw [hout, hb1_last]
-    by_cases hC : C.eval b out = true <;> simp [hC, Function.update_self]
-  change (remapCircuit f C.reverse).eval b2 = Fin.snoc b (C.eval b out)
+    by_cases hC : C.eval b out = true <;> simp [hC, hout, hb1_last, Function.update_self]
+  change (remapCircuit f C.reverse).eval b2 = Fin.snoc (α := fun _ => Bool) b (C.eval b out)
   funext j; refine Fin.lastCases ?_ ?_ j
-  · rw [Fin.snoc_last, remapCircuit_eval_outside f C.reverse b2 (Fin.last k) (fun i h => by
+  · rw [Fin.snoc_last (α := fun _ => Bool), remapCircuit_eval_outside f C.reverse b2 (Fin.last k) (fun i h => by
       have := congrArg Fin.val h; simp [f, castLEEmb] at this; omega)]; exact hb2_last
-  · intro i; rw [Fin.snoc_castSucc]; change (remapCircuit f C.reverse).eval b2 (f i) = b i
+  · intro i; rw [Fin.snoc_castSucc (α := fun _ => Bool)]; change (remapCircuit f C.reverse).eval b2 (f i) = b i
     rw [remapCircuit_eval_comp, show (fun idx => b2 (f idx)) = C.eval b from funext hb2_i,
       RevCircuit.reverse_eval]
 
@@ -3201,7 +3206,7 @@ theorem partialTraceW_support_iff {n m : ℕ} (L : (Fin n → Bool) → Bool)
   rw [hval, hV x]
   constructor
   · intro hne
-    obtain ⟨w, hw⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero fun h0 => hne (by simp [h0]))
+    obtain ⟨w, hw⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero fun h0 => hne (by rw [h0]; simp))
     exact ⟨w, (Finset.mem_filter.mp hw).2⟩
   · rintro ⟨w, hw⟩ h0
     have hcard : (Finset.univ.filter fun w' : Fin m → Bool => V (x, w') = true).card = 0 :=
@@ -3398,7 +3403,8 @@ theorem poly_lt_two_pow_half (c d : ℕ) : ∃ N : ℕ, ∀ n ≥ N, c * (n + 1)
     simpa [← mul_assoc, mul_inv_cancel₀ (show ((c : ℝ) * 2 ^ d + 1) ≠ 0 by positivity)] using this
   have hnat : c * 2 ^ d * (m + 1) ^ d < 2 ^ m := by
     have hcast : (↑(c * 2 ^ d * (m + 1) ^ d) : ℝ) < (↑(2 ^ m) : ℝ) := by
-      push_cast; nlinarith [show (0 : ℝ) ≤ (m + 1 : ℝ) ^ d by positivity]
+      push_cast at hmul ⊢
+      nlinarith [show (0 : ℝ) ≤ (m + 1 : ℝ) ^ d by positivity]
     exact_mod_cast hcast
   calc c * (n + 1) ^ d ≤ c * (2 * (m + 1)) ^ d := Nat.mul_le_mul_left c (Nat.pow_le_pow_left (by omega) d)
     _ = c * 2 ^ d * (m + 1) ^ d := by rw [mul_pow]; ring
@@ -3472,17 +3478,17 @@ def bitSourceGadget {n N : ℕ} (j : Fin N) (src : BitSource n) : RevCircuit (n 
   let dst : Fin (n + N) := ⟨n + j.val, by omega⟩
   match src with
   | .const false => [] | .const true => [.x dst]
-  | .pos i => [.cnot ⟨i.val, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)]
-  | .neg i => [.x dst, .cnot ⟨i.val, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)]
+  | .pos i => [.cnot ⟨i.val, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change i.val = n + j.val at hv; omega)]
+  | .neg i => [.x dst, .cnot ⟨i.val, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change i.val = n + j.val at hv; omega)]
 def writeBitSourcesAux {n N : ℕ} (src : Fin N → BitSource n) : (r : ℕ) → r ≤ N → RevCircuit (n + N)
-  | 0, _ => [] | r + 1, hr => writeBitSourcesAux src r (by omega) ++ bitSourceGadget ⟨r, by omega⟩ (src ⟨r, by omega⟩)
+  | 0, _ => [] | r + 1, hr => writeBitSourcesAux src r (by omega) ++ bitSourceGadget (n := n) (N := N) ⟨r, by omega⟩ (src ⟨r, by omega⟩)
 theorem writeBitSourcesAux_length_le {n N : ℕ} (src : Fin N → BitSource n) (r : ℕ) (hr : r ≤ N) :
     (writeBitSourcesAux src r hr).length ≤ 2 * r := by
   induction r with
   | zero => simp [writeBitSourcesAux]
   | succ r ih =>
     simp only [writeBitSourcesAux, List.length_append]
-    have h1 := ih (by omega); have h2 : (bitSourceGadget ⟨r, by omega⟩ (src ⟨r, by omega⟩)).length ≤ 2 := by
+    have h1 := ih (by omega : r ≤ N); have h2 : (bitSourceGadget (n := n) (N := N) ⟨r, by omega⟩ (src ⟨r, by omega⟩)).length ≤ 2 := by
       cases src ⟨r, by omega⟩ with
       | const b => cases b <;> simp [bitSourceGadget]
       | pos i => simp [bitSourceGadget]
@@ -3501,26 +3507,49 @@ theorem writeBitSourcesAux_eval {n N : ℕ} (src : Fin N → BitSource n) (r : �
     | pos i => simp only [bitSourceGadget, RevCircuit.eval, RevGate.eval, BitSource.eval]; rw [hz]
                cases u ⟨i.val, by omega⟩ <;> simp [hz, Function.update_eq_self]
     | neg i =>
-      have hu := Function.update_of_ne (by intro h; have hv := congrArg Fin.val h; change i.val = n + j.val at hv; have hi := i.isLt; omega) true u
-      simp only [bitSourceGadget, RevCircuit.eval, RevGate.eval, BitSource.eval, hz]; rw [hu]
-      cases u ⟨i.val, by omega⟩ <;> simp [Function.update_idem]
+      have hne : (⟨i.val, by omega⟩ : Fin (n + N)) ≠ ⟨n + j.val, by omega⟩ := by
+        intro h; have hv := congrArg Fin.val h; change i.val = n + j.val at hv
+        have hi := i.isLt; omega
+      have hu1 : Function.update u ⟨n + j.val, by omega⟩ (!false) ⟨i.val, by omega⟩ =
+          u ⟨i.val, by omega⟩ :=
+        Function.update_of_ne (a := ⟨i.val, by omega⟩) (a' := ⟨n + j.val, by omega⟩) hne (!false) u
+      have hu2 : Function.update u ⟨n + j.val, by omega⟩ (!false) ⟨n + j.val, by omega⟩ = !false :=
+        Function.update_self _ _ _
+      simp only [bitSourceGadget, RevCircuit.eval, RevGate.eval, BitSource.eval, hz, hu1, hu2]
+      cases u ⟨i.val, by omega⟩ <;> simp
   induction r with
   | zero => exact ⟨fun _ hj => (Nat.not_lt_zero _ hj).elim, fun _ _ => rfl⟩
   | succ r ih =>
-    intro x b'; have hih := ih (by omega) (fun j hj => hzero j (by omega))
+    intro x b'; have hih := ih (by omega) (fun j hj => hzero j (by omega)) hg
     obtain ⟨hih1, hih2⟩ := hih
     set b1 := (writeBitSourcesAux src r (by omega)).eval b
-    have hdst : b1 ⟨n + r, by omega⟩ = false := by rw [hih2 _ (Or.inr (by omega))]; exact hzero ⟨r, by omega⟩ (by omega)
-    have hb' : b' = Function.update b1 ⟨n + r, by omega⟩ ((src ⟨r, by omega⟩).eval x) := by
+    let dstN : Fin (n + N) := ⟨n + r, by omega⟩
+    let srcN : Fin N := ⟨r, by omega⟩
+    have hdstN : dstN.val = n + r := rfl
+    have hsrcN : srcN.val = r := rfl
+    have hdst : b1 dstN = false := by
+      rw [hih2 dstN (Or.inr (by rw [hdstN]))]
+      exact hzero srcN (by rw [hsrcN]; omega)
+    have hb' : b' = Function.update b1 dstN ((src srcN).eval x) := by
       dsimp [b', writeBitSourcesAux]; rw [RevCircuit.append_eval, hg _ _ b1 hdst]
       congr 2; funext i; exact hih2 ⟨i.val, by omega⟩ (Or.inl i.isLt)
     refine ⟨fun j hj => ?_, fun i hi => ?_⟩
     · rw [hb']; by_cases hjr : j.val = r
-      · have heq : j = ⟨r, by omega⟩ := Fin.ext hjr; subst heq; simp [Function.update_self]
-      · rw [Function.update_of_ne (by intro h; have hv := congrArg Fin.val h; dsimp only at hv;
-          have hjlt := j.isLt; omega)]; exact hih1 j (by omega)
-    · rw [hb', Function.update_of_ne (by intro h; have hv := congrArg Fin.val h; dsimp only at hv;
-        have hilt := i.isLt; omega)]
+      · have hidx : (⟨n + j.val, by omega⟩ : Fin (n + N)) = dstN :=
+          Fin.ext (by change n + j.val = n + r; omega)
+        have hjeq : j = srcN := Fin.ext (by change j.val = r; omega)
+        rw [hidx, Function.update_self, hjeq]
+      · have hne : (⟨n + j.val, by omega⟩ : Fin (n + N)) ≠ dstN := by
+          intro h; have hv := congrArg Fin.val h
+          change n + j.val = n + r at hv
+          exact hjr (by omega)
+        rw [Function.update_of_ne (a := (⟨n + j.val, by omega⟩ : Fin (n + N)))
+          (a' := dstN) hne]
+        exact hih1 j (by omega)
+    · have hne : i ≠ dstN := by
+        intro h; have hv := congrArg Fin.val h; rw [hdstN] at hv
+        have hilt := i.isLt; omega
+      rw [hb', Function.update_of_ne (a := i) (a' := dstN) hne]
       exact hih2 i (by rcases hi with h1 | h2; exact Or.inl h1; exact Or.inr (by omega))
 
 theorem InP_poly_of_bitSource_reduction {L₁ L₂ : Language} (N : ℕ → ℕ) (hN : IsPoly N)
@@ -3543,16 +3572,17 @@ theorem InP_poly_of_bitSource_reduction {L₁ L₂ : Language} (N : ℕ → ℕ)
     have hpad : (fun i : Fin (N n + a₂ (N n) + 1) => b1 (f2 i)) =
         padZero (a := a₂ (N n)) (fun j => (src n j).eval x) := funext fun i => by
       by_cases hi : i.val < N n
-      · rw [show f2 i = f1 ⟨n + i.val, by omega⟩ by ext; simp [f1, f2, castLEEmb, offsetEmb], remapCircuit_eval_comp]
+      · rw [show f2 i = f1 ⟨n + i.val, by omega⟩ by ext; simp [f1, f2, castLEEmb, offsetEmb],
+          hb1def, remapCircuit_eval_comp]
         have h := hst.1 ⟨i.val, hi⟩ hi
         rw [show (fun r : Fin n => b0 (f1 ⟨r.val, by omega⟩)) = x from
           funext fun r => by simp [f1, castLEEmb, b0, padZero, r.isLt]] at h
         simp [padZero, hi, h]
-      · rw [remapCircuit_eval_outside f1 _ b0 (f2 i) (fun idx heq => by
+      · rw [hb1def, remapCircuit_eval_outside f1 _ b0 (f2 i) (fun idx heq => by
           have := congrArg Fin.val heq; simp [f1, f2, castLEEmb, offsetEmb] at this; omega)]
         simp [f2, offsetEmb, b0, padZero, hi, show ¬(n + i.val < n) by omega]
     dsimp [evalPad, C]; rw [RevCircuit.append_eval, show (⟨n + (N n + a₂ (N n)), by omega⟩ : Fin K) =
-      f2 ⟨N n + a₂ (N n), by omega⟩ by ext; simp [f2, offsetEmb]; omega, remapCircuit_eval_comp, hpad]
+      f2 ⟨N n + a₂ (N n), by omega⟩ by ext; simp [f2, offsetEmb], remapCircuit_eval_comp, hpad]
     exact (hDeval _).trans (hred n x).symm
   refine ⟨C, ?_, hev, revCircuit_pullback_eq_memProj C (L₁ n) hev⟩
   simp only [C, List.length_append, remapCircuit_length]; have h1 := writeBitSourcesAux_length_le (src n) (N n) le_rfl; omega
@@ -3593,18 +3623,18 @@ def gateToRev (K off : ℕ) (g : BoolGate) : RevCircuit K :=
     let dst : Fin K := ⟨off, hdst⟩
     match g with
     | .const false => [] | .const true => [.x dst]
-    | .not a => if _ : a < off then [.x dst, .cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)] else []
+    | .not a => if _ : a < off then [.x dst, .cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change a = off at hv; omega)] else []
     | .and a c => if _ : a < off ∧ c < off then
-        if hac : a = c then [.cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)]
+        if hac : a = c then [.cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change a = off at hv; omega)]
         else [.ccnot ⟨a, by omega⟩ ⟨c, by omega⟩ dst
-          (by intro h; have hv := congrArg Fin.val h; simp at hv; omega) (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)
+          (by intro h; have hv := congrArg Fin.val h; change a = off at hv; omega) (by intro h; have hv := congrArg Fin.val h; change c = off at hv; omega)
           (by intro h; exact hac (congrArg Fin.val h))] else []
     | .or a c => if _ : a < off ∧ c < off then
-        if hac : a = c then [.cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)]
-        else [.cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega),
-              .cnot ⟨c, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; simp at hv; omega),
+        if hac : a = c then [.cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change a = off at hv; omega)]
+        else [.cnot ⟨a, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change a = off at hv; omega),
+              .cnot ⟨c, by omega⟩ dst (by intro h; have hv := congrArg Fin.val h; change c = off at hv; omega),
               .ccnot ⟨a, by omega⟩ ⟨c, by omega⟩ dst
-                (by intro h; have hv := congrArg Fin.val h; simp at hv; omega) (by intro h; have hv := congrArg Fin.val h; simp at hv; omega)
+                (by intro h; have hv := congrArg Fin.val h; change a = off at hv; omega) (by intro h; have hv := congrArg Fin.val h; change c = off at hv; omega)
                 (by intro h; exact hac (congrArg Fin.val h))] else []
   else []
 

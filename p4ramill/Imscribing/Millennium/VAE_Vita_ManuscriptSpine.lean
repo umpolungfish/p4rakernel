@@ -51,9 +51,9 @@ open SIC.D12.ExistenceRing
     outside Lean. -/
 theorem manuscript_formal_spine :
     (
-      (Imscribing.Frobenius.μ_C
-          (Imscribing.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).1
-          (Imscribing.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).2
+      (Imscribing.Registers.Frobenius.μ_C
+          (Imscribing.Registers.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).1
+          (Imscribing.Registers.Frobenius.δ_C Imscribing.Primitives.scalarField_Kslow).2
         = Imscribing.Primitives.scalarField_Kslow)
       ∧ SICPOVM_Exists 12
       ∧ (imscriptionToC12 Imscription.allBoth

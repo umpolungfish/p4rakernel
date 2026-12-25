@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.UnboundedContradiction
+import Imscribing.OAI.Geometry.PinnedDistances.UnboundedContradiction
 
 namespace OAI
 

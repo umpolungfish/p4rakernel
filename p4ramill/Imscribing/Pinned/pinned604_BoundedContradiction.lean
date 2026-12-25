@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.BoundedRates
+import Imscribing.OAI.Geometry.PinnedDistances.BoundedRates
 
 namespace OAI
 

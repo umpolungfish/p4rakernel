@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.ArithmeticHierarchy
+import Imscribing.OAI.Geometry.PinnedDistances.ArithmeticHierarchy
 
 namespace OAI
 

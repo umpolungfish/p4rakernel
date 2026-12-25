@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.GlobalPotentials
+import Imscribing.OAI.Geometry.PinnedDistances.GlobalPotentials
 
 namespace OAI
 

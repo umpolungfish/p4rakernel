@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.WeightedSelection
+import Imscribing.OAI.Geometry.PinnedDistances.WeightedSelection
 
 namespace OAI
 

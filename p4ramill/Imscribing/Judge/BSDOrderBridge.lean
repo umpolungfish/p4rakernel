@@ -1,5 +1,5 @@
 -- Judge/BSDOrderBridge.lean
-import BSD.BSDBridge
+import Imscribing.BSD.BSDBridge
 import Mathlib.Analysis.Meromorphic.Order
 import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 
@@ -31,7 +31,7 @@ theorem hasOrderAndLeading_meromorphic {L : ℂ → ℂ} {z₀ : ℂ} {r : ℕ} 
     meromorphicOrderAt L z₀ = (r : ℤ) ∧ meromorphicTrailingCoeffAt L z₀ = c := by
   rcases h with ⟨g, hg, hval, hne, hev⟩
   have hm : MeromorphicAt L z₀ := by
-    refine ((meromorphicAt_id.sub meromorphicAt_const).pow r).mul hg.meromorphicAt |>.congr ?_
+    refine (((MeromorphicAt.id z₀).sub (MeromorphicAt.const z₀ z₀)).pow r).mul hg.meromorphicAt |>.congr ?_
     filter_upwards [nhdsWithin_le_nhds hev] with z hz
     exact hz.symm
   have hord : meromorphicOrderAt L z₀ = (r : ℤ) := by
@@ -46,7 +46,9 @@ theorem hasOrderAndLeading_meromorphic {L : ℂ → ℂ} {z₀ : ℂ} {r : ℕ} 
     filter_upwards [self_mem_nhdsWithin] with z hz
     have hsub : z - z₀ ≠ 0 := sub_ne_zero.mpr hz
     rw [zpow_neg, zpow_natCast, smul_eq_mul, inv_mul_eq_div]
-  have ht := hm.tendsto_nhds_meromorphicTrailingCoeffAt hord
+  have ht : Tendsto (fun z => (z - z₀) ^ (-(r : ℤ)) • L z) (𝓝[≠] z₀)
+      (𝓝 (meromorphicTrailingCoeffAt L z₀)) := by
+    simpa [hord] using hm.tendsto_nhds_meromorphicTrailingCoeffAt
   exact tendsto_nhds_unique ht hlim
 
 #print axioms hasOrderAndLeading_tendsto

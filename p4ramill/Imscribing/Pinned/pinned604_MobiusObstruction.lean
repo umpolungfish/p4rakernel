@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.ConditionalIntegral
+import Imscribing.OAI.Geometry.PinnedDistances.ConditionalIntegral
 
 namespace OAI
 

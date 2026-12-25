@@ -1,0 +1,5 @@
+sorry_baseline_recorded: 2026-12-24T05:18:27-08:00
+top_level_sorry_files: 28
+recursive_sorry_files: 310
+flat_top_level_lean: 324
+imscribing_du: 7.6G

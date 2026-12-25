@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.GridBounds
+import Imscribing.OAI.Geometry.PinnedDistances.GridBounds
 
 namespace OAI
 

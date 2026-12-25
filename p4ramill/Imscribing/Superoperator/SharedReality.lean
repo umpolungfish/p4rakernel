@@ -209,6 +209,12 @@ theorem Vec.zipWith_map_left {α α' β γ : Type} (f : α' → β → γ) (g : 
   | 0, .nil, .nil => rfl
   | _ + 1, .cons _ xs, .cons _ ys => vecConsCongr rfl (Vec.zipWith_map_left f g xs ys)
 
+theorem Vec.map_zipWith {α β γ δ : Type} (h : γ → δ) (f : α → β → γ) :
+    ∀ {n : Nat} (u : Vec α n) (v : Vec β n),
+      Vec.map h (Vec.zipWith f u v) = Vec.zipWith (fun a b => h (f a b)) u v
+  | 0, .nil, .nil => rfl
+  | _ + 1, .cons _ xs, .cons _ ys => vecConsCongr rfl (Vec.map_zipWith h f xs ys)
+
 theorem Vec.zipWith_self {α β : Type} (f : α → α → β) :
     ∀ {n : Nat} (v : Vec α n), Vec.zipWith f v v = Vec.map (fun a => f a a) v
   | 0, .nil => rfl
@@ -373,6 +379,10 @@ theorem vecNeg_sub : ∀ {n : Nat} (u v : Vec R n), vecNeg (vecSub u v) = vecSub
   | 0, .nil, .nil => rfl
   | _ + 1, .cons a as, .cons b bs => vecConsCongr (neg_sub a b) (vecNeg_sub as bs)
 
+theorem vecSub_eq_add_neg : ∀ {n : Nat} (u v : Vec R n), vecSub u v = vecAdd u (vecNeg v)
+  | 0, .nil, .nil => rfl
+  | _ + 1, .cons _ as, .cons _ bs => vecConsCongr rfl (vecSub_eq_add_neg as bs)
+
 theorem vecStar_vecZero : ∀ n : Nat, vecStar (vecZero n : Vec R n) = vecZero n
   | 0 => rfl
   | n + 1 => vecConsCongr star_zero (vecStar_vecZero n)
@@ -402,6 +412,13 @@ theorem vecSum_const_zero : ∀ {k : Nat} (xs : Vec R k), vecSum (Vec.map (fun _
   | _ + 1, .cons _ xs => by
       change add zero (vecSum (Vec.map (fun _ => (zero : R)) xs)) = zero
       rw [vecSum_const_zero xs, zero_add]
+
+private theorem vecSum_map_const_zero : ∀ {α : Type} {k : Nat} (xs : Vec α k),
+    vecSum (Vec.map (fun _ => (zero : R)) xs) = zero
+  | _, 0, .nil => rfl
+  | _, _ + 1, .cons _ xs => by
+      change add zero (vecSum (Vec.map (fun _ => (zero : R)) xs)) = zero
+      rw [vecSum_map_const_zero xs, zero_add]
 
 theorem vecSumVec_add {n : Nat} : ∀ {k : Nat} (xs ys : Vec (Vec R n) k),
     vecSumVec n (Vec.zipWith vecAdd xs ys) = vecAdd (vecSumVec n xs) (vecSumVec n ys)
@@ -590,6 +607,11 @@ theorem matNeg_sub {m n : Nat} (A B : Mat R m n) : matNeg (matSub A B) = matSub 
     cases B with | cons rb bs =>
     exact vecConsCongr (vecNeg_sub ra rb) (ihm as bs)
 
+theorem matSub_eq_add_neg : ∀ {m n : Nat} (A B : Mat R m n), matSub A B = matAdd A (matNeg B)
+  | 0, _, .nil, .nil => rfl
+  | _ + 1, _, .cons ra as, .cons rb bs =>
+      vecConsCongr (vecSub_eq_add_neg ra rb) (matSub_eq_add_neg as bs)
+
 theorem matNeg_eq_smul_neg_one {m n : Nat} (X : Mat R m n) :
     matNeg X = matSmul (neg one) X := by
   induction m with
@@ -668,8 +690,10 @@ theorem matVecMul_matTranspose :
       rw [Vec.map_replicate]
       rfl
   | _ + 1, _, .cons row rows, .cons w0 ws => by
-      dsimp only [matVecMul, matTranspose, linComb]
-      rw [matTranspose, Vec.zipWith_map_left, vecZipWith_cons_dot, matVecMul_matTranspose rows ws]
+      change Vec.map (fun r => vecDot r (Vec.cons w0 ws))
+               (Vec.zipWith Vec.cons row (matTranspose rows)) =
+             vecAdd (vecSmul w0 row) (linComb ws rows)
+      rw [Vec.map_zipWith, vecZipWith_cons_dot, matVecMul_matTranspose rows ws]
 
 theorem vecDot_linComb :
     ∀ {m n : Nat} (w : Vec R m) (M : Mat R m n) (v : Vec R n),
@@ -688,7 +712,7 @@ private theorem matTranspose_map_vecDot :
     ∀ {m n k : Nat} (B : Mat R m k) (Ct : Mat R n k),
       matTranspose (Vec.map (fun rowB => Vec.map (fun colC => vecDot rowB colC) Ct) B) =
       Vec.map (fun colC => Vec.map (fun rowB => vecDot rowB colC) B) Ct
-  | 0, _, _, .nil, Ct => (Vec.map_const_replicate .nil Ct).symm
+  | 0, _, _, .nil, Ct => (Vec.map_const_replicate (.nil : Vec R 0) Ct).symm
   | _ + 1, _, _, .cons rowB rowsB, Ct => by
       change Vec.zipWith Vec.cons (Vec.map (fun colC => vecDot rowB colC) Ct)
                (matTranspose (Vec.map (fun r => Vec.map (fun colC => vecDot r colC) Ct) rowsB)) =
@@ -697,7 +721,6 @@ private theorem matTranspose_map_vecDot :
       change Vec.zipWith Vec.cons (Vec.map (fun colC => vecDot rowB colC) Ct)
                (Vec.map (fun colC => Vec.map (fun r => vecDot r colC) rowsB) Ct) =
              Vec.map (fun colC => Vec.cons (vecDot rowB colC) (Vec.map (fun r => vecDot r colC) rowsB)) Ct
-      clear rowsB
       induction Ct with
       | nil => rfl
       | cons c cs ihc => exact vecConsCongr rfl ihc
@@ -710,6 +733,7 @@ theorem matMul_assoc {m k l n : Nat} (A : Mat R m k) (B : Mat R k l) (C : Mat R 
     matMul (matMul A B) C = matMul A (matMul B C) := by
   dsimp only [matMul]
   rw [matTranspose_map_vecDot B (matTranspose C)]
+  rw [Vec.map_map]
   apply Vec.map_ext
   intro rowA
   rw [Vec.map_map]
@@ -732,7 +756,11 @@ private theorem matAdd_zipWith_cons :
 theorem matTranspose_matAdd :
     ∀ {m n : Nat} (A B : Mat R m n),
       matTranspose (matAdd A B) = matAdd (matTranspose A) (matTranspose B)
-  | 0, n, .nil, .nil => (Vec.zipWith_replicate_replicate vecAdd .nil .nil n).symm
+  | 0, n, .nil, .nil => by
+      change Vec.replicate (.nil : Vec R 0) n =
+             Vec.zipWith vecAdd (Vec.replicate (.nil : Vec R 0) n) (Vec.replicate (.nil : Vec R 0) n)
+      rw [Vec.zipWith_replicate_replicate]
+      rfl
   | _ + 1, _, .cons ra as, .cons rb bs => by
       change Vec.zipWith Vec.cons (vecAdd ra rb) (matTranspose (matAdd as bs)) =
              matAdd (Vec.zipWith Vec.cons ra (matTranspose as))
@@ -832,6 +860,8 @@ theorem matAdd_mul {m k n : Nat} (A B : Mat R m k) (C : Mat R k n) :
 theorem matSmul_mul (c : R) {m k n : Nat} (A : Mat R m k) (B : Mat R k n) :
     matMul (matSmul c A) B = matSmul c (matMul A B) := by
   dsimp only [matMul]
+  show Vec.map (fun rowA => Vec.map (fun colB => vecDot rowA colB) (matTranspose B)) (Vec.map (vecSmul c) A) =
+       Vec.map (vecSmul c) (Vec.map (fun rowA => Vec.map (fun colB => vecDot rowA colB) (matTranspose B)) A)
   rw [Vec.map_map, Vec.map_map]
   apply Vec.map_ext
   intro rowA
@@ -846,6 +876,8 @@ theorem matSmul_mul (c : R) {m k n : Nat} (A : Mat R m k) (B : Mat R k n) :
 theorem matMul_smul {m k n : Nat} (A : Mat R m k) (c : R) (B : Mat R k n) :
     matMul A (matSmul c B) = matSmul c (matMul A B) := by
   dsimp only [matMul]
+  show Vec.map (fun rowA => Vec.map (fun colB => vecDot rowA colB) (matTranspose (matSmul c B))) A =
+       Vec.map (vecSmul c) (Vec.map (fun rowA => Vec.map (fun colB => vecDot rowA colB) (matTranspose B)) A)
   rw [Vec.map_map]
   apply Vec.map_ext
   intro rowA
@@ -860,12 +892,12 @@ theorem matMul_smul {m k n : Nat} (A : Mat R m k) (c : R) (B : Mat R k n) :
 
 theorem matMul_sub {m k n : Nat} (A : Mat R m k) (B C : Mat R k n) :
     matMul A (matSub B C) = matAdd (matMul A B) (matNeg (matMul A C)) := by
-  have hsub : matSub B C = matAdd B (matNeg C) := rfl
+  have hsub : matSub B C = matAdd B (matNeg C) := matSub_eq_add_neg B C
   rw [hsub, matMul_add, matNeg_eq_smul_neg_one C, matMul_smul, ← matNeg_eq_smul_neg_one]
 
 theorem matSub_mul {m k n : Nat} (A B : Mat R m k) (C : Mat R k n) :
     matMul (matSub A B) C = matAdd (matMul A C) (matNeg (matMul B C)) := by
-  have hsub : matSub A B = matAdd A (matNeg B) := rfl
+  have hsub : matSub A B = matAdd A (matNeg B) := matSub_eq_add_neg A B
   rw [hsub, matAdd_mul, matNeg_eq_smul_neg_one B, matSmul_mul, ← matNeg_eq_smul_neg_one]
 
 theorem matVecMul_unitVecs :
@@ -874,7 +906,7 @@ theorem matVecMul_unitVecs :
   | n + 1, .cons x xs => by
       dsimp only [matVecMul, unitVecs, Vec.map]
       have hhead : vecDot (Vec.cons one (vecZero n)) (Vec.cons x xs) = x := by
-        dsimp only [vecDot, vecSum, Vec.zipWith]
+        change add (mul one x) (vecDot (vecZero n) xs) = x
         rw [one_mul, vecDot_vecZero_left, add_zero]
       have htail : Vec.map (fun r => vecDot r (Vec.cons x xs)) (Vec.map (Vec.cons zero) (unitVecs n)) = xs := by
         rw [Vec.map_map]
@@ -882,7 +914,7 @@ theorem matVecMul_unitVecs :
             Vec.map (fun e => vecDot e xs) (unitVecs n) := by
           apply Vec.map_ext
           intro e
-          dsimp only [vecDot, vecSum, Vec.zipWith]
+          change add (mul zero x) (vecDot e xs) = vecDot e xs
           rw [zero_mul, zero_add]
         rw [hext]
         exact matVecMul_unitVecs xs
@@ -985,7 +1017,8 @@ theorem matSum_outerProd_left {α : Type} {m n : Nat} (f : α → Vec R m) (v : 
   | 0, .nil => by
       change matZero m n = Vec.map (fun a => vecSmul a v) (vecZero m)
       dsimp only [matZero, vecZero]
-      rw [Vec.map_replicate, vecSmul_zero]
+      rw [Vec.map_replicate, vecZero_smul]
+      rfl
   | _ + 1, .cons x xs => by
       change matAdd (outerProd (f x) v) (matSum m n (Vec.map (fun e => outerProd (f e) v) xs)) =
              outerProd (vecAdd (f x) (vecSumVec m (Vec.map f xs))) v
@@ -1014,8 +1047,13 @@ theorem matConjTranspose_outerProd :
     ∀ {m n : Nat} (u : Vec R m) (v : Vec R n),
       matConjTranspose (outerProd u v) = outerProd (vecStar v) (vecStar u)
   | 0, n, .nil, v => by
-      change Vec.map vecStar (Vec.replicate .nil n) = Vec.map (fun a => vecSmul a .nil) (vecStar v)
-      rw [Vec.map_replicate, Vec.map_const_replicate]
+      change Vec.map vecStar (Vec.replicate (.nil : Vec R 0) n) =
+             Vec.map (fun a => vecSmul a (.nil : Vec R 0)) (vecStar v)
+      rw [Vec.map_replicate]
+      have hconst : Vec.map (fun a => vecSmul a (.nil : Vec R 0)) (vecStar v) =
+          Vec.map (fun _ => (.nil : Vec R 0)) (vecStar v) :=
+        Vec.map_ext (fun _ => rfl) _
+      rw [hconst, Vec.map_const_replicate]
       rfl
   | _ + 1, _, .cons a as, v => by
       change Vec.map vecStar (Vec.zipWith Vec.cons (vecSmul a v) (matTranspose (outerProd as v))) =
@@ -1026,12 +1064,15 @@ theorem matConjTranspose_outerProd :
              outerProd (vecStar v) (Vec.cons (star a) (vecStar as))
       rw [matConjTranspose_outerProd as v, zipWith_cons_outerProd_eq]
 
-private theorem matDiag_matMul_succ {m k n : Nat} (row0 : Vec R k) (rows : Mat R m k) (B : Mat R k (n + 1)) :
+private theorem matDiag_matMul_succ {m k : Nat} (row0 : Vec R k) (rows : Mat R m k) (B : Mat R k (m + 1)) :
     matDiag (matMul (Vec.cons row0 rows) B) =
     Vec.cons (vecDot row0 (Vec.map vecHead B)) (matDiag (matMul rows (Vec.map vecTail B))) := by
   dsimp only [matMul]
   rw [matTranspose_succ B]
-  dsimp only [Vec.map, matDiag]
+  change Vec.cons (vecDot row0 (Vec.map vecHead B))
+           (matDiag (Vec.map vecTail (Vec.map (fun rowA => Vec.map (fun colB => vecDot rowA colB)
+             (Vec.cons (Vec.map vecHead B) (matTranspose (Vec.map vecTail B)))) rows))) =
+         Vec.cons (vecDot row0 (Vec.map vecHead B)) (matDiag (matMul rows (Vec.map vecTail B)))
   rw [Vec.map_map]
   rfl
 
@@ -1039,7 +1080,8 @@ private theorem matVecMul_nil {m : Nat} (ρ : Mat R m 0) : matVecMul ρ .nil = v
   induction m with
   | zero => cases ρ; rfl
   | succ _ ihm =>
-    cases ρ with | cons _ rows =>
+    cases ρ with | cons row rows =>
+    cases row
     exact vecConsCongr rfl (ihm rows)
 
 private theorem matVecMul_cons :
@@ -1056,13 +1098,16 @@ private theorem matVecMul_cons :
 theorem matTrace_matMul_outerProd :
     ∀ {m n : Nat} (v : Vec R n) (u : Vec R m) (ρ : Mat R m n),
       matTrace (matMul (outerProd v u) ρ) = vecDot u (matVecMul ρ v)
-  | 0, _, .nil, u, ρ => by
+  | _, 0, .nil, u, ρ => by
       rw [matVecMul_nil ρ, vecDot_vecZero_right u]
       rfl
-  | _ + 1, _, .cons v0 vs, u, ρ => by
-      dsimp only [outerProd, Vec.map, matTrace]
+  | _, _ + 1, .cons v0 vs, u, ρ => by
+      change vecSum (matDiag (matMul (Vec.cons (vecSmul v0 u) (outerProd vs u)) ρ)) =
+             vecDot u (matVecMul ρ (Vec.cons v0 vs))
       rw [matDiag_matMul_succ]
-      dsimp only [vecSum]
+      change add (vecDot (vecSmul v0 u) (Vec.map vecHead ρ))
+               (vecSum (matDiag (matMul (outerProd vs u) (Vec.map vecTail ρ)))) =
+             vecDot u (matVecMul ρ (Vec.cons v0 vs))
       have ih : vecSum (matDiag (matMul (outerProd vs u) (Vec.map vecTail ρ))) =
           vecDot u (matVecMul (Vec.map vecTail ρ) vs) :=
         matTrace_matMul_outerProd vs u (Vec.map vecTail ρ)
@@ -1075,14 +1120,14 @@ theorem unitVecs_star_eq {α : Type} :
       Vec.map (fun e => F' e e) (unitVecs k)
   | 0, _ => rfl
   | k + 1, F' => by
-      dsimp only [unitVecs, Vec.map]
       have hhead : F' (vecStar (Vec.cons one (vecZero k))) (Vec.cons one (vecZero k)) =
           F' (Vec.cons one (vecZero k)) (Vec.cons one (vecZero k)) := by
         have hst : vecStar (Vec.cons one (vecZero k) : Vec R (k + 1)) = Vec.cons one (vecZero k) :=
           vecConsCongr star_one (vecStar_vecZero k)
         rw [hst]
-      have htail : Vec.map (fun e => F' (vecStar (Vec.cons zero e)) (Vec.cons zero e)) (unitVecs k) =
-          Vec.map (fun e => F' (Vec.cons zero e) (Vec.cons zero e)) (unitVecs k) := by
+      have htail : Vec.map (fun e => F' (vecStar e) e) (Vec.map (Vec.cons zero) (unitVecs k)) =
+          Vec.map (fun e => F' e e) (Vec.map (Vec.cons zero) (unitVecs k)) := by
+        rw [Vec.map_map, Vec.map_map]
         have h0 : ∀ e : Vec R k, vecStar (Vec.cons zero e) = Vec.cons zero (vecStar e) :=
           fun e => vecConsCongr star_zero rfl
         have h1 : Vec.map (fun e => F' (vecStar (Vec.cons zero e)) (Vec.cons zero e)) (unitVecs k) =
@@ -1090,6 +1135,10 @@ theorem unitVecs_star_eq {α : Type} :
           Vec.map_ext (fun e => by rw [h0 e]) (unitVecs k)
         rw [h1]
         exact unitVecs_star_eq k (fun a b => F' (Vec.cons zero a) (Vec.cons zero b))
+      change Vec.cons (F' (vecStar (Vec.cons one (vecZero k))) (Vec.cons one (vecZero k)))
+               (Vec.map (fun e => F' (vecStar e) e) (Vec.map (Vec.cons zero) (unitVecs k))) =
+             Vec.cons (F' (Vec.cons one (vecZero k)) (Vec.cons one (vecZero k)))
+               (Vec.map (fun e => F' e e) (Vec.map (Vec.cons zero) (unitVecs k)))
       exact vecConsCongr hhead htail
 
 theorem unitVecs_reconstruct :
@@ -1097,28 +1146,33 @@ theorem unitVecs_reconstruct :
       vecSumVec n (Vec.map (fun e => vecSmul (vecDot e v) e) (unitVecs n)) = v
   | 0, .nil => rfl
   | n + 1, .cons x xs => by
-      dsimp only [unitVecs, Vec.map, vecSumVec]
       have hhead : vecSmul (vecDot (Vec.cons one (vecZero n)) (Vec.cons x xs)) (Vec.cons one (vecZero n)) =
           Vec.cons x (vecZero n) := by
         have hd : vecDot (Vec.cons one (vecZero n)) (Vec.cons x xs) = x := by
-          dsimp only [vecDot, vecSum, Vec.zipWith]
+          change add (mul one x) (vecDot (vecZero n) xs) = x
           rw [one_mul, vecDot_vecZero_left, add_zero]
         rw [hd]
         exact vecConsCongr (mul_one x) (vecSmul_zero x n)
       have htail : vecSumVec (n + 1)
-          (Vec.map (fun e => vecSmul (vecDot (Vec.cons zero e) (Vec.cons x xs)) (Vec.cons zero e)) (unitVecs n)) =
+          (Vec.map (fun e => vecSmul (vecDot e (Vec.cons x xs)) e)
+            (Vec.map (Vec.cons zero) (unitVecs n))) =
           Vec.cons zero xs := by
+        rw [Vec.map_map]
         have hmap : Vec.map (fun e => vecSmul (vecDot (Vec.cons zero e) (Vec.cons x xs)) (Vec.cons zero e)) (unitVecs n) =
             Vec.map (fun e => Vec.cons zero (vecSmul (vecDot e xs) e)) (unitVecs n) := by
           apply Vec.map_ext
           intro e
           have hd : vecDot (Vec.cons zero e) (Vec.cons x xs) = vecDot e xs := by
-            dsimp only [vecDot, vecSum, Vec.zipWith]
+            change add (mul zero x) (vecDot e xs) = vecDot e xs
             rw [zero_mul, zero_add]
           rw [hd]
           exact vecConsCongr (mul_zero _) rfl
         rw [hmap, vecSumVec_cons_map (fun _ => zero) (fun e => vecSmul (vecDot e xs) e) (unitVecs n)]
-        rw [vecSum_const_zero, unitVecs_reconstruct xs]
+        exact vecConsCongr (vecSum_map_const_zero (unitVecs n)) (unitVecs_reconstruct xs)
+      change vecAdd (vecSmul (vecDot (Vec.cons one (vecZero n)) (Vec.cons x xs)) (Vec.cons one (vecZero n)))
+               (vecSumVec (n + 1) (Vec.map (fun e => vecSmul (vecDot e (Vec.cons x xs)) e)
+                 (Vec.map (Vec.cons zero) (unitVecs n)))) =
+             Vec.cons x xs
       rw [hhead, htail]
       exact vecConsCongr (add_zero x) (vecZero_add xs)
 
@@ -1153,8 +1207,12 @@ def ConstructiveSubmodule.inter {d : Nat}
     (S₁ S₂ : ConstructiveSubmodule R d) : ConstructiveSubmodule R d where
   mem      := fun A => S₁.mem A ∧ S₂.mem A
   zero_mem := ⟨S₁.zero_mem, S₂.zero_mem⟩
-  add_mem  := fun ⟨h1A, h2A⟩ ⟨h1B, h2B⟩ => ⟨S₁.add_mem h1A h1B, S₂.add_mem h2A h2B⟩
-  smul_mem := fun c ⟨h1A, h2A⟩ => ⟨S₁.smul_mem c h1A, S₂.smul_mem c h2A⟩
+  add_mem  := by
+    intro A B hA hB
+    exact ⟨S₁.add_mem hA.1 hB.1, S₂.add_mem hA.2 hB.2⟩
+  smul_mem := by
+    intro c A hA
+    exact ⟨S₁.smul_mem c hA.1, S₂.smul_mem c hA.2⟩
 
 private theorem superop_map_zero {d : Nat} (E : Superoperator R d) :
     E.apply (matZero d d) = matZero d d := by
@@ -1167,11 +1225,13 @@ private theorem superop_map_zero {d : Nat} (E : Superoperator R d) :
 def sharedRealitySubmodule {d : Nat} (E : Superoperator R d) : ConstructiveSubmodule R d where
   mem      := fun ρ => IsFixedPoint E ρ
   zero_mem := superop_map_zero E
-  add_mem  := fun hA hB => by
-    change E.apply (matAdd _ _) = matAdd _ _
+  add_mem  := by
+    intro A B hA hB
+    change E.apply (matAdd A B) = matAdd A B
     rw [E.map_add, hA, hB]
-  smul_mem := fun c hA => by
-    change E.apply (matSmul c _) = matSmul c _
+  smul_mem := by
+    intro c A hA
+    change E.apply (matSmul c A) = matSmul c A
     rw [E.map_smul, hA]
 
 theorem mem_sharedReality_iff {d : Nat} (E : Superoperator R d) (ρ : Mat R d d) :
@@ -1206,17 +1266,29 @@ theorem etaWeld_involutive {d : Nat} (J : Mat R d d) (hJ : matMul J J = matOne d
   dsimp only [etaWeld]
   calc matMul (matMul J (matMul (matMul J A) J)) J
       = matMul (matMul (matMul J J) A) (matMul J J) := by
-          rw [matMul_assoc J (matMul J A) J, ← matMul_assoc J J A,
+          rw [← matMul_assoc J (matMul J A) J, ← matMul_assoc J J A,
               matMul_assoc (matMul (matMul J J) A) J J]
     _ = matMul (matMul (matOne d) A) (matOne d) := by rw [hJ]
     _ = A := by rw [matOne_mul, matMul_one]
+
+private theorem vecAdd_vecSmul_half_self : ∀ {n : Nat} (u : Vec R n),
+    vecAdd (vecSmul half u) (vecSmul half u) = u
+  | 0, .nil => rfl
+  | _ + 1, .cons x xs => vecConsCongr (half_mul_add_half_mul x) (vecAdd_vecSmul_half_self xs)
+
+private theorem matAdd_matSmul_half_self : ∀ {m n : Nat} (A : Mat R m n),
+    matAdd (matSmul half A) (matSmul half A) = A
+  | 0, _, .nil => rfl
+  | _ + 1, _, .cons row rows =>
+      vecConsCongr (vecAdd_vecSmul_half_self row) (matAdd_matSmul_half_self rows)
 
 theorem fp_add_ep {d : Nat} (J A : Mat R d d) :
     matAdd (fpPart J A) (epPart J A) = A := by
   dsimp only [fpPart, epPart]
   rw [← matSmul_add]
   have h : matAdd (matAdd A (etaWeld J A)) (matSub A (etaWeld J A)) = matAdd A A := by
-    have hsub : matSub A (etaWeld J A) = matAdd A (matNeg (etaWeld J A)) := rfl
+    have hsub : matSub A (etaWeld J A) = matAdd A (matNeg (etaWeld J A)) :=
+      matSub_eq_add_neg A (etaWeld J A)
     rw [hsub]
     calc matAdd (matAdd A (etaWeld J A)) (matAdd A (matNeg (etaWeld J A)))
         = matAdd A (matAdd (etaWeld J A) (matAdd A (matNeg (etaWeld J A)))) := matAdd_assoc _ _ _
@@ -1227,16 +1299,7 @@ theorem fp_add_ep {d : Nat} (J A : Mat R d d) :
       _ = matAdd A (matAdd A (matZero d d)) := by rw [matNeg_add_cancel]
       _ = matAdd A A := by rw [matAdd_zero]
   rw [h, matSmul_add]
-  induction d with
-  | zero => cases A; rfl
-  | succ _ ihd =>
-    cases A with | cons row rows =>
-    have hrow : vecAdd (vecSmul half row) (vecSmul half row) = row := by
-      clear ihd rows
-      induction row with
-      | nil => rfl
-      | cons x xs ihx => exact vecConsCongr (half_mul_add_half_mul x) ihx
-    exact vecConsCongr hrow (ihd rows)
+  exact matAdd_matSmul_half_self A
 
 theorem etaWeld_fpPart {d : Nat} (J : Mat R d d) (hJ : matMul J J = matOne d)
     (A : Mat R d d) :
@@ -1249,7 +1312,7 @@ theorem etaWeld_fpPart {d : Nat} (J : Mat R d d) (hJ : matMul J J = matOne d)
     have h2 : matMul (matMul J (matMul (matMul J A) J)) J = A := by
       calc matMul (matMul J (matMul (matMul J A) J)) J
           = matMul (matMul (matMul J J) A) (matMul J J) := by
-              rw [matMul_assoc J (matMul J A) J, ← matMul_assoc J J A,
+              rw [← matMul_assoc J (matMul J A) J, ← matMul_assoc J J A,
                   matMul_assoc (matMul (matMul J J) A) J J]
         _ = matMul (matMul (matOne d) A) (matOne d) := by rw [hJ]
         _ = A := by rw [matOne_mul, matMul_one]
@@ -1273,15 +1336,14 @@ theorem epPart_anticomm_J {d : Nat} (J : Mat R d d) (hJ : matMul J J = matOne d)
     (A : Mat R d d) :
     matMul (epPart J A) J = matNeg (matMul J (epPart J A)) := by
   dsimp only [epPart, etaWeld]
-  rw [matSmul_mul, matMul_smul, ← matNeg_smul]
+  rw [matSmul_mul, matMul_smul, matNeg_smul]
   have hleft : matMul (matSub A (matMul (matMul J A) J)) J =
       matSub (matMul A J) (matMul J A) := by
-    rw [matSub_mul, matMul_assoc (matMul J A) J J, hJ, matMul_one]
-    rfl
+    rw [matSub_mul, matMul_assoc (matMul J A) J J, hJ, matMul_one, matSub_eq_add_neg]
   have hright : matMul J (matSub A (matMul (matMul J A) J)) =
       matSub (matMul J A) (matMul A J) := by
-    rw [matMul_sub, ← matMul_assoc J (matMul J A) J, ← matMul_assoc J J A, hJ, matOne_mul]
-    rfl
+    rw [matMul_sub, ← matMul_assoc J (matMul J A) J, ← matMul_assoc J J A, hJ, matOne_mul,
+      matSub_eq_add_neg]
   rw [hleft, hright, matNeg_sub]
 
 /-! =========================================================================
@@ -1322,7 +1384,10 @@ private theorem sum_outerProd_matVecMul {n : Nat} :
     ∀ {m : Nat} (ρ : Mat R m n),
       matSum m n (Vec.map (fun e_c : Vec R n => outerProd (matVecMul ρ e_c) e_c) (unitVecs n)) = ρ
   | 0, .nil => by
-      rw [Vec.map_const_replicate (.nil : Mat R 0 n) (unitVecs n)]
+      have hconst : Vec.map (fun e_c : Vec R n => outerProd (matVecMul (.nil : Mat R 0 n) e_c) e_c) (unitVecs n) =
+          Vec.map (fun _ => (.nil : Mat R 0 n)) (unitVecs n) :=
+        Vec.map_ext (fun _ => rfl) _
+      rw [hconst, Vec.map_const_replicate]
       exact matSum_zero_rows n
   | m + 1, .cons row0 rows => by
       have hmap : Vec.map (fun e_c : Vec R n => outerProd (matVecMul (.cons row0 rows) e_c) e_c) (unitVecs n) =
@@ -1422,12 +1487,12 @@ def idTransition (d : Nat) : ObserverTransition R d where
 def compTransition {d : Nat} (T₂ T₁ : ObserverTransition R d) : ObserverTransition R d where
   toFun     := fun A => T₂.toFun (T₁.toFun A)
   invFun    := fun A => T₁.invFun (T₂.invFun A)
-  map_add   := fun A B => by dsimp only; rw [T₁.map_add, T₂.map_add]
-  map_smul  := fun c A => by dsimp only; rw [T₁.map_smul, T₂.map_smul]
-  inv_add   := fun A B => by dsimp only; rw [T₂.inv_add, T₁.inv_add]
-  inv_smul  := fun c A => by dsimp only; rw [T₂.inv_smul, T₁.inv_smul]
-  left_inv  := fun A => by dsimp only; rw [T₂.left_inv, T₁.left_inv]
-  right_inv := fun A => by dsimp only; rw [T₁.right_inv, T₂.right_inv]
+  map_add   := fun A B => by rw [T₁.map_add, T₂.map_add]
+  map_smul  := fun c A => by rw [T₁.map_smul, T₂.map_smul]
+  inv_add   := fun A B => by rw [T₂.inv_add, T₁.inv_add]
+  inv_smul  := fun c A => by rw [T₂.inv_smul, T₁.inv_smul]
+  left_inv  := fun A => by rw [T₂.left_inv, T₁.left_inv]
+  right_inv := fun A => by rw [T₁.right_inv, T₂.right_inv]
 
 def invTransition {d : Nat} (T : ObserverTransition R d) : ObserverTransition R d where
   toFun     := T.invFun
@@ -1494,6 +1559,7 @@ def bellDensityTensor : Mat R 4 4 :=
 def tensorExpectation {d : Nat} (M ρ : Mat R d d) : R :=
   matTrace (matMul M ρ)
 
+set_option maxHeartbeats 1600000 in
 private theorem trace_mul_bell (m00 m01 m02 m03 m10 m11 m12 m13 m20 m21 m22 m23 m30 m31 m32 m33 : R) :
     matTrace (matMul
       (.cons (.cons m00 (.cons m01 (.cons m02 (.cons m03 .nil))))
@@ -1502,8 +1568,23 @@ private theorem trace_mul_bell (m00 m01 m02 m03 m10 m11 m12 m13 m20 m21 m22 m23 
             (.cons (.cons m30 (.cons m31 (.cons m32 (.cons m33 .nil)))) .nil))))
       bellDensityTensor) =
     add (add m00 m03) (add m30 m33) := by
-  dsimp only [bellDensityTensor, bellVector, outerProd, vecStar, vecSmul,
-    matTrace, matDiag, matMul, matTranspose, vecDot, vecSum, vecTail, Vec.map, Vec.zipWith]
+  change add (add (mul m00 (mul one (star one)))
+              (add (mul m01 (mul zero (star one)))
+                (add (mul m02 (mul zero (star one)))
+                  (add (mul m03 (mul one (star one))) zero))))
+           (add (add (mul m10 (mul one (star zero)))
+              (add (mul m11 (mul zero (star zero)))
+                (add (mul m12 (mul zero (star zero)))
+                  (add (mul m13 (mul one (star zero))) zero))))
+             (add (add (mul m20 (mul one (star zero)))
+              (add (mul m21 (mul zero (star zero)))
+                (add (mul m22 (mul zero (star zero)))
+                  (add (mul m23 (mul one (star zero))) zero))))
+               (add (add (mul m30 (mul one (star one)))
+              (add (mul m31 (mul zero (star one)))
+                (add (mul m32 (mul zero (star one)))
+                  (add (mul m33 (mul one (star one))) zero)))) zero))) =
+       add (add m00 m03) (add m30 m33)
   repeat
     (first
       | rw [star_one]
@@ -1542,7 +1623,9 @@ theorem bell_tensor_wire_identity (A B : Mat R 2 2) :
           (.cons (.cons (mul a10 b10) (.cons (mul a10 b11) (.cons (mul a11 b10) (.cons (mul a11 b11) .nil)))) .nil))))
     bellDensityTensor) = _
   rw [trace_mul_bell]
-  dsimp only [matTrace, matDiag, matMul, matTranspose, vecDot, vecSum, vecTail, Vec.map, Vec.zipWith]
+  change add (add (mul a00 b00) (mul a01 b01)) (add (mul a10 b10) (mul a11 b11)) =
+         add (add (mul a00 b00) (add (mul a01 b01) zero))
+             (add (add (mul a10 b10) (add (mul a11 b11) zero)) zero)
   repeat rw [add_zero]
 
 end SharedRealityCore
@@ -1732,20 +1815,121 @@ end ConcreteWitnesses
     AXIOM AUDIT (ALL THEOREMS PROVED WITH ZERO AXIOM RELIANCE)
     ========================================================================= -/
 
+#print axioms vecConsCongr
+#print axioms vecAdd_assoc
+#print axioms vecAdd_comm
+#print axioms vecZero_add
+#print axioms vecAdd_zero
+#print axioms vecAdd_neg_cancel
+#print axioms vecNeg_add_cancel
+#print axioms vecSmul_add
+#print axioms vecAdd_smul
+#print axioms vecSmul_smul
+#print axioms vecOne_smul
+#print axioms vecZero_smul
+#print axioms vecSmul_zero
+#print axioms vecNeg_smul
+#print axioms vecNeg_sub
+#print axioms vecSub_eq_add_neg
+#print axioms vecStar_vecZero
+#print axioms vecSum_vecAdd
+#print axioms vecSum_vecSmul
+#print axioms vecSum_const_zero
+#print axioms vecSum_map_const_zero
+#print axioms vecSumVec_add
+#print axioms vecSumVec_vecSmul
+#print axioms vecSumVec_cons_map
+#print axioms vecDot_comm
+#print axioms vecZipWith_mul_add_left
+#print axioms vecDot_vecAdd_left
+#print axioms vecDot_vecAdd_right
+#print axioms vecZipWith_mul_smul_left
+#print axioms vecDot_vecSmul_left
+#print axioms vecDot_vecSmul_right
+#print axioms vecDot_vecZero_left
+#print axioms vecDot_vecZero_right
+#print axioms matAdd_assoc
+#print axioms matAdd_comm
+#print axioms matZero_add
+#print axioms matAdd_zero
+#print axioms matAdd_neg_cancel
+#print axioms matNeg_add_cancel
+#print axioms matSmul_add
+#print axioms matAdd_smul
+#print axioms matSmul_smul
+#print axioms matOne_smul
+#print axioms matZero_smul
+#print axioms matSmul_zero
+#print axioms matNeg_smul
+#print axioms matNeg_sub
+#print axioms matSub_eq_add_neg
+#print axioms matNeg_eq_smul_neg_one
+#print axioms matTranspose_zipWith_cons
+#print axioms matTranspose_replicate_nil
+#print axioms matTranspose_matTranspose
+#print axioms matTranspose_succ
+#print axioms vecZipWith_cons_dot
+#print axioms matVecMul_matTranspose
+#print axioms vecDot_linComb
+#print axioms vecDot_matVecMul
+#print axioms matTranspose_map_vecDot
+#print axioms matTranspose_matMul
+#print axioms matMul_assoc
+#print axioms matAdd_zipWith_cons
+#print axioms matTranspose_matAdd
+#print axioms matSmul_zipWith_cons
+#print axioms matTranspose_matSmul
+#print axioms matVecMul_vecAdd
+#print axioms matVecMul_vecSmul
+#print axioms matVecMul_matAdd
+#print axioms matVecMul_matSmul
+#print axioms matMul_add
+#print axioms matAdd_mul
+#print axioms matSmul_mul
+#print axioms matMul_smul
+#print axioms matMul_sub
+#print axioms matSub_mul
+#print axioms matVecMul_unitVecs
+#print axioms matTranspose_map_cons
+#print axioms matTranspose_unitVecs
+#print axioms matMul_one
+#print axioms matOne_mul
+#print axioms matSum_vecConcat
+#print axioms matSum_flattenMat
+#print axioms matSum_cons_map
+#print axioms matAdd_outerProd_left
+#print axioms matSmul_outerProd_left
+#print axioms matSum_outerProd_left
+#print axioms vecZipWith_cons_outerProd
+#print axioms zipWith_cons_outerProd_eq
+#print axioms matConjTranspose_outerProd
+#print axioms matDiag_matMul_succ
+#print axioms matVecMul_nil
+#print axioms matVecMul_cons
+#print axioms matTrace_matMul_outerProd
+#print axioms unitVecs_star_eq
+#print axioms unitVecs_reconstruct
+#print axioms superop_map_zero
 #print axioms mem_sharedReality_iff
 #print axioms mem_intersubjectiveConsensus_iff
 #print axioms etaWeld_involutive
+#print axioms vecAdd_vecSmul_half_self
+#print axioms matAdd_matSmul_half_self
 #print axioms fp_add_ep
 #print axioms etaWeld_fpPart
 #print axioms fpPart_comm_J
 #print axioms epPart_anticomm_J
 #print axioms machian_holonomy_lossless
+#print axioms matSum_zero_rows
+#print axioms sum_outerProd_matVecMul
+#print axioms reconstruct_rect
 #print axioms canonical_frame_lossless
 #print axioms transition_left_inv
 #print axioms transition_right_inv
 #print axioms coherence_refl
 #print axioms coherence_symm
 #print axioms coherence_trans
+#print axioms trace_mul_bell
 #print axioms bell_tensor_wire_identity
 #print axioms f9_J_involutive
 #print axioms f9_etaWeld_roundtrip

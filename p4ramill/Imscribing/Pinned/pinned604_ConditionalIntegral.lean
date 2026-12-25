@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.FiniteLaw
+import Imscribing.OAI.Geometry.PinnedDistances.FiniteLaw
 
 namespace OAI
 

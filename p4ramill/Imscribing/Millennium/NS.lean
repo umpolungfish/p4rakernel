@@ -438,9 +438,9 @@ def ns_encoding : Imscription := {
     physically the split into the interacting scales), μ reassembles them, and
     μ∘δ returns the exact starting state with nothing lost across the boundary. -/
 theorem ns_mu_delta_id :
-    Imscribing.Frobenius.μ_A
-      (Imscribing.Frobenius.δ_A ns_encoding).1
-      (Imscribing.Frobenius.δ_A ns_encoding).2 = ns_encoding :=
+    Imscribing.Registers.Frobenius.μ_A
+      (Imscribing.Registers.Frobenius.δ_A ns_encoding).1
+      (Imscribing.Registers.Frobenius.δ_A ns_encoding).2 = ns_encoding :=
   Imscribing.Frobenius.mu_delta_A_id ns_encoding
 
 /-- The same fact in the Frobenius-algebra framing: the canonical diagonal

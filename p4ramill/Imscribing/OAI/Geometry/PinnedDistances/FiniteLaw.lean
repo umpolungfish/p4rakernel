@@ -37,8 +37,8 @@ lemma integral_finiteLaw (w : I → ℝ) (U : I → X) (hw : ∀ i, 0 ≤ w i) (
 
 lemma finiteLaw_ae (w : I → ℝ) (U : I → X) {p : X → Prop}
     (hp : ∀ i, w i ≠ 0 → p (U i)) : ∀ᵐ x ∂ finiteLaw w U, p x := by
-  rw [finiteLaw, ae_finsetSum_measure_iff]
-  intro i _
+  rw [finiteLaw, ← Measure.sum_fintype, Measure.ae_sum_iff]
+  intro i
   by_cases h : w i = 0
   · simp [h]
   · exact Measure.ae_smul_measure

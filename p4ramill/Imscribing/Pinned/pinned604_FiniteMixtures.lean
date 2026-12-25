@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.EmpiricalCompactness
+import Imscribing.OAI.Geometry.PinnedDistances.EmpiricalCompactness
 
 namespace OAI
 

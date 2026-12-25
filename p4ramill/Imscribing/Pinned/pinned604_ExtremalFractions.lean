@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.GlobalOverlap
+import Imscribing.OAI.Geometry.PinnedDistances.GlobalOverlap
 
 namespace OAI
 

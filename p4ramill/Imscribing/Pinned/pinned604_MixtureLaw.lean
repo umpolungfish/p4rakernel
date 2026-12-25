@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.EnergyLaw
+import Imscribing.OAI.Geometry.PinnedDistances.EnergyLaw
 
 namespace OAI
 

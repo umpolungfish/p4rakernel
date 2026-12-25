@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.PartitionIntegrals
+import Imscribing.OAI.Geometry.PinnedDistances.PartitionIntegrals
 
 namespace OAI
 

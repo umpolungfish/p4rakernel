@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.ArithmeticContradiction
+import Imscribing.OAI.Geometry.PinnedDistances.ArithmeticContradiction
 
 namespace OAI
 

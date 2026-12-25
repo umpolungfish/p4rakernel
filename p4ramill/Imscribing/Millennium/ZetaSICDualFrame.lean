@@ -233,7 +233,7 @@ the Grammar's existing self-fusion law. -/
 theorem analytic_dual_frame_witness :
     riemannZeta (-1) = (-1 / 12 : ℂ) ∧
     tetraDualGram * tetraGram = 1 ∧
-    Imscribing.Frobenius.μ_A
+    Imscribing.Registers.Frobenius.μ_A
       GrammarUniversalDualFrameSICPOVM.theGrammar
       GrammarUniversalDualFrameSICPOVM.theGrammar =
       GrammarUniversalDualFrameSICPOVM.theGrammar :=

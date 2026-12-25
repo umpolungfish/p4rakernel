@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.MixtureLaw
+import Imscribing.OAI.Geometry.PinnedDistances.MixtureLaw
 
 namespace OAI
 

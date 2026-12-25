@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.FiniteObstruction
+import Imscribing.OAI.Geometry.PinnedDistances.FiniteObstruction
 
 namespace OAI
 

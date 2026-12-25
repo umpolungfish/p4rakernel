@@ -1,4 +1,4 @@
-import Imscribing.IUTT
+import Imscribing.IUTT.IUTT
 import Imscribing.Paraconsistent.DialetheicWitness
 import Imscribing.Millennium.YM
 import Imscribing.Millennium.YM_Closure

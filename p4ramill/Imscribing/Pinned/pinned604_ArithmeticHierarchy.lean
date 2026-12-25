@@ -1,4 +1,4 @@
-import OAI.Geometry.PinnedDistances.RandomGrids
+import Imscribing.OAI.Geometry.PinnedDistances.RandomGrids
 
 namespace OAI
 
