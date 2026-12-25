@@ -20,13 +20,13 @@
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
 import Imscribing.Paraconsistent.Belnap
-import Imscribing.Registers.Frobenius
-import Imscribing.Registers.MomonadOS
+import Imscribing.Frobenius
+import Imscribing.MomonadOS
 
 open Imscribing.Primitives
 open Imscribing.Paraconsistent
-open Imscribing.Registers.Frobenius
-open Imscribing.Registers.MomonadOS
+open Imscribing.Frobenius
+open Imscribing.MomonadOS
 
 namespace Imscribing.MomonadOS.SheafEnrichedFrobenius
 

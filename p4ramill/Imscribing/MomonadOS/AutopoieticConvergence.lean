@@ -18,15 +18,15 @@
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
 import Imscribing.Paraconsistent.Belnap
-import Imscribing.Registers.Frobenius
-import Imscribing.Registers.Consciousness
-import Imscribing.Registers.MomonadOS
+import Imscribing.Frobenius
+import Imscribing.Consciousness
+import Imscribing.MomonadOS
 
 open Imscribing.Primitives
 open Imscribing.Paraconsistent
-open Imscribing.Registers.Frobenius
-open Imscribing.Registers.Consciousness
-open Imscribing.Registers.MomonadOS
+open Imscribing.Frobenius
+open Imscribing.Consciousness
+open Imscribing.MomonadOS
 
 namespace Imscribing.MomonadOS.AutopoieticConvergence
 
