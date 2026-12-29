@@ -1,5 +1,5 @@
 -- Zosimos of Panopolis: The Stilling Process — Lean4 Formalization
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 --
 -- This file encodes the five structural systems from Zosimos' fragments
 -- and the six-step "stilling practice" as a promotion sequence from

@@ -75,7 +75,7 @@ structure CertifiedDivisor where
 
 def whorl_299 : CertifiedDivisor :=
   ⟨299, 13,
-    ⟨by decide, by decide, (Nat.gcd_self : _).1⟩⟩
+    ⟨by decide, by decide, by decide⟩⟩
 
 def whorl_5917 : CertifiedDivisor :=
   ⟨5917, 61,

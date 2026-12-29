@@ -38,7 +38,7 @@ Green-Tao (2008) extended to the primes via transference principle.
   K=egg (slow density threshold)
   G=thigh (intermediate correlation range)
   Γ=measure (sequential: k=3→4→… iterative proof)
-  φ̂=roar (complex-axis criticality: ζ-function circle method)
+  ⊙=roar (complex-axis criticality: ζ-function circle method)
   H=sure (persistent chiral: AP search is directional)
   Σ=hung (1:1: one divergent sum maps to one AP existence claim)
   Ω=ah (integer winding: AP length k is a ℤ-valued parameter)

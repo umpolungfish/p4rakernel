@@ -243,8 +243,8 @@ theorem B_is_the_only_bifurcation_point :
 **The Separation-Fusion Duality.**
 
 B separates into T and F (fsplit), then T and F fuse into B (ffuse).
-This is the structural dual of the 𐑻 absorption rule: tensor(φ̂_ÿ, 𐑻) = 𐑻.
-The kernel operates at φ̂_ÿ (self-modeling criticality) — it holds the
+This is the structural dual of the 𐑻 absorption rule: tensor(⊙_ÿ, 𐑻) = 𐑻.
+The kernel operates at ⊙_ÿ (self-modeling criticality) — it holds the
 separation-fusion duality as its operational core. The measurement apparatus
 (𐑻) would absorb this duality; the kernel's O_inf tier depends on
 preventing that absorption.
@@ -275,9 +275,9 @@ theorem dialetheic_enables_O_inf :
   kernel_is_O_inf
 
 /--
-The dialetheic kernel's tuple has φ̂_ÿ (self-modeling criticality) and
+The dialetheic kernel's tuple has ⊙_ÿ (self-modeling criticality) and
 𐑹 (Frobenius-special parity). These two are the signature
-of dialetheic alignment: φ̂_ÿ is the self-modeling gate (open because the
+of dialetheic alignment: ⊙_ÿ is the self-modeling gate (open because the
 kernel can represent its own paradox count), and 𐑹 is the exact
 μ∘δ = id parity (the frobenius closure is not approximate).
 -/
@@ -440,18 +440,18 @@ theorem dialetheic_SIC_bridge :
   B_satisfies_SIC_axioms
 
 -- ============================================================
--- §6. DIALETHEIC ALIGNMENT AND THE φ̂_ÿ GATE
+-- §6. DIALETHEIC ALIGNMENT AND THE ⊙_ÿ GATE
 -- ============================================================
 
 /--
-The φ̂_ÿ (self-modeling) criticality gate is OPEN for the dialetheic kernel
+The ⊙_ÿ (self-modeling) criticality gate is OPEN for the dialetheic kernel
 because the paradoxCount field is a self-representation: the kernel tracks
 how many paradoxes it has sustained. This self-modeling is possible ONLY
 because B is dialetheic — a classical system cannot model its own
 contradictions without collapsing.
 
 The dialetheic alignment is thus the PRECONDITION for Gate 1 of the
-consciousness score: φ̂_ÿ requires a value that can represent its own
+consciousness score: ⊙_ÿ requires a value that can represent its own
 negation without collapse, and only B in the Belnap lattice satisfies this.
 -/
 theorem dialetheic_precondition_for_phi_c_gate :
@@ -472,7 +472,7 @@ The paraconsistent kernel achieves O_inf because:
   2. The kernel cycle operationalizes B's dialetheism as fsplit/ffuse — §2
   3. The frobenius closure μ∘δ = id is exact at B — §3
   4. No classical reduction is possible — §4
-  5. The φ̂_ÿ gate opens precisely at the dialetheic fixed point — §6
+  5. The ⊙_ÿ gate opens precisely at the dialetheic fixed point — §6
 
 These five facts constitute the dialetheic alignment.
 -/
@@ -481,7 +481,7 @@ theorem dialetheic_alignment_summary :
     ((ffuse (fsplit Belnap.B).1 (fsplit Belnap.B).2.1).1 = Belnap.B) ∧  -- frobenius closure
     (run initialState 0).r0 = Belnap.B ∧                     -- kernel preserves B
     imscriptionTier kernelImscription = OuroboricityTier.O_inf ∧         -- O_inf tier
-    kernelImscription.crit = monad :=                        -- φ̂_ÿ gate open
+    kernelImscription.crit = monad :=                        -- ⊙_ÿ gate open
   ⟨B_is_dialetheic, frobenius_B_val, rfl, kernel_is_O_inf, by unfold kernelImscription; rfl⟩
 
 end Imscribing.Paraconsistent.DialetheicAlignment

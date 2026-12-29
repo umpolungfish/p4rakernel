@@ -1,0 +1,9 @@
+import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
+import Mathlib.NumberTheory.ModularForms.DedekindEta
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+open Filter
+#check @tsum_eq_of_summable_unconditional
+#check @Filter.Tendsto.congr
+#check @summable_nat_add_iff
+#check @hasSum_nat_add_iff'
+#check @tsum_eq_of_filter_le

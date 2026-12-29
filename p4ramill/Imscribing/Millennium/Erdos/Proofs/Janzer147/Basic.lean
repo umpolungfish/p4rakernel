@@ -129,8 +129,8 @@ def pairAuxGraph {V : Type*} (G : SimpleGraph V) : SimpleGraph (OrderedPair V) w
   Adj := pairComplete G
   symm := fun _ _ h ↦ (pairComplete_comm G _ _).mp h
   loopless := by
-    constructor
-    exact pairComplete_irrefl G
+    intro p h
+    exact pairComplete_irrefl G p h
 
 instance pairAuxGraph.instDecidableAdj {V : Type*} (G : SimpleGraph V)
     [DecidableRel G.Adj] : DecidableRel (pairAuxGraph G).Adj := by
@@ -784,8 +784,8 @@ def bipartiteRelGraph {L R : Type*} (B : L → R → Prop) :
     | _, _ => False
   symm := by
     rintro (l | r) (l' | r') <;> simp_all
-  loopless.irrefl := by
-    rintro (l | r) <;> simp
+  loopless := by
+    rintro (l | r) h <;> exact h
 
 instance bipartiteRelGraph.instDecidableAdj
     {L R : Type*} (B : L → R → Prop) [∀ l r, Decidable (B l r)] :

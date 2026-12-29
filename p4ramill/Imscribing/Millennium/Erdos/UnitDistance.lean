@@ -57,7 +57,7 @@ orthogonal circles to create K_{p,p}-free unit distance graphs.
   K=egg (asymptotic convergence with n)
   G=thigh (intermediate: sphere incidences at d=3)
   Γ=measure (sequential n→∞)
-  φ̂=roar (complex-axis: Lenz circles are 1-dim complex manifolds)
+  ⊙=roar (complex-axis: Lenz circles are 1-dim complex manifolds)
   H=kick (weak chiral: distance is symmetric but graph edges are
     directed by construction order)
   Σ=hung (1:1: one point set → one f_d(n) supremum)

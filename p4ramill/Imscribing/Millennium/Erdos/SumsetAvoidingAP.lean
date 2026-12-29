@@ -403,7 +403,7 @@ def sumset_avoiding_k_ap : Imscription :=
     (.egg)     -- K: non-equilibrium
     (.bib)     -- G: nearest-neighbor (digit locality)
     (.measure) -- ∈: sequential (ordered digit positions)
-    (.woe)     -- φ̂: subcritical
+    (.woe)     -- ⊙: subcritical
     (.kick)    -- H: Markov order 1
     (.hung)    -- ⊞: 1:1 (subset → sum is unique)
     (.awe)     -- ⊡: trivial protection

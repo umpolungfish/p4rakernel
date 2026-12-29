@@ -165,7 +165,7 @@ def binomial_coefficient_gcd : Imscription :=
     (.egg)     -- K: non-equilibrium
     (.thigh)   -- G: intermediate (prime-power global, GCD local)
     (.measure) -- ∈: sequential
-    (.roar)    -- φ̂: complex critical (Kummer carries)
+    (.roar)    -- ⊙: complex critical (Kummer carries)
     (.kick)    -- H: Markov order 1
     (.hung)    -- ⊞: 1:1
     (.awe)     -- ⊡: trivial protection

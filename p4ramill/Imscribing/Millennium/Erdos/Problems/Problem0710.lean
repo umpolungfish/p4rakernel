@@ -49,7 +49,7 @@ open Filter Asymptotics
 
 noncomputable section
 
-namespace Erdos710
+namespace Erdos710.Problem0710
 
 -- ============================================================
 -- CONVENTIONAL MATHEMATICAL DEFINITIONS
@@ -545,4 +545,4 @@ theorem imasm_710_nontrivial_derivation (n : ℕ) (hn : 0 < n) :
   · intro L p hp_le hp_top
     exact unique_multiple_in_interval n L p hp_le hp_top
 
-end Erdos710
+end Erdos710.Problem0710

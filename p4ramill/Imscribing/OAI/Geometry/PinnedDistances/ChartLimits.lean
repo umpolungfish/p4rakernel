@@ -62,9 +62,11 @@ lemma map_transport {A : Type u3} {B : Type u4} {X : Type u5} {Y : Type u6} [Mea
     (f : A → B) (g : X → Y) (hf : Measurable f) (hg : Measurable g)
     (μ : Measure A) (ν : Measure B) (hcomm : k ∘ f=g ∘ j)
     (hm : (μ.map j).map g=ν.map k) : μ.map f=ν := by
-  apply hk.map_injective
-  rw [Measure.map_map hk.measurable hf,hcomm,← Measure.map_map hg hj]
-  exact hm
+  have hmap' : (μ.map f).map k = ν.map k := by
+    rw [Measure.map_map hk.measurable hf, hcomm, ← Measure.map_map hg hj]
+    exact hm
+  have hcomap := congrArg (fun m : Measure Y => m.comap k) hmap'
+  simpa only [hk.comap_map] using hcomap
 
 lemma map_pull_ac {A : Type u7} {B : Type u8} [MeasurableSpace A] [MeasurableSpace B]
     (j : A → B) (hj : MeasurableEmbedding j) (μ ν : Measure A)

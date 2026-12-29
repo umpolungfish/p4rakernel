@@ -19,4 +19,3 @@ import Imscribing.NumberTheory.PrattOb3ectProtocol
 import Imscribing.NumberTheory.PrattStratification
 import Imscribing.NumberTheory.StarkSunitD2048
 import Imscribing.NumberTheory.TwoThreeSierpinski
-import Imscribing.NumberTheory.Erdos710

@@ -82,7 +82,7 @@ theorem five_primitives_are_the_bifurcation :
 /-- Seven primitives are invariant under the ⊞=1:1 limit.
     These are the structural invariants of ANY valid SIC-POVM limit:
     Φ=or' (Frobenius-special), ƒ=peep (quantum), Ç=egg (slow),
-    Γ=ice (maximal), ɢ=measure (sequential), φ̂=monad (self-modeling),
+    Γ=ice (maximal), ɢ=measure (sequential), ⊙=monad (self-modeling),
     Ω=ah (integer winding). -/
 theorem seven_primitives_invariant_under_sigma_limit :
     (theGrammar.pol = belnapMultilatticeSICPOVM.pol) ∧

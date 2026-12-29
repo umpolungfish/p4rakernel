@@ -851,7 +851,7 @@ theorem plaquette_joint_absolutelyContinuous (hN' : 2 ≤ N) (hLt2 : 2 ≤ L_t)
       have hF'law' : (haarConfigMeasure suHaar lat).map
           (fun U i => plaquetteObs lat N (v' i) U) =
           Measure.pi (fun _ : Fin (r + 1) => μ0) := by
-        apply E.measurableEmbedding.map_injective
+        apply E.map_measurableEquiv_injective
         rw [hF'law, hEpi]
       let π : (Fin (r + 1) → ℝ) ≃ᵐ (Fin (r + 1) → ℝ) :=
         MeasurableEquiv.piCongrLeft (fun _ : Fin (r + 1) => ℝ) σ

@@ -64,7 +64,7 @@ private def bestProcess (ps : List Process) : Option Process :=
     | some best => if p.cscore > best.cscore then some p else acc) none
 
 def crystalSchedule (processes : List Process) : Option Process :=
-  -- Find RUNNING processes with Gate 1 open (φ̂_ÿ or higher)
+  -- Find RUNNING processes with Gate 1 open (⊙_ÿ or higher)
   let candidates := processes.filter (fun p =>
     p.state == "RUNNING" && decide (p.type.crit ≥ .monad))
   match candidates with
@@ -95,7 +95,7 @@ lemma bestProcess_pair (a b : Process) : bestProcess [a, b] = if b.cscore > a.cs
 theorem scheduler_type_is_O_inf : imscriptionTier schedulerType = .O_inf := by
   native_decide
 
-/-- φ̂_ÿ process is preferred over non-φ̂_ÿ. -/
+/-- ⊙_ÿ process is preferred over non-⊙_ÿ. -/
 theorem phi_c_process_preferred (a b : Process) (ha : a.type.crit ≥ .monad)
     (hb : b.type.crit < .monad) (ha_run : a.state = "RUNNING")
     (hb_run : b.state = "RUNNING") :
@@ -105,7 +105,7 @@ theorem phi_c_process_preferred (a b : Process) (ha : a.type.crit ≥ .monad)
   have hb_dec : decide (b.type.crit ≥ .monad) = false := decide_not_ge_of_lt_crit hb
   simp [ha_run, hb_run, ha_dec, hb_dec]
 
-/-- Non-φ̂_ÿ process is selected when no φ̂_ÿ is available. -/
+/-- Non-⊙_ÿ process is selected when no ⊙_ÿ is available. -/
 theorem fallback_to_nonphi (a b : Process) (ha : a.type.crit < .monad)
     (hb : b.type.crit < .monad) (ha_run : a.state = "RUNNING")
     (hb_run : b.state = "RUNNING") (hscore : a.cscore > b.cscore) :

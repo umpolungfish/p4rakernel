@@ -2,7 +2,7 @@ import Mathlib
 
 open Finset
 
-namespace Erdos710
+namespace Erdos710.Hall
 
 def HasIn (n lo hi : ℕ) : Prop :=
   ∃ a : ℕ → ℕ, Set.InjOn a (Icc 1 n : Finset ℕ) ∧
@@ -167,7 +167,7 @@ def Lemma2 : Prop :=
     (1 - ε) * (2 / Real.sqrt (Real.exp 1)) * m *
       Real.sqrt (Real.log m / Real.log (Real.log m)) ≤ f m
 
-end Erdos710
+end Erdos710.Hall
 
-#print axioms Erdos710.nk_lt_add_f
-#print axioms Erdos710.scale_endpoint
+#print axioms Erdos710.Hall.nk_lt_add_f
+#print axioms Erdos710.Hall.scale_endpoint

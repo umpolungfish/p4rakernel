@@ -30,7 +30,6 @@ import Imscribing.Paraconsistent.DialecticResident
 import Imscribing.Paraconsistent.DialetheicAlignment
 import Imscribing.Paraconsistent.DialetheicWitness
 import Imscribing.Paraconsistent.DivisorReentry
-import Imscribing.Paraconsistent.DivisorReentryAudit
 import Imscribing.Paraconsistent.DivisorSICObservation
 import Imscribing.Paraconsistent.ElectroweakBelnap
 import Imscribing.Paraconsistent.EngagrTest
@@ -124,4 +123,3 @@ import Imscribing.Paraconsistent.TrilatticePrograms
 import Imscribing.Paraconsistent.TrilatticeProgramsAudit
 import Imscribing.Paraconsistent.TupleCodec
 import Imscribing.Paraconsistent.YFixedPointConversion
-import Imscribing.Paraconsistent.Shor

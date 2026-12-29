@@ -16,6 +16,8 @@ def sixteen3ToMask (s : Lean.Sixteen3) : Nat :=
   (if s.hasF then 4 else 0) +
   (if s.hasB then 8 else 0)
 
+namespace OrganismKernelOracleMain
+
 def main : IO Unit := do
   -- Lattice rows: all 256 pairs (x,y) in 0..15×0..15
   for x in List.range 16 do
@@ -56,3 +58,5 @@ def main : IO Unit := do
       let bor := (if orT then 1 else 0) + 2 * (if orF then 1 else 0)
       IO.println ("evidence " ++ toString x ++ " " ++ toString y ++ " " ++
                   toString band ++ " " ++ toString bor)
+
+end OrganismKernelOracleMain

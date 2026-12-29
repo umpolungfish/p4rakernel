@@ -66,7 +66,7 @@ theorem pathHol_rev (U : Link → G) (p : List (Step Link)) :
     have h : revPath (a :: p) = revPath p ++ [flipStep a] := by simp [revPath]
     rw [h, pathHol_append, ih]
     obtain ⟨l, b⟩ := a
-    cases b <;> simp [pathHol, step, flipStep, mul_inv_rev]
+    cases b <;> simp [pathHol, step, flipStep, _root_.mul_inv_rev]
 
 /-- Wilson loop in a matrix representation: `W_R(C) = d_R⁻¹ Tr_R 𝒫(…)`. -/
 noncomputable def wilsonLoop {n : ℕ} (ρ : G →* Matrix (Fin n) (Fin n) ℂ)
@@ -76,7 +76,7 @@ noncomputable def wilsonLoop {n : ℕ} (ρ : G →* Matrix (Fin n) (Fin n) ℂ)
 /-- For a unitary representation, reversing a loop conjugates the Wilson loop
 (`W_R(C̄) = conj W_R(C)`): the lattice form of reflect-conjugation = reversal. -/
 theorem wilsonLoop_rev {n : ℕ} (ρ : G →* Matrix (Fin n) (Fin n) ℂ)
-    (hU : ∀ g, ρ g⁻¹ = (ρ g)ᴴ) (U : Link → G) (C : List (Step Link)) :
+    (hU : ∀ g, ρ g⁻¹ = Matrix.conjTranspose (ρ g)) (U : Link → G) (C : List (Step Link)) :
     wilsonLoop ρ U (revPath C) = star (wilsonLoop ρ U C) := by
   unfold wilsonLoop
   rw [pathHol_rev, hU, Matrix.trace_conjTranspose, star_mul', star_inv₀]

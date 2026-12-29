@@ -15,7 +15,7 @@ This source addresses the reported Lean errors at the cast and divisibility proo
 It has not been recompiled against a local Mathlib build.
 -/
 
-namespace Erdos710
+namespace Erdos710.Construction
 
 open Finset
 
@@ -198,4 +198,4 @@ theorem f_le_sqrtBound (n : ℕ) : f n ≤ sqrtBound n := by
   have hb : BddBelow (Lam n) := ⟨0, fun _ hL => hL.1⟩
   exact csInf_le hb (sqrtBound_mem_Lam n)
 
-end Erdos710
+end Erdos710.Construction

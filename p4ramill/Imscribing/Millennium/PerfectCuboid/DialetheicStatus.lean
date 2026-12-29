@@ -1,4 +1,4 @@
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Paraconsistent.DialetheicWitness
 
 /-

@@ -135,10 +135,14 @@ theorem exists_perm {m : ℕ} (x y : Fin m → Bool) (h : wt x = wt y) :
   refine ⟨σ, fun i => ?_⟩
   by_cases hy : y i = true
   · have hσ : σ i = (e1 ⟨i, hy⟩ : Fin m) := by
-      simp [σ, Equiv.sumCompl_symm_apply_of_pos hy]
+      dsimp [σ]
+      rw [Equiv.sumCompl_symm_apply_of_pos (p := fun j => y j = true) (a := i) hy]
+      simp
     rw [hσ, hy, (e1 ⟨i, hy⟩).2]
   · have hσ : σ i = (e2 ⟨i, hy⟩ : Fin m) := by
-      simp [σ, Equiv.sumCompl_symm_apply_of_neg hy]
+      dsimp [σ]
+      rw [Equiv.sumCompl_symm_apply_of_neg (p := fun j => y j = true) (a := i) hy]
+      simp
     have hy' : y i = false := by simpa using hy
     have hx' : x (e2 ⟨i, hy⟩ : Fin m) = false := by simpa using (e2 ⟨i, hy⟩).2
     rw [hσ, hy', hx']

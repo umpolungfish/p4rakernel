@@ -23,9 +23,9 @@ def matching : SimpleGraph ℕ := {
     rcases h with ⟨k, h | h⟩
     · exact ⟨k, Or.inr ⟨h.2, h.1⟩⟩
     · exact ⟨k, Or.inl ⟨h.2, h.1⟩⟩
-  loopless := ⟨by
+  loopless := by
     intro x h
-    rcases h with ⟨k, h | h⟩ <;> omega⟩
+    rcases h with ⟨k, h | h⟩ <;> omega
 }
 
 /-- The infinite matching is bipartite: evens on one side, odds on the other. -/

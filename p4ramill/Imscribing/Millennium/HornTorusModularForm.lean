@@ -156,7 +156,7 @@ theorem rh_is_one_polarity_level_above_emission_chain :
     Φ=𐑹 (Frobenius-special) → modular S-transformation τ ↔ -1/τ
     Ç=𐑧 (near-equilibrium)   → slow variation of constants
     Γ=𐑔 (maximal range)      → all constants globally coupled
-    φ̂=⊙ (critical)           → self-dual point R=r
+    ⊙=⊙ (critical)           → self-dual point R=r
     Ħ=𐑫 (eternal chirality)  → topological invariants preserved -/
 theorem emission_primitives_invariant :
     horn_torus.rel = CLINK_L8.rel ∧

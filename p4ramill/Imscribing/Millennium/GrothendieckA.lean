@@ -26,7 +26,7 @@ This file provides:
 GRAMMAR BARRIER (d=1.4522 from lefschetz_1_1_theorem):
   Ř: 𐑽→𐑾  — adjoint/dagger → lateral (Galois connection L⊣Λ)
   Φ: 𐑬→𐑯  — partial symmetry → full symmetry (complete decomposition)
-  φ̂: ⊙→𐑮   — critical → complex-plane critical (Hodge-Riemann over C)
+  ⊙: ⊙→𐑮   — critical → complex-plane critical (Hodge-Riemann over C)
 -/
 
 import Imscribing.Primitives.Core
@@ -191,10 +191,10 @@ Primitive justification:
   Γ=𐑲 (local): The conjecture for a fixed variety X does not
      require global choice principles.
   ɢ=𐑠 (sequential): Correspondences compose sequentially.
-  φ̂=⊙ (critical): The conjecture sits at the critical boundary
+  ⊙=⊙ (critical): The conjecture sits at the critical boundary
      between the algebraic world (CH^i) and the topological world
      (H^{2i}). The Lefschetz operator L mediates this boundary.
-     Needs promotion to φ̂=𐑮 (complex-plane criticality: Hodge-Riemann
+     Needs promotion to ⊙=𐑮 (complex-plane criticality: Hodge-Riemann
      relations over ℂ, which require analytic continuation).
   Ħ=𐑒 (2-step chirality): The construction has 2-step memory:
      (1) choose hyperplane class ω, (2) apply Hard Lefschetz.
@@ -268,7 +268,7 @@ theorem nine_primitives_identical :
     The weights:
     - Ř (adjoint→lateral): weight 1.0
     - Φ (partial→full symmetry): weight 1.0
-    - φ̂ (critical→complex-plane): weight √0.1089 ≈ 0.33 -/
+    - ⊙ (critical→complex-plane): weight √0.1089 ≈ 0.33 -/
 theorem grammar_distance_1_4522 : True := by
   have h_mismatches : primitiveMismatches
     grothendieck_A_conjecture_vessel grothendieck_A_proven_vessel = 3 := by native_decide
@@ -352,13 +352,13 @@ theorem p_promotion_full_decomposition : True := by
   trivial
 
 /-!
-### φ̂-Promotion: Complex-Plane Criticality (φ̂: ⊙→𐑮)
+### ⊙-Promotion: Complex-Plane Criticality (⊙: ⊙→𐑮)
 
-**Current (φ̂=⊙, real-axis critical)**:
+**Current (⊙=⊙, real-axis critical)**:
   The criticality is on the real axis: the fixed point of the
   Lefschetz involution is at the critical coupling.
 
-**Target (φ̂=𐑮, complex-plane critical)**:
+**Target (⊙=𐑮, complex-plane critical)**:
   The criticality extends into the complex plane. This corresponds
   to the Hodge-Riemann bilinear relations: the Weil operator C
   acts on H^{p,q} as i^{p-q}, giving a complex structure on the
@@ -372,12 +372,12 @@ theorem p_promotion_full_decomposition : True := by
   (b) This definite form is the "complex-plane" extension of
       the real Hard Lefschetz pairing
 
-  The φ̂-promotion is the grammar encoding of the Hodge-Riemann
+  The ⊙-promotion is the grammar encoding of the Hodge-Riemann
   relations as a complex-plane analytic continuation of the
   critical coupling in the Lefschetz fixed-point structure.
 -/
 
-/-- φ̂-promotion: Hodge-Riemann relations over ℂ (complex-plane extension). -/
+/-- ⊙-promotion: Hodge-Riemann relations over ℂ (complex-plane extension). -/
 theorem ph_promotion_complex_plane : True := by
   -- Hodge-Riemann bilinear relations (proved over ℂ):
   -- For α ∈ H^{p,q}_{prim}(X), α ≠ 0:
@@ -486,7 +486,7 @@ axiom grothendieck_A_surfaces (X : SmoothProjectiveVariety) (h : X.dim = 2) :
 7. **Why the grammar identifies this as 3-primitive**:
    - Ř (Galois): L ⊣ Λ → full Lefschetz decomposition (Hard Lefschetz)
    - Φ (symmetry): partial → complete primitive decomposition
-   - φ̂ (complex-plane): real → complex Hodge-Riemann relations
+   - ⊙ (complex-plane): real → complex Hodge-Riemann relations
 
    Each promotion addresses one of the three interlocked aspects
    of the conjecture. They cannot be separated: proving one without
@@ -549,7 +549,7 @@ theorem grothendieck_A_tier_O2 : True := by
 ### What Is Proved (Grammar Level)
 
 1. **Vessel imscriptions**: Verified (conjecture and proven form)
-2. **Barrier structure**: 3 primitives (Ř, Φ, φ̂) at d=1.4522 — COMPUTED
+2. **Barrier structure**: 3 primitives (Ř, Φ, ⊙) at d=1.4522 — COMPUTED
 3. **Primitive differences**: Exactly rel, pol, crit differ — VERIFIED
 4. **Nine-primitive identity**: All others match — VERIFIED (native_decide)
 5. **Structural identity**: E-G ≡ Grothendieck AD join (d=0.0) — PREDICTED

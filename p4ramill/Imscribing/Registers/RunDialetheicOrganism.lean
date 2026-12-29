@@ -7,6 +7,8 @@ open Lean Lean.DialetheicOrganism
 number of steps, starting from a Sixteen3 source mask, optionally attaching a
 VGI adapter library, and printing the final snapshot. -/
 
+namespace RunDialetheicOrganismMain
+
 def main (args : List String) : IO Unit := do
   if args.length > 3 then
     throw <| IO.userError "usage: organism [steps] [source-mask 0..15] [VGI-adapter.so]"
@@ -25,6 +27,8 @@ def main (args : List String) : IO Unit := do
   for _ in List.range steps do
     step body
   IO.println (← snapshot body)
+
+end RunDialetheicOrganismMain
 
 def runWithMask (mask : Nat) (steps : Nat) (library : Option String) : IO String := do
   let body ← create (Sixteen3.ofMask mask)

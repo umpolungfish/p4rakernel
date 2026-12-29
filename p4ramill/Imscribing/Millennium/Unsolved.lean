@@ -231,7 +231,7 @@ def unitDistanceGraph : SimpleGraph (EuclideanSpace ℝ (Fin 2)) where
   Adj p q := Dist.dist p q = 1
   symm := by intro p q h; rwa [dist_comm]
   loopless := by
-    refine ⟨fun p h => ?_⟩
+    intro p h
     simp at h
 
 /-- **Hadwiger–Nelson.** The plane's chromatic number is 5, 6 or 7 — the interval

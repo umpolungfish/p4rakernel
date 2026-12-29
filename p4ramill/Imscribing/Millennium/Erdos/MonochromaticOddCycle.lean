@@ -70,7 +70,7 @@ def monochromatic_odd_cycle_k2n1 : Imscription :=
     (.egg)     -- K: non-equilibrium
     (.ice)     -- G: maximal/global (complete graph K_N)
     (.measure) -- ∈: sequential
-    (.roar)    -- φ̂: complex critical (Bondy threshold)
+    (.roar)    -- ⊙: complex critical (Bondy threshold)
     (.kick)    -- H: Markov order 1
     (.hung)    -- ⊞: 1:1
     (.awe)     -- ⊡: trivial protection

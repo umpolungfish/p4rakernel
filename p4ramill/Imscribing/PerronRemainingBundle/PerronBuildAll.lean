@@ -1,23 +1,8 @@
-import Imscribing.FractionalHall
-import Imscribing.PrimeEntryMatching
-import Imscribing.PrimeEntryFlow
-import Imscribing.PrimeFullMatching
-import Imscribing.PrimeWeightedAbel
-import Imscribing.PrimeThetaBridge
-import Imscribing.IntegratedZeroSum
-import Imscribing.PerronFinite
-import Imscribing.PerronKernelReal
-import Imscribing.PerronDiagonalIntegral
-import Imscribing.PerronOffDiagonalBlock
-import Imscribing.PerronDyadicTail
-import Imscribing.PerronPositiveLimit
-import Imscribing.PerronFiniteInversion
-import Imscribing.PerronExplicitFormulaAssembly
-import Imscribing.PerronCompletion
+import Imscribing.NumberTheory.PerronBuildAll
 
-namespace Imscribing
-
-theorem perron_build_all_ready : True := by
-  trivial
-
-end Imscribing
+/-! Shim: `PerronRemainingBundle/PerronBuildAll.lean` was a byte-identical copy of
+    `NumberTheory/PerronBuildAll.lean` (the bundle directory reproduces the canonical
+    Perron modules verbatim). The duplicate declarations broke the
+    `Imscribing` umbrella merge ("environment already contains" errors), so
+    this module now re-exports the canonical copy at the
+    `Imscribing.PerronRemainingBundle.PerronBuildAll` path. -/

@@ -38,6 +38,3 @@ import Imscribing.Millennium.Erdos.SumsetAvoidingAP
 import Imscribing.Millennium.Erdos.TrianglePartition
 import Imscribing.Millennium.Erdos.UniformHypergraphDensity
 import Imscribing.Millennium.Erdos.UnitDistance
-import Imscribing.Millennium.Erdos.Derivation
-import Imscribing.Millennium.Erdos.Problems
-import Imscribing.Millennium.Erdos.Proofs

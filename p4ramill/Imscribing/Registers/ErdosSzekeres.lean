@@ -15,6 +15,7 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Finset.Lattice.Lemmas
+import Mathlib.Tactic.Linarith
 
 namespace ErdosSzekeres
 
@@ -65,7 +66,8 @@ lemma incrLen_lt_of_lt {n : ℕ} (f : Fin n → ℝ) {i j : Fin n}
   have hle : incrLen f j ≤
       ((Finset.univ.filter (fun k : Fin n => k < i ∧ f k < f i)).attach).sup
         (fun k => incrLen f k.1) := by
-    apply Finset.le_sup; simp
+    exact Finset.le_sup (s := ((Finset.univ.filter (fun k : Fin n => k < i ∧ f k < f i)).attach))
+      (f := fun k => incrLen f k.1) (b := ⟨j, hmem⟩) (Finset.mem_attach _ _)
   have h_i : incrLen f i = 1 +
       ((Finset.univ.filter (fun k : Fin n => k < i ∧ f k < f i)).attach).sup
         (fun k => incrLen f k.1) := by rw [incrLen]
@@ -78,7 +80,8 @@ lemma decrLen_lt_of_lt {n : ℕ} (f : Fin n → ℝ) {i j : Fin n}
   have hle : decrLen f j ≤
       ((Finset.univ.filter (fun k : Fin n => k < i ∧ f k > f i)).attach).sup
         (fun k => decrLen f k.1) := by
-    apply Finset.le_sup; simp
+    exact Finset.le_sup (s := ((Finset.univ.filter (fun k : Fin n => k < i ∧ f k > f i)).attach))
+      (f := fun k => decrLen f k.1) (b := ⟨j, hmem⟩) (Finset.mem_attach _ _)
   have h_i : decrLen f i = 1 +
       ((Finset.univ.filter (fun k : Fin n => k < i ∧ f k > f i)).attach).sup
         (fun k => decrLen f k.1) := by rw [decrLen]
@@ -91,76 +94,82 @@ lemma exists_incr_subseq_ending {n : ℕ} (f : Fin n → ℝ) (i : Fin n) :
       StrictMono (fun k => (idx k : ℕ)) ∧
       StrictMono (fun k => f (idx k)) ∧
       idx ⟨incrLen f i - 1, by have := incrLen_pos f i; omega⟩ = i := by
-  suffices H : ∀ m, ∀ i : Fin n, i.val = m →
+  have H : ∀ m : ℕ, ∀ i : Fin n, i.val = m →
       ∃ idx : Fin (incrLen f i) → Fin n,
         StrictMono (fun k => (idx k : ℕ)) ∧
         StrictMono (fun k => f (idx k)) ∧
-        idx ⟨incrLen f i - 1, by have := incrLen_pos f i; omega⟩ = i from
-    H i.val i rfl
-  intro m
-  refine Nat.strongRec m ?_
-  intro m' ih i hi
-  by_cases hk : incrLen f i = 1
-  · refine ⟨fun _ => i, ?_, ?_, ?_⟩
-    · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
-    · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
-    · simp [hk]
-  · have hk2 : 2 ≤ incrLen f i := by have := incrLen_pos f i; omega
-    have hsup : 1 ≤ ((Finset.univ.filter (fun j : Fin n => j < i ∧ f j < f i)).attach).sup
-        (fun j => incrLen f j.1) := by
-      have h := incrLen_pos f i
-      rw [incrLen] at h; omega
-    have hne : (Finset.univ.filter (fun j : Fin n => j < i ∧ f j < f i)).attach.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hemp
-      rw [hemp] at hsup; simp at hsup
-    obtain ⟨j, _, hj_eq⟩ := Finset.exists_mem_eq_sup _ hne (fun j => incrLen f j.1)
-    have hji : j.1 < i := by
-      have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
-      exact this.1
-    have hfj : f j.1 < f i := by
-      have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
-      exact this.2
-    have hjsup : incrLen f j.1 = incrLen f i - 1 := by
-      rw [hj_eq]
-      have : incrLen f i = 1 + incrLen f j.1 := by rw [incrLen, hj_eq]
-      omega
-    have hjlt : j.1.val < m' := by rw [← hi]; exact Fin.lt_def.mp hji
-    obtain ⟨idx', hmono', hfmono', hend'⟩ := ih j.1.val hjlt j.1 rfl
-    let last' : Fin (incrLen f j.1) :=
-      ⟨incrLen f j.1 - 1, by have := incrLen_pos f j.1; omega⟩
-    let idx : Fin (incrLen f i) → Fin n := fun k =>
-      if h : (k : ℕ) < incrLen f j.1 then idx' ⟨(k : ℕ), h⟩ else i
-    refine ⟨idx, ?_, ?_, ?_⟩
-    · intro a b hab
-      by_cases ha : (a : ℕ) < incrLen f j.1
-      · by_cases hb : (b : ℕ) < incrLen f j.1
-        · show (idx' ⟨(a : ℕ), ha⟩ : ℕ) < (idx' ⟨(b : ℕ), hb⟩ : ℕ)
-          exact hmono' (by simp only [Fin.lt_iff_val_lt_val]; exact hab)
-        · show (idx' ⟨(a : ℕ), ha⟩ : ℕ) < (i : ℕ)
-          have hle' : (⟨(a : ℕ), ha⟩ : Fin (incrLen f j.1)) ≤ last' := by
-            simp only [Fin.le_iff_val_le_val]; omega
-          have h1 : (idx' ⟨(a : ℕ), ha⟩ : ℕ) ≤ (idx' last' : ℕ) := hmono'.monotone hle'
-          rw [hend'] at h1; omega
-      · exfalso; have hb' : (b : ℕ) < incrLen f i := b.isLt; omega
-    · intro a b hab
-      by_cases ha : (a : ℕ) < incrLen f j.1
-      · by_cases hb : (b : ℕ) < incrLen f j.1
-        · show f (idx' ⟨(a : ℕ), ha⟩) < f (idx' ⟨(b : ℕ), hb⟩)
-          exact hfmono' (by simp only [Fin.lt_iff_val_lt_val]; exact hab)
-        · show f (idx' ⟨(a : ℕ), ha⟩) < f i
-          have hle' : (⟨(a : ℕ), ha⟩ : Fin (incrLen f j.1)) ≤ last' := by
-            simp only [Fin.le_iff_val_le_val]; omega
-          have h1 : f (idx' ⟨(a : ℕ), ha⟩) ≤ f (idx' last') := hfmono'.monotone hle'
-          rw [hend'] at h1; omega
-      · exfalso; have hb' : (b : ℕ) < incrLen f i := b.isLt; omega
-    · simp only [idx]
-      have : ¬((⟨incrLen f i - 1, by have := incrLen_pos f i; omega⟩ : Fin (incrLen f i) : ℕ)
-          < incrLen f j.1) := by
-        simp only [Fin.val_mk]; omega
-      simp [this]
+        idx ⟨incrLen f i - 1, by have := incrLen_pos f i; omega⟩ = i := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      intro i hi
+      by_cases hk : incrLen f i = 1
+      · refine ⟨fun _ => i, ?_, ?_, ?_⟩
+        · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
+        · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
+        · simp
+      · have hk2 : 2 ≤ incrLen f i := by have := incrLen_pos f i; omega
+        have hsup : 1 ≤ ((Finset.univ.filter (fun j : Fin n => j < i ∧ f j < f i)).attach).sup
+            (fun j => incrLen f j.1) := by
+          rw [incrLen] at hk2
+          omega
+        have hne : (Finset.univ.filter (fun j : Fin n => j < i ∧ f j < f i)).attach.Nonempty := by
+          rw [Finset.nonempty_iff_ne_empty]; intro hemp
+          rw [hemp] at hsup; simp at hsup
+        obtain ⟨j, _, hj_eq⟩ := Finset.exists_mem_eq_sup _ hne (fun j => incrLen f j.1)
+        have hji : j.1 < i := by
+          have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
+          exact this.1
+        have hfj : f j.1 < f i := by
+          have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
+          exact this.2
+        have hjsup : incrLen f j.1 = incrLen f i - 1 := by
+          rw [← hj_eq]
+          have : incrLen f i = 1 + incrLen f j.1 := by rw [incrLen, ← hj_eq]
+          omega
+        have hjlt : j.1.val < m := by rw [← hi]; exact Fin.lt_def.mp hji
+        obtain ⟨idx', hmono', hfmono', hend'⟩ := ih j.1.val hjlt j.1 rfl
+        let last' : Fin (incrLen f j.1) :=
+          ⟨incrLen f j.1 - 1, by have := incrLen_pos f j.1; omega⟩
+        let idx : Fin (incrLen f i) → Fin n := fun k =>
+          if h : (k : ℕ) < incrLen f j.1 then idx' ⟨(k : ℕ), h⟩ else i
+        refine ⟨idx, ?_, ?_, ?_⟩
+        · intro a b hab
+          dsimp only [idx]
+          by_cases ha : (a : ℕ) < incrLen f j.1
+          · by_cases hb : (b : ℕ) < incrLen f j.1
+            · simp only [dif_pos ha, dif_pos hb]
+              exact hmono' (by simp only [Fin.lt_def]; exact hab)
+            · simp only [dif_pos ha, dif_neg hb]
+              have hle' : (⟨(a : ℕ), ha⟩ : Fin (incrLen f j.1)) ≤ last' := by
+                simp only [Fin.le_iff_val_le_val, last']
+                omega
+              have h1 : (idx' ⟨(a : ℕ), ha⟩ : ℕ) ≤ (idx' last' : ℕ) := hmono'.monotone hle'
+              rw [hend'] at h1
+              have hjsup' := hjsup
+              omega
+          · exfalso; have hb' : (b : ℕ) < incrLen f i := b.isLt; omega
+        · intro a b hab
+          dsimp only [idx]
+          by_cases ha : (a : ℕ) < incrLen f j.1
+          · by_cases hb : (b : ℕ) < incrLen f j.1
+            · simp only [dif_pos ha, dif_pos hb]
+              exact hfmono' (by simp only [Fin.lt_def]; exact hab)
+            · simp only [dif_pos ha, dif_neg hb]
+              have hle' : (⟨(a : ℕ), ha⟩ : Fin (incrLen f j.1)) ≤ last' := by
+                simp only [Fin.le_iff_val_le_val, last']
+                omega
+              have h1 : f (idx' ⟨(a : ℕ), ha⟩) ≤ f (idx' last') :=
+                hfmono'.monotone hle'
+              rw [hend'] at h1; linarith [hfj]
+          · exfalso; have hb' : (b : ℕ) < incrLen f i := b.isLt; omega
+        · simp only [idx]
+          have : ¬ (incrLen f i - 1 < incrLen f j.1) := by omega
+          simp [this]
+  exact H i.val i rfl
 
 lemma hasIncrSubseq_of_incrLen_ge {n r : ℕ} (f : Fin n → ℝ) (i : Fin n)
-    (hr : 1 ≤ r) (h : r ≤ incrLen f i) : HasIncrSubseq n r f := by
+    (_hr : 1 ≤ r) (h : r ≤ incrLen f i) : HasIncrSubseq n r f := by
   obtain ⟨idx, hmono, hfmono, _⟩ := exists_incr_subseq_ending f i
   refine ⟨fun k => idx (Fin.castLE h k), ?_, ?_⟩
   · intro a b hab; exact hmono (by simpa using hab)
@@ -172,76 +181,80 @@ lemma exists_decr_subseq_ending {n : ℕ} (f : Fin n → ℝ) (i : Fin n) :
       StrictMono (fun k => (idx k : ℕ)) ∧
       StrictAnti (fun k => f (idx k)) ∧
       idx ⟨decrLen f i - 1, by have := decrLen_pos f i; omega⟩ = i := by
-  suffices H : ∀ m, ∀ i : Fin n, i.val = m →
+  have H : ∀ m : ℕ, ∀ i : Fin n, i.val = m →
       ∃ idx : Fin (decrLen f i) → Fin n,
         StrictMono (fun k => (idx k : ℕ)) ∧
         StrictAnti (fun k => f (idx k)) ∧
-        idx ⟨decrLen f i - 1, by have := decrLen_pos f i; omega⟩ = i from
-    H i.val i rfl
-  intro m
-  refine Nat.strongRec m ?_
-  intro m' ih i hi
-  by_cases hk : decrLen f i = 1
-  · refine ⟨fun _ => i, ?_, ?_, ?_⟩
-    · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
-    · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
-    · simp [hk]
-  · have hk2 : 2 ≤ decrLen f i := by have := decrLen_pos f i; omega
-    have hsup : 1 ≤ ((Finset.univ.filter (fun j : Fin n => j < i ∧ f j > f i)).attach).sup
-        (fun j => decrLen f j.1) := by
-      have h := decrLen_pos f i
-      rw [decrLen] at h; omega
-    have hne : (Finset.univ.filter (fun j : Fin n => j < i ∧ f j > f i)).attach.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hemp
-      rw [hemp] at hsup; simp at hsup
-    obtain ⟨j, _, hj_eq⟩ := Finset.exists_mem_eq_sup _ hne (fun j => decrLen f j.1)
-    have hji : j.1 < i := by
-      have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
-      exact this.1
-    have hfj : f j.1 > f i := by
-      have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
-      exact this.2
-    have hjsup : decrLen f j.1 = decrLen f i - 1 := by
-      rw [hj_eq]
-      have : decrLen f i = 1 + decrLen f j.1 := by rw [decrLen, hj_eq]
-      omega
-    have hjlt : j.1.val < m' := by rw [← hi]; exact Fin.lt_def.mp hji
-    obtain ⟨idx', hmono', hfmono', hend'⟩ := ih j.1.val hjlt j.1 rfl
-    let last' : Fin (decrLen f j.1) :=
-      ⟨decrLen f j.1 - 1, by have := decrLen_pos f j.1; omega⟩
-    let idx : Fin (decrLen f i) → Fin n := fun k =>
-      if h : (k : ℕ) < decrLen f j.1 then idx' ⟨(k : ℕ), h⟩ else i
-    refine ⟨idx, ?_, ?_, ?_⟩
-    · intro a b hab
-      by_cases ha : (a : ℕ) < decrLen f j.1
-      · by_cases hb : (b : ℕ) < decrLen f j.1
-        · show (idx' ⟨(a : ℕ), ha⟩ : ℕ) < (idx' ⟨(b : ℕ), hb⟩ : ℕ)
-          exact hmono' (by simp only [Fin.lt_iff_val_lt_val]; exact hab)
-        · show (idx' ⟨(a : ℕ), ha⟩ : ℕ) < (i : ℕ)
-          have hle' : (⟨(a : ℕ), ha⟩ : Fin (decrLen f j.1)) ≤ last' := by
-            simp only [Fin.le_iff_val_le_val]; omega
-          have h1 : (idx' ⟨(a : ℕ), ha⟩ : ℕ) ≤ (idx' last' : ℕ) := hmono'.monotone hle'
-          rw [hend'] at h1; omega
-      · exfalso; have hb' : (b : ℕ) < decrLen f i := b.isLt; omega
-    · intro a b hab
-      by_cases ha : (a : ℕ) < decrLen f j.1
-      · by_cases hb : (b : ℕ) < decrLen f j.1
-        · show f (idx' ⟨(a : ℕ), ha⟩) > f (idx' ⟨(b : ℕ), hb⟩)
-          exact hfmono' (by simp only [Fin.lt_iff_val_lt_val]; exact hab)
-        · show f (idx' ⟨(a : ℕ), ha⟩) > f i
-          have hle' : (⟨(a : ℕ), ha⟩ : Fin (decrLen f j.1)) ≤ last' := by
-            simp only [Fin.le_iff_val_le_val]; omega
-          have h1 : f (idx' ⟨(a : ℕ), ha⟩) ≥ f (idx' last') := hfmono'.monotone hle'
-          rw [hend'] at h1; omega
-      · exfalso; have hb' : (b : ℕ) < decrLen f i := b.isLt; omega
-    · simp only [idx]
-      have : ¬((⟨decrLen f i - 1, by have := decrLen_pos f i; omega⟩ : Fin (decrLen f i) : ℕ)
-          < decrLen f j.1) := by
-        simp only [Fin.val_mk]; omega
-      simp [this]
+        idx ⟨decrLen f i - 1, by have := decrLen_pos f i; omega⟩ = i := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      intro i hi
+      by_cases hk : decrLen f i = 1
+      · refine ⟨fun _ => i, ?_, ?_, ?_⟩
+        · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
+        · intro a b hab; have ha := a.isLt; have hb := b.isLt; omega
+        · simp
+      · have hk2 : 2 ≤ decrLen f i := by have := decrLen_pos f i; omega
+        have hsup : 1 ≤ ((Finset.univ.filter (fun j : Fin n => j < i ∧ f j > f i)).attach).sup
+            (fun j => decrLen f j.1) := by
+          rw [decrLen] at hk2
+          omega
+        have hne : (Finset.univ.filter (fun j : Fin n => j < i ∧ f j > f i)).attach.Nonempty := by
+          rw [Finset.nonempty_iff_ne_empty]; intro hemp
+          rw [hemp] at hsup; simp at hsup
+        obtain ⟨j, _, hj_eq⟩ := Finset.exists_mem_eq_sup _ hne (fun j => decrLen f j.1)
+        have hji : j.1 < i := by
+          have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
+          exact this.1
+        have hfj : f j.1 > f i := by
+          have := j.2; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
+          exact this.2
+        have hjsup : decrLen f j.1 = decrLen f i - 1 := by
+          rw [← hj_eq]
+          have : decrLen f i = 1 + decrLen f j.1 := by rw [decrLen, ← hj_eq]
+          omega
+        have hjlt : j.1.val < m := by rw [← hi]; exact Fin.lt_def.mp hji
+        obtain ⟨idx', hmono', hfmono', hend'⟩ := ih j.1.val hjlt j.1 rfl
+        let last' : Fin (decrLen f j.1) :=
+          ⟨decrLen f j.1 - 1, by have := decrLen_pos f j.1; omega⟩
+        let idx : Fin (decrLen f i) → Fin n := fun k =>
+          if h : (k : ℕ) < decrLen f j.1 then idx' ⟨(k : ℕ), h⟩ else i
+        refine ⟨idx, ?_, ?_, ?_⟩
+        · intro a b hab
+          dsimp only [idx]
+          by_cases ha : (a : ℕ) < decrLen f j.1
+          · by_cases hb : (b : ℕ) < decrLen f j.1
+            · simp only [dif_pos ha, dif_pos hb]
+              exact hmono' (by simp only [Fin.lt_def]; exact hab)
+            · simp only [dif_pos ha, dif_neg hb]
+              have hle' : (⟨(a : ℕ), ha⟩ : Fin (decrLen f j.1)) ≤ last' := by
+                simp only [Fin.le_iff_val_le_val, last']
+                omega
+              have h1 : (idx' ⟨(a : ℕ), ha⟩ : ℕ) ≤ (idx' last' : ℕ) := hmono'.monotone hle'
+              rw [hend'] at h1; linarith [hfj]
+          · exfalso; have hb' : (b : ℕ) < decrLen f i := b.isLt; omega
+        · intro a b hab
+          dsimp only [idx]
+          by_cases ha : (a : ℕ) < decrLen f j.1
+          · by_cases hb : (b : ℕ) < decrLen f j.1
+            · simp only [dif_pos ha, dif_pos hb]
+              exact hfmono' (by simp only [Fin.lt_def]; exact hab)
+            · simp only [dif_pos ha, dif_neg hb]
+              have hle' : (⟨(a : ℕ), ha⟩ : Fin (decrLen f j.1)) ≤ last' := by
+                simp only [Fin.le_iff_val_le_val, last']
+                omega
+              have h1 : f (idx' ⟨(a : ℕ), ha⟩) ≥ f (idx' last') :=
+                hfmono'.antitone hle'
+              rw [hend'] at h1; linarith [hfj]
+          · exfalso; have hb' : (b : ℕ) < decrLen f i := b.isLt; omega
+        · simp only [idx]
+          have : ¬ (decrLen f i - 1 < decrLen f j.1) := by omega
+          simp [this]
+  exact H i.val i rfl
 
 lemma hasDecrSubseq_of_decrLen_ge {n s : ℕ} (f : Fin n → ℝ) (i : Fin n)
-    (hs : 1 ≤ s) (h : s ≤ decrLen f i) : HasDecrSubseq n s f := by
+    (_hs : 1 ≤ s) (h : s ≤ decrLen f i) : HasDecrSubseq n s f := by
   obtain ⟨idx, hmono, hfmono, _⟩ := exists_decr_subseq_ending f i
   refine ⟨fun k => idx (Fin.castLE h k), ?_, ?_⟩
   · intro a b hab; exact hmono (by simpa using hab)
@@ -288,6 +301,10 @@ theorem erdos_szekeres_mono (r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s)
     by_contra hne
     have hpq : incrLen f i = incrLen f j ∧ decrLen f i = decrLen f j := by
       simp only [φ, Prod.mk.injEq, Fin.mk.injEq] at hij
+      have hi1 := incrLen_pos f i
+      have hj1 := incrLen_pos f j
+      have hi2 := decrLen_pos f i
+      have hj2 := decrLen_pos f j
       exact ⟨by omega, by omega⟩
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · have hfne : f i ≠ f j := fun heq => hne (hf heq)
@@ -300,6 +317,5 @@ theorem erdos_szekeres_mono (r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s)
       · have := decrLen_lt_of_lt f hlt hfji; omega
   have hcard := Fintype.card_le_of_injective φ hφ_inj
   simp [Fintype.card_fin, Fintype.card_prod] at hcard
-  omega
 
 end ErdosSzekeres

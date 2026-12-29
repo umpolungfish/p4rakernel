@@ -3,6 +3,24 @@ import Mathlib
 open scoped InnerProductSpace
 open Real Set
 
+private theorem abs_rayleighQuotient_le_norm
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    (T : V →L[ℂ] V) (x : V) : |T.rayleighQuotient x| ≤ ‖T‖ := by
+  by_cases hx : x = 0
+  · simp [ContinuousLinearMap.rayleighQuotient, hx]
+  have hx2 : 0 < ‖x‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hx)
+  have hnum : |T.reApplyInnerSelf x| ≤ ‖T‖ * ‖x‖ ^ 2 := by
+    rw [ContinuousLinearMap.reApplyInnerSelf_apply]
+    calc
+      |(⟪T x, x⟫_ℂ).re| ≤ ‖⟪T x, x⟫_ℂ‖ := Complex.abs_re_le_norm _
+      _ ≤ ‖T x‖ * ‖x‖ := norm_inner_le_norm _ _
+      _ ≤ (‖T‖ * ‖x‖) * ‖x‖ := by
+        exact mul_le_mul_of_nonneg_right (T.le_opNorm x) (norm_nonneg _)
+      _ = ‖T‖ * ‖x‖ ^ 2 := by rw [pow_two, mul_assoc]
+  change |T.reApplyInnerSelf x / ‖x‖ ^ 2| ≤ ‖T‖
+  rw [abs_div, abs_of_pos hx2]
+  exact (div_le_iff₀ hx2).2 hnum
+
 private theorem norm_eq_iSup_rayleighQuotient
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     {T : V →L[ℂ] V} (hT : IsSelfAdjoint T) :
@@ -11,8 +29,8 @@ private theorem norm_eq_iSup_rayleighQuotient
     ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hT
   set s : ℝ := ⨆ x : V, |T.rayleighQuotient x|
   have hbdd : BddAbove (Set.range fun x : V => |T.rayleighQuotient x|) :=
-    ContinuousLinearMap.bddAbove_rayleighQuotient T
-  have hs_le : s ≤ ‖T‖ := ciSup_le fun x => T.rayleighQuotient_le_norm x
+    ⟨‖T‖, by rintro _ ⟨x, rfl⟩; exact abs_rayleighQuotient_le_norm T x⟩
+  have hs_le : s ≤ ‖T‖ := ciSup_le fun x => abs_rayleighQuotient_le_norm T x
   have hs_nonneg : 0 ≤ s := le_trans (abs_nonneg _) (le_ciSup hbdd 0)
   have hQ : ∀ z : V, |(⟪T z, z⟫_ℂ).re| ≤ s * ‖z‖ ^ 2 := by
     intro z
@@ -36,7 +54,10 @@ private theorem norm_eq_iSup_rayleighQuotient
       ring
     have hsym : (⟪T v, u⟫_ℂ).re = (⟪T u, v⟫_ℂ).re := by
       rw [hT_sa v u]
-      exact congrArg Complex.re (inner_conj_symm (T u) v).symm
+      have hconj : starRingEnd ℂ ⟪v, T u⟫_ℂ = ⟪T u, v⟫_ℂ :=
+        inner_conj_symm (T u) v
+      have hre := congrArg Complex.re hconj
+      simpa only [Complex.conj_re] using hre
     rw [h1, h2]
     simp only [Complex.add_re, Complex.sub_re, hsym]
     ring
@@ -76,9 +97,12 @@ private theorem norm_eq_iSup_rayleighQuotient
             rw [← Complex.ofReal_pow, Complex.ofReal_re]
           have him : (((‖T x‖ : ℂ) ^ 2).im) = 0 := by
             rw [← Complex.ofReal_pow, Complex.ofReal_im]
-          simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, hpow, him,
+          simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
             zero_mul, sub_zero]
-          field_simp [hTx_pos.ne']
+          calc
+            ‖x‖ / ‖T x‖ * (((‖T x‖ : ℂ) ^ 2).re) =
+                ‖x‖ / ‖T x‖ * ‖T x‖ ^ 2 := by rw [hpow]
+            _ = ‖x‖ * ‖T x‖ := by field_simp [hTx_pos.ne']
         have hc := h_cross x v
         rw [hv_norm, h_inner_val, abs_of_nonneg (mul_nonneg hx_pos.le hTx_pos.le)] at hc
         have hmul : ‖x‖ * ‖T x‖ ≤ ‖x‖ * (s * ‖x‖) := by linarith

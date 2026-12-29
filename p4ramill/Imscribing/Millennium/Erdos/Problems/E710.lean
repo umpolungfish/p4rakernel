@@ -4,7 +4,7 @@ import Mathlib
 # Erdős #710 — divisible distinct tuples
 -/
 
-namespace Erdos710
+namespace Erdos710.E710
 
 open Finset
 
@@ -200,4 +200,4 @@ theorem not_AsymptoticClaim : ¬ AsymptoticClaim := by
   obtain ⟨hP, hQ⟩ := hN N le_rfl
   linarith
 
-end Erdos710
+end Erdos710.E710

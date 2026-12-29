@@ -14,7 +14,7 @@
 --   Part III — DescentOperator from structural absorption
 --   Part IV — Main theorem: no perfect cuboid exists (axiom-free)
 
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
 import Imscribing.Primitives.Crystal

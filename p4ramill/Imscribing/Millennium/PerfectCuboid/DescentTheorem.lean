@@ -12,7 +12,7 @@
 --     d=gcd(X,Y)|pq. Cases: d=1→u=0; d=p→Pell impossible; d=pq→α²-β²=4 no soln.
 --     Hence CONTRADICTION in all subcases.
 
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Millennium.PerfectCuboid.FactorizationLemma
 open Millennium.PerfectCuboid
 open Nat

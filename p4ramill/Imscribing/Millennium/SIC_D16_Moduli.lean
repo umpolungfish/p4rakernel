@@ -401,7 +401,7 @@ theorem correction_factor_is_class_group_order :
 /-! ### Grammar encoding
 
     The d=16 moduli field has type:
-    ⟨Ð=𐑨 T=𐑸 Ř=𐑾 Φ=𐑹 ƒ=𐑐 Ç=𐑧 Γ=𐑔 ɢ=𐑠 φ̂=⊙ Ħ=𐑫 Σ=𐑳 Ω=𐑴⟩
+    ⟨Ð=𐑨 T=𐑸 Ř=𐑾 Φ=𐑹 ƒ=𐑐 Ç=𐑧 Γ=𐑔 ɢ=𐑠 ⊙=⊙ Ħ=𐑫 Σ=𐑳 Ω=𐑴⟩
 
     Key points:
     - D=△ (2d surface / real quadratic field, 2 degrees of freedom over ℚ)
@@ -410,7 +410,7 @@ theorem correction_factor_is_class_group_order :
       by the class group — the topology adjusts to its own obstruction)
     - Ω=𐑴 (Z2 parity-protected: the class group of order 2 is a Z/2 obstruction
       that cannot be deformed away — it is a discrete invariant of the field)
-    - φ̂=⊙ (self-modeling: the structural SIC-POVM is the Σ=1:1 limit)
+    - ⊙=⊙ (self-modeling: the structural SIC-POVM is the Σ=1:1 limit)
     - ƒ=𐑐 (quantum coherence essential: the SIC-POVM is a quantum measurement)
     - Ħ=𐑫 (eternal chirality: the class group is permanent, not a finite-order effect)
 

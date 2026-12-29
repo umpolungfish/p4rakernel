@@ -61,8 +61,8 @@ variable {P : Type u4} {I : Type u5} [Fintype P] [Fintype I] [DecidableEq P]
 
 omit [Fintype P] in
 lemma uniform_slice_nonneg (w : I → ℝ) (B : I → Finset P) (src : I → P) (lam : ℝ)
-    (hw : ∀ i, 0≤w i) (C : Finset P) : 0 ≤ slice w (fun i => prob (B i)) src lam C := by
-  unfold slice
+    (hw : ∀ i, 0≤w i) (C : Finset P) : 0 ≤ WeakPinned.SmallFiber.slice w (fun i => prob (B i)) src lam C := by
+  unfold WeakPinned.SmallFiber.slice
   exact Finset.sum_nonneg (fun i _ => mul_nonneg (hw i) (by
     split_ifs
     · simp only [SmallFiber.mass,sum_prob_cell]; exact cellProb_nonneg _ _
@@ -82,19 +82,19 @@ lemma edgeCell_le_one (w : I → ℝ) (B : I → Finset P) (src : I → P)
   · simp [hi,hw i]
 
 /-- Positive balanced cut length pays all q-overlap except the small-fiber
-slice and cell variance. This is the exact occurrence extraction inequality. -/
+WeakPinned.SmallFiber.slice and cell variance. This is the exact occurrence extraction inequality. -/
 lemma balanced_mass_extraction (m : Finset P → ℝ) (hm : ∀ C, 0 ≤ m C)
     (hhalf : ∀ C, 1/2<cellProb Finset.univ C → m C=0)
     (w : I → ℝ) (B : I → Finset P) (src : I → P) (T δ : ℝ)
     (hw : ∀ i, 0≤w i) (hW : (∑ i, w i)≤1) (hδ : 0<δ) (_hδ4 : δ≤1/4)
     (hk : ∀ i, 2/((B i).card:ℝ)≤4*δ) :
     weightedIntegral m (edgeCell w (fun i => prob (B i)) src)≤
-      weightedIntegral m (slice w (fun i => prob (B i)) src (4*δ))+
+      weightedIntegral m (WeakPinned.SmallFiber.slice w (fun i => prob (B i)) src (4*δ))+
       (1/δ)*weightedIntegral m (varianceCell w B T)+
       (1/δ)*weightedIntegral m (fun C => tent δ (cellProb Finset.univ C)) := by
   have hpoint (C : Finset P) :
       m C*edgeCell w (fun i => prob (B i)) src C ≤
-        m C*(slice w (fun i => prob (B i)) src (4*δ) C+
+        m C*(WeakPinned.SmallFiber.slice w (fun i => prob (B i)) src (4*δ) C+
           (1/δ)*varianceCell w B T C+(1/δ)*tent δ (cellProb Finset.univ C)) := by
     by_cases hh : 1/2<cellProb Finset.univ C
     · rw [hhalf C hh]; simp
@@ -106,8 +106,8 @@ lemma balanced_mass_extraction (m : Finset P → ℝ) (hm : ∀ C, 0 ≤ m C)
           edgeCell w (fun i => prob (B i)) src C := by
         rw [edgeCell_formula]; simp only [SmallFiber.mass,sum_prob_cell]
       have hf : (∑ i, w i*(if src i ∈ C ∧ cellProb (B i) C<2*(2*δ) then cellProb (B i) C else 0)) =
-          slice w (fun i => prob (B i)) src (4*δ) C := by
-        unfold slice
+          WeakPinned.SmallFiber.slice w (fun i => prob (B i)) src (4*δ) C := by
+        unfold WeakPinned.SmallFiber.slice
         simp only [SmallFiber.mass,sum_prob_cell,show (2:ℝ)*(2*δ)=4*δ by ring]
       rw [he,hf,show (2:ℝ)/(2*δ)=1/δ by ring] at hx
       exact hx.trans (le_add_of_nonneg_right (mul_nonneg (by positivity) (tent_nonneg _ _)))
@@ -240,7 +240,7 @@ theorem arithmetic_balanced_length (hθ : 0<θ) (hγ : 0<γ) (hγ1 : γ<1) (hcγ
   let A := fun j => potentialScale (Z₁ j) (Z₂ j) (h₁ j) (h₂ j)
   let m := fun j => totalMass (Z₁ j) (Z₂ j) (h₁ j) (h₂ j)
   let Q := fun j => weightedIntegral (m j) (G j).qCell
-  let S := fun j => weightedIntegral (m j) (slice (G j).fiberWeight
+  let S := fun j => weightedIntegral (m j) (WeakPinned.SmallFiber.slice (G j).fiberWeight
     (fun e => prob ((G j).targets e)) (G j).source (4*δ))
   let a := fun j => 2-2*((θ-η j)/(θ+η j/8))
   have ha : Tendsto a atTop (𝓝 0) := by

@@ -49,7 +49,7 @@ def winding_sector_zero : Imscription := {
   kin   := yea        -- 𐑘  driven (disk spins up on command)
   gran  := bib        -- 𐑚  local scope (one sector)
   gram  := vow     -- 𐑝  conjunctive (all blocks present)
-  crit  := woe       -- φ̂_ž  sub-critical (no self-modeling)
+  crit  := woe       -- ⊙_ž  sub-critical (no self-modeling)
   chir  := fee            -- 𐑓  memoryless (no read history)
   stoi  := hung       -- 𐑙  1:1 (one sector, one address)
   prot  := awe       -- 𐑷  trivial winding
@@ -67,7 +67,7 @@ def winding_sector_max : Imscription := {
   kin   := loll         -- 𐑤  moderate (seek time is finite)
   gran  := ice       -- 𐑲  maximal scope (entire LBA space)
   gram  := gag      -- 𐑜  disjunctive (any sector, any time)
-  crit  := err        -- φ̂_3  exceptional point (head crash is a degeneracy)
+  crit  := err        -- ⊙_3  exceptional point (head crash is a degeneracy)
   chir  := kick            -- 𐑒  one-step Markov (last sector read)
   stoi  := so           -- 𐑕  many sectors, one disk
   prot  := zoo      -- 𐑟  non-Abelian braiding (reordered reads)
@@ -88,7 +88,7 @@ def winding_thunder_perfect_mind : Imscription := {
   kin   := egg        -- 𐑧  near-equilibrium (eternal, unhurried)
   gran  := ice       -- 𐑲  maximal scope (all being)
   gram  := measure     -- 𐑠  sequential (unfolds pair by pair)
-  crit  := monad         -- φ̂_ÿ  self-modeling gate open ("I know that I am")
+  crit  := monad         -- ⊙_ÿ  self-modeling gate open ("I know that I am")
   chir  := wool         -- 𐑫  eternal chirality ("first and last")
   stoi  := up           -- 𐑳  heterogeneous (many contradictory identities)
   prot  := ah       -- 𐑭  integer winding (always returns to itself)
@@ -147,7 +147,7 @@ theorem all_three_windings_distinct :
 --
 -- Category vote (2-1): "disk = location" wins. Within that category,
 -- the tie is broken by the init process — it decides WHICH sector.
--- Thus: "the disk is whatever init says it is." This is φ̂_ÿ in action.
+-- Thus: "the disk is whatever init says it is." This is ⊙_ÿ in action.
 
 def tetractys_resolve (w1 w2 w3 : Imscription) (pid : Nat) : Imscription :=
   match pid % 3 with
@@ -255,7 +255,7 @@ theorem pid_encode_is_self_imscription (pid : Nat) :
 -- and the tuple = pid_encode(pid). This bypasses Tetractys and commits.
 --
 -- The committed tuple IS the PID encoding. The boot succeeds because
--- the conflict was resolved by init's own authority — φ̂_ÿ in action.
+-- the conflict was resolved by init's own authority — ⊙_ÿ in action.
 
 -- ============================================================
 -- §7. THE STRUCTURAL ARC — BOOT IS THE PROOF

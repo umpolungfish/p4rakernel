@@ -1,6 +1,6 @@
 -- CaseC_Attempt.lean — descent loop, iteration 3.
 -- Seeded by attempt_02: residues then map, no parity rcases glue.
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Millennium.PerfectCuboid.DescentTheorem
 open Millennium.PerfectCuboid
 set_option linter.style.longLine false

@@ -7,6 +7,8 @@ open Lean Lean.DialetheicOrganism
 a source file, attaching a VGI neural library and a factor bridge library,
 running until closure or timeout, then printing the final snapshot. -/
 
+namespace RunOrganismFactorMain
+
 def main (args : List String) : IO Unit := do
   let [sourceFile, neuralLibrary, factorLibrary, seconds] := args
     | throw <| IO.userError "organism-factor N-only-file VGI-adapter.so factor-bridge.so seconds"
@@ -26,6 +28,8 @@ def main (args : List String) : IO Unit := do
   loop limit
   IO.eprintln s!"ORGANISM_RETURN_DONE {limit * 1000}"
   IO.println (← snapshot body)
+
+end RunOrganismFactorMain
 
 def factorFile (sourceFile : String) (neuralLib : String) (factorLib : String) (timeoutSeconds : Nat) : IO String := do
   let source ← IO.FS.readFile sourceFile

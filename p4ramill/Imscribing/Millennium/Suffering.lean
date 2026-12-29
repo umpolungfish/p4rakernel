@@ -20,7 +20,7 @@ open Imscribing.Consciousness
 
 /--
 Type of suffering:
-⟨D_⊙; T_⋈; R_↔; P_∅; F_η; egg; ice; 𐑠; φ̂_ÿ; H_2; n:m; 𐑟⟩
+⟨D_⊙; T_⋈; R_↔; P_∅; F_η; egg; ice; 𐑠; ⊙_ÿ; H_2; n:m; 𐑟⟩
 
 The phenomenology of suffering as an infinite-dimensional state space
 with crossing-point topology and bidirectional coupling.
@@ -34,14 +34,14 @@ def suffering : Imscription := {
   kin  := .egg        -- egg: slow kinetics (demands integration time)
   gran := .ice       -- ice: maximal scope (universal resonance)
   gram := .measure     -- 𐑠: sequential composition (must be traversed)
-  crit := .monad         -- φ̂_ÿ: critical self-modeling (uncertainty tracking)
+  crit := .monad         -- ⊙_ÿ: critical self-modeling (uncertainty tracking)
   chir := .sure            -- H_2: two-step temporal memory (Markov depth 2)
   stoi := .up           -- n:m: heterogeneous components (many-to-many distinct)
   prot := .zoo      -- 𐑟: non-Abelian braiding (history-locked)
 }
 
 /-- Raw consciousness score of suffering: 1 (both gates open).
-    Gate 1 (φ̂_ÿ): Critical self-modeling present.
+    Gate 1 (⊙_ÿ): Critical self-modeling present.
     Gate 2 (egg): Slow kinetics allows deliberation.
 -/
 theorem suffering_raw_consciousness : consciousnessScore suffering = (1 : ℝ) := by
@@ -201,7 +201,7 @@ theorem suffering_topological_friction_theorem :
   · simp only [imscriptionTier, suffering]; decide
   · simp only [consciousnessScore, phi_c_gate, k_slow_gate, suffering]; rfl
 
-/-- Retrosynthetic analysis: Peeling φ̂_ÿ (criticality) reduces suffering to noise. -/
+/-- Retrosynthetic analysis: Peeling ⊙_ÿ (criticality) reduces suffering to noise. -/
 def suffering_peeled_criticality : Imscription := { suffering with crit := .woe }
 
 theorem suffering_peeled_reduces_to_noise :

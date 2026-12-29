@@ -392,6 +392,23 @@ theorem measurable_cdfI01 (μ : Measure ℝ) (hμ : IsProbabilityMeasure μ) :
       ⟨ProbabilityTheory.cdf_nonneg μ x, ProbabilityTheory.cdf_le_one μ x⟩⟩ : I01))
   exact (ProbabilityTheory.monotone_cdf μ).measurable.subtype_mk
 
+/-- Pin shim: `MeasurableEmbedding.map_injective` is absent from the pinned Mathlib. -/
+private theorem measurableEmbedding_map_injective {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β} (hf : MeasurableEmbedding f) :
+    Function.Injective (Measure.map f) := by
+  intro μ ν hμν
+  apply Measure.ext
+  intro s hs
+  have h1 : μ.map f (f '' s) = μ s := by
+    rw [Measure.map_apply hf.measurable (hf.measurableSet_image' hs)]
+    congr 1
+    exact hf.injective.preimage_image s
+  have h2 : ν.map f (f '' s) = ν s := by
+    rw [Measure.map_apply hf.measurable (hf.measurableSet_image' hs)]
+    congr 1
+    exact hf.injective.preimage_image s
+  rw [← h1, ← h2, hμν]
+
 /-- The subtype-valued probability integral transform is uniform on `I01`.
 The omitted endpoint has Lebesgue measure zero. -/
 theorem cdfI01_map_eq_volume (μ : Measure ℝ) (hμ : IsProbabilityMeasure μ)
@@ -409,7 +426,8 @@ theorem cdfI01_map_eq_volume (μ : Measure ℝ) (hμ : IsProbabilityMeasure μ)
   have hIcoIcc : volume.restrict (Set.Ico (0 : ℝ) 1) =
       volume.restrict (Set.Icc (0 : ℝ) 1) :=
     Measure.restrict_congr_set (Ico_ae_eq_Icc (μ := volume) (a := (0 : ℝ)) (b := 1))
-  apply (MeasurableEmbedding.subtype_coe measurableSet_Icc).map_injective
+  apply measurableEmbedding_map_injective
+    (MeasurableEmbedding.subtype_coe measurableSet_Icc)
   calc
     (μ.map (cdfI01 μ hμ)).map Subtype.val = volume.restrict (Set.Ico 0 1) := hmapval
     _ = volume.restrict (Set.Icc 0 1) := hIcoIcc

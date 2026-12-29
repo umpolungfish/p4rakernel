@@ -1,3 +1,4 @@
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Millennium.PerfectCuboid.Bootstrap
 import Imscribing.Millennium.PerfectCuboid.CaseC
 import Imscribing.Millennium.PerfectCuboid.CaseC_Attempt

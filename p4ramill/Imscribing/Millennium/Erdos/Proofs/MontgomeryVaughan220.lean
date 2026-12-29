@@ -17,4 +17,3 @@ import Imscribing.Millennium.Erdos.Proofs.MontgomeryVaughan220.SmoothRough
 import Imscribing.Millennium.Erdos.Proofs.MontgomeryVaughan220.Support
 import Imscribing.Millennium.Erdos.Proofs.MontgomeryVaughan220.SupportAssembly
 import Imscribing.Millennium.Erdos.Proofs.MontgomeryVaughan220.SupportFactor
-import Imscribing.Millennium.Erdos.Proofs.MontgomeryVaughan220.Support

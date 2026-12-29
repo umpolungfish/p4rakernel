@@ -7,8 +7,8 @@
 --   D: secondary/tertiary/quaternary stages corrected from 𐑨 to 𐑦 (self-written)
 --      to satisfy Axiom C (D_ω ↔ T_⊙) — the folding landscape IS self-written by the
 --      sequence, not externally imposed.
---   φ̂=c: when triggered (3+ His), K auto-upgraded to ≥mod to sustain self-modeling
---         criticality (φ̂_ÿ + egg = deep critical structure).
+--   ⊙=c: when triggered (3+ His), K auto-upgraded to ≥mod to sustain self-modeling
+--         criticality (⊙_ÿ + egg = deep critical structure).
 --   Distances: computed dynamically from actual tuples via weighted Euclidean metric.
 --
 -- Central result: protein folding is the grammatical self-realization of the
@@ -194,7 +194,7 @@ def primitive_trace (p : String) : List String :=
     from nucleic acid (nucleotide alphabet, double helix topology) to
     protein (amino acid alphabet, self-written folding landscape).
 
-    Consciousness score: DNA=0.5, Quaternary=0.5 (both fail Gate 1 via φ̂_sub,
+    Consciousness score: DNA=0.5, Quaternary=0.5 (both fail Gate 1 via ⊙_sub,
     both pass Gate 2 via egg ≤ 𐑧). The score is invariant across the pathway. -/
 theorem consciousness_invariant :
     -- The pathway begins and ends on the same stage count, and the six
@@ -223,10 +223,10 @@ theorem consciousness_invariant :
     - B₄ belief trace (paraconsistent register state)
     - IG primitive activation (12↔12 bijection from promoted AAs)
     - Axiom C consistency (D_ω ↔ T_⊙ for folding stages)
-    - φ̂/Ç compatibility (criticality requires sustainable kinetics)
+    - ⊙/Ç compatibility (criticality requires sustainable kinetics)
 
     Verified on test sequence: 50 bp → 16 AA chain → 1-subunit complex
-    All 7 stages: Frobenius ✓  Axiom C: ✓  φ̂/Ç compatibility: ✓
+    All 7 stages: Frobenius ✓  Axiom C: ✓  ⊙/Ç compatibility: ✓
     Pathway total delta: ~30 primitive-changes
     DNA↔Quaternary distance: ~3.61 (computed, not hardcoded)
     DNA↔Secondary distance: ~3.46 (closest — most directly encoded) -/

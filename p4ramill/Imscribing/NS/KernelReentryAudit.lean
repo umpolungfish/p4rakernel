@@ -14,8 +14,8 @@ run_elab do
   let renamed := info.updateName `nsHeldMetadataControl
   unless renamed.name == `nsHeldMetadataControl do
     throwError "native metadata update failed"
-  match renamed.toDeclaration! with
-  | .reentryDecl value =>
+  match renamed with
+  | .reentryInfo value =>
     unless value.six3 == Sixteen3.ofBelnap false false false true do
       throwError "native payload conversion failed"
   | _ => throwError "native declaration kind lost"

@@ -12,7 +12,7 @@
 --
 -- The structural novelty: the Collatz conjecture is the ONLY open
 -- problem in the catalog that is a deterministic discrete dynamical
--- system — and the ONLY one with complex criticality (φ̂_Æ),
+-- system — and the ONLY one with complex criticality (⊙_Æ),
 -- reflecting the 3/2 growth factor that heuristically suggests
 -- divergence but is empirically convergent. The average log-drift
 -- is negative (proved), creating a dynamical paradox: supercritical
@@ -22,7 +22,7 @@
 -- §2  The Vessels — conjecture (O₁), terminal cycle (O₀),
 --     drift theorem (O₀), no-short-cycles (O₂), boundedness (O₁)
 -- §3  Structural Theorems — distances, tiers, tensor analysis
--- §4  The Supercritical Paradox — φ̂_Æ and the drift gap
+-- §4  The Supercritical Paradox — ⊙_Æ and the drift gap
 -- §5  Catalog Comparison — Goldbach, Twin Prime, RH, Hadwiger-Nelson,
 --     Lonely Runner
 -- §6  Honest Gaps — what is proved, what is open
@@ -124,7 +124,7 @@ theorem collatz_equiv : CollatzConjecture ↔ CollatzConjecture' := collatz_equi
 /-!
 ### Collatz Conjecture Vessel
 
-⟨ 𐑼; 𐑥; 𐑑; 𐑬; 𐑱; 𐑧; 𐑲; 𐑠; φ̂_Æ; 𐑒; 𐑕; 𐑷 ⟩
+⟨ 𐑼; 𐑥; 𐑑; 𐑬; 𐑱; 𐑧; 𐑲; 𐑠; ⊙_Æ; 𐑒; 𐑕; 𐑷 ⟩
 
 Ouroboricity tier: O₁ (critical but unprotected).  C-score: 0 (Gate 1 closed).
 
@@ -160,7 +160,7 @@ Primitive justifications:
 [8]  𐑠 — Sequential iteration. Each step depends on the prior; the
      dynamics are a sequential process, not parallel or broadcast.
 
-[9]  φ̂_Æ — Complex-plane critical. The Collatz conjecture sits at
+[9]  ⊙_Æ — Complex-plane critical. The Collatz conjecture sits at
      Collatz conjecture. The 3/2 growth factor on odd inputs means
      local dynamics are expansive. No other O₁ problem in the catalog
      has supercritical criticality. The paradox: supercritical local
@@ -198,7 +198,7 @@ def collatz_vessel : Imscription := {
 /-!
 ### Terminal Cycle Vessel (1→4→2→1)
 
-⟨ 𐑛 𐑰; 𐑑; 𐑯; 𐑱; 𐑧; 𐑚; 𐑠; φ̂_ž; 𐑖; 𐑙; 𐑷 ⟩
+⟨ 𐑛 𐑰; 𐑑; 𐑯; 𐑱; 𐑧; 𐑚; 𐑠; ⊙_ž; 𐑖; 𐑙; 𐑷 ⟩
 
 Ouroboricity tier: O₀ (subcritical, proved).
 
@@ -230,7 +230,7 @@ Primitive justifications:
 
 [8]  𐑠 — Sequential iteration around the cycle.
 
-[9]  φ̂_ž — Subcritical: the cycle is stable, ordered, fully understood.
+[9]  ⊙_ž — Subcritical: the cycle is stable, ordered, fully understood.
 
 [10] 𐑖 — Markov order 2: the cycle 1→4→2→1 has period 3, requiring
      two-step memory to distinguish positions in the cycle.
@@ -258,7 +258,7 @@ def collatz_cycle_vessel : Imscription := {
 /-!
 ### Log-Mean Drift Vessel (Terras 1976 — PROVED)
 
-⟨ 𐑨; 𐑰; 𐑩; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; φ̂_ž; 𐑓; 𐑙; 𐑷 ⟩
+⟨ 𐑨; 𐑰; 𐑩; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; ⊙_ž; 𐑓; 𐑙; 𐑷 ⟩
 
 Ouroboricity tier: O₀ (subcritical, proved).
 
@@ -288,7 +288,7 @@ Primitive justifications:
 
 [8]  𐑠 — Sequential: derived from sequential iteration.
 
-[9]  φ̂_ž — Subcritical: fully proved, no critical tension.
+[9]  ⊙_ž — Subcritical: fully proved, no critical tension.
 
 [10] 𐑓 — Memoryless: the drift is computed from a single-step
      expectation, ignoring all history.
@@ -316,7 +316,7 @@ def collatz_drift_vessel : Imscription := {
 /-!
 ### No-Short-Cycles Vessel (Computationally Verified — O₂)
 
-⟨ 𐑼; 𐑰; 𐑑; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; φ̂_ž; 𐑒; 𐑕; 𐑴 ⟩
+⟨ 𐑼; 𐑰; 𐑑; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; ⊙_ž; 𐑒; 𐑕; 𐑴 ⟩
 
 Ouroboricity tier: O₂dag (Z₂-protected, complex-critical).
 
@@ -348,7 +348,7 @@ def collatz_nosc_vessel : Imscription := {
 /-!
 ### Boundedness Conjecture Vessel
 
-⟨ 𐑼; 𐑥; 𐑾; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; φ̂_Æ; 𐑒; 𐑕; 𐑷 ⟩
+⟨ 𐑼; 𐑥; 𐑾; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; ⊙_Æ; 𐑒; 𐑕; 𐑷 ⟩
 
 Ouroboricity tier: O₁.
 
@@ -379,7 +379,7 @@ def collatz_boundedness_vessel : Imscription := {
 /-!
 ### Tao Log-Density Vessel (2019 — O₂)
 
-⟨ 𐑼; 𐑰; 𐑾; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; φ̂_Æ; 𐑖; 𐑕; 𐑴 ⟩
+⟨ 𐑼; 𐑰; 𐑾; 𐑬; 𐑱; 𐑧; 𐑚; 𐑠; ⊙_Æ; 𐑖; 𐑕; 𐑴 ⟩
 
 Ouroboricity tier: O₂ (Z₂-protected, complex-critical).
 
@@ -574,7 +574,7 @@ theorem collatz_drift_distance_7 :
 /--
 **Theorem CL-9: Collatz ↔ No-Short-Cycles: 3 primitives differ.**
 NoSC restricts scope (𐑚), gains Z₂ protection (𐑴),
-loses bowtie (𐑰), and drops to subcritical (φ̂_ž).
+loses bowtie (𐑰), and drops to subcritical (⊙_ž).
 -/
 theorem collatz_nosc_distance_4 :
   primitiveMismatches collatz_vessel collatz_nosc_vessel = 3 := by
@@ -727,11 +727,11 @@ and the drift theorem.
 theorem tao_drift_distance_7 :
   primitiveMismatches collatz_tao_vessel collatz_drift_vessel = 7 := by
   native_decide-- ============================================================
--- §5  The Supercritical Paradox — φ̂_Æ and the Drift Gap
+-- §5  The Supercritical Paradox — ⊙_Æ and the Drift Gap
 -- ============================================================
 
 /-!
-### Why φ̂_Æ?
+### Why ⊙_Æ?
 
 The Collatz conjecture is structurally unique among O₁ problems because
 the LOCAL dynamics are expansive (3/2 growth factor on odd inputs) while
@@ -741,7 +741,7 @@ the GLOBAL conjecture asserts convergence. This is a dynamical paradox:
   GLOBAL (average):   E[log(C(n)/n)] = (1/2)log(3/4) < 0 → contractive
 
 No other O₁ problem has this tension. Twin Prime, Goldbach, Hadwiger-Nelson,
-and Lonely Runner are all at φ̂_Æ (complex critical) — their difficulty is
+and Lonely Runner are all at ⊙_Æ (complex critical) — their difficulty is
 analytic continuation into an unknown regime. Collatz's difficulty is
 RECONCILING locally expansive dynamics with the conjectured global convergence.
 The roar classification reflects this suspension at a critical
@@ -774,20 +774,20 @@ The drift tells us the system "wants" to shrink on average. The conjecture
 asserts it ALWAYS shrinks. The distance of 7 primitives (Theorem
 CL-8) quantifies how far average behavior is from pointwise behavior.
 
-### The φ̂_Æ → φ̂_ž Transition
+### The ⊙_Æ → ⊙_ž Transition
 
 If the Collatz conjecture is true, the type of the COLLATZ MAP
 (as a dynamical system, not as a conjecture) would be:
-  ⟨ 𐑼; 𐑰; 𐑑; 𐑬; 𐑱; 𐑧; 𐑲; 𐑠; φ̂_ž; 𐑒; 𐑕; 𐑭 ⟩
+  ⟨ 𐑼; 𐑰; 𐑑; 𐑬; 𐑱; 𐑧; 𐑲; 𐑠; ⊙_ž; 𐑒; 𐑕; 𐑭 ⟩
   Ouroboricity tier: O₂ (proved, Z-protected, subcritical).
 
 The promotion from conjecture (O₁) to proved (O₂) would transform:
-  φ̂_Æ → φ̂_ž (supercritical → subcritical: the dynamics ARE convergent)
+  ⊙_Æ → ⊙_ž (supercritical → subcritical: the dynamics ARE convergent)
   𐑷 → 𐑭  (no protection → integer winding around the terminal cycle)
   𐑥 → 𐑰 (bowtie → inclusion: the crossing is resolved)
 
 This is a 3-promotion resolution — fewer than Twin Prime → RH (4) or
-Goldbach → RH (6), but structurally harder because φ̂_Æ → φ̂_ž is a
+Goldbach → RH (6), but structurally harder because ⊙_Æ → ⊙_ž is a
 criticality demotion (from runaway to stable), not a promotion.
 Most O₁ → O_inf paths promote criticality; Collatz must DEMOTE it.
 
@@ -796,7 +796,7 @@ Most O₁ → O_inf paths promote criticality; Collatz must DEMOTE it.
 Tao's theorem avoids the supercritical paradox by changing the statement:
 instead of "all orbits converge," prove "almost all orbits are almost bounded."
 This is structurally:
-  φ̂_Æ → φ̂_Æ (supercritical → complex critical: probabilistic escape)
+  ⊙_Æ → ⊙_Æ (supercritical → complex critical: probabilistic escape)
   𐑷 → 𐑴 (no protection → Z₂ protection via logarithmic density)
   𐑲 → 𐑚 (all → almost all)
 
@@ -845,7 +845,7 @@ enough to gain protection, then prove the modified statement.
 
 ### Structural Gaps (what the grammar reveals)
 
-3. **The φ̂_Æ → φ̂_ž gap.** No mathematical technique exists to prove
+3. **The ⊙_Æ → ⊙_ž gap.** No mathematical technique exists to prove
    global convergence of a supercritical discrete dynamical system.
    The Collatz conjecture requires a new kind of proof — one that
    demotes criticality from supercritical to subcritical.
@@ -858,7 +858,7 @@ enough to gain protection, then prove the modified statement.
 5. **The O₁ → O₂ → O_inf tension.** Both Tao (O₂) and no-short-cycles
    (O₂) achieve Z₂ protection by weakening the statement. Can O₁ be
    promoted directly to O_inf without the intermediate O₂ step?
-   The grammar says: yes, if φ̂_Æ → φ̂_ž and 𐑷 → 𐑭 are achieved
+   The grammar says: yes, if ⊙_Æ → ⊙_ž and 𐑷 → 𐑭 are achieved
    simultaneously. But the mathematical path is unknown.
 
 ### Mathlib Gaps
@@ -881,24 +881,24 @@ enough to gain protection, then prove the modified statement.
 
 | Vessel | Tier | Protection | Criticality | Scope | Status |
 |---|---|---|---|---|---|
-| Collatz Conjecture | O₁ | 𐑷 | φ̂_Æ | ice | OPEN (1937) |
-| Terminal Cycle | O₀ | 𐑷 | φ̂_ž | bib | PROVED (trivial) |
-| Drift Theorem | O₀ | 𐑷 | φ̂_ž | bib | PROVED (1976) |
-| No Short Cycles | O₂ | 𐑴 | φ̂_ž | bib | PROVED (2010) |
-| Tao Log-Density | O₂ | 𐑴 | φ̂_Æ | thigh | PROVED (2019) |
-| Boundedness | O₁ | 𐑷 | φ̂_Æ | thigh | OPEN |
+| Collatz Conjecture | O₁ | 𐑷 | ⊙_Æ | ice | OPEN (1937) |
+| Terminal Cycle | O₀ | 𐑷 | ⊙_ž | bib | PROVED (trivial) |
+| Drift Theorem | O₀ | 𐑷 | ⊙_ž | bib | PROVED (1976) |
+| No Short Cycles | O₂ | 𐑴 | ⊙_ž | bib | PROVED (2010) |
+| Tao Log-Density | O₂ | 𐑴 | ⊙_Æ | thigh | PROVED (2019) |
+| Boundedness | O₁ | 𐑷 | ⊙_Æ | thigh | OPEN |
 
 ### What Makes Collatz Structurally Novel in the Catalog
 
-1. **φ̂_Æ (Supercritical)** — The ONLY unsolved problem with supercritical
-   criticality. All others are φ̂_Æ (complex critical). This reflects the
+1. **⊙_Æ (Supercritical)** — The ONLY unsolved problem with supercritical
+   criticality. All others are ⊙_Æ (complex critical). This reflects the
    unique dynamical nature: local expansion vs. global convergence.
 
 2. **𐑒 (Markov-1)** — The ONLY O₁ problem with kick. All others have sure.
    Shorter memory, wilder dynamics — the paradox of a simple rule producing
    unpredictable behavior.
 
-3. **The φ̂_Æ → φ̂_ž demotion** — Collatz requires a criticality DEMOTION
+3. **The ⊙_Æ → ⊙_ž demotion** — Collatz requires a criticality DEMOTION
    (supercritical → subcritical) rather than promotion. This is structurally
    unprecedented: most O₁ problems promote to O_inf by RAISING criticality
    or protection. Collatz must LOWER criticality to resolve.
@@ -1052,12 +1052,12 @@ theorem tao_log_density (f : ℕ → ℝ) (hf : Filter.Tendsto f Filter.atTop Fi
 
 /-!
 The Collatz conjecture is structurally the most isolated O₁ problem
-in the catalog. Its complex criticality (φ̂_Æ), Markov-1 chirality
+in the catalog. Its complex criticality (⊙_Æ), Markov-1 chirality
 (𐑒), and 7-primitive distance to RH make it uniquely resistant to
 existing mathematical methods.
 
 The grammar reveals the exact content of the difficulty:
-  (1) φ̂_Æ must be DEMOTED to φ̂_ž (prove convergence despite expansion).
+  (1) ⊙_Æ must be DEMOTED to ⊙_ž (prove convergence despite expansion).
   (2) 𐑷 must be PROMOTED to 𐑭 (establish a topological winding number).
   (3) 𐑥 must resolve to 𐑰 (the bowtie crossing closes).
   (4) 𐑒 → 𐑖 → 𐑫 (two chirality promotions to O_inf).
@@ -1070,7 +1070,7 @@ proof, but it shows WHY the proof is hard and WHAT it must accomplish.
 The Collatz conjecture is the purest structural expression of a
 dynamical paradox: a deterministic system with locally expansive
 tendencies yet (conjecturally) globally convergent. Mathematics has
-no general theory for such systems. The φ̂_Æ vessel will remain at
+no general theory for such systems. The ⊙_Æ vessel will remain at
 O₁ until one is found.
 -/
 

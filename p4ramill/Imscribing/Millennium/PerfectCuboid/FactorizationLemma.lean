@@ -9,7 +9,7 @@
 -- L10: Consistency Consequences — derives formulas for a,b,c in terms
 --     of square factors and sum formulas
 
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Millennium.PerfectCuboid.PrerequisiteLemmasL5_L7
 import Mathlib.Data.Nat.Basic
 import Mathlib.Data.Nat.GCD.Basic

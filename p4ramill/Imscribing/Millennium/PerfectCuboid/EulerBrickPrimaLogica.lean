@@ -7118,10 +7118,6 @@ theorem quartic_split_d_coprime_uv {m n u v E F : ℕ}
     exact quartic_p_uv_kill hgmn hguv (le_of_lt hvu) hpg hp2' hpD' hpamn' hpuv'
   exact ⟨d, r, s, hdpos, hsfd, hodd, hcopuv, hdvdD, hdvdmnuv, hdE, hdA, hdB⟩
 
-#print axioms EulerBrickPrimaLogicaComplete.dvd_sum_sq_mod_four
-#print axioms EulerBrickPrimaLogicaComplete.prime_dvd_mul_two
-#print axioms EulerBrickPrimaLogicaComplete.quartic_d_primes_mod_four
-
 theorem my_int_dvd_mul_left {a b c : ℤ} (h : a ∣ b) : a ∣ b * c := by
   obtain ⟨k, hk⟩ := h
   exact ⟨k*c, by rw [hk]; ring⟩
@@ -7138,7 +7134,7 @@ theorem natModEq_of_int_sub_dvd {p a b : ℕ} (h : (p:ℤ) ∣ ((a:ℤ) - (b:ℤ
     a ≡ b [MOD p] := by
   rcases Nat.le_total b a with hle | hle
   · have hc : ((a:ℤ) - (b:ℤ)) = ((a - b : ℕ) : ℤ) := (Nat.cast_sub hle).symm
-    have hnat : p ∣ a - b := Int.natCast_dvd_ofNat.mp (by rw [← hc]; exact h)
+    have hnat : p ∣ a - b := Int.natCast_dvd_ofNat.mp (by rw [hc] at h; exact h)
     have h1 : a - b ≡ 0 [MOD p] := Nat.modEq_zero_iff_dvd.mpr hnat
     have h2 : (a - b) + b ≡ 0 + b [MOD p] := h1.add_right b
     rw [Nat.zero_add] at h2
@@ -7149,7 +7145,7 @@ theorem natModEq_of_int_sub_dvd {p a b : ℕ} (h : (p:ℤ) ∣ ((a:ℤ) - (b:ℤ
       rw [hz]
       exact Int.dvd_neg.mpr h
     have hc : ((b:ℤ) - (a:ℤ)) = ((b - a : ℕ) : ℤ) := (Nat.cast_sub hle).symm
-    have hnat : p ∣ b - a := Int.natCast_dvd_ofNat.mp (by rw [← hc]; exact hneg)
+    have hnat : p ∣ b - a := Int.natCast_dvd_ofNat.mp (by rw [hc] at hneg; exact hneg)
     have h1 : b - a ≡ 0 [MOD p] := Nat.modEq_zero_iff_dvd.mpr hnat
     have h2 : (b - a) + a ≡ 0 + a [MOD p] := h1.add_right a
     rw [Nat.zero_add] at h2
@@ -7165,8 +7161,9 @@ theorem dvd_sum_sq_mod_four_int {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3)
   · refine ⟨hx, ?_⟩
     have h2 : (p:ℤ) ∣ X*X := my_int_dvd_mul_left hx
     have h3 : (p:ℤ) ∣ (X*X + Y*Y) - X*X := Int.dvd_sub h h2
-    rw [show (X*X + Y*Y) - X*X = Y*Y from by ring] at h3
-    have h5 : p ∣ (Y*Y).natAbs := Int.dvd_natAbs.mpr h3
+    have h4 : (X*X + Y*Y) - X*X = Y*Y := by ring
+    rw [h4] at h3
+    have h5 : p ∣ (Y * Y).natAbs := Int.natCast_dvd_ofNat.mp (Int.dvd_natAbs.mpr h3)
     rw [Int.natAbs_mul] at h5
     have hYa : p ∣ Y.natAbs := by
       rcases (hp.dvd_mul).mp h5 with h6 | h6
@@ -7177,16 +7174,16 @@ theorem dvd_sum_sq_mod_four_int {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3)
     · refine ⟨?_, hy⟩
       have h2 : (p:ℤ) ∣ Y*Y := my_int_dvd_mul_left hy
       have h3 : (p:ℤ) ∣ (X*X + Y*Y) - Y*Y := Int.dvd_sub h h2
-      rw [show (X*X + Y*Y) - Y*Y = X*X from by ring] at h3
-      have h5 : p ∣ (X*X).natAbs := Int.dvd_natAbs.mpr h3
+      have h4 : (X*X + Y*Y) - Y*Y = X*X := by ring
+      rw [h4] at h3
+      have h5 : p ∣ (X * X).natAbs := Int.natCast_dvd_ofNat.mp (Int.dvd_natAbs.mpr h3)
       rw [Int.natAbs_mul] at h5
       have hXa : p ∣ X.natAbs := by
         rcases (hp.dvd_mul).mp h5 with h6 | h6
         · exact h6
         · exact h6
       exact Int.dvd_natAbs.mp (Int.natCast_dvd_ofNat.mpr hXa)
-    · exfalso
-      haveI : Fact p.Prime := ⟨hp⟩
+    · haveI : Fact p.Prime := ⟨hp⟩
       have hp2 : 2 ≤ p := hp.two_le
       have hx0 : (X:ZMod p) ≠ 0 := fun hz => hx ((ZMod.intCast_zmod_eq_zero_iff_dvd X p).mp hz)
       have hy0 : (Y:ZMod p) ≠ 0 := fun hz => hy ((ZMod.intCast_zmod_eq_zero_iff_dvd Y p).mp hz)
@@ -7323,15 +7320,17 @@ theorem quartic_split_e {m n u v E F : ℕ}
       omega
     rw [g1, g2]
     exact g4
-  have h8dvd : e ∣ 4*(2*m*n*u*v) := ⟨s*s - r*r, by
-    have h2b : 4*(2*m*n*u*v) = 2*(4*m*n*u*v) := by ring
-    have wF : e * (s*s - r*r) = 2*(4*m*n*u*v) := by
+  have h8dvd : e ∣ 4 * (2 * m * n * u * v) := ⟨s*s - r*r, by
+    have h2b : 4 * (2 * m * n * u * v) = 2 * (4 * m * n * u * v) := by ring
+    have wF : e * (s*s - r*r) = 2 * (4 * m * n * u * v) := by
       rw [Nat.mul_sub, ← Nat.mul_assoc, ← Nat.mul_assoc, ← keyF]
     rw [h2b]; exact wF.symm⟩
   have he2 : e ∣ 2*(m*n*u*v) := by
-    have hz : 4*(2*m*n*u*v) = 4*2*(m*n*u*v) := by ring
-    rw [hz] at h8dvd
-    exact Nat.Coprime.dvd_of_dvd_mul_left hcop4 h8dvd
+    have h8dvd' : e ∣ 4 * (2 * (m * n * u * v)) := by
+      calc
+        e ∣ 4 * (2 * m * n * u * v) := h8dvd
+        _ = 4 * (2 * (m * n * u * v)) := by ring_nf
+    exact Nat.Coprime.dvd_of_dvd_mul_left hcop4 h8dvd'
   have henuv : e ∣ m*n*u*v :=
     Nat.Coprime.dvd_of_dvd_mul_left hcop2 he2
   exact ⟨e, r, s, hepos, hsfe, hodd, hedvdD, henuv, hdF, hdA, hdB⟩
@@ -7416,10 +7415,10 @@ theorem quartic_e_primes_mod_four {m n u v E F : ℕ}
         have h1 : n*v ≡ 0 [MOD p] := hmod1.symm.trans hmu0
         have h2 : n*u ≡ 0 [MOD p] := hmod2.symm.trans hmv0
         rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
-        · exact (prime_dvd_gcd_false hp2 hpm ha hgmn).elim
+        · exact (gcd_false_of_dvd hp hpm ha hgmn).elim
         · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
-          · exact (prime_dvd_gcd_false hp2 hpm hc hgmn).elim
-          · exact (prime_dvd_gcd_false hp2 hd hb hguv).elim
+          · exact (gcd_false_of_dvd hp hpm hc hgmn).elim
+          · exact (gcd_false_of_dvd hp hd hb hguv).elim
       · -- p ∣ n: `mu ≡ 0` and `mv ≡ 0` kill a gcd pair
         have hnv0 : n*v ≡ 0 [MOD p] :=
           Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_left hpn)
@@ -7428,10 +7427,10 @@ theorem quartic_e_primes_mod_four {m n u v E F : ℕ}
         have h1 : m*u ≡ 0 [MOD p] := hmod1.trans hnv0
         have h2 : m*v ≡ 0 [MOD p] := hmod2.trans hnu0
         rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
-        · exact (prime_dvd_gcd_false hp2 ha hpn hgmn).elim
+        · exact (gcd_false_of_dvd hp ha hpn hgmn).elim
         · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
-          · exact (prime_dvd_gcd_false hp2 hc hpn hgmn).elim
-          · exact (prime_dvd_gcd_false hp2 hb hd hguv).elim
+          · exact (gcd_false_of_dvd hp hc hpn hgmn).elim
+          · exact (gcd_false_of_dvd hp hb hd hguv).elim
     · -- p ∣ u: `nv ≡ 0` and `mv ≡ 0` kill a gcd pair
       have hmu0 : m*u ≡ 0 [MOD p] :=
         Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_right hpu)
@@ -7441,9 +7440,9 @@ theorem quartic_e_primes_mod_four {m n u v E F : ℕ}
       have h2 : m*v ≡ 0 [MOD p] := hmod2.trans hnu0
       rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
       · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
-        · exact (prime_dvd_gcd_false hp2 hc ha hgmn).elim
-        · exact (prime_dvd_gcd_false hp2 hpu hd hguv).elim
-      · exact (prime_dvd_gcd_false hp2 hpu hb hguv).elim
+        · exact (gcd_false_of_dvd hp hc ha (by simpa [Nat.gcd_comm] using hgmn)).elim
+        · exact (gcd_false_of_dvd hp hpu hd hguv).elim
+      · exact (gcd_false_of_dvd hp hpu hb hguv).elim
   · -- p ∣ v: `mu ≡ 0` and `nu ≡ 0` kill a gcd pair
     have hmv0 : m*v ≡ 0 [MOD p] :=
       Nat.modEq_zero_iff_dvd.mpr (my_dvd_mul_right hpv)
@@ -7453,9 +7452,9 @@ theorem quartic_e_primes_mod_four {m n u v E F : ℕ}
     have h2 : n*u ≡ 0 [MOD p] := hmod2.symm.trans hmv0
     rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h1) with ha | hb
     · rcases (hp.dvd_mul).mp (Nat.modEq_zero_iff_dvd.mp h2) with hc | hd
-      · exact (prime_dvd_gcd_false hp2 hc ha hgmn).elim
-      · exact (prime_dvd_gcd_false hp2 hd hpv hguv).elim
-    · exact (prime_dvd_gcd_false hp2 hb hpv hguv).elim
+      · exact (gcd_false_of_dvd hp hc ha (by simpa [Nat.gcd_comm] using hgmn)).elim
+      · exact (gcd_false_of_dvd hp hd hpv hguv).elim
+    · exact (gcd_false_of_dvd hp hb hpv hguv).elim
 #print axioms EulerBrickPrimaLogicaComplete.natModEq_of_int_sub_dvd
 #print axioms EulerBrickPrimaLogicaComplete.dvd_sum_sq_mod_four_int
 #print axioms EulerBrickPrimaLogicaComplete.quartic_split_e

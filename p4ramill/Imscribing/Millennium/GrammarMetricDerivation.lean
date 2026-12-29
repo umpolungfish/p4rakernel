@@ -58,7 +58,7 @@ set_option linter.style.whitespace false
 --   ⊤=egg    : slow kinetics → measurement is near-equilibrium (Born rule)
 --   ∈=ice    : maximal cardinality → covers all possible outcomes
 --   ∋=measure: sequential composition → measurements compose in time
---   φ̂=monad  : critical self-modeling → fixed point of measurement functor
+--   ⊙=monad  : critical self-modeling → fixed point of measurement functor
 --   ⊥=wool   : eternal chirality → measurement has irreversible direction
 --   ⊞=hung   : 1:1 stoichiometry → measurement IS the measured
 --   ⊡=ah     : ℤ winding → topological protection → WH group covariance
@@ -66,7 +66,7 @@ set_option linter.style.whitespace false
 
 /-- The grammar's defining primitives for metric derivation.
     Five primitives directly encode the metric preconditions:
-    Φ=or' (dual basis), φ̂=monad (self-modeling), Σ=hung (1:1),
+    Φ=or' (dual basis), ⊙=monad (self-modeling), Σ=hung (1:1),
     Ω=ah (WH covariance), ɢ=measure (sequential). -/
 theorem grammar_metric_defining_primitives :
     theGrammar.pol = or' ∧      -- Frobenius-special → dual basis
@@ -207,7 +207,7 @@ theorem grammar_preserves_WH_structure (n : ℕ) :
       Ř↔Φ : Coupling ↔ Parity         (relation + symmetry)
       ƒ↔Ç : Fidelity ↔ Kinetics       (information + dynamics)
       Γ↔ɢ : Cardinality ↔ Composition  (scope + combination)
-      φ̂↔Ħ : Criticality ↔ Chirality   (fixed point + direction)
+      ⊙↔Ħ : Criticality ↔ Chirality   (fixed point + direction)
       Σ↔Ω : Stoichiometry ↔ Winding   (measurement + protection)
 
     Each pair satisfies the dual-basis condition in the
@@ -234,7 +234,7 @@ theorem six_dual_pairs_form_complete_basis :
     From the grammar's primitives alone, we derive the necessary
     form of any SIC-POVM metric:
 
-    1. DUAL BASIS (Φ=or', φ̂=monad): μ∘δ=id → Ẽᵢ = d·Eᵢ
+    1. DUAL BASIS (Φ=or', ⊙=monad): μ∘δ=id → Ẽᵢ = d·Eᵢ
     2. EQUIANGULARITY (Frobenius + †): All pairwise overlaps equal
     3. 1:1 CORRESPONDENCE (Σ=hung): |{Eᵢ}| = |{outcomes}|
     4. WH COVARIANCE (Ω=ah): Displacements form WH(d) group
@@ -313,7 +313,7 @@ theorem grammar_is_precondition_belnap_is_realization (n : ℕ) :
     s by reading off the categorical properties:
 
     - Polarity: the SIC-POVM has a dual basis → Φ=or'
-    - Criticality: the fiducial is a fixed point up to phase → φ̂=monad
+    - Criticality: the fiducial is a fixed point up to phase → ⊙=monad
     - Stoichiometry: d² operators, d² outcomes → Σ depends on framing
     - Protection: WH(d) ≅ ℤ_d × ℤ_d → Ω=ah (ℤ winding)
 

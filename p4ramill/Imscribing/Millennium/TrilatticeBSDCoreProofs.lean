@@ -1018,6 +1018,8 @@ theorem eta_sq_inv_pure_imag {y : ℝ} (hy : 0 < y) :
     rw [UpperHalfPlane.modular_S_smul]
     ext
     dsimp [iy, iyInv]
+    show (-(Complex.I * Complex.ofReal (Real.exp u)))⁻¹ =
+        Complex.I * Complex.ofReal (Real.exp (-u))
     rw [Real.exp_neg]
     push_cast
     rw [← neg_inv, ← one_div]
@@ -1217,9 +1219,13 @@ theorem eta_sq_inv_pure_imag {y : ℝ} (hy : 0 < y) :
     rw [Real.exp_neg, hExpLog]
   have hLHS_eq : vFn (Real.log y) = ModularForm.eta (Complex.I / (y : ℂ)) := by
     dsimp [vFn, iyInv]
+    show ModularForm.eta (Complex.I * Complex.ofReal (Real.exp (-Real.log y))) =
+        ModularForm.eta (Complex.I / Complex.ofReal y)
     rw [hExpNegLog, Complex.ofReal_inv, div_eq_mul_inv]
   have hRHS_eq : uFn (Real.log y) = ModularForm.eta (Complex.I * (y : ℂ)) := by
     dsimp [uFn, iy]
+    show ModularForm.eta (Complex.I * Complex.ofReal (Real.exp (Real.log y))) =
+        ModularForm.eta (Complex.I * Complex.ofReal y)
     rw [hExpLog]
   rw [← hLHS_eq, ← hRHS_eq]
   simpa [hExpLog] using hEq
@@ -1976,7 +1982,7 @@ theorem rawXHeight_double_lower_bound (W : WeierstrassCurve ℚ) [W.IsElliptic]
   cases P with
   | zero =>
       rw [show (WeierstrassCurve.Affine.Point.zero : RationalPoints W) = 0 from rfl,
-        smul_zero, rawXHeight_zero_eq W]
+        show ((2 : ℕ) • (0 : RationalPoints W)) = 0 from by simp, rawXHeight_zero_eq W]
       have hC_ge : (1 : ℝ) ≤ (doubleLowConstNat W : ℝ) := by
         exact_mod_cast doubleLowConstNat_pos W
       linarith [Real.log_nonneg hC_ge]

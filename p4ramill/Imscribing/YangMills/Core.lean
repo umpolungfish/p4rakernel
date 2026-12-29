@@ -9,6 +9,24 @@ open Complex Finset Real MeasureTheory Set
 
 namespace YangMills
 
+theorem abs_rayleighQuotient_le_norm
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    (T : V →L[ℂ] V) (x : V) : |T.rayleighQuotient x| ≤ ‖T‖ := by
+  by_cases hx : x = 0
+  · simp [ContinuousLinearMap.rayleighQuotient, hx]
+  have hx2 : 0 < ‖x‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hx)
+  have hnum : |T.reApplyInnerSelf x| ≤ ‖T‖ * ‖x‖ ^ 2 := by
+    rw [ContinuousLinearMap.reApplyInnerSelf_apply]
+    calc
+      |(⟪T x, x⟫_ℂ).re| ≤ ‖⟪T x, x⟫_ℂ‖ := Complex.abs_re_le_norm _
+      _ ≤ ‖T x‖ * ‖x‖ := norm_inner_le_norm _ _
+      _ ≤ (‖T‖ * ‖x‖) * ‖x‖ := by
+        exact mul_le_mul_of_nonneg_right (T.le_opNorm x) (norm_nonneg _)
+      _ = ‖T‖ * ‖x‖ ^ 2 := by rw [pow_two, mul_assoc]
+  change |T.reApplyInnerSelf x / ‖x‖ ^ 2| ≤ ‖T‖
+  rw [abs_div, abs_of_pos hx2]
+  exact (div_le_iff₀ hx2).2 hnum
+
 
 theorem norm_eq_iSup_rayleighQuotient
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
@@ -18,8 +36,8 @@ theorem norm_eq_iSup_rayleighQuotient
     ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hT
   set s : ℝ := ⨆ x : V, |T.rayleighQuotient x|
   have hbdd : BddAbove (Set.range fun x : V => |T.rayleighQuotient x|) :=
-    ContinuousLinearMap.bddAbove_rayleighQuotient T
-  have hs_le : s ≤ ‖T‖ := ciSup_le fun x => T.rayleighQuotient_le_norm x
+    ⟨‖T‖, by rintro _ ⟨x, rfl⟩; exact abs_rayleighQuotient_le_norm T x⟩
+  have hs_le : s ≤ ‖T‖ := ciSup_le fun x => abs_rayleighQuotient_le_norm T x
   have hs_nonneg : 0 ≤ s := le_trans (abs_nonneg _) (le_ciSup hbdd 0)
   have hQ : ∀ z : V, |(⟪T z, z⟫_ℂ).re| ≤ s * ‖z‖ ^ 2 := by
     intro z
@@ -42,8 +60,11 @@ theorem norm_eq_iSup_rayleighQuotient
       simp only [map_sub, inner_sub_left, inner_sub_right]
       ring
     have hsym : (⟪T v, u⟫_ℂ).re = (⟪T u, v⟫_ℂ).re := by
-      rw [hT_sa v u, ← inner_conj_symm (T u) v]
-      exact (Complex.conj_re ⟪v, T u⟫_ℂ).symm
+      rw [hT_sa v u]
+      have hconj : starRingEnd ℂ ⟪v, T u⟫_ℂ = ⟪T u, v⟫_ℂ :=
+        inner_conj_symm (T u) v
+      have hre := congrArg Complex.re hconj
+      simpa only [Complex.conj_re] using hre
     rw [h1, h2]
     simp only [Complex.add_re, Complex.sub_re, hsym]
     ring
@@ -292,11 +313,11 @@ theorem spectral_span_dense (T : V →L[ℂ] V)
     · have hTK_pos : (0 : ℝ) < ‖T_K‖ := by
         refine lt_of_le_of_ne (norm_nonneg T_K) ?_
         intro hz
-        have hz' : (T_K : ↥K →L[ℂ] ↥K) = 0 := (norm_eq_zero.mp hz.symm)
+        have hz' : T_K = 0 := norm_eq_zero.mp hz.symm
         exact hTK_zero hz'
       let s : ℝ := ⨆ x : ↥K, |T_K.rayleighQuotient x|
       have hbdd : BddAbove (Set.range fun x : ↥K => |T_K.rayleighQuotient x|) :=
-        ContinuousLinearMap.bddAbove_rayleighQuotient T_K
+        ⟨‖T_K‖, by rintro _ ⟨x, rfl⟩; exact abs_rayleighQuotient_le_norm T_K x⟩
       have hs_pos : 0 < s := by
         by_contra hnot
         have hs_le : s ≤ 0 := le_of_not_gt hnot
@@ -382,7 +403,7 @@ theorem spectral_span_dense (T : V →L[ℂ] V)
       have hlam_mem : ∀ n : ℕ, lam n ∈ Set.Icc (-‖T_K‖) ‖T_K‖ := by
         intro n
         rw [Set.mem_Icc, ← abs_le, hlam_eq_rq n]
-        exact T_K.rayleighQuotient_le_norm (u n)
+        exact abs_rayleighQuotient_le_norm T_K (u n)
       have hTx_mem : ∀ n : ℕ, T (x n).1 ∈ closure (T '' Metric.closedBall (0 : V) 1) := by
         intro n
         apply subset_closure

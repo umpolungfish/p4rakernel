@@ -30,6 +30,8 @@ import Imscribing.IGFunctor
 import Mathlib.Tactic
 
 namespace Millennium.ErdosProblems
+namespace DifferenceSetsComplete
+
 open Imscribing Imscribing.Primitives
 open Dimensionality Topology Relational Polarity Grammar
      Fidelity KineticChar Granularity Criticality Protection
@@ -570,4 +572,5 @@ noncomputable def difference_sets_protocol : IGProtocol ds_stage0 ds_stage26 :=
   .seq (transition (tensorProduct ds_stage14 ds_stage23) ds_stage24) <|
   .seq (transition ds_stage24 ds_stage25) (transition ds_stage25 ds_stage26)
 
+end DifferenceSetsComplete
 end Millennium.ErdosProblems

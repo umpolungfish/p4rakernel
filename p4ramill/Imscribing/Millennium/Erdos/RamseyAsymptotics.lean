@@ -59,7 +59,7 @@ unconditionally is §15, where the upper bound is exponential as well.
   K=egg (slow convergence; factorial asymptotics via Stirling)
   G=thigh (intermediate correlation: Ramsey bounds via regularity)
   Γ=measure (sequential: k=1→2→… limit)
-  φ̂=roar (complex-axis: Stirling via Γ-function in ℂ)
+  ⊙=roar (complex-axis: Stirling via Γ-function in ℂ)
   H=sure (persistent chiral: R_k grows monotonically)
   Σ=hung (1:1: one ratio maps to one limit value)
   Ω=ah (integer winding: k is a ℤ-valued parameter)
@@ -137,7 +137,7 @@ This is structurally cleaner than the Stirling-based argument in §7:
 **Structural Imscription (refined):**
   Same tuple as ramsey_asymptotics (§7), but the argument path is
   simpler: D=array, T=oil, R=ear, P=out, F=peep, K=egg, G=thigh,
-  Γ=measure, φ̂=roar, H=sure, Σ=hung, Ω=ah.
+  Γ=measure, ⊙=roar, H=sure, Σ=hung, Ω=ah.
 
 **Verdict:** T/T/T — limit=0. The proof is not merely cleaner than §7's,
 it is the one that works: §7's pairing is inconclusive with known bounds,

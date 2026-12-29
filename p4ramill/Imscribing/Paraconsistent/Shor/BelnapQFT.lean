@@ -1,6 +1,6 @@
 -- Imscribing/Paraconsistent/Shor/BelnapQFT.lean
 -- BELNAP QUANTUM FOURIER TRANSFORM — Structural analysis over the Belnap four-valued lattice.
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 --
 -- Primary executable: Imscribing/Paraconsistent/Shor/belnap_shor_executor.py
 --

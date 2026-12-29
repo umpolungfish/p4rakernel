@@ -2,7 +2,7 @@
 -- Constructive descent operator for Perfect Cuboid non-existence proof.
 -- DISCHARGES: descent, descent_smaller, descent_operator_exists
 
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Millennium.PerfectCuboid.DescentTheorem
 import Mathlib.Data.Nat.Basic
 import Mathlib.Tactic

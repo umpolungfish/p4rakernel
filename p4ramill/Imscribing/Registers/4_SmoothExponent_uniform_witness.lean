@@ -1,4 +1,6 @@
 import Mathlib
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
 
 /-!
 # Uniform smooth-exponent witnesses
@@ -36,7 +38,7 @@ theorem uniform_smooth_witness {p : ℕ} (hp : p.Prime) (M : ℕ) (hpM : (p - 1)
   haveI : Fact p.Prime := ⟨hp⟩
   haveI : NeZero p := ⟨hp.ne_zero⟩
   have ha0 : (a : ZMod p) ≠ 0 := by
-    rw [Ne, ZMod.natCast_zmod_eq_zero_iff_dvd]
+    rw [Ne, CharP.cast_eq_zero_iff (ZMod p) p a]
     exact ha
   have hfermat : (a : ZMod p) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one ha0
   obtain ⟨k, hk⟩ := hpM
@@ -45,22 +47,22 @@ theorem uniform_smooth_witness {p : ℕ} (hp : p.Prime) (M : ℕ) (hpM : (p - 1)
 /-- A prime `p ∣ N` divides `gcd N d`, for `d` the `M`-th-power defect, exactly when
 `a^M ≡ 1 (mod p)`. (Same shape as the cubed version; the exponent is now a parameter.) -/
 theorem prime_dvd_gcd_defect_iff {N a M d : ℕ}
-    (hd : (d : ZMod N) = 1 - (a : ZMod N) ^ M)
+    (hd : (d : ZMod N) = (a : ZMod N) ^ M - 1)
     {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) :
     p ∣ Nat.gcd N d ↔ (a : ZMod p) ^ M = 1 := by
   haveI : Fact p.Prime := ⟨hp⟩
-  have hmap : (d : ZMod p) = 1 - (a : ZMod p) ^ M := by
+  have hmap : (d : ZMod p) = (a : ZMod p) ^ M - 1 := by
     have := congrArg (ZMod.castHom hpN (ZMod p)) hd
     simp only [map_natCast, map_sub, map_one, map_pow] at this
     exact this
   rw [Nat.dvd_gcd_iff, ← CharP.cast_eq_zero_iff (ZMod p) p d, hmap, sub_eq_zero]
-  exact ⟨fun h => h.2.symm, fun h => ⟨hpN, h.symm⟩⟩
+  exact ⟨fun h => h.2, fun h => ⟨hpN, h⟩⟩
 
 /-- The headline theorem: `(p - 1) ∣ M` and coprimality is ALL that is needed -- no
 search over `a` at all. Compare to `source299_braid_finds_13` / `source5917_braid_finds_61`
 in the original file, each of which needed a hand-picked cubic-residue witness. -/
 theorem gcd_find_smooth_factor {N a M d : ℕ}
-    (hd : (d : ZMod N) = 1 - (a : ZMod N) ^ M)
+    (hd : (d : ZMod N) = (a : ZMod N) ^ M - 1)
     {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) (hpM : (p - 1) ∣ M) (ha : ¬ p ∣ a) :
     p ∣ Nat.gcd N d :=
   (prime_dvd_gcd_defect_iff hd hp hpN).mpr (uniform_smooth_witness hp M hpM a ha)
@@ -68,11 +70,10 @@ theorem gcd_find_smooth_factor {N a M d : ℕ}
 /-- Properness: `gcd N d < N` iff `a^M ≠ 1 (mod N)`. (Same proof as the cubed version,
 parametrized by `M`.) -/
 theorem defect_gcd_lt_iff {N a M d : ℕ} (hN : 0 < N)
-    (hd : (d : ZMod N) = 1 - (a : ZMod N) ^ M) :
+    (hd : (d : ZMod N) = (a : ZMod N) ^ M - 1) :
     Nat.gcd N d < N ↔ (a : ZMod N) ^ M ≠ 1 := by
   have hdvd : N ∣ d ↔ (a : ZMod N) ^ M = 1 := by
     rw [← CharP.cast_eq_zero_iff (ZMod N) N d, hd, sub_eq_zero]
-    exact eq_comm
   have hle : Nat.gcd N d ≤ N := Nat.gcd_le_left d hN
   constructor
   · intro hlt h1
@@ -90,7 +91,7 @@ not require evaluating `a^M` at all -- it follows from Fermat's little theorem
 symbolically, for any `N`, `p`, `M`, `a` satisfying the (checkable, usually cheap)
 hypotheses. Only the `≠ 1 (mod N)` half needs the actual residue. -/
 theorem smooth_witness_proper_divisor {N a M d : ℕ} (hN : 0 < N)
-    (hd : (d : ZMod N) = 1 - (a : ZMod N) ^ M)
+    (hd : (d : ZMod N) = (a : ZMod N) ^ M - 1)
     {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) (hpM : (p - 1) ∣ M) (ha : ¬ p ∣ a)
     (hlt : (a : ZMod N) ^ M ≠ 1) :
     1 < Nat.gcd N d ∧ Nat.gcd N d < N ∧ Nat.gcd N d ∣ N := by
@@ -131,10 +132,8 @@ theorem fastPowMod_correct (b n md : ℕ) :
   | _ n ih =>
     rcases Nat.eq_zero_or_pos n with h0 | hpos
     · subst h0
-      show ((1 % md : ℕ) : ZMod md) = (b : ZMod md) ^ 0
-      rw [natCast_mod_eq, pow_zero]
-      norm_num
-    · have hne : n ≠ 0 := Nat.pos_iff.mp hpos |>.elim (fun _ => hpos.ne')
+      simp [fastPowMod, natCast_mod_eq]
+    · have hne : n ≠ 0 := hpos.ne'
       have hlt : n / 2 < n := Nat.div_lt_self hpos (by norm_num)
       have ihr : (fastPowMod b (n / 2) md : ZMod md) = (b : ZMod md) ^ (n / 2) :=
         ih (n / 2) hlt
@@ -151,7 +150,8 @@ theorem fastPowMod_correct (b n md : ℕ) :
       by_cases hodd : n % 2 = 1
       · have hn : n = 2 * (n / 2) + 1 := by omega
         simp only [hodd, if_true]
-        rw [natCast_mod_eq, Nat.cast_mul, hr2, natCast_mod_eq, hn, pow_add, pow_one]
+        rw [natCast_mod_eq, Nat.cast_mul, hr2, natCast_mod_eq]
+        conv_rhs => rw [hn, pow_add, pow_one]
       · have hn : n = 2 * (n / 2) := by omega
         simp only [hodd, if_false]
         rw [hr2, ← hn]
@@ -169,8 +169,8 @@ def q30 : ℕ := 1000000523671181
 def M30 : ℕ := 2329089562800
 def N30 : ℕ := p30 * q30
 
-theorem p30_prime : p30.Prime := by norm_num [p30]
-theorem q30_prime : q30.Prime := by norm_num [q30]
+theorem p30_prime : p30.Prime := by native_decide
+theorem q30_prime : q30.Prime := by native_decide
 theorem p30_sub_one_dvd_M30 : (p30 - 1) ∣ M30 := by decide
 theorem p30_dvd_N30 : p30 ∣ N30 := ⟨q30, rfl⟩
 
@@ -181,14 +181,19 @@ def d2 : ℕ := (fastPowMod 2 M30 N30 + N30 - 1) % N30
 no evaluation of `2^M30` is used in this step. -/
 theorem p30_dvd_gcd_d2 : p30 ∣ Nat.gcd N30 d2 := by
   apply gcd_find_smooth_factor (p := p30) (hp := p30_prime) (hpN := p30_dvd_N30)
-    (hpM := p30_sub_one_dvd_M30) (ha := by decide)
-  show (d2 : ZMod N30) = 1 - (2 : ZMod N30) ^ M30
+    (hpM := p30_sub_one_dvd_M30) (a := 2) (ha := by decide)
+  show (d2 : ZMod N30) = (2 : ZMod N30) ^ M30 - 1
   have h2 : ((fastPowMod 2 M30 N30 : ℕ) : ZMod N30) = (2 : ZMod N30) ^ M30 :=
     fastPowMod_correct 2 M30 N30
-  unfold d2
-  push_cast [ZMod.natCast_mod]
-  rw [h2]
-  ring
+  have hmod : ((d2 : ℕ) : ZMod N30) = ((fastPowMod 2 M30 N30 : ℕ) : ZMod N30) - 1 := by
+    unfold d2
+    have hN : 0 < N30 := by
+      unfold N30
+      exact Nat.mul_pos (by native_decide : 0 < p30) (by native_decide : 0 < q30)
+    have hle : 1 ≤ fastPowMod 2 M30 N30 + N30 := by omega
+    rw [ZMod.natCast_mod, Nat.cast_sub hle,
+      Nat.cast_add, ZMod.natCast_self, add_zero, Nat.cast_one]
+  rw [hmod, h2]
 
 -- Run with your toolchain to see the actual residue (compiled evaluation, instant):
 -- #eval d2                               -- expected: 388181205619 = N30 - p30

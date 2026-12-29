@@ -392,7 +392,3 @@ import Imscribing.Millennium.ZetaSICDualFrameAudit
 import Imscribing.Millennium.Zosimos_Stilling
 import Imscribing.Millennium.corollaries_fix
 import Imscribing.Millennium.truth
-import Imscribing.Millennium.Erdos
-import Imscribing.Millennium.LeanFormalization
-import Imscribing.Millennium.PerfectCuboid
-import Imscribing.Millennium.ProofModules

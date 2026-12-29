@@ -106,7 +106,7 @@ theorem dialetheicShor_tier : imscriptionTier dialetheicShorImscription = .O_inf
     - T: ⋈ → O (bowtie → self-referential)
     - R: † → = (adjoint → bidirectional)
     - P: ψ → } (psi → Frobenius-special)
-    - φ̂: Æ → ÿ (complex-critical → self-modeling gate open)
+    - ⊙: Æ → ÿ (complex-critical → self-modeling gate open)
     - Ħ: 0 → A (memoryless → two-step chirality)
     - Ω: 0 → z (no winding → integer winding)
     7 promotions total. All are gated on the B-preservation lemma above.

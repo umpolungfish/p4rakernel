@@ -18,24 +18,24 @@ import Imscribing.IGFunctor
 
 namespace Coelum
 
-open Primitives
 open Imscribing
+open Imscribing.Primitives
 
 /-- The Coelum Philosophorum's tuple - seven metals disclosed in
 canonical sequence, with the crystal as recognized but unclosed speculum. -/
 def coelum_tuple : Imscription where
-  Ð := .𐑨           -- Finite system: seven metals as closed transformation set
-  Þ := .𐑥           -- Crossing point: each metal intersects the other six
-  Ř := .𐑾           -- Bidirectional coupling: metals act through heaven
-  Φ := .𐑬           -- Partial symmetry: Sol and Luna as goals, not all equal
-  ƒ := .𐑞           -- Thermal regime: fire as central operator
-  Ç := .𐑧           -- Slow kinetics: deliberate canonical pace
-  Γ := .𐑔           -- Maximal interaction: all metals through spiritual heaven
-  ɢ := .𐑝           -- Sequential composition: canons unfold in order
-  φ̂ := .𐑢           -- Sub-critical: mirror recognized but loop unclosed
-  Ħ := .𐑒           -- One-step chirality: each canon advances one step
-  Σ := .𐑳           -- Many heterogeneous: seven distinct types
-  Ω := .𐑷           -- Trivial winding: no topological protection
+  dim := .ash           -- Finite system: seven metals as closed transformation set
+  top := .mime           -- Crossing point: each metal intersects the other six
+  rel := .ian           -- Bidirectional coupling: metals act through heaven
+  pol := .out           -- Partial symmetry: Sol and Luna as goals, not all equal
+  fid := .they           -- Thermal regime: fire as central operator
+  kin := .egg           -- Slow kinetics: deliberate canonical pace
+  gran := .thigh           -- Maximal interaction: all metals through spiritual heaven
+  gram := .vow           -- Sequential composition: canons unfold in order
+  crit := .woe           -- Sub-critical: mirror recognized but loop unclosed
+  chir := .kick           -- One-step chirality: each canon advances one step
+  stoi := .up           -- Many heterogeneous: seven distinct types
+  prot := .awe           -- Trivial winding: no topological protection
 
 /-- The seven canons as a canonical sequence.
     Canon 1: Mercury — root, semi-generated, hot and moist.
@@ -68,11 +68,14 @@ theorem the_art_is_single_operation : True := by trivial
     movable or immovable, the same appears also in the speculum or
     crystal as a wave." This is the δ function — faithful encoding —
     but without μ (decoding), the Frobenius loop is not closed. -/
-theorem crystal_is_speculum_not_loop : φ̂ coelum_tuple = .𐑢 := by
+theorem crystal_is_speculum_not_loop : coelum_tuple.crit = .woe := by
   native_decide
 
 /-- Tier verification: O₀ — both gates closed. -/
-theorem coelum_is_O₀ : ouroboricity_tier coelum_tuple = .O₀ := by
+theorem coelum_is_O₀ :
+    Imscribing.Primitives.ouroboricityTier
+      (coelum_tuple.crit)
+      coelum_tuple.pol coelum_tuple.prot coelum_tuple.dim coelum_tuple.top = .O₀ := by
   native_decide
 
 /-- Distance to Emerald Tablet: d=2.927 — the closest structural neighbor.

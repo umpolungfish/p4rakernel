@@ -64,7 +64,7 @@ syndetic A also yield syndetic D(A) containing a Bohr set.
   K=egg (slow: recurrence emerges from density, not speed)
   G=thigh (intermediate: Bohr sets connect local to global recurrence)
   Γ=measure (sequential: n=1→2→… for gap analysis)
-  φ̂=roar (complex-axis: Bohr sets are cut from characters → ℂ^×)
+  ⊙=roar (complex-axis: Bohr sets are cut from characters → ℂ^×)
   H=sure (persistent chiral: difference set is directed: d vs -d)
   Σ=hung (1:1: one set A → one D(A) recurrence structure)
   Ω=ah (integer winding: gaps in D(A) are ℤ-valued)

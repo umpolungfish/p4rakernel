@@ -619,10 +619,10 @@ theorem three_does_not_divide_d : ¬ (3 ∣ (20 : ℕ)) := by decide
    ==================================================================== -/
 
 /-  The d=20 moduli field has type:
-    ⟨Ð=𐑨 T=𐑥 Ř=𐑾 Φ=𐑹 ƒ=𐑐 Ç=𐑧 Γ=𐑔 ɢ=𐑠 φ̂=⊙ Ħ=𐑫 Σ=𐑳 Ω=𐑷⟩
+    ⟨Ð=𐑨 T=𐑥 Ř=𐑾 Φ=𐑹 ƒ=𐑐 Ç=𐑧 Γ=𐑔 ɢ=𐑠 ⊙=⊙ Ħ=𐑫 Σ=𐑳 Ω=𐑷⟩
 
     Comparison with d=16:
-    - Ð, Φ, ƒ, Ç, Γ, ɢ, φ̂, Ħ, Σ are shared (both are real quadratic
+    - Ð, Φ, ƒ, Ç, Γ, ɢ, ⊙, Ħ, Σ are shared (both are real quadratic
       SIC moduli fields with similar Galois structure)
     - T differs: d=16 is 𐑸 (self-referential — the topology adjusts to its
       own obstruction); d=20 is 𐑥 (crossing point — the 5-torsion anomaly

@@ -187,6 +187,8 @@ def selectionProtocol (N seconds : Nat) (usePrimeWell : Bool := true)
     IO.println "factor_status=held_selection continuation_retained=true"
   IO.println s!"preparation_ns={ready-started} trigger_to_readout_ns={readout-ready}"
 
+namespace LeanOnlyMembraneRegisterMain
+
 def main (args : List String) : IO Unit := do
   match args with
   | [] => selectionProtocol lockedSource 300 false true
@@ -248,3 +250,5 @@ def main (args : List String) : IO Unit := do
       execute n (steps+steps)
     | _, _ => throw (IO.userError "invalid source or contraction budget")
   | _ => throw (IO.userError "usage: lean_only_membrane congruence [N] SECONDS | prime-well [N SECONDS] | select [N] SECONDS | source-split [N] | bounded SECONDS | control N FUEL")
+
+end LeanOnlyMembraneRegisterMain

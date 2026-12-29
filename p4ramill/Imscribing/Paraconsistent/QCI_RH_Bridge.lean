@@ -115,7 +115,7 @@ theorem b_sustain_coherence_cost (n : ℕ) :
 -- §4. RH threshold as B-gate: the Belnap C₁₃ constraint
 -- ============================================================
 
-/-- The Lee-Yang theorem (proved) and RH (conjectured) share criticality φ̂_Æ
+/-- The Lee-Yang theorem (proved) and RH (conjectured) share criticality ⊙_Æ
     (complex-axis critical). Their sole structural delta is the polarity primitive:
     Lee-Yang has or' (Frobenius-special, coercive), RH has nun (continuous,
     correlative). In Belnap terms: Lee-Yang's zeros are B-propagated by construction
@@ -144,7 +144,7 @@ theorem millennium_thresholds_share_b_gate :
 
 /-- The type of the RH-Belnap bridge: the critical line viewed
     through the dialetheic kernel's B-state. The tuple is O_inf because
-    the bridge inherits φ̂_ÿ from the kernel and 𐑹 from the Frobenius condition. -/
+    the bridge inherits ⊙_ÿ from the kernel and 𐑹 from the Frobenius condition. -/
 def rhBelnapBridgeImscription : Imscription := {
   dim  := if'
   top  := are

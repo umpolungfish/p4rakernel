@@ -1,3 +1,7 @@
+import Mathlib.Data.Fin.Basic
+import Mathlib.Data.Fintype.Basic
+import Mathlib.Tactic.FinCases
+
 /-!
 # V₄ Register Symmetries & Quaternion (Q₈) Modulo-2 Shadow
 Self-contained Lean 4 formalization (no external dependencies required).
@@ -100,12 +104,12 @@ theorem v4_involutions :
     mul M_neg_t M_neg_t = I_F2 ∧
     mul M_neg_i M_neg_i = I_F2 ∧
     mul M_neg_f M_neg_f = I_F2 := by
-  refine ⟨?_, ?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> rfl)
+  refine ⟨?_, ?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> decide)
 
 theorem v4_commutation :
     mul M_neg_t M_neg_i = M_neg_f ∧
     mul M_neg_i M_neg_t = M_neg_f := by
-  refine ⟨?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> rfl)
+  refine ⟨?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> decide)
 
 end V4_Action
 
@@ -129,15 +133,15 @@ def q_i : Mat4 Int := ofRows
 
 def q_j : Mat4 Int := ofRows
   (0,  0,  0, -1)
-  (0,  0,  1,  0)
-  (0, -1,  0,  0)
+  (0,  0, -1,  0)
+  (0,  1,  0,  0)
   (1,  0,  0,  0)
 
 def q_k : Mat4 Int := ofRows
-  (0,  0, -1,  0)
-  (0,  0,  0,  1)
-  (1,  0,  0,  0)
-  (0, -1,  0,  0)
+  (0,  0,  1,  0)
+  (0,  0,  0, -1)
+  (-1, 0,  0,  0)
+  (0,  1,  0,  0)
 
 /-- Fundamental Quaternion Relations: i² = j² = k² = -I and ij = -ji = k -/
 theorem quaternion_relations :
@@ -146,13 +150,13 @@ theorem quaternion_relations :
     mul q_k q_k = neg I_Z ∧
     mul q_i q_j = q_k ∧
     mul q_j q_i = neg q_k := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> rfl)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> decide)
 
 /-- Modulo-2 Projection Theorem: (i, j, k) mod 2 = (M_¬ₜ, M_¬ᵢ, M_¬_f) -/
 theorem quaternion_mod2_shadow :
     mod2 q_i = M_neg_t ∧
     mod2 q_j = M_neg_i ∧
     mod2 q_k = M_neg_f := by
-  refine ⟨?_, ?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> rfl)
+  refine ⟨?_, ?_, ?_⟩ <;> (funext i j; fin_cases i <;> fin_cases j <;> decide)
 
 end Q8_Lift

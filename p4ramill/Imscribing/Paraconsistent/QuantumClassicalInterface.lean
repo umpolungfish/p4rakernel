@@ -1,6 +1,6 @@
 -- Imscribing/Paraconsistent/QuantumClassicalInterface.lean
 -- QUANTUM-CLASSICAL INTERFACE -- The measurement problem as dialetheia.
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 
 import Imscribing.Paraconsistent.Belnap
 import Imscribing.Paraconsistent.Kernel

@@ -846,7 +846,7 @@ theorem closed_parameter_fraction : countByClass DerivationClass.structural +
    informationally complete measurement operators of the SIC-POVM.
    The 6 Frobenius-dual pairs correspond to:
      - 3 gauge couplings (α, α_s, θ_W mapped to Ð↔Þ, Ř↔Φ, ƒ↔Ç)
-     - 3 fermion generations (e, μ, τ mapped to Γ↔ɢ, φ̂↔Ħ, Σ↔Ω)
+     - 3 fermion generations (e, μ, τ mapped to Γ↔ɢ, ⊙↔Ħ, Σ↔Ω)
 
    The Belnap multilattice at Σ=1:1 IS the d=12 SIC-POVM.
    Physics = Frobenius algebra of the 6 dual pairs.

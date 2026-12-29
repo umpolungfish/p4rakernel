@@ -478,7 +478,7 @@ theorem griffiths_nontrivial_exists :
 
     In the grammar: err (exceptional point) is the criticality type
     of systems where the self-modeling loop is broken by degeneracy.
-    Coupling a φ̂_ÿ system to an EP system produces φ̂_3 (the 𐑻 absorption rule).
+    Coupling a ⊙_ÿ system to an EP system produces ⊙_3 (the 𐑻 absorption rule).
 
     This is the reason the Hodge conjecture is hard: the
     obstruction is not just "we haven't found the proof" — there is a

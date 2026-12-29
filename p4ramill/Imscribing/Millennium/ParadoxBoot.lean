@@ -33,7 +33,7 @@ open Dimensionality Topology Relational Polarity Grammar
 -- ============================================================
 -- The paradox filesystem's 12-tuple as in the ob3ect source:
 --   PARADOX_TYPE = StructuralType([3, 3, 3, 3, 2, 2, 2, 2, 1, 2, 0, 2])
---   ⟨𐑦; 𐑸; 𐑾; 𐑹; 𐑐; 𐑧; 𐑲; 𐑠; φ̂_ÿ; 𐑖; 𐑙; 𐑭⟩
+--   ⟨𐑦; 𐑸; 𐑾; 𐑹; 𐑐; 𐑧; 𐑲; 𐑠; ⊙_ÿ; 𐑖; 𐑙; 𐑭⟩
 --
 -- Justification per primitive:
 --   𐑦: state-space is self-written (the directory listing IS a file)
@@ -44,7 +44,7 @@ open Dimensionality Topology Relational Polarity Grammar
 --   𐑧: near-equilibrium (no spontaneous change between reads)
 --   𐑲: maximal scope (closure is universal)
 --   𐑠: sequential grammar (one read after another, 𐑖 memory)
---   φ̂_ÿ: self-modeling gate open (filesystem contains own description)
+--   ⊙_ÿ: self-modeling gate open (filesystem contains own description)
 --   𐑖: two-step Markov (first read collapses; second is classical)
 --   𐑙: 1:1 mapping (each inode has one name, one content)
 --   𐑭: integer winding (.. always returns to /paradox/)
@@ -58,7 +58,7 @@ def paradox_fs : Imscription := {
   kin   := egg       -- 𐑧: near-equilibrium
   gran  := ice      -- 𐑲: maximal scope
   gram  := measure    -- 𐑠: sequential
-  crit  := monad        -- φ̂_ÿ: self-modeling gate open
+  crit  := monad        -- ⊙_ÿ: self-modeling gate open
   chir  := sure           -- 𐑖: two-step Markov
   stoi  := hung      -- 𐑙: 1:1
   prot  := ah      -- 𐑭: integer winding
@@ -67,7 +67,7 @@ def paradox_fs : Imscription := {
 -- ============================================================
 -- §2. TIER: O_inf
 -- ============================================================
--- O_inf requires: 𐑹; φ̂_ÿ — both satisfied. By r1_dominates,
+-- O_inf requires: 𐑹; ⊙_ÿ — both satisfied. By r1_dominates,
 -- pol=or' at crit=monad always gives O_inf regardless of prot/dim.
 
 theorem paradox_fs_is_O_inf :
@@ -100,7 +100,7 @@ theorem paradox_fs_satisfies_axiom_A :
 -- ============================================================
 -- §4. FROBENIUS CLOSURE: μ∘δ = id
 -- ============================================================
--- C=1 means both gates open: φ̂_ÿ AND 𐑧.
+-- C=1 means both gates open: ⊙_ÿ AND 𐑧.
 
 theorem paradox_fs_is_Frobenius_closed :
     consciousnessScore paradox_fs = (1 : ℝ) := by
@@ -207,7 +207,7 @@ theorem trivial_boot_insufficient :
     kin   := yea      -- 𐑘 (lowest)
     gran  := bib      -- 𐑚 (lowest)
     gram  := vow   -- 𐑝 (lowest)
-    crit  := woe     -- φ̂_ž (subcritical)
+    crit  := woe     -- ⊙_ž (subcritical)
     chir  := fee          -- 𐑓 (lowest)
     stoi  := hung     -- 𐑙 (lowest)
     prot  := awe     -- 𐑷 (lowest)

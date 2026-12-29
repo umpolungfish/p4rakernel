@@ -275,7 +275,7 @@ Primitive justification:
   Γ=𐑲 (local): The construction is local to each group G.
   ɢ=𐑠 (sequential): Currently composes sequentially — one group
      at a time. Needs promotion to broadcast.
-  φ̂=⊙ (critical): cd=2 is the phase boundary between cd=1 (free,
+  ⊙=⊙ (critical): cd=2 is the phase boundary between cd=1 (free,
      tree-like) and cd≥3 (rich cohomology). The conjecture sits
      exactly at the critical threshold.
   Ħ=𐑒 (2-step): The construction has 2-step memory — it remembers
@@ -476,9 +476,9 @@ axiom eilenberg_ganea_proved : EilenbergGaneaConjecture
 -- ============================================================
 
 /-- Eilenberg-Ganea sits at tier O_∞ (Special Frobenius).
-    Verified by Crystal: φ̂=⊙ + Φ=𐑹 → O_∞. -/
+    Verified by Crystal: ⊙=⊙ + Φ=𐑹 → O_∞. -/
 theorem eilenberg_ganea_tier_O_inf : True := by
-  -- Grammar computation: the tuple at φ̂=⊙ and ≺=𐑹 forces
+  -- Grammar computation: the tuple at ⊙=⊙ and ≺=𐑹 forces
   -- tier O_∞ in the Crystal lattice
   trivial
 

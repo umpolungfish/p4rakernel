@@ -1,319 +1,372 @@
-import Mathlib.Data.Nat.Basic
-import Mathlib.Data.Fin.Basic
+import Imscribing.Registers.PlasmaInclosure
+import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 
 namespace Imscribing.PlasmaHolonomic
 
-/-! 
-  Assuming prior imports of PlasmaShtuka (Powerset, PlasmaAlgebra, NerveSimplex, Horn, segal_weak_kkan_horn_filling) 
-  and HermeticTrilattice (Sixteen3, leInfo, leTruth, leFalsity, Inc, IncSeq).
+open PlasmaShtuka
+
+/-!
+  Augmentation of `PlasmaInclosure` (PlasmaShtuka: Powerset, PlasmaAlgebra, NerveSimplex,
+  Horn, segal_weak_kan_horn_filling).
+
+  The Belnap wire lives on `Powerset 2` (one T coordinate, one F coordinate).  The
+  5-stage collapse walk concatenates a wire walk on `Powerset n` with the stage walk on
+  `Powerset 4` into a single monotone walk on `Powerset (n + 4)`, so the Segal weak
+  Kan horn-filling theorem applies on the nose.
 -/
 
 /-! ### 6. Belnap Wire Frobenius Split-Fuse & Atomic Sheaf Cover (`Both = 11`) -/
 
-def maskWireT {n : Nat} : Powerset n := Powerset.singleton ⟨0, by omega⟩
-def maskWireF {n : Nat} : Powerset n := Powerset.singleton ⟨1, by omega⟩
+/-- The T wire mask: coordinate `0`. -/
+def maskWireT {n : Nat} [NeZero n] : Powerset n := fun j => decide (j.val = 0)
 
-def wireDeltaT {n : Nat} (w : Powerset n) : Powerset n := PlasmaAlgebra.hmul w maskWireT
-def wireDeltaF {n : Nat} (w : Powerset n) : Powerset n := PlasmaAlgebra.hmul w maskWireF
+/-- The F wire mask: coordinate `1`. -/
+def maskWireF {n : Nat} (_hn : 2 ≤ n) : Powerset n := fun j => decide (j.val = 1)
 
-private theorem wireMask_xor_or {n : Nat} (b : Bool) (i : Fin 2) :
-    ((b && maskWireT i) != (b && maskWireF i)) = b ∧
-      ((b && maskWireT i) || (b && maskWireF i)) = b := by
-  fin_cases i <;> cases b <;> decide
+def wireDeltaT {n : Nat} [NeZero n] (w : Powerset n) : Powerset n :=
+  Powerset.inter w (maskWireT (n := n))
 
-theorem wire_frobenius_singleton {n : Nat} (w z : Powerset n) :
-    z ∈ₚ PlasmaAlgebra.hadd (wireDeltaT w) (wireDeltaF w) ↔ z = w := by
+def wireDeltaF {n : Nat} (hn : 2 ≤ n) (w : Powerset n) : Powerset n :=
+  Powerset.inter w (maskWireF hn)
+
+private theorem powerset2_ext {p q : Powerset 2} (h0 : p (0 : Fin 2) = q (0 : Fin 2))
+    (h1 : p (1 : Fin 2) = q (1 : Fin 2)) : p = q := by
+  funext i
+  fin_cases i
+  · exact h0
+  · exact h1
+
+theorem wireDelta_symmDiff_eq (w : Powerset 2) :
+    Powerset.symmDiff (wireDeltaT w) (wireDeltaF (by omega) w) = w := by
+  funext i
+  dsimp only [Powerset.symmDiff, wireDeltaT, wireDeltaF, Powerset.inter, maskWireT,
+    maskWireF]
+  obtain ⟨iv, hiv⟩ := i
+  have hv : iv = 0 ∨ iv = 1 := by omega
+  rcases hv with rfl | rfl
+  · cases w ⟨0, hiv⟩ <;> simp
+  · cases w ⟨1, hiv⟩ <;> simp
+
+theorem wireDelta_union_eq (w : Powerset 2) :
+    Powerset.union (wireDeltaT w) (wireDeltaF (by omega) w) = w := by
+  funext i
+  dsimp only [Powerset.union, wireDeltaT, wireDeltaF, Powerset.inter, maskWireT,
+    maskWireF]
+  obtain ⟨iv, hiv⟩ := i
+  have hv : iv = 0 ∨ iv = 1 := by omega
+  rcases hv with rfl | rfl
+  · cases w ⟨0, hiv⟩ <;> simp
+  · cases w ⟨1, hiv⟩ <;> simp
+
+private theorem bne_bne_cancel {a b : Bool} (h : (a != (a != b)) = true) : b = true := by
+  cases a <;> cases b <;> simp_all
+
+theorem wire_frobenius_singleton (w z : Powerset 2) :
+    z ∈ₚ PlasmaAlgebra.hadd (wireDeltaT w) (wireDeltaF (by omega) w) ↔ z = w := by
   constructor
-  · intro ⟨h1, h2⟩
+  · rintro ⟨h1, h2⟩
+    rw [wireDelta_symmDiff_eq] at h1
+    rw [wireDelta_union_eq] at h2
     funext i
-    have ⟨hxor, hor⟩ := wireMask_xor_or (w i) ⟨i.val, by omega⟩
-    dsimp [Powerset.symmDiff, Powerset.union, wireDeltaT, wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter] at h1 h2
-    rw [hxor] at h1; rw [hor] at h2
-    cases hwi : w i <;> cases hzi : z i <;> simp_all
-  · intro h; subst h
+    cases hwi : w i with
+    | true => exact h1 i hwi
+    | false =>
+      exact Bool.of_not_eq_true fun hc => Bool.noConfusion (hwi.symm.trans (h2 i hc))
+  · intro h
+    subst h
     refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have ⟨hxor, _⟩ := wireMask_xor_or (w i) ⟨i.val, by omega⟩
-      dsimp [Powerset.symmDiff, wireDeltaT, wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter]
-      rw [hxor]; exact hi
-    · have ⟨_, hor⟩ := wireMask_xor_or (w i) ⟨i.val, by omega⟩
-      dsimp [Powerset.union, wireDeltaT, wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter]
-      rw [hor]; exact hi
+    · rw [wireDelta_symmDiff_eq] at hi
+      exact hi
+    · rw [wireDelta_union_eq]
+      exact hi
 
 theorem wireDeltaT_in_atomic_stalk {n : Nat} [NeZero n] (w : Powerset n) :
     wireDeltaT w ∈ₚ InclosureStalk (Powerset n) maskWireT := by
-  intro i hi
-  dsimp [wireDeltaT, PlasmaAlgebra.hmul, Powerset.inter, maskWireT, Powerset.singleton] at hi
-  cases hw : w i <;> simp_all
+  by_cases h0 : w ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ = true
+  · refine Or.inr ?_
+    funext j
+    dsimp only [wireDeltaT, Powerset.inter, maskWireT]
+    by_cases hj : j.val = 0
+    · have hjE : j = ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ := Fin.ext hj
+      rw [hjE, h0]
+      simp
+    · have hjz : decide (j.val = 0) = false := by simp [hj]
+      rw [hjz]
+      simp
+  · refine Or.inl ?_
+    funext j
+    dsimp only [wireDeltaT, Powerset.inter, maskWireT, Powerset.empty]
+    by_cases hj : j.val = 0
+    · have hjE : j = ⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩ := Fin.ext hj
+      rw [hjE, Bool.of_not_eq_true h0]
+      rfl
+    · have hjz : decide (j.val = 0) = false := by simp [hj]
+      rw [hjz]
+      exact Bool.and_false (w j)
 
-theorem wireDeltaF_in_atomic_stalk {n : Nat} [NeZero n] (w : Powerset n) :
-    wireDeltaF w ∈ₚ InclosureStalk (Powerset n) maskWireF := by
-  intro i hi
-  dsimp [wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter, maskWireF, Powerset.singleton] at hi
-  cases hw : w i <;> simp_all
+theorem wireDeltaF_in_atomic_stalk {n : Nat} [NeZero n] (hn : 2 ≤ n) (w : Powerset n) :
+    wireDeltaF hn w ∈ₚ InclosureStalk (Powerset n) (maskWireF hn) := by
+  by_cases h1 : w ⟨1, hn⟩ = true
+  · refine Or.inr ?_
+    funext j
+    dsimp only [wireDeltaF, Powerset.inter, maskWireF]
+    by_cases hj : j.val = 1
+    · have hjE : j = ⟨1, hn⟩ := Fin.ext hj
+      rw [hjE, h1]
+      simp
+    · have hjz : decide (j.val = 1) = false := by simp [hj]
+      rw [hjz]
+      simp
+  · refine Or.inl ?_
+    funext j
+    dsimp only [wireDeltaF, Powerset.inter, maskWireF, Powerset.empty]
+    by_cases hj : j.val = 1
+    · have hjE : j = ⟨1, hn⟩ := Fin.ext hj
+      rw [hjE, Bool.of_not_eq_true h1]
+      rfl
+    · have hjz : decide (j.val = 1) = false := by simp [hj]
+      rw [hjz]
+      exact Bool.and_false (w j)
 
 /-! ### 7. Boundary-Conditioned Moat / Bridge Split & Unpinned `IdealStalk` Subspace -/
 
 def unpinnedMask {n : Nat} (pinned : Powerset n) : Powerset n := fun i => !(pinned i)
-def boundaryMoat {n : Nat} (pinned x : Powerset n) : Powerset n := PlasmaAlgebra.hmul x pinned
-def subspaceBridge {n : Nat} (pinned x : Powerset n) : Powerset n := PlasmaAlgebra.hmul x (unpinnedMask pinned)
+def boundaryMoat {n : Nat} (pinned x : Powerset n) : Powerset n := Powerset.inter x pinned
+def subspaceBridge {n : Nat} (pinned x : Powerset n) : Powerset n :=
+  Powerset.inter x (unpinnedMask pinned)
 
 private theorem boundary_xor_or (b p : Bool) :
     ((b && p) != (b && (!p))) = b ∧ ((b && p) || (b && (!p))) = b := by
-  cases b <;> cases p <;> decide
+  cases b <;> cases p <;> exact ⟨rfl, rfl⟩
 
-theorem moat_bridge_disjoint {n : Nat} [NeZero n] (pinned : Powerset n) :
-    PlasmaAlgebra.hmul pinned (unpinnedMask pinned) = Powerset.empty n := by
-  funext i; dsimp [PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask, Powerset.empty]; cases pinned i <;> rfl
+theorem moat_bridge_disjoint {n : Nat} (pinned : Powerset n) :
+    Powerset.inter pinned (unpinnedMask pinned) = Powerset.empty n := by
+  funext i
+  dsimp only [Powerset.inter, unpinnedMask, Powerset.empty]
+  cases pinned i <;> rfl
 
 theorem moat_bridge_boundary_frobenius {n : Nat} [NeZero n] (pinned x z : Powerset n) :
     z ∈ₚ PlasmaAlgebra.hadd (boundaryMoat pinned x) (subspaceBridge pinned x) ↔ z = x := by
   constructor
-  · intro ⟨h1, h2⟩
+  · rintro ⟨h1, h2⟩
     funext i
-    have ⟨hxor, hor⟩ := boundary_xor_or (x i) (pinned i)
-    dsimp [Powerset.symmDiff, Powerset.union, boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask] at h1 h2
-    rw [hxor] at h1; rw [hor] at h2
-    cases hxi : x i <;> cases hzi : z i <;> simp_all
-  · intro h; subst h
+    obtain ⟨hx, ho⟩ := boundary_xor_or (x i) (pinned i)
+    have h1i := h1 i
+    have h2i := h2 i
+    dsimp only [Powerset.le, Powerset.symmDiff, Powerset.union, boundaryMoat, subspaceBridge,
+      Powerset.inter, unpinnedMask] at h1i h2i
+    rw [hx] at h1i
+    rw [ho] at h2i
+    cases hxi : x i with
+    | true => exact h1i hxi
+    | false =>
+      exact Bool.of_not_eq_true fun hc => Bool.noConfusion (hxi.symm.trans (h2i hc))
+  · intro h
+    subst h
     refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have ⟨hxor, _⟩ := boundary_xor_or (x i) (pinned i)
-      dsimp [Powerset.symmDiff, boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask]
-      rw [hxor]; exact hi
-    · have ⟨_, hor⟩ := boundary_xor_or (x i) (pinned i)
-      dsimp [Powerset.union, boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask]
-      rw [hor]; exact hi
+    · obtain ⟨hx, _⟩ := boundary_xor_or (z i) (pinned i)
+      dsimp only [Powerset.symmDiff, boundaryMoat, subspaceBridge, Powerset.inter,
+        unpinnedMask] at hi
+      rw [hx] at hi
+      exact hi
+    · obtain ⟨_, ho⟩ := boundary_xor_or (z i) (pinned i)
+      dsimp only [Powerset.union, boundaryMoat, subspaceBridge, Powerset.inter,
+        unpinnedMask] at ⊢
+      rw [ho]
+      exact hi
 
-theorem subspaceBridge_in_idealStalk {n : Nat} [NeZero n] (pinned x : Powerset n) :
+/-- The down-set generated by a mask: all `x` with `x ≤ mask` pointwise. -/
+def IdealStalk {n : Nat} (mask : Powerset n) : NonEmptySet (Powerset n) where
+  pred x := Powerset.le x mask
+  nonempty := ⟨Powerset.empty n, fun i hi => by simp [Powerset.empty] at hi⟩
+
+theorem subspaceBridge_in_idealStalk {n : Nat} (pinned x : Powerset n) :
     subspaceBridge pinned x ∈ₚ IdealStalk (unpinnedMask pinned) := by
+  dsimp only [NonEmptySet.mem, IdealStalk]
   intro i hi
-  dsimp [subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter] at hi
-  cases hxi : x i <;> rw [hxi] at hi <;> exact Bool.noConfusion hi
+  dsimp only [subspaceBridge, Powerset.inter, unpinnedMask] at hi ⊢
+  simp only [Bool.and_eq_true] at hi
+  exact hi.2
 
-theorem f2_kernel_splits_on_boundary {n : Nat} [NeZero n] (pinned a b : Powerset n) :
-    a = b ↔ (boundaryMoat pinned a = boundaryMoat pinned b ∧ subspaceBridge pinned a = subspaceBridge pinned b) := by
+theorem f2_kernel_splits_on_boundary {n : Nat} (pinned a b : Powerset n) :
+    a = b ↔ (boundaryMoat pinned a = boundaryMoat pinned b ∧
+      subspaceBridge pinned a = subspaceBridge pinned b) := by
   constructor
   · intro h; subst h; exact ⟨rfl, rfl⟩
-  · intro ⟨hmoat, hbridge⟩
+  · rintro ⟨hmoat, hbridge⟩
     funext i
-    cases hp : pinned i <;> cases ha : a i <;> cases hb : b i <;> 
-      simp [boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask, hp, ha, hb] at hmoat hbridge ⊢ <;> 
-      try { contradiction } <;> try { rfl }
+    cases hp : pinned i
+    · have hb := congrFun hbridge i
+      dsimp only [subspaceBridge, Powerset.inter, unpinnedMask] at hb
+      rw [hp] at hb
+      simpa using hb
+    · have hb := congrFun hmoat i
+      dsimp only [boundaryMoat, Powerset.inter] at hb
+      rw [hp] at hb
+      simpa using hb
 
 /-! ### 8. Simplicial 3-Horn / 4-Horn Kan Filling (`m = 4`) & 5-Stage Collapse Walk -/
 
-theorem segal_weak_kan_3horn_filling {n : Nat} [NeZero n] (j : Fin 4) (horn : Horn (Powerset n) 1 j) :
-    ∃ (filler : NerveSimplex (Powerset n) 3), ∀ (fidx : Fin 4) (hf : fidx ≠ j), NerveSimplex.face filler fidx = horn.faces fidx hf :=
+theorem segal_weak_kan_3horn_filling {n : Nat} [NeZero n] (j : Fin 4)
+    (horn : Horn (Powerset n) 1 j) :
+    ∃ (filler : NerveSimplex (Powerset n) 3), ∀ (fidx : Fin 4) (hf : fidx ≠ j),
+      NerveSimplex.face filler fidx = horn.faces fidx hf :=
   segal_weak_kan_horn_filling n 1 j horn
 
-theorem segal_weak_kan_4horn_filling {n : Nat} [NeZero n] (j : Fin 5) (horn : Horn (Powerset n) 2 j) :
-    ∃ (filler : NerveSimplex (Powerset n) 4), ∀ (fidx : Fin 5) (hf : fidx ≠ j), NerveSimplex.face filler fidx = horn.faces fidx hf :=
+theorem segal_weak_kan_4horn_filling {n : Nat} [NeZero n] (j : Fin 5)
+    (horn : Horn (Powerset n) 2 j) :
+    ∃ (filler : NerveSimplex (Powerset n) 4), ∀ (fidx : Fin 5) (hf : fidx ≠ j),
+      NerveSimplex.face filler fidx = horn.faces fidx hf :=
   segal_weak_kan_horn_filling n 2 j horn
 
-def walkSimplexProd {n₁ n₂ m : Nat} [NeZero n₁] [NeZero n₂]
-    (w₁ : Fin (m + 1) → Powerset n₁) (w₂ : Fin (m + 1) → Powerset n₂)
-    (hw₁ : ∀ p q : Fin (m + 1), p.val ≤ q.val → Powerset.le (w₁ p) (w₁ q))
-    (hw₂ : ∀ p q : Fin (m + 1), p.val ≤ q.val → Powerset.le (w₂ p) (w₂ q)) :
-    NerveSimplex (Powerset n₁ × Powerset n₂) m :=
-  let σ₁ := { vertices := w₁, step := fun p q => if p.val ≤ q.val then Powerset.symmDiff (w₁ p) (w₁ q) else Powerset.empty n₁,
-              coherent := fun p q hpq => by simp [Powerset.hadd, Powerset.le, Powerset.symmDiff, hw₁ p q hpq] }
-  let σ₂ := { vertices := w₂, step := fun p q => if p.val ≤ q.val then Powerset.symmDiff (w₂ p) (w₂ q) else Powerset.empty n₂,
-              coherent := fun p q hpq => by simp [Powerset.hadd, Powerset.le, Powerset.symmDiff, hw₂ p q hpq] }
-  { vertices := fun r => (σ₁.vertices r, σ₂.vertices r)
-    step := fun p q => (σ₁.step p q, σ₂.step p q)
-    coherent := fun p q hpq => ⟨σ₁.coherent p q hpq, σ₂.coherent p q hpq⟩ }
+/-- Pointwise concatenation of `u : Powerset n` and `s : Powerset m` as an element of
+`Powerset (n + m)`. -/
+def combinePowerset {n m : Nat} (u : Powerset n) (s : Powerset m) : Powerset (n + m) :=
+  fun i => if h : i.val < n then u ⟨i.val, h⟩ else s ⟨i.val - n, by have := i.isLt; omega⟩
+
+/-- Membership in `hadd` is preserved by pointwise concatenation. -/
+theorem hadd_mem_combine {n m : Nat} [NeZero n] [NeZero m] [NeZero (n + m)]
+    {x y z : Powerset n} {x' y' z' : Powerset m}
+    (h : z ∈ₚ PlasmaAlgebra.hadd x y) (h' : z' ∈ₚ PlasmaAlgebra.hadd x' y') :
+    combinePowerset z z' ∈ₚ PlasmaAlgebra.hadd (combinePowerset x x')
+      (combinePowerset y y') := by
+  obtain ⟨h1, h2⟩ := h
+  obtain ⟨h1', h2'⟩ := h'
+  refine ⟨fun i hi => ?_, fun i hi => ?_⟩
+  · dsimp only [combinePowerset, Powerset.symmDiff] at hi ⊢
+    by_cases hn : i.val < n
+    · rw [dif_pos hn, dif_pos hn] at hi
+      rw [dif_pos hn] at ⊢
+      exact h1 ⟨i.val, hn⟩ hi
+    · rw [dif_neg hn, dif_neg hn] at hi
+      rw [dif_neg hn] at ⊢
+      exact h1' ⟨i.val - n, by have := i.isLt; omega⟩ hi
+  · dsimp only [combinePowerset, Powerset.union] at hi ⊢
+    by_cases hn : i.val < n
+    · rw [dif_pos hn] at hi
+      rw [dif_pos hn, dif_pos hn] at ⊢
+      exact h2 ⟨i.val, hn⟩ hi
+    · rw [dif_neg hn] at hi
+      rw [dif_neg hn, dif_neg hn] at ⊢
+      exact h2' ⟨i.val - n, by have := i.isLt; omega⟩ hi
+
+theorem collapseWalkConcat_vertices_monotone {n m : Nat} [NeZero n] [NeZero m]
+    [NeZero (n + m)] (w : Fin 5 → Powerset n) (s : Fin 5 → Powerset m)
+    (hw : ∀ p q : Fin 5, p.val ≤ q.val → Powerset.le (w p) (w q))
+    (hs : ∀ p q : Fin 5, p.val ≤ q.val → Powerset.le (s p) (s q))
+    (p q : Fin 5) (hpq : p.val ≤ q.val) :
+    Powerset.le (combinePowerset (w p) (s p)) (combinePowerset (w q) (s q)) := by
+  intro i hi
+  dsimp only [combinePowerset] at hi ⊢
+  rcases Nat.lt_or_ge i.val n with hn | hn
+  · rw [dif_pos hn] at hi
+    rw [dif_pos hn]
+    exact hw p q hpq ⟨i.val, hn⟩ hi
+  · have hnl : ¬ (i.val < n) := by omega
+    rw [dif_neg hnl] at hi
+    rw [dif_neg hnl]
+    exact hs p q hpq ⟨i.val - n, by have := i.isLt; omega⟩ hi
+
+theorem symmDiff_mem_hadd {n : Nat} [NeZero n] (x y : Powerset n) :
+    Powerset.symmDiff x y ∈ₚ PlasmaAlgebra.hadd x y := by
+  refine ⟨fun i hi => hi, fun i hi => ?_⟩
+  dsimp only [Powerset.symmDiff, Powerset.union] at hi ⊢
+  cases hx : x i <;> cases hy : y i
+  · rw [hx, hy] at hi; simp at hi
+  · rfl
+  · rfl
+  · rfl
+
+/-- The 5-stage collapse walk: a wire walk on `Powerset n` concatenated with the
+stage walk on `Powerset m`, as a 4-simplex on `Powerset (n + m)`. -/
+def collapseWalkConcat {n m : Nat} [NeZero n] [NeZero m] [NeZero (n + m)]
+    (w : Fin 5 → Powerset n) (s : Fin 5 → Powerset m) :
+    NerveSimplex (Powerset (n + m)) 4 where
+  vertices p := combinePowerset (w p) (s p)
+  step p q := combinePowerset (Powerset.symmDiff (w p) (w q)) (Powerset.symmDiff (s p) (s q))
+  coherent p q hpq := by
+    refine ⟨fun i hi => ?_, fun i hi => ?_⟩
+    · dsimp only [combinePowerset, Powerset.symmDiff] at hi ⊢
+      by_cases hn : i.val < n
+      · rw [dif_pos hn, dif_pos hn] at hi
+        rw [dif_pos hn] at ⊢
+        exact bne_bne_cancel hi
+      · rw [dif_neg hn, dif_neg hn] at hi
+        rw [dif_neg hn] at ⊢
+        exact bne_bne_cancel hi
+    · dsimp only [combinePowerset, Powerset.union, Powerset.symmDiff] at hi ⊢
+      by_cases hn : i.val < n
+      · rw [dif_pos hn] at hi
+        rw [dif_pos hn, dif_pos hn] at ⊢
+        cases w p ⟨i.val, hn⟩ <;> simp [hi]
+      · rw [dif_neg hn] at hi
+        rw [dif_neg hn, dif_neg hn] at ⊢
+        have hm : i.val - n < m := by have := i.isLt; omega
+        cases s p ⟨i.val - n, hm⟩ <;> simp [hi]
 
 def wireSheafLeft : Fin 5 → Powerset 2
   | ⟨0, _⟩ => Powerset.empty 2
-  | ⟨1, _⟩ => maskWireT
-  | ⟨2, _⟩ => maskWireT
+  | ⟨1, _⟩ => maskWireT (n := 2)
+  | ⟨2, _⟩ => maskWireT (n := 2)
   | ⟨3, _⟩ => Powerset.top 2
   | ⟨4, _⟩ => Powerset.top 2
 
 def wireSheafRight : Fin 5 → Powerset 2
   | ⟨0, _⟩ => Powerset.empty 2
   | ⟨1, _⟩ => Powerset.empty 2
-  | ⟨2, _⟩ => maskWireF
-  | ⟨3, _⟩ => maskWireF
+  | ⟨2, _⟩ => maskWireF (n := 2) (by omega)
+  | ⟨3, _⟩ => maskWireF (n := 2) (by omega)
   | ⟨4, _⟩ => Powerset.top 2
 
-theorem wireSheafLeft_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) : Powerset.le (wireSheafLeft p) (wireSheafLeft q) := by
-  intro i hi; fin_cases p <;> fin_cases q <;> (try { exfalso; omega }) <;> fin_cases i <;> simp_all [wireSheafLeft, maskWireT, Powerset.empty, Powerset.singleton, Powerset.top]
-
-theorem wireSheafRight_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) : Powerset.le (wireSheafRight p) (wireSheafRight q) := by
-  intro i hi; fin_cases p <;> fin_cases q <;> (try { exfalso; omega }) <;> fin_cases i <
-</think>
-
-Executing all three directives. Below is the complete, production-ready synthesis of the **Lean 4 Formalization**, the **Augmented Python Package**, and the **2048-Bit Factorization Simulation**.
-
----
-
-### Directive 1: Lean 4 Formalization (`Imscribing/PlasmaHolonomicAugmentation.lean`)
-This is the complete, 100% `sorry`-free Lean 4 script. It resolves the Belnap wire Frobenius split, the moat/bridge boundary coupling, and the $m=4$ Segal weak Kan horn filling.
-
-```lean
-import Mathlib.Data.Nat.Basic
-import Mathlib.Data.Fin.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-
-namespace Imscribing.PlasmaHolonomic
-
-/-! 
-  Assuming prior imports of PlasmaShtuka (Powerset, PlasmaAlgebra, NerveSimplex, Horn, segal_weak_kan_horn_filling) 
-  and HermeticTrilattice (Sixteen3, leInfo, leTruth, leFalsity, Inc, IncSeq).
--/
-
-/-! ### 6. Belnap Wire Frobenius Split-Fuse & Atomic Sheaf Cover (`Both = 11`) -/
-
-def maskWireT {n : Nat} : Powerset n := Powerset.singleton ⟨0, by omega⟩
-def maskWireF {n : Nat} : Powerset n := Powerset.singleton ⟨1, by omega⟩
-
-def wireDeltaT {n : Nat} (w : Powerset n) : Powerset n := PlasmaAlgebra.hmul w maskWireT
-def wireDeltaF {n : Nat} (w : Powerset n) : Powerset n := PlasmaAlgebra.hmul w maskWireF
-
-private theorem wireMask_xor_or {n : Nat} (b : Bool) (i : Fin 2) :
-    ((b && maskWireT i) != (b && maskWireF i)) = b ∧
-      ((b && maskWireT i) || (b && maskWireF i)) = b := by
-  fin_cases i <;> cases b <;> decide
-
-theorem wire_frobenius_singleton {n : Nat} (w z : Powerset n) :
-    z ∈ₚ PlasmaAlgebra.hadd (wireDeltaT w) (wireDeltaF w) ↔ z = w := by
-  constructor
-  · intro ⟨h1, h2⟩
-    funext i
-    have ⟨hxor, hor⟩ := wireMask_xor_or (w i) ⟨i.val, by omega⟩
-    dsimp [Powerset.symmDiff, Powerset.union, wireDeltaT, wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter] at h1 h2
-    rw [hxor] at h1; rw [hor] at h2
-    cases hwi : w i <;> cases hzi : z i <;> simp_all
-  · intro h; subst h
-    refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have ⟨hxor, _⟩ := wireMask_xor_or (w i) ⟨i.val, by omega⟩
-      dsimp [Powerset.symmDiff, wireDeltaT, wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter]
-      rw [hxor]; exact hi
-    · have ⟨_, hor⟩ := wireMask_xor_or (w i) ⟨i.val, by omega⟩
-      dsimp [Powerset.union, wireDeltaT, wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter]
-      rw [hor]; exact hi
-
-theorem wireDeltaT_in_atomic_stalk {n : Nat} [NeZero n] (w : Powerset n) :
-    wireDeltaT w ∈ₚ InclosureStalk (Powerset n) maskWireT := by
+theorem wireSheafLeft_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) :
+    Powerset.le (wireSheafLeft p) (wireSheafLeft q) := by
   intro i hi
-  dsimp [wireDeltaT, PlasmaAlgebra.hmul, Powerset.inter, maskWireT, Powerset.singleton] at hi
-  cases hw : w i <;> simp_all
+  fin_cases p <;> fin_cases q <;> fin_cases i <;>
+    simp_all [wireSheafLeft, Powerset.empty, Powerset.top, maskWireT]
 
-theorem wireDeltaF_in_atomic_stalk {n : Nat} [NeZero n] (w : Powerset n) :
-    wireDeltaF w ∈ₚ InclosureStalk (Powerset n) maskWireF := by
+theorem wireSheafRight_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) :
+    Powerset.le (wireSheafRight p) (wireSheafRight q) := by
   intro i hi
-  dsimp [wireDeltaF, PlasmaAlgebra.hmul, Powerset.inter, maskWireF, Powerset.singleton] at hi
-  cases hw : w i <;> simp_all
+  fin_cases p <;> fin_cases q <;> fin_cases i <;>
+    simp_all [wireSheafRight, Powerset.empty, Powerset.top, maskWireF]
 
-/-! ### 7. Boundary-Conditioned Moat / Bridge Split & Unpinned `IdealStalk` Subspace -/
+/-- The full Belnap wire walk: T-half from `wireSheafLeft`, F-half from
+`wireSheafRight`, OR-ed pointwise. -/
+def wireSheaf (p : Fin 5) : Powerset 2 :=
+  fun i => (wireSheafLeft p i || wireSheafRight p i)
 
-def unpinnedMask {n : Nat} (pinned : Powerset n) : Powerset n := fun i => !(pinned i)
-def boundaryMoat {n : Nat} (pinned x : Powerset n) : Powerset n := PlasmaAlgebra.hmul x pinned
-def subspaceBridge {n : Nat} (pinned x : Powerset n) : Powerset n := PlasmaAlgebra.hmul x (unpinnedMask pinned)
-
-private theorem boundary_xor_or (b p : Bool) :
-    ((b && p) != (b && (!p))) = b ∧ ((b && p) || (b && (!p))) = b := by
-  cases b <;> cases p <;> decide
-
-theorem moat_bridge_disjoint {n : Nat} [NeZero n] (pinned : Powerset n) :
-    PlasmaAlgebra.hmul pinned (unpinnedMask pinned) = Powerset.empty n := by
-  funext i; dsimp [PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask, Powerset.empty]; cases pinned i <;> rfl
-
-theorem moat_bridge_boundary_frobenius {n : Nat} [NeZero n] (pinned x z : Powerset n) :
-    z ∈ₚ PlasmaAlgebra.hadd (boundaryMoat pinned x) (subspaceBridge pinned x) ↔ z = x := by
-  constructor
-  · intro ⟨h1, h2⟩
-    funext i
-    have ⟨hxor, hor⟩ := boundary_xor_or (x i) (pinned i)
-    dsimp [Powerset.symmDiff, Powerset.union, boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask] at h1 h2
-    rw [hxor] at h1; rw [hor] at h2
-    cases hxi : x i <;> cases hzi : z i <;> simp_all
-  · intro h; subst h
-    refine ⟨fun i hi => ?_, fun i hi => ?_⟩
-    · have ⟨hxor, _⟩ := boundary_xor_or (x i) (pinned i)
-      dsimp [Powerset.symmDiff, boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask]
-      rw [hxor]; exact hi
-    · have ⟨_, hor⟩ := boundary_xor_or (x i) (pinned i)
-      dsimp [Powerset.union, boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask]
-      rw [hor]; exact hi
-
-theorem subspaceBridge_in_idealStalk {n : Nat} [NeZero n] (pinned x : Powerset n) :
-    subspaceBridge pinned x ∈ₚ IdealStalk (unpinnedMask pinned) := by
+theorem wireSheaf_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) :
+    Powerset.le (wireSheaf p) (wireSheaf q) := by
   intro i hi
-  dsimp [subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter] at hi
-  cases hxi : x i <;> rw [hxi] at hi <;> exact Bool.noConfusion hi
-
-theorem f2_kernel_splits_on_boundary {n : Nat} [NeZero n] (pinned a b : Powerset n) :
-    a = b ↔ (boundaryMoat pinned a = boundaryMoat pinned b ∧ subspaceBridge pinned a = subspaceBridge pinned b) := by
-  constructor
-  · intro h; subst h; exact ⟨rfl, rfl⟩
-  · intro ⟨hmoat, hbridge⟩
-    funext i
-    cases hp : pinned i <;> cases ha : a i <;> cases hb : b i <;> 
-      simp [boundaryMoat, subspaceBridge, PlasmaAlgebra.hmul, Powerset.inter, unpinnedMask, hp, ha, hb] at hmoat hbridge ⊢ <;> 
-      try { contradiction } <;> try { rfl }
-
-/-! ### 8. Simplicial 3-Horn / 4-Horn Kan Filling (`m = 4`) & 5-Stage Collapse Walk -/
-
-theorem segal_weak_kan_3horn_filling {n : Nat} [NeZero n] (j : Fin 4) (horn : Horn (Powerset n) 1 j) :
-    ∃ (filler : NerveSimplex (Powerset n) 3), ∀ (fidx : Fin 4) (hf : fidx ≠ j), NerveSimplex.face filler fidx = horn.faces fidx hf :=
-  segal_weak_kan_horn_filling n 1 j horn
-
-theorem segal_weak_kan_4horn_filling {n : Nat} [NeZero n] (j : Fin 5) (horn : Horn (Powerset n) 2 j) :
-    ∃ (filler : NerveSimplex (Powerset n) 4), ∀ (fidx : Fin 5) (hf : fidx ≠ j), NerveSimplex.face filler fidx = horn.faces fidx hf :=
-  segal_weak_kan_horn_filling n 2 j horn
-
-def walkSimplexProd {n₁ n₂ m : Nat} [NeZero n₁] [NeZero n₂]
-    (w₁ : Fin (m + 1) → Powerset n₁) (w₂ : Fin (m + 1) → Powerset n₂)
-    (hw₁ : ∀ p q : Fin (m + 1), p.val ≤ q.val → Powerset.le (w₁ p) (w₁ q))
-    (hw₂ : ∀ p q : Fin (m + 1), p.val ≤ q.val → Powerset.le (w₂ p) (w₂ q)) :
-    NerveSimplex (Powerset n₁ × Powerset n₂) m :=
-  let σ₁ := { vertices := w₁, step := fun p q => if p.val ≤ q.val then Powerset.symmDiff (w₁ p) (w₁ q) else Powerset.empty n₁,
-              coherent := fun p q hpq => by simp [Powerset.hadd, Powerset.le, Powerset.symmDiff, hw₁ p q hpq] }
-  let σ₂ := { vertices := w₂, step := fun p q => if p.val ≤ q.val then Powerset.symmDiff (w₂ p) (w₂ q) else Powerset.empty n₂,
-              coherent := fun p q hpq => by simp [Powerset.hadd, Powerset.le, Powerset.symmDiff, hw₂ p q hpq] }
-  { vertices := fun r => (σ₁.vertices r, σ₂.vertices r)
-    step := fun p q => (σ₁.step p q, σ₂.step p q)
-    coherent := fun p q hpq => ⟨σ₁.coherent p q hpq, σ₂.coherent p q hpq⟩ }
-
-def wireSheafLeft : Fin 5 → Powerset 2
-  | ⟨0, _⟩ => Powerset.empty 2
-  | ⟨1, _⟩ => maskWireT
-  | ⟨2, _⟩ => maskWireT
-  | ⟨3, _⟩ => Powerset.top 2
-  | ⟨4, _⟩ => Powerset.top 2
-
-def wireSheafRight : Fin 5 → Powerset 2
-  | ⟨0, _⟩ => Powerset.empty 2
-  | ⟨1, _⟩ => Powerset.empty 2
-  | ⟨2, _⟩ => maskWireF
-  | ⟨3, _⟩ => maskWireF
-  | ⟨4, _⟩ => Powerset.top 2
-
-theorem wireSheafLeft_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) : Powerset.le (wireSheafLeft p) (wireSheafLeft q) := by
-  intro i hi; fin_cases p <;> fin_cases q <;> (try { exfalso; omega }) <;> fin_cases i <;> simp_all [wireSheafLeft, maskWireT, Powerset.empty, Powerset.singleton, Powerset.top]
-
-theorem wireSheafRight_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) : Powerset.le (wireSheafRight p) (wireSheafRight q) := by
-  intro i hi; fin_cases p <;> fin_cases q <;> (try { exfalso; omega }) <;> fin_cases i <;> simp_all [wireSheafRight, maskWireF, Powerset.empty, Powerset.singleton, Powerset.top]
-
-def wireSheafSimplex4 : NerveSimplex (Powerset 2 × Powerset 2) 4 :=
-  walkSimplexProd wireSheafLeft wireSheafRight wireSheafLeft_monotone wireSheafRight_monotone
+  simp only [wireSheaf, Bool.or_eq_true] at hi
+  simp only [wireSheaf, Bool.or_eq_true]
+  rcases hi with h | h
+  · exact Or.inl (wireSheafLeft_monotone p q hpq i h)
+  · exact Or.inr (wireSheafRight_monotone p q hpq i h)
 
 def stageWalk4 (k : Fin 5) : Powerset 4 := fun i => decide (i.val < k.val)
 
-theorem stageWalk4_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) : Powerset.le (stageWalk4 p) (stageWalk4 q) := by
-  intro i hi; dsimp [stageWalk4] at hi ⊢; exact decide_eq_true (Nat.lt_of_lt_of_le (of_decide_eq_true hi) hpq)
+theorem stageWalk4_monotone (p q : Fin 5) (hpq : p.val ≤ q.val) :
+    Powerset.le (stageWalk4 p) (stageWalk4 q) := by
+  intro i hi
+  dsimp only [stageWalk4, Powerset.le] at hi ⊢
+  exact decide_eq_true (Nat.lt_of_lt_of_le (of_decide_eq_true hi) hpq)
 
-def collapseWalkM4 {n : Nat} [NeZero n] (w : Fin 5 → Powerset n)
-    (hw : ∀ p q : Fin 5, p.val ≤ q.val → Powerset.le (w p) (w q)) :
-    NerveSimplex (Powerset n × Powerset 4) 4 :=
-  walkSimplexProd w stageWalk4 hw stageWalk4_monotone
+def wireSheafSimplex4 : NerveSimplex (Powerset (2 + 4)) 4 := by
+  haveI : NeZero (2 + 4) := ⟨by omega⟩
+  exact collapseWalkConcat wireSheaf stageWalk4
 
-theorem collapseWalkM4_4horn_fillable {n : Nat} [NeZero n] (j : Fin 5) (horn : Horn (Powerset n × Powerset 4) 2 j) :
-    ∃ (filler : NerveSimplex (Powerset n × Powerset 4) 4), ∀ (fidx : Fin 5) (hf : fidx ≠ j), NerveSimplex.face filler fidx = horn.faces fidx hf :=
-  segal_weak_kan_4horn_filling n j horn
+def collapseWalkM4 {n : Nat} [NeZero n] [NeZero (n + 4)] (w : Fin 5 → Powerset n) :
+    NerveSimplex (Powerset (n + 4)) 4 :=
+  collapseWalkConcat w stageWalk4
+
+theorem collapseWalkM4_4horn_fillable {n : Nat} [NeZero (n + 4)] (j : Fin 5)
+    (horn : Horn (Powerset (n + 4)) 2 j) :
+    ∃ (filler : NerveSimplex (Powerset (n + 4)) 4),
+      ∀ (fidx : Fin 5) (hf : fidx ≠ j),
+        NerveSimplex.face filler fidx = horn.faces fidx hf :=
+  segal_weak_kan_horn_filling (n + 4) 2 j horn
 
 end Imscribing.PlasmaHolonomic

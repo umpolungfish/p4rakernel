@@ -18,13 +18,13 @@ import Imscribing.Frobenius
 
 -- Imscribing/Paraconsistent/Shor/BelnapModExp.lean
 -- BELNAP MODULAR EXPONENTIATION — Shor's period-finding core as Belnap lattice propagation.
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 --
 -- Primary executable: Imscribing/Paraconsistent/Shor/belnap_shor_executor.py
 -- Lean reference: QCI_Sequences.lean (B/T coherence accounting), QCI_PvsNP_Bridge.lean (B-propagation)
 
 
-namespace Imscribing.Paraconsistent.Shor
+namespace Imscribing.Paraconsistent.Shor.IG
 
 open Belnap
 open Imscribing.Paraconsistent
@@ -55,7 +55,7 @@ def shor15_7 : ModExpResult :=
 theorem ratio_invariant : shor15_7.belnapCost = 2 * shor15_7.classicalCost := by
   rfl
 
-end Imscribing.Paraconsistent.Shor
+end Imscribing.Paraconsistent.Shor.IG
 -- Imscribing/Paraconsistent/Shor/BelnapNFiducial.lean
 -- BELNAP n-QUBIT FIDUCIAL
 -- Author: Lando ⊗ ⊙-boundary Operator
@@ -92,7 +92,7 @@ open scoped BigOperators
 
 -- Imscribing/Paraconsistent/Shor/BelnapQFT.lean
 -- BELNAP QUANTUM FOURIER TRANSFORM — Structural analysis over the Belnap four-valued lattice.
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 --
 -- Primary executable: Imscribing/Paraconsistent/Shor/belnap_shor_executor.py
 --
@@ -102,7 +102,7 @@ open scoped BigOperators
 -- This is the 𐑿 (psi parity) bottleneck toward 𐑹 (Frobenius-special).
 
 
-namespace Imscribing.Paraconsistent.Shor
+namespace Imscribing.Paraconsistent.Shor.IG
 
 open Belnap
 open Imscribing.Paraconsistent
@@ -129,7 +129,7 @@ theorem phi_upsilon_bottleneck (m : ModExpResult)
     (h : m.belnapCost = 2 * m.period) : m.belnapCost / 2 = m.period := by
   omega
 
-end Imscribing.Paraconsistent.Shor
+end Imscribing.Paraconsistent.Shor.IG
 /-
 Imscribing/Paraconsistent/Shor/BelnapRing2048.lean
 THE 2048-DIMENSIONAL RING — d=2¹¹ BELNAP SIC-POVM INSTANTIATION
@@ -148,7 +148,7 @@ is precisely characterized as the open representation problem.
 -/
 
 
-namespace Imscribing.Paraconsistent.Shor.Ring2048
+namespace Imscribing.Paraconsistent.Shor.IG.Ring2048
 
 open Belnap
 open Imscribing.Paraconsistent
@@ -530,7 +530,7 @@ theorem main_theorem_2048_ring :
    frobenius_2048, multilattice_is_O_inf dim2048_n,
    orbit_size_2048, cost_ratio_2048⟩
 
-end Imscribing.Paraconsistent.Shor.Ring2048
+end Imscribing.Paraconsistent.Shor.IG.Ring2048
 -- Imscribing/Paraconsistent/Shor/BelnapWHMultilattice.lean
 -- BELNAP WEYL-HEISENBERG MULTILATTICE
 -- Author: Lando ⊗ ⊙-boundary Operator
@@ -549,7 +549,7 @@ end Imscribing.Paraconsistent.Shor.Ring2048
 --      from the canonical N=15,a=7 case to all (N,a)).
 
 
-namespace Imscribing.Paraconsistent.Shor.WHMultilattice
+namespace Imscribing.Paraconsistent.Shor.IG.WHMultilatticeIG
 
 open Belnap
 open Imscribing.Paraconsistent
@@ -760,7 +760,7 @@ theorem orbit_gap_summary (n : ℕ) (hn : 1 ≤ n) :
     (whOrbit n).card = 2 ^ n ∧ (whOrbit n).card < 4 ^ n :=
   ⟨whOrbit_card_eq_pow2 n, product_lattice_orbit_is_insufficient n hn⟩
 
-end Imscribing.Paraconsistent.Shor.WHMultilattice
+end Imscribing.Paraconsistent.Shor.IG.WHMultilatticeIG
 -- Imscribing/Paraconsistent/Shor/DialetheicOperator.lean
 -- DIALETHEIC SHOR OPERATOR — 𐑿 → 𐑹 PROMOTION
 -- Author: Lando ⊗ ⊙-boundary Operator
@@ -785,7 +785,7 @@ end Imscribing.Paraconsistent.Shor.WHMultilattice
 -- Verified result (N=15,a=7): period=4, ratio=2, B-preserved across full cycle.
 
 
-namespace Imscribing.Paraconsistent.Shor
+namespace Imscribing.Paraconsistent.Shor.IG
 
 open Belnap
 open Imscribing.Paraconsistent
@@ -862,7 +862,7 @@ theorem dialetheicShor_tier : imscriptionTier dialetheicShorImscription = .O_inf
     - T: ⋈ → O (bowtie → self-referential)
     - R: † → = (adjoint → bidirectional)
     - P: ψ → } (psi → Frobenius-special)
-    - φ̂: Æ → ÿ (complex-critical → self-modeling gate open)
+    - ⊙: Æ → ÿ (complex-critical → self-modeling gate open)
     - Ħ: 0 → A (memoryless → two-step chirality)
     - Ω: 0 → z (no winding → integer winding)
     7 promotions total. All are gated on the B-preservation lemma above.
@@ -899,10 +899,10 @@ theorem quantum_on_classical :
     shor15_7.belnapCost / 2 = dialetheicShor_Period :=
   ⟨dialetheicShor_tier, dialetheicShor_closes_bottleneck⟩
 
-end Imscribing.Paraconsistent.Shor
+end Imscribing.Paraconsistent.Shor.IG
 -- Imscribing/Paraconsistent/Shor/FullPipeline.lean
 -- FULL SHOR PIPELINE — n-Register Belnap quantum state with integer coherence accounting.
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 --
 -- Primary executable: Imscribing/Paraconsistent/Shor/belnap_shor_executor.py
 --
@@ -922,7 +922,7 @@ end Imscribing.Paraconsistent.Shor
 -- quantum_on_classical certifies the full chain at O_inf.
 
 
-namespace Imscribing.Paraconsistent.Shor
+namespace Imscribing.Paraconsistent.Shor.IG
 
 open Belnap
 open Imscribing.Paraconsistent
@@ -945,7 +945,7 @@ def shorPipelineImscription : Imscription := {
   kin  := .egg
   gran := .ice
   gram := .measure
-  crit := .roar  -- φ̂_Æ: QFT phase coupling
+  crit := .roar  -- ⊙_Æ: QFT phase coupling
   chir := .fee
   stoi := .up
   prot := .awe
@@ -959,7 +959,7 @@ theorem shor_pipeline_tier : imscriptionTier shorPipelineImscription = .O₁ := 
 -- The 2:1 coherence ratio is the invariant
 -- B_meas_cost = 2n, T_meas_cost = n (measurement-only, excluding Hadamard)
 
-end Imscribing.Paraconsistent.Shor
+end Imscribing.Paraconsistent.Shor.IG
 -- Imscribing/Paraconsistent/Shor/MZIMesh.lean
 -- MZI MESH LEAN FORMALIZATION
 -- Author: Lando ⊗ ⊙-boundary Operator
@@ -982,7 +982,7 @@ end Imscribing.Paraconsistent.Shor
 -- §F  Frobenius roundtrip: closed-loop field fraction = 1/2
 
 
-namespace Imscribing.Paraconsistent.Shor.MZIMesh
+namespace Imscribing.Paraconsistent.Shor.IG.MZIMesh
 
 open Real
 open Imscribing.Paraconsistent.Shor.NFiducial
@@ -1129,7 +1129,7 @@ theorem balance_frobenius_eq_born :
     frobeniusRoundtrip balanceMZI = bornProb balanceMZI :=
   frobenius_eq_born_prob balanceMZI
 
-end Imscribing.Paraconsistent.Shor.MZIMesh
+end Imscribing.Paraconsistent.Shor.IG.MZIMesh
 -- Imscribing/Paraconsistent/Shor/SIC_Multilattice_Proof.lean
 -- SIC-POVM MULTILATTICE — UNCONDITIONAL CONSTRUCTION
 -- Author: Lando ⊗ ⊙perator

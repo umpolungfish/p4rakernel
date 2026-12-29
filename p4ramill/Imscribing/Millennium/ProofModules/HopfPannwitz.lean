@@ -36,7 +36,7 @@ def diameter_graph (P : Finset Plane) : SimpleGraph P where
     intro p q h
     exact ⟨h.1.symm, by rw [dist_comm]; exact h.2⟩
   loopless := by
-    refine ⟨fun p h => ?_⟩
+    intro p h
     exact h.1 rfl
 
 /-- The maximum number of edges in a diameter graph of n points -/

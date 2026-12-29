@@ -13,7 +13,7 @@
 --   𐑳 (up)       — heterogeneous stoichiometry; source ≠ AST ≠ text
 --
 -- These four are the type of the representable witness functor.
--- The eight remaining primitives (⊢, ⊣, ≻, ≺, ⋈, ∈, φ̂, ⊡) are what domain layers lack
+-- The eight remaining primitives (⊢, ⊣, ≻, ≺, ⋈, ∈, ⊙, ⊡) are what domain layers lack
 -- and canonical already possesses.  Distance from canonical to any domain layer = 8
 -- primitive mismatches; the lattice point at distance 0 is the grammar itself.
 --

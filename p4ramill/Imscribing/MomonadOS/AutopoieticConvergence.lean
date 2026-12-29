@@ -18,9 +18,9 @@
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
 import Imscribing.Paraconsistent.Belnap
-import Imscribing.Frobenius
-import Imscribing.Consciousness
-import Imscribing.MomonadOS
+import Imscribing.Registers.Frobenius
+import Imscribing.Registers.Consciousness
+import Imscribing.Registers.MomonadOS
 
 open Imscribing.Primitives
 open Imscribing.Paraconsistent

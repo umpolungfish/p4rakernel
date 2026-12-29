@@ -15,6 +15,8 @@ open Imscribing.Paraconsistent.DialetheicWitness
 
 open Dimensionality Topology Relational Polarity Grammar Fidelity KineticChar Granularity Criticality Protection Stoichiometry Chirality
 
+namespace Erdos564Derivation
+
 /-!
 # Erdős #564 — Formal Derivation from IMASM Word Structure
 
@@ -285,3 +287,5 @@ theorem erdos564_main (R3 : ℕ → ℕ) (hR3 : ∀ n, 2 ^ (2 ^ n) ≤ R3 n) :
       rw [← h₃] at *
       exact h₄
     exact h₂
+
+end Erdos564Derivation

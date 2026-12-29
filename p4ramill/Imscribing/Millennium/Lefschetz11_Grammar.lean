@@ -9,7 +9,7 @@
 -- STRUCTURALLY CHARACTERIZES the three gaps that constitute it:
 --   top:  𐑸 (adjoint)  vs  𐑥 (intersection)
 --   gram: 𐑠 (sequential) vs 𐑝 (conjunctive)
---   crit: φ̂_Æ (complex-critical) vs φ̂_ÿ (self-modeling)
+--   crit: ⊙_Æ (complex-critical) vs ⊙_ÿ (self-modeling)
 
 import Imscribing.Primitives.Core
 import Imscribing.Primitives.Imscription
@@ -107,8 +107,8 @@ def lef_hodge_proj : Imscription := {
   mm(dolb,sc)=4  (T, R, Γ, H — the Dolbeault bridge cost)
   mm(expseq,longex)=1 (mime vs are — they are almost identical)
   tensor(pic,chern).prot = int11.prot  (𐑭 = 𐑭 — surjectivity tight)
-  tensor(pic,chern).crit = φ̂_Æ ≠ int11.crit = φ̂_ÿ  (criticality gap)
-  meet(int11,dolb).crit = φ̂_ÿ ≠ meet(int11,hol).crit = φ̂_ž (Dolbeault lift)
+  tensor(pic,chern).crit = ⊙_Æ ≠ int11.crit = ⊙_ÿ  (criticality gap)
+  meet(int11,dolb).crit = ⊙_ÿ ≠ meet(int11,hol).crit = ⊙_ž (Dolbeault lift)
   meet(hodged,int11).top = 𐑥  (bowtie = crossing point)
   meet(intc,dolb).top = 𐑥  (integral × Dolbeault = crossing point)
   tensor(hproj,hodged).top = 𐑶  (projection restores box product)
@@ -208,9 +208,9 @@ theorem lefschetz_gap_values :
 -- (0,2)-VANISHING ⇔ IOTA-VANISHING  (Dolbeault structural equivalence)
 -- ----------------------------------------------------------------
 
-/-- The Dolbeault condition ((0,2)=0) has φ̂_ÿ criticality — self-modeling.
-    The holomorphic condition (iota=0) has φ̂_ž criticality — subcritical.
-    The Dolbeault isomorphism LIFTS φ̂_ž → φ̂_ÿ.
+/-- The Dolbeault condition ((0,2)=0) has ⊙_ÿ criticality — self-modeling.
+    The holomorphic condition (iota=0) has ⊙_ž criticality — subcritical.
+    The Dolbeault isomorphism LIFTS ⊙_ž → ⊙_ÿ.
     This is WHY the proof goes through Dolbeault:
     the condition can only be verified at the self-modeling level. -/
 theorem dolbeault_condition_is_phi_c :
@@ -352,14 +352,14 @@ WHAT THE GRAMMAR PROVES (above):
       topology (bowtie vs odot) — T_ò is the crossing point
   [4] tensor(picard, chern).prot = int11.prot → surjectivity
       is tight at the topological protection level (𐑭 = 𐑭)
-  [5] Dolbeault lifts φ̂_ž → φ̂_ÿ (Theorem: dolbeault_lifts_criticality)
+  [5] Dolbeault lifts ⊙_ž → ⊙_ÿ (Theorem: dolbeault_lifts_criticality)
   [6] The integral (1,1)-classes are the bowtie (𐑥) intersection
       of Hodge decomposition with the integral condition
 
 THE THREE STRUCTURAL GAPS (lefschetz_gap_values):
   top:  𐑸  (adjoint functor)  vs  𐑥  (crossing point)
   gram: 𐑠  (sequential)       vs  𐑝  (conjunctive)
-  crit: φ̂_Æ  (complex-critical) vs  φ̂_ÿ (self-modeling)
+  crit: ⊙_Æ  (complex-critical) vs  ⊙_ÿ (self-modeling)
 
 These three gaps encode the mathematical content of the Lefschetz
 theorem: the adjoint/sequential/complex-critical Chern image must be

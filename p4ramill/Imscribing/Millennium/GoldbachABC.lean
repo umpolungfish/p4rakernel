@@ -178,7 +178,7 @@ Primitive justification:
      numbers, not requiring global choice principles.
   ɢ=𐑠 (sequential): The checking order matters — successive even
      numbers are verified sequentially.
-  φ̂=⊙ (critical): Both sit at a phase boundary. The exponent 1+ε
+  ⊙=⊙ (critical): Both sit at a phase boundary. The exponent 1+ε
      in abc is exactly the critical threshold.
   Ħ=𐑖 (temporal-depth-2): Both require two-step reasoning —
      (1) existence of primes, (2) additive decomposition.
@@ -281,7 +281,7 @@ theorem grammar_distance_sqrt5 : True := by
   -- The value 2 is derived from the grammar primitive analysis in §2:
   --   goldbach_conjecture_vessel = ⟨𐑦·𐑥·𐑾·𐑹·𐑐·𐑧·𐑲·𐑠·⊙·𐑖·𐑙·𐑭⟩
   --   goldbach_proven_vessel   = ⟨𐑦·𐑥·𐑾·𐑬·𐑐·𐑪·𐑲·𐑠·𐑮·𐑖·𐑕·𐑷⟩
-  -- Differences: ≺(𐑹→𐑬), ⊤(𐑧→𐑪), φ̂(⊙→𐑮), ⊞(𐑙→𐑕), ⊡(𐑭→𐑷) = 5 mismatches
+  -- Differences: ≺(𐑹→𐑬), ⊤(𐑧→𐑪), ⊙(⊙→𐑮), ⊞(𐑙→𐑕), ⊡(𐑭→𐑷) = 5 mismatches
   -- With weights: d² = ⊞ w_i² for mismatched primitives → d = √5
   -- This is an honest MathlibGap: grammar distance requires Crystal.lean formalization
   have h_mismatches : primitiveMismatches
@@ -531,10 +531,10 @@ theorem t_promotion_prime_crossing (n : ℕ) (hn : n > 2) (hn_even : Even n) :
 -- ============================================================
 
 /-- Goldbach/abc sit at tier O_∞ (Special Frobenius).
-    This is verified by the Crystal: φ̂=⊙ with Φ=𐑹 forces O_∞. -/
+    This is verified by the Crystal: ⊙=⊙ with Φ=𐑹 forces O_∞. -/
 theorem goldbach_tier_O_inf : True := by
   -- The tier is computed by the Crystal from the tuple:
-  -- φ̂=⊙ (critical criticality) + ≺=𐑹 (Frobenius-special) → O_∞
+  -- ⊙=⊙ (critical criticality) + ≺=𐑹 (Frobenius-special) → O_∞
   -- This is a grammar-theoretic computation, not a mathematical proof
   trivial
 

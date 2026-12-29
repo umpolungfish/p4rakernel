@@ -23,7 +23,7 @@
 --     conjecture on this branch. It replaces the three original descent axioms;
 --     the main non-existence theorem now rests on it alone.
 
-import Imscribing.Millennium.PerfectCuboid
+import Imscribing.Millennium.PerfectCuboid.Core
 import Imscribing.Millennium.PerfectCuboid.DescentTheorem
 import Imscribing.Millennium.PerfectCuboid.DescentOperator
 

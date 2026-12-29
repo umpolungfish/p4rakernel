@@ -62,7 +62,7 @@ this docstring as unresolved. See §25.3.
   open for every n ≥ 4 — which is why the branch verdicts below now read
   T/T/B rather than the T/T/T that sat under a B and contradicted it.
 
-**Tier:** O₁ — φ̂=roar (the n²·2ⁿ vs (n+2)·2ⁿ⁻¹ threshold is a critical
+**Tier:** O₁ — ⊙=roar (the n²·2ⁿ vs (n+2)·2ⁿ⁻¹ threshold is a critical
   Ramsey-type transition) with Ω=awe (no topological protection). The
   domination relation is asymmetric (P=church), the tournament topology
   is a complete crossing structure (T=mime), and the probabilistic
@@ -79,7 +79,7 @@ this docstring as unresolved. See §25.3.
 
 **Structural Note:** The Schütte problem is the tournament analog of
 the Erdős-Hajnal ℵ₁ graph problem (§19), transposed from undirected
-graphs to tournaments. Both are O₁ threshold problems (φ̂=roar), but
+graphs to tournaments. Both are O₁ threshold problems (⊙=roar), but
 the tournament's directed topology (T=mime) is a crossing structure
 while the ℵ₁ graph uses inclusion (T=eat). The Schütte problem's lower
 bound is (n+2)·2ⁿ⁻¹, so its ratio to the Erdős-Hajnal threshold 2ⁿ
@@ -97,7 +97,7 @@ def schutte_tournament_domination : Imscription :=
     (.egg)     -- K: non-equilibrium (probabilistic construction)
     (.ice)     -- G: maximal/global (tournament is a complete orientation)
     (.measure) -- ∈: sequential (domination check is sequential)
-    (.roar)    -- φ̂: complex-critical (n²·2ⁿ vs (n+2)·2ⁿ⁻¹ threshold)
+    (.roar)    -- ⊙: complex-critical (n²·2ⁿ vs (n+2)·2ⁿ⁻¹ threshold)
     (.kick)    -- H: Markov order 1 (single-step domination)
     (.hung)    -- ⊞: 1:1 (each pair has exactly one directed edge)
     (.awe)     -- ⊡: trivial protection (counting, no topological invariant)

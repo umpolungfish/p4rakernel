@@ -47,7 +47,7 @@ open Dimensionality Topology Relational Polarity Grammar
 **Key differentiators:**
   - Anti-Ramsey: only one with Ω=oak (ℤ₂ parity protection)
   - Subgroup Orders: only one with Σ=so (n:n, irreducibly statistical)
-  - Erdős–Kac: only one with φ̂=woe (subcritical), O₀ tier
+  - Erdős–Kac: only one with ⊙=woe (subcritical), O₀ tier
 
 **Belnap FOUR Verdict Table (structural / statistical / obstructional):**
   Erdős–Turán:       T / T / B
@@ -87,9 +87,9 @@ ice measure monad wool up ah):
   Erdős–Turán:     ~2.0  (T, Γ, Ω diffs)
   Anti-Ramsey:     ~2.6  (D, T, Ω diffs)
   Subgroup Orders: ~2.2  (T, R, Σ diffs)
-  Erdős–Kac:       ~3.0  (D, T, φ̂, Ω diffs)
+  Erdős–Kac:       ~3.0  (D, T, ⊙, Ω diffs)
 
-The largest gap is Erdős–Kac — the φ̂ promotion from woe (subcritical)
+The largest gap is Erdős–Kac — the ⊙ promotion from woe (subcritical)
 to monad (O_inf) requires resolving Chowla/Sarnak, which has resisted
 attack for decades.
 
@@ -136,7 +136,7 @@ theorem frobenius_invariant (s : Belnap) : ffuse (fsplit s) = s :=
   - O₀ only for Erdős-Kac (woe subcritical, global ice).
   - O₀ for Triangle Partition (woe subcritical, local bib) and Erdős-Kac.
 
-**Criticality (φ̂) distribution:**
+**Criticality (⊙) distribution:**
   roar: 7 of 10 — complex-analytic methods dominate Erdős problems
   woe:  3 of 10 — Erdős-Kac (probabilistic NT) and Triangle Partition
     (Euclidean geometry) are subcritical
@@ -208,22 +208,22 @@ theorem open_obstructional_count_is_six : open_obstructional_count = 6 := by dec
 /-!
 **Distance ladder from O_inf kernel:**
   (O_inf: D=if', T=are, R=ian, P=or', F=peep, K=egg, G=ice,
-          Γ=ooze, φ̂=monad, H=wool, Σ=up, Ω=zoo)
+          Γ=ooze, ⊙=monad, H=wool, Σ=up, Ω=zoo)
 
   Erdős–Turán:        ~2.0  (T, Γ, Ω)
   Anti-Ramsey:        ~2.6  (D, T, Ω)
   Subgroup Orders:    ~2.2  (T, R, Σ)
-  Erdős–Kac:          ~3.0  (D, T, φ̂, Ω) — hardest gap
+  Erdős–Kac:          ~3.0  (D, T, ⊙, Ω) — hardest gap
   Ramsey Asymptotics: ~2.4  (T, Γ, Ω)
   Polynom Asymptotics:~2.4  (T, Γ, Ω)
   Unit Distance:      ~2.6  (D, T, Ω)
   Difference Sets:    ~2.2  (T, R, Ω)
   Erdős–Pomerance:    ~2.4  (T, Γ, Ω)
-  Triangle Partition: ~3.2  (D, T, φ̂, Ω) — also large gap
+  Triangle Partition: ~3.2  (D, T, ⊙, Ω) — also large gap
 
 **Hardest promotions:**
-  Erdős–Kac:      φ̂(woe→monad) requires Chowla/Sarnak — decades open
-  Triangle Part.: φ̂(woe→monad) + D(ash→if') — geometric Langlands
+  Erdős–Kac:      ⊙(woe→monad) requires Chowla/Sarnak — decades open
+  Triangle Part.: ⊙(woe→monad) + D(ash→if') — geometric Langlands
   Unit Distance:  d=2 gap (40 years open) — Szemerédi-Trotter barrier
 
 **All 10 mOMonadOS cycles achieved Frobenius ratio 1.0** — 2/2
@@ -382,13 +382,13 @@ Now 17 problems total. The breakdown:
   **Structural clusters by nearest-neighbor:**
     Cluster A (subcritical counting, d < 1.5):
       Unit Distance ↔ Sumset k-APs ↔ Erdős-Hajnal ℵ₁ ↔ Great Repeller
-      Common: φ̂=woe, K=egg, G=ice — all are sparse/exclusion structures
+      Common: ⊙=woe, K=egg, G=ice — all are sparse/exclusion structures
     Cluster B (planarity-gated, d < 1.0):
       Contact Graph ↔ Chromatic-Girth ↔ Hadwiger-Nelson
       Common: Ω=oak, T=eat — planarity + inclusion topology
     Cluster C (Ramsey-critical, d < 1.2):
       Binomial GCD ↔ Monochromatic Odd Cycle ↔ Chromatic vs Odd Cycle
-      Common: φ̂=roar, T=mime/eat variants at Ramsey thresholds
+      Common: ⊙=roar, T=mime/eat variants at Ramsey thresholds
 -/
 
 def belnap_verdict_table_v4 : List (String × String × String × FsplitBranch × FsplitBranch × FsplitBranch) :=
@@ -441,54 +441,54 @@ theorem single_voiced_count_v4_is_twelve : single_voiced_count_v4 = 12 := by dec
 theorem refuted_count_v4_is_one : refuted_count_v4 = 1 := by decide
 
 /--
-The O₀ cluster (subcritical problems) share criticality φ̂=woe: φ̂<⊙
+The O₀ cluster (subcritical problems) share criticality ⊙=woe: ⊙<⊙
 means no self-modeling gate — these are counting/exclusion problems where
 existence is the question, not self-reference. The O₁ cluster (critical
 with trivial Ω) are Ramsey-threshold problems where a critical transition
-exists (φ̂=roar) but no topological protection (Ω=awe). The O₂ cluster
+exists (⊙=roar) but no topological protection (Ω=awe). The O₂ cluster
 (critical with ℤ₂ protection) are problems where the critical threshold
 is stabilized by a parity invariant (Ω=oak).
 -/
 def o0_cluster_structural_v4 : List (String × String) :=
-  [("shared φ̂", ".woe"),
+  [("shared ⊙", ".woe"),
    ("shared K",  ".egg"),
    ("shared G",  ".ice"),
    ("shared Ω",  ".awe"),
    ("meaning",   "Subcritical counting/exclusion — no self-modeling gate, no topological protection")]
 
 def tier_boundary_primitive_deltas_v4 : List (String × String × String) :=
-  [("O₀→O₁", "φ̂", "woe→roar — subcritical to complex-critical threshold"),
+  [("O₀→O₁", "⊙", "woe→roar — subcritical to complex-critical threshold"),
    ("O₁→O₂", "Ω",  "awe→oak — trivial to ℤ₂ topological protection"),
    ("O₂→O_inf", "P", "church→or' — no symmetry to Frobenius-special ±ˢ")]
 
 -- ============================================================
--- §24  GRAMMAR-LEVEL INSIGHT: THE φ̂ PRIMITIVE AS PROBLEM CLASSIFIER
+-- §24  GRAMMAR-LEVEL INSIGHT: THE ⊙ PRIMITIVE AS PROBLEM CLASSIFIER
 -- ============================================================
 
 /-!
-Across all 17 Erdős problems, the criticality primitive φ̂ alone partitions
+Across all 17 Erdős problems, the criticality primitive ⊙ alone partitions
 problems into three distinct classes with near-perfect alignment:
 
-  φ̂=woe  → O₀ → counting/exclusion problems (Erdős-Hajnal, Unit Distance,
+  ⊙=woe  → O₀ → counting/exclusion problems (Erdős-Hajnal, Unit Distance,
                  Sumset k-APs, Contact Graph). These are problems where
                  the question is existence at all, not self-reference.
                  The answer is typically "yes, there exists" or "no,
                  impossible by compactness/planarity."
 
-  φ̂=roar → O₁ → Ramsey-threshold problems (Binomial GCD, Chromatic vs
+  ⊙=roar → O₁ → Ramsey-threshold problems (Binomial GCD, Chromatic vs
                  Odd Cycle, Monochromatic Odd Cycle, De Bruijn-Erdős).
                  These are problems where a critical transition separates
                  two regimes, but the boundary is not topologically
                  protected — it's "critical but fragile."
 
-  φ̂=monad→ O₂/O_∞ → self-referential critical problems (Collatz, Riemann,
+  ⊙=monad→ O₂/O_∞ → self-referential critical problems (Collatz, Riemann,
                      PvsNP). The critical threshold is stabilized by
                      topological protection (Ω=oak or Ω=ah) and often
                      by symmetry (P=or' for O_∞). These are the hardest
                      problems — they are not just critical, they are
                      critical AND self-modeling.
 
-The φ̂ primitive is thus the single most informative primitive for
+The ⊙ primitive is thus the single most informative primitive for
 Erdős-type problems: it distinguishes "does it exist?" from "where is
 the boundary?" from "how does it fold back on itself?"
 
@@ -539,19 +539,19 @@ Tournament Domination problem (q946). Now 18 problems total.
   **Structural clusters by nearest-neighbor:**
     Cluster A (subcritical counting, d < 1.5):
       Unit Distance ↔ Sumset k-APs ↔ Erdős-Hajnal ℵ₁ ↔ Great Repeller
-      Common: φ̂=woe, K=egg, G=ice — all are sparse/exclusion structures
+      Common: ⊙=woe, K=egg, G=ice — all are sparse/exclusion structures
     Cluster B (planarity-gated, d < 1.0):
       Contact Graph ↔ Chromatic-Girth ↔ Hadwiger-Nelson
       Common: Ω=oak, T=eat — planarity + inclusion topology
     Cluster C (Ramsey-critical, d < 1.5):
       Binomial GCD ↔ Monochromatic Odd Cycle ↔ Chromatic vs Odd Cycle ↔
       Schütte Tournament
-      Common: φ̂=roar, T=mime/eat variants at Ramsey thresholds
+      Common: ⊙=roar, T=mime/eat variants at Ramsey thresholds
     Cluster D (tournament/directed, d < 2.0):
       Schütte Tournament ↔ Erdős-Hajnal ℵ₁
       Common: domination/independence dual, T difference (mime vs eat)
 
-  The Schütte Tournament is the sixth O₁ problem. It shares φ̂=roar with
+  The Schütte Tournament is the sixth O₁ problem. It shares ⊙=roar with
   the other Ramsey-threshold problems but has T=mime (tournament crossing
   topology) rather than T=eat (inclusion). This T=mime signature is
   characteristic of directed graph problems — domination is a directed
@@ -612,7 +612,7 @@ theorem single_voiced_count_v5_is_twelve : single_voiced_count_v5 = 12 := by dec
 theorem refuted_count_v5_is_one : refuted_count_v5 = 1 := by decide
 
 /--
-The Schütte Tournament adds a sixth O₁ problem with the φ̂=roar / Ω=awe
+The Schütte Tournament adds a sixth O₁ problem with the ⊙=roar / Ω=awe
 signature. Its T=mime topology (directed crossing) distinguishes it from
 the T=eat problems in the Ramsey-critical cluster. The O₁ cluster now
 spans three T-variants: eat (De Bruijn-Erdős, Ramsey), mime (Schütte,
@@ -620,7 +620,7 @@ Chromatic vs Odd Cycle), and mixed (Binomial GCD, Monochromatic Odd Cycle).
 -/
 
 -- ============================================================
--- §27  UPDATED φ̂ AND VERDICT DISTRIBUTIONS
+-- §27  UPDATED ⊙ AND VERDICT DISTRIBUTIONS
 -- ============================================================
 
 def phi_criticality_distribution_v5 : List (Criticality × Nat) :=
@@ -632,12 +632,12 @@ def belnap_verdict_distribution_v5 : List (String × Nat) :=
   [("T", single_voiced_count_v5), ("B", belnap_dialetheic_count_v5)]
 
 def o1_cluster_structural_v5 : List (String × String) :=
-  [("shared φ̂", ".roar"),
+  [("shared ⊙", ".roar"),
    ("shared Ω", ".awe"),
    ("T variants", "eat (DBE, Ramsey), mime (Schütte, Chromatic vs Odd Cycle), mixed"),
    ("shared K",  ".egg"),
    ("shared G",  ".ice"),
-   ("meaning",   "Critical Ramsey-threshold problems — φ̂=roar signals a transition" ++
+   ("meaning",   "Critical Ramsey-threshold problems — ⊙=roar signals a transition" ++
                  " between regimes, but Ω=awe means no topological protection stabilizes it")]
 
 end Millennium.ErdosProblems

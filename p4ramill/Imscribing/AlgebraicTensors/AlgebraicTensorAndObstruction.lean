@@ -3568,7 +3568,7 @@ theorem InP_poly_of_bitSource_reduction {L₁ L₂ : Language} (N : ℕ → ℕ)
     let b0 : Fin K → Bool := padZero (a := N n + a₂ (N n)) x
     have hst := writeBitSourcesAux_eval (src n) (N n) le_rfl (fun i => b0 (f1 i))
       (fun j _ => by simp [f1, castLEEmb, b0, padZero])
-    set b1 := (remapCircuit f1 (writeBitSourcesAux (src n) (N n) le_rfl)).eval b0
+    set b1 := (remapCircuit f1 (writeBitSourcesAux (src n) (N n) le_rfl)).eval b0 with hb1def
     have hpad : (fun i : Fin (N n + a₂ (N n) + 1) => b1 (f2 i)) =
         padZero (a := a₂ (N n)) (fun j => (src n j).eval x) := funext fun i => by
       by_cases hi : i.val < N n
@@ -3618,6 +3618,10 @@ theorem evalProg_ge (off : ℕ) (P : List BoolGate) (b : ℕ → Bool) {i : ℕ}
   | nil => rfl
   | cons _ _ ih => simp only [evalProg, List.length_cons] at hi ⊢; rw [ih (off + 1) _ (by omega), Function.update_of_ne (by omega)]
 
+private theorem update_update_same {K : ℕ} (u : Fin K → Bool) (i : Fin K) (v w : Bool) :
+    Function.update (Function.update u i v) i w = Function.update u i w := by
+  funext j; by_cases hj : j = i <;> simp [hj]
+
 def gateToRev (K off : ℕ) (g : BoolGate) : RevCircuit K :=
   if hdst : off < K then
     let dst : Fin K := ⟨off, hdst⟩
@@ -3645,39 +3649,145 @@ theorem progToRev_length_le (K off : ℕ) (P : List BoolGate) : (progToRev K off
   | nil => simp [progToRev]
   | cons g gs ih =>
     simp only [progToRev, List.length_append, List.length_cons]
-    have h1 : (gateToRev K off g).length ≤ 3 := by dsimp [gateToRev]; split_ifs <;> cases g <;> simp <;> split_ifs <;> simp
+    have h1 : (gateToRev K off g).length ≤ 3 := by
+      by_cases hdst : off < K
+      · cases g with
+        | const v => cases v <;> simp [gateToRev, dif_pos hdst]
+        | not a =>
+          by_cases ha : a < off
+          · simp [gateToRev, dif_pos hdst, dif_pos ha]
+          · simp [gateToRev, dif_pos hdst, dif_neg ha]
+        | and a c =>
+          by_cases hac : a < off ∧ c < off
+          · by_cases heq : a = c
+            · simp [gateToRev, dif_pos hdst, dif_pos hac, dif_pos heq]
+            · simp [gateToRev, dif_pos hdst, dif_pos hac, dif_neg heq]
+          · simp [gateToRev, dif_pos hdst, dif_neg hac]
+        | or a c =>
+          by_cases hac : a < off ∧ c < off
+          · by_cases heq : a = c
+            · simp [gateToRev, dif_pos hdst, dif_pos hac, dif_pos heq]
+            · simp [gateToRev, dif_pos hdst, dif_pos hac, dif_neg heq]
+          · simp [gateToRev, dif_pos hdst, dif_neg hac]
+      · simp [gateToRev, dif_neg hdst]
     have h2 := ih (off + 1); omega
 theorem progToRev_eval (K off : ℕ) (P : List BoolGate) (hK : off + P.length ≤ K) (hP : progWF off P)
-    (b : Fin K → Bool) (hzero : ∀ i : ℕ, off ≤ i → i < off + P.length → b ⟨i, by omega⟩ = false) :
+    (b : Fin K → Bool) (hzero : ∀ (i : ℕ) (h₁ : off ≤ i) (h₂ : i < off + P.length), b ⟨i, by omega⟩ = false) :
     ∀ j : Fin K, (progToRev K off P).eval b j = evalProg off P (fun i => if h : i < K then b ⟨i, h⟩ else false) j.val := by
-  have hg : ∀ (o : ℕ) (g : BoolGate), o < K → g.wf o → ∀ (u : Fin K → Bool), u ⟨o, by assumption⟩ = false →
-      (gateToRev K o g).eval u = Function.update u ⟨o, by assumption⟩ (g.eval fun i => if h : i < K then u ⟨i, h⟩ else false) := by
-    intro o g hdst hwf u hz; let dst : Fin K := ⟨o, hdst⟩
+  have hg : ∀ (o : ℕ) (g : BoolGate) (hdst : o < K) (hwf : g.wf o) (u : Fin K → Bool),
+      u ⟨o, hdst⟩ = false →
+      (gateToRev K o g).eval u = Function.update u ⟨o, hdst⟩ (g.eval fun i => if h : i < K then u ⟨i, h⟩ else false) := by
+    intro o g hdst hwf u hz
     cases g with
-    | const v => cases v <;> simp [gateToRev, hdst, RevCircuit.eval, RevGate.eval, BoolGate.eval, hz, Function.update_eq_self]
+    | const v =>
+      cases v with
+      | false =>
+        funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+        · subst hw; simp [gateToRev, dif_pos hdst, hz, RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_self]
+        · simp only [gateToRev, dif_pos hdst, RevCircuit.eval, RevGate.eval, BoolGate.eval]
+          rw [Function.update_of_ne hw]
+      | true =>
+        funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+        · subst hw; simp [gateToRev, dif_pos hdst, hz, RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_self]
+        · simp only [gateToRev, dif_pos hdst, RevCircuit.eval, RevGate.eval, BoolGate.eval]
+          rw [Function.update_of_ne hw, Function.update_of_ne hw]
     | not a =>
-      have hupd := Function.update_of_ne (by intro h; have hv := congrArg Fin.val h; simp at hv; omega) true u (⟨a, by omega⟩ : Fin K)
-      simp only [gateToRev, dif_pos hdst, dif_pos hwf, RevCircuit.eval, RevGate.eval, BoolGate.eval, show a < K by omega, dif_pos, dst, hz]
-      rw [hupd]; cases u ⟨a, by omega⟩ <;> simp [Function.update_idem]
+      have hao : a < o := hwf
+      have hAK : a < K := by omega
+      have hne : (⟨a, hAK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+        intro h; have hv := congrArg Fin.val h; simp at hv; omega
+      funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+      · subst hw
+        cases hua : u ⟨a, hAK⟩ <;>
+          simp [gateToRev, dif_pos hdst, dif_pos hao, hz, hua, hAK, RevCircuit.eval, RevGate.eval,
+            BoolGate.eval, Function.update_of_ne hne, update_update_same, Function.update_self]
+      · by_cases hw2 : (w : Fin K) = ⟨a, hAK⟩
+        · subst hw2
+          cases hua : u ⟨a, hAK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos hao, hz, hua, hAK, RevCircuit.eval, RevGate.eval,
+              BoolGate.eval, Function.update_of_ne hne, update_update_same, Function.update_self]
+        · cases hua : u ⟨a, hAK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos hao, hw, hw2, hz, hua, hAK, RevCircuit.eval, RevGate.eval,
+              BoolGate.eval, Function.update_of_ne hw, Function.update_of_ne hne, update_update_same,
+              Function.update_self]
     | and a c =>
-      obtain ⟨ha, hc⟩ := hwf; by_cases hac : a = c
-      · subst hac; simp only [gateToRev, dif_pos hdst, dif_pos (And.intro ha ha), dif_pos rfl,
-          RevCircuit.eval, RevGate.eval, BoolGate.eval, show a < K by omega, dif_pos, dst, hz]
-        cases u ⟨a, by omega⟩ <;> simp [Function.update_eq_self]
-      · simp only [gateToRev, dif_pos hdst, dif_pos (And.intro ha hc), dif_neg hac,
-          RevCircuit.eval, RevGate.eval, BoolGate.eval, show a < K by omega, show c < K by omega, dif_pos, dst, hz]
-        cases u ⟨a, by omega⟩ <;> cases u ⟨c, by omega⟩ <;> simp [Function.update_eq_self]
+      obtain ⟨ha, hc⟩ := hwf
+      by_cases hac : a = c
+      · subst hac
+        have hacK : a < K := by omega
+        have hne : (⟨a, hacK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+          intro h; have hv := congrArg Fin.val h; simp at hv; omega
+        funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+        · subst hw
+          cases hua : u ⟨a, hacK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos ha, dif_pos rfl, hz, hua, hacK,
+              RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hne,
+              update_update_same, Function.update_self]
+        · by_cases hw2 : (w : Fin K) = ⟨a, hacK⟩
+          · subst hw2
+            cases hua : u ⟨a, hacK⟩ <;>
+              simp [gateToRev, dif_pos hdst, dif_pos ha, dif_pos rfl, hz, hua, hacK,
+                RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hne,
+                update_update_same, Function.update_self]
+          · cases hua : u ⟨a, hacK⟩ <;>
+              simp [gateToRev, dif_pos hdst, dif_pos ha, dif_pos rfl, hw, hw2, hz, hua, hacK,
+                RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hw,
+                Function.update_of_ne hne, update_update_same, Function.update_self]
+      · have hacK : a < K := by omega
+        have hccK : c < K := by omega
+        have hna : (⟨a, hacK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+          intro h; have hv := congrArg Fin.val h; simp at hv; omega
+        have hnc : (⟨c, hccK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+          intro h; have hv := congrArg Fin.val h; simp at hv; omega
+        funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+        · subst hw
+          cases hua : u ⟨a, hacK⟩ <;> cases hvc : u ⟨c, hccK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos (And.intro ha hc), dif_neg hac, hz, hua, hvc, hacK, hccK,
+              RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hna,
+              Function.update_of_ne hnc, update_update_same, Function.update_self]
+        · cases hua : u ⟨a, hacK⟩ <;> cases hvc : u ⟨c, hccK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos (And.intro ha hc), dif_neg hac, hw, hz, hua, hvc, hacK,
+              hccK, RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hw,
+              Function.update_of_ne hna, Function.update_of_ne hnc, update_update_same, Function.update_self]
     | or a c =>
-      obtain ⟨ha, hc⟩ := hwf; by_cases hac : a = c
-      · subst hac; simp only [gateToRev, dif_pos hdst, dif_pos (And.intro ha ha), dif_pos rfl,
-          RevCircuit.eval, RevGate.eval, BoolGate.eval, show a < K by omega, dif_pos, dst, hz]
-        cases u ⟨a, by omega⟩ <;> simp [Function.update_eq_self]
-      · simp only [gateToRev, dif_pos hdst, dif_pos (And.intro ha hc), dif_neg hac,
-          RevCircuit.eval, RevGate.eval, BoolGate.eval, show a < K by omega, show c < K by omega, dif_pos, dst, hz]
-        have hna : (⟨a, by omega⟩ : Fin K) ≠ dst := by intro h; have := congrArg Fin.val h; omega
-        have hnc : (⟨c, by omega⟩ : Fin K) ≠ dst := by intro h; have := congrArg Fin.val h; omega
-        cases hva : u ⟨a, by omega⟩ <;> cases hvc : u ⟨c, by omega⟩ <;>
-          simp [Function.update_of_ne hna, Function.update_of_ne hnc, hva, hvc, hz, Function.update_eq_self, Function.update_idem]
+      obtain ⟨ha, hc⟩ := hwf
+      by_cases hac : a = c
+      · subst hac
+        have hacK : a < K := by omega
+        have hne : (⟨a, hacK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+          intro h; have hv := congrArg Fin.val h; simp at hv; omega
+        funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+        · subst hw
+          cases hua : u ⟨a, hacK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos ha, dif_pos rfl, hz, hua, hacK,
+              RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hne,
+              update_update_same, Function.update_self]
+        · by_cases hw2 : (w : Fin K) = ⟨a, hacK⟩
+          · subst hw2
+            cases hua : u ⟨a, hacK⟩ <;>
+              simp [gateToRev, dif_pos hdst, dif_pos ha, dif_pos rfl, hz, hua, hacK,
+                RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hne,
+                update_update_same, Function.update_self]
+          · cases hua : u ⟨a, hacK⟩ <;>
+              simp [gateToRev, dif_pos hdst, dif_pos ha, dif_pos rfl, hw, hw2, hz, hua, hacK,
+                RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hw,
+                Function.update_of_ne hne, update_update_same, Function.update_self]
+      · have hacK : a < K := by omega
+        have hccK : c < K := by omega
+        have hna : (⟨a, hacK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+          intro h; have hv := congrArg Fin.val h; simp at hv; omega
+        have hnc : (⟨c, hccK⟩ : Fin K) ≠ ⟨o, hdst⟩ := by
+          intro h; have hv := congrArg Fin.val h; simp at hv; omega
+        funext w; by_cases hw : (w : Fin K) = ⟨o, hdst⟩
+        · subst hw
+          cases hua : u ⟨a, hacK⟩ <;> cases hvc : u ⟨c, hccK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos (And.intro ha hc), dif_neg hac, hz, hua, hvc, hacK, hccK,
+              RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hna,
+              Function.update_of_ne hnc, update_update_same, Function.update_self]
+        · cases hua : u ⟨a, hacK⟩ <;> cases hvc : u ⟨c, hccK⟩ <;>
+            simp [gateToRev, dif_pos hdst, dif_pos (And.intro ha hc), dif_neg hac, hw, hz, hua, hvc, hacK,
+              hccK, RevCircuit.eval, RevGate.eval, BoolGate.eval, Function.update_of_ne hw,
+              Function.update_of_ne hna, Function.update_of_ne hnc, update_update_same, Function.update_self]
   induction P generalizing off b with
   | nil => intro j; simp [progToRev, RevCircuit.eval, evalProg, j.isLt]
   | cons g gs ih =>
@@ -3690,7 +3800,7 @@ theorem progToRev_eval (K off : ℕ) (P : List BoolGate) (hK : off + P.length �
         Function.update (fun i => if h : i < K then b ⟨i, h⟩ else false) off
           (g.eval fun i => if h : i < K then b ⟨i, h⟩ else false) := funext fun i => by
       by_cases hio : i = off
-      · subst hio; simp [hg1, show off < K by omega]
+      · subst hio; simp [hg1, show i < K by omega]
       · by_cases hiK : i < K
         · simp [hiK, hg1, Function.update_of_ne (show (⟨i, hiK⟩ : Fin K) ≠ ⟨off, by omega⟩ by
             intro h; exact hio (congrArg Fin.val h)), Function.update_of_ne hio]
@@ -3722,24 +3832,43 @@ theorem collectProg_eval_stable {α : Type*} (step : ℕ → α → List BoolGat
   induction xs generalizing off b with
   | nil => rfl
   | cons a as ih =>
-    let r1 := step off a; let r2 := collectProg step (off + r1.1.length) as
-    have h1 := hstep off a b hb
-    have hhead : evalProg off (r1.1 ++ r2.1) b r1.2 = pred b a := by rw [evalProg_append, evalProg_lt _ _ _ h1.2.1, h1.2.2]
-    have htail : r2.2.map (evalProg off (r1.1 ++ r2.1) b) = r2.2.map (evalProg (off + r1.1.length) r2.1 (evalProg off r1.1 b)) :=
+    have h1 : progWF off (step off a).1 ∧ (step off a).2 < off + (step off a).1.length ∧
+        evalProg off (step off a).1 b (step off a).2 = pred b a := hstep off a b hb
+    have hhead : evalProg off ((step off a).1 ++ (collectProg step (off + (step off a).1.length) as).1) b
+        (step off a).2 = pred b a := by
+      rw [evalProg_append, evalProg_lt _ _ _ h1.2.1, h1.2.2]
+    have htail : (collectProg step (off + (step off a).1.length) as).2.map
+        (evalProg off ((step off a).1 ++ (collectProg step (off + (step off a).1.length) as).1) b) =
+        (collectProg step (off + (step off a).1.length) as).2.map
+          (evalProg (off + (step off a).1.length) (collectProg step (off + (step off a).1.length) as).1
+            (evalProg off (step off a).1 b)) :=
       List.map_congr_left fun _ _ => by rw [evalProg_append]
-    have hpres : as.map (pred (evalProg off r1.1 b)) = as.map (pred b) :=
-      List.map_congr_left fun x _ => hstab _ _ x fun i hi => evalProg_lt off r1.1 b (by omega)
-    simp only [collectProg, List.map_cons, hhead]; exact congrArg (pred b a :: ·) (htail.trans ((ih _ (by omega) _).trans hpres))
+    have hpres : as.map (pred (evalProg off (step off a).1 b)) = as.map (pred b) :=
+      List.map_congr_left fun x _ => hstab _ _ x fun i hi => evalProg_lt off (step off a).1 b (by omega)
+    simp only [collectProg, List.map_cons, hhead]
+    exact congrArg (pred b a :: ·)
+      (htail.trans ((ih (off + (step off a).1.length) (by omega)
+        (evalProg off (step off a).1 b)).trans hpres))
 theorem collectProg_length_le {α : Type*} (step : ℕ → α → List BoolGate × ℕ) (B : ℕ)
     (hB : ∀ off a, (step off a).1.length ≤ B) (off : ℕ) (xs : List α) :
     (collectProg step off xs).1.length ≤ B * xs.length := by
   induction xs generalizing off with
   | nil => simp [collectProg]
-  | cons a as ih => simp only [collectProg, List.length_append, List.length_cons]; have h1 := hB off a; have h2 := ih _; nlinarith
+  | cons a as ih => simp only [collectProg, List.length_append, List.length_cons]; have h1 := hB off a; have h2 := ih (off + (step off a).1.length); nlinarith
 private lemma list_all_map_id {α : Type*} (l : List α) (f : α → Bool) : (l.map f).all id = l.all f := by
   induction l with | nil => rfl | cons _ _ ih => simp [ih]
 private lemma list_any_map_id {α : Type*} (l : List α) (f : α → Bool) : (l.map f).any id = l.any f := by
   induction l with | nil => rfl | cons _ _ ih => simp [ih]
+private lemma list_all_congr {α : Type*} {l : List α} {p q : α → Bool} (h : ∀ x ∈ l, p x = q x) :
+    l.all p = l.all q := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp only [List.all_cons, ih fun y hy => h y (by simp [hy]), h x (by simp)]
+private lemma list_any_congr {α : Type*} {l : List α} {p q : α → Bool} (h : ∀ x ∈ l, p x = q x) :
+    l.any p = l.any q := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp only [List.any_cons, ih fun y hy => h y (by simp [hy]), h x (by simp)]
 
 def foldAndLoop (acc : ℕ) : ℕ → List ℕ → List BoolGate × ℕ
   | _, [] => ([], acc) | off, idx :: idxs => let r := foldAndLoop off (off + 1) idxs; (.and acc idx :: r.1, r.2)
@@ -3752,7 +3881,7 @@ theorem foldAndProg_length (off : ℕ) (idxs : List ℕ) : (foldAndProg off idxs
 theorem foldAndProg_wf (off : ℕ) (idxs : List ℕ) (hidxs : ∀ w ∈ idxs, w < off) :
     progWF off (foldAndProg off idxs).1 ∧ (foldAndProg off idxs).2 < off + (foldAndProg off idxs).1.length := by
   have hloop : ∀ a o l, a < o → (∀ w ∈ l, w < o) → progWF o (foldAndLoop a o l).1 ∧
-      (foldAndLoop a o l).2 < o + (foldAndLoop a o l).1.length + 1 := fun a o l => by
+      (foldAndLoop a o l).2 < o + (foldAndLoop a o l).1.length := fun a o l => by
     induction l generalizing a o with
     | nil => intro ha _; simp [foldAndLoop, progWF]; omega
     | cons idx idxs ih =>
@@ -3768,11 +3897,11 @@ theorem foldAndProg_eval (off : ℕ) (idxs : List ℕ) (hidxs : ∀ w ∈ idxs, 
     | cons idx idxs ih =>
       intro ha hl u; simp only [foldAndLoop, evalProg, List.all_cons]
       rw [ih o (o + 1) (by omega) (fun w hw => Nat.lt_succ_of_lt (hl w (by simp [hw]))) _, Function.update_self,
-        List.all_congr_left fun w hw => Function.update_of_ne (by have := hl w (by simp [hw]); omega) _ _]
+        list_all_congr fun w hw => Function.update_of_ne (by have := hl w (by simp [hw]); omega) _ _]
       simp [BoolGate.eval, Bool.and_assoc]
   simp only [foldAndProg, evalProg]
   rw [hloop off (off + 1) idxs (by omega) (fun w hw => Nat.lt_succ_of_lt (hidxs w hw)), Function.update_self, BoolGate.eval, Bool.true_and]
-  exact List.all_congr_left fun w hw => Function.update_of_ne (by have := hidxs w hw; omega) _ _
+  exact list_all_congr fun w hw => Function.update_of_ne (by have := hidxs w hw; omega) _ _
 
 def foldOrLoop (acc : ℕ) : ℕ → List ℕ → List BoolGate × ℕ
   | _, [] => ([], acc) | off, idx :: idxs => let r := foldOrLoop off (off + 1) idxs; (.or acc idx :: r.1, r.2)
@@ -3785,7 +3914,7 @@ theorem foldOrProg_length (off : ℕ) (idxs : List ℕ) : (foldOrProg off idxs).
 theorem foldOrProg_wf (off : ℕ) (idxs : List ℕ) (hidxs : ∀ w ∈ idxs, w < off) :
     progWF off (foldOrProg off idxs).1 ∧ (foldOrProg off idxs).2 < off + (foldOrProg off idxs).1.length := by
   have hloop : ∀ a o l, a < o → (∀ w ∈ l, w < o) → progWF o (foldOrLoop a o l).1 ∧
-      (foldOrLoop a o l).2 < o + (foldOrLoop a o l).1.length + 1 := fun a o l => by
+      (foldOrLoop a o l).2 < o + (foldOrLoop a o l).1.length := fun a o l => by
     induction l generalizing a o with
     | nil => intro ha _; simp [foldOrLoop, progWF]; omega
     | cons idx idxs ih =>
@@ -3801,86 +3930,95 @@ theorem foldOrProg_eval (off : ℕ) (idxs : List ℕ) (hidxs : ∀ w ∈ idxs, w
     | cons idx idxs ih =>
       intro ha hl u; simp only [foldOrLoop, evalProg, List.any_cons]
       rw [ih o (o + 1) (by omega) (fun w hw => Nat.lt_succ_of_lt (hl w (by simp [hw]))) _, Function.update_self,
-        List.any_congr_left fun w hw => Function.update_of_ne (by have := hl w (by simp [hw]); omega) _ _]
+        list_any_congr fun w hw => Function.update_of_ne (by have := hl w (by simp [hw]); omega) _ _]
       simp [BoolGate.eval, Bool.or_assoc]
   simp only [foldOrProg, evalProg]
   rw [hloop off (off + 1) idxs (by omega) (fun w hw => Nat.lt_succ_of_lt (hidxs w hw)), Function.update_self, BoolGate.eval, Bool.false_or]
-  exact List.any_congr_left fun w hw => Function.update_of_ne (by have := hidxs w hw; omega) _ _
+  exact list_any_congr fun w hw => Function.update_of_ne (by have := hidxs w hw; omega) _ _
 
 def exactlyOneStep (p : Bool × Bool) (b : Bool) : Bool × Bool := (p.1 || b, p.2 || (p.1 && b))
 def exactlyOne (bs : List Bool) : Bool := let res := bs.foldl exactlyOneStep (false, false); res.1 && !res.2
-def eoLoop (seen over : ℕ) : ℕ → List ℕ → List BoolGate × (ℕ × ℕ)
-  | _, [] => ([], (seen, over))
-  | off, idx :: idxs => let r := eoLoop (off + 2) (off + 1) (off + 3) idxs; (.and seen idx :: .or over off :: .or seen idx :: r.1, r.2)
+def eoLoop (seen ovr : ℕ) : ℕ → List ℕ → List BoolGate × (ℕ × ℕ)
+  | _, [] => ([], (seen, ovr))
+  | off, idx :: idxs => let r := eoLoop (off + 2) (off + 1) (off + 3) idxs; (.and seen idx :: .or ovr off :: .or seen idx :: r.1, r.2)
 def exactlyOneProg (off : ℕ) (idxs : List ℕ) : List BoolGate × ℕ :=
   let r := eoLoop off (off + 1) (off + 2) idxs
   (.const false :: .const false :: r.1 ++ [.not r.2.2, .and r.2.1 (off + 2 + r.1.length)], off + 2 + r.1.length + 1)
 theorem exactlyOneProg_length (off : ℕ) (idxs : List ℕ) : (exactlyOneProg off idxs).1.length = 3 * idxs.length + 4 := by
   have : ∀ s o off' l, (eoLoop s o off' l).1.length = 3 * l.length := fun s o off' l => by
     induction l generalizing s o off' with | nil => rfl | cons _ _ ih => simp [eoLoop, ih]; omega
-  simp [exactlyOneProg, this]; omega
+  simp [exactlyOneProg, this]
 theorem exactlyOneProg_wf (off : ℕ) (idxs : List ℕ) (hidxs : ∀ w ∈ idxs, w < off) :
     progWF off (exactlyOneProg off idxs).1 ∧ (exactlyOneProg off idxs).2 < off + (exactlyOneProg off idxs).1.length := by
-  have hloop : ∀ seen over o l, seen < o → over < o → (∀ w ∈ l, w < o) →
-      progWF o (eoLoop seen over o l).1 ∧ (eoLoop seen over o l).2.1 < o + (eoLoop seen over o l).1.length + 1 ∧
-      (eoLoop seen over o l).2.2 < o + (eoLoop seen over o l).1.length + 1 := fun seen over o l => by
-    induction l generalizing seen over o with
+  have hloop : ∀ seen ovr o l, seen < o → ovr < o → (∀ w ∈ l, w < o) →
+      progWF o (eoLoop seen ovr o l).1 ∧ (eoLoop seen ovr o l).2.1 < o + (eoLoop seen ovr o l).1.length ∧
+      (eoLoop seen ovr o l).2.2 < o + (eoLoop seen ovr o l).1.length := fun seen ovr o l => by
+    induction l generalizing seen ovr o with
     | nil => intro hs ho _; simp [eoLoop, progWF]; omega
     | cons idx idxs ih =>
       intro hs ho hl; have hih := ih (o + 2) (o + 1) (o + 3) (by omega) (by omega)
         (fun w hw => by have := hl w (by simp [hw]); omega)
+      have hidx_lt := hl idx (by simp); have h21 := hih.2.1; have h22 := hih.2.2
       simp only [eoLoop, progWF, BoolGate.wf, List.length_cons]
       exact ⟨⟨⟨hs, hl idx (by simp)⟩, ⟨by omega, by omega⟩, ⟨by omega, by omega⟩, hih.1⟩, by omega, by omega⟩
   have h := hloop off (off + 1) (off + 2) idxs (by omega) (by omega) (fun w hw => by have := hidxs w hw; omega)
   simp only [exactlyOneProg, progWF, BoolGate.wf, List.cons_append, progWF_append, List.length_append, List.length_cons, List.length_nil]
-  refine ⟨⟨trivial, trivial, h.1, ?_, ?_, trivial⟩, by omega⟩ <;> [have := h.2.2; exact ⟨by have := h.2.1; omega, by omega⟩] <;> omega
+  refine ⟨⟨trivial, trivial, h.1, ?_, ?_, trivial⟩, by omega⟩
+  · have h21 := h.2.1; have h22 := h.2.2; omega
+  · have h21 := h.2.1; have h22 := h.2.2; omega
 theorem exactlyOneProg_eval (off : ℕ) (idxs : List ℕ) (hidxs : ∀ w ∈ idxs, w < off) (b : ℕ → Bool) :
     evalProg off (exactlyOneProg off idxs).1 b (exactlyOneProg off idxs).2 = exactlyOne (idxs.map b) := by
-  have hloop_wf : ∀ seen over o l, seen < o → over < o → (∀ w ∈ l, w < o) →
-      (eoLoop seen over o l).2.1 < o + (eoLoop seen over o l).1.length + 1 := fun seen over o l => by
-    induction l generalizing seen over o with
+  have hloop_wf : ∀ seen ovr o l, seen < o → ovr < o → (∀ w ∈ l, w < o) →
+      (eoLoop seen ovr o l).2.1 < o + (eoLoop seen ovr o l).1.length := fun seen ovr o l => by
+    induction l generalizing seen ovr o with
     | nil => intro hs _ _; simp [eoLoop]; omega
     | cons idx idxs ih =>
       intro hs ho hl; simp only [eoLoop, List.length_cons]
       have := ih (o + 2) (o + 1) (o + 3) (by omega) (by omega) (fun w hw => by have := hl w (by simp [hw]); omega)
       omega
-  have hloop_ev : ∀ seen over o l, seen < o → over < o → (∀ w ∈ l, w < o) → ∀ u,
-      (evalProg o (eoLoop seen over o l).1 u (eoLoop seen over o l).2.1,
-       evalProg o (eoLoop seen over o l).1 u (eoLoop seen over o l).2.2) =
-      (l.map u).foldl exactlyOneStep (u seen, u over) := fun seen over o l => by
-    induction l generalizing seen over o with
+  have hloop_ev : ∀ seen ovr o l, seen < o → ovr < o → (∀ w ∈ l, w < o) → ∀ u,
+      (evalProg o (eoLoop seen ovr o l).1 u (eoLoop seen ovr o l).2.1,
+       evalProg o (eoLoop seen ovr o l).1 u (eoLoop seen ovr o l).2.2) =
+      (l.map u).foldl exactlyOneStep (u seen, u ovr) := fun seen ovr o l => by
+    induction l generalizing seen ovr o with
     | nil => intro _ _ _ u; rfl
     | cons idx idxs ih =>
       intro hs ho hl u; have hidx := hl idx (by simp)
       set b1 := Function.update u o (u seen && u idx)
-      set b2 := Function.update b1 (o + 1) (b1 over || b1 o)
+      set b2 := Function.update b1 (o + 1) (b1 ovr || b1 o)
       set b3 := Function.update b2 (o + 2) (b2 seen || b2 idx)
       have hb3_seen : b3 (o + 2) = (u seen || u idx) := by
         dsimp [b3, b2, b1]; rw [Function.update_self, Function.update_of_ne (by omega),
           Function.update_of_ne (by omega), Function.update_of_ne (by omega), Function.update_of_ne (by omega)]
-      have hb3_over : b3 (o + 1) = (u over || (u seen && u idx)) := by
+      have hb3_ovr : b3 (o + 1) = (u ovr || (u seen && u idx)) := by
         dsimp [b3, b2, b1]; rw [Function.update_of_ne (by omega), Function.update_self, Function.update_of_ne (by omega), Function.update_self]
-      have hmap := List.map_congr_left fun w hw => by
+      have hmap : idxs.map b3 = idxs.map u := List.map_congr_left fun w hw => by
         have hwlt := hl w (by simp [hw])
         dsimp [b3, b2, b1]; rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega), Function.update_of_ne (by omega)]
       have hstep := ih (o + 2) (o + 1) (o + 3) (by omega) (by omega) (fun w hw => by have := hl w (by simp [hw]); omega) b3
       simp only [eoLoop, evalProg, List.map_cons, List.foldl_cons, exactlyOneStep]
       change (evalProg (o + 3) (eoLoop (o + 2) (o + 1) (o + 3) idxs).1 b3 _,
         evalProg (o + 3) (eoLoop (o + 2) (o + 1) (o + 3) idxs).1 b3 _) = _
-      rw [hstep, hb3_seen, hb3_over, hmap]
+      rw [hstep, hb3_seen, hb3_ovr, hmap]
   let r := eoLoop off (off + 1) (off + 2) idxs
   have hwf := hloop_wf off (off + 1) (off + 2) idxs (by omega) (by omega) (fun w hw => by have := hidxs w hw; omega)
   set b0 := Function.update (Function.update b off false) (off + 1) false
   have hb0_s : b0 off = false := by dsimp [b0]; rw [Function.update_of_ne (by omega), Function.update_self]
   have hb0_o : b0 (off + 1) = false := by dsimp [b0]; rw [Function.update_self]
-  have hmap := List.map_congr_left fun w hw => by
+  have hmap : idxs.map b0 = idxs.map b := List.map_congr_left fun w hw => by
     have hwlt := hidxs w hw; dsimp [b0]; rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]
   have hloop := hloop_ev off (off + 1) (off + 2) idxs (by omega) (by omega) (fun w hw => by have := hidxs w hw; omega) b0
   rw [hb0_s, hb0_o, hmap] at hloop
   simp only [exactlyOneProg, evalProg, BoolGate.eval]
   change evalProg (off + 2) (r.1 ++ [.not r.2.2, .and r.2.1 (off + 2 + r.1.length)]) b0 (off + 2 + r.1.length + 1) = _
   rw [evalProg_append]; simp only [evalProg, BoolGate.eval, Function.update_self]
-  rw [Function.update_of_ne (by omega : r.2.1 ≠ off + 2 + r.1.length), congrArg Prod.fst hloop, congrArg Prod.snd hloop]; rfl
+  have hfin : exactlyOne (List.map b idxs) = (evalProg (off + 2) r.1 b0 r.2.1 && !evalProg (off + 2) r.1 b0 r.2.2) := by
+    simp only [exactlyOne, ← hloop, r]
+  rw [Function.update_of_ne (show r.2.1 ≠ off + 2 + r.1.length from by
+    show (eoLoop off (off + 1) (off + 2) idxs).2.1 ≠
+      off + 2 + (eoLoop off (off + 1) (off + 2) idxs).1.length
+    omega)]
+  exact hfin.symm
 
 /-! ### 5. Fixed-Width `SAT3_Lang`, Verifier, Tseitin Completeness, Search-to-Decision, Postselection -/
 
@@ -4007,18 +4145,35 @@ theorem sat3EvalProg_spec (n : ℕ) :
   have hrValid_wf := foldAndProg_wf (base + rVC.1.length) rVC.2 hrVC_wf.2
   have hrCC_wf := collectProg_wf_ge base clauseSat hcs_wf off2 (List.finRange s) (by omega)
   have hrAll_wf := foldAndProg_wf (off2 + rCC.1.length) rCC.2 hrCC_wf.2
+  have hoff2 : off2 = base + rVC.1.length + rValid.1.length := rfl
+  rw [hoff2] at hrCC_wf hrAll_wf
+  have hrv2 : rValid.2 < base + rVC.1.length + rValid.1.length := hrValid_wf.2
+  have hra2 : rAll.2 < off2 + rCC.1.length + rAll.1.length := hrAll_wf.2
   refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [progWF_append, List.length_append, progWF, BoolGate.wf, and_true]
-    exact ⟨⟨⟨⟨hrVC_wf.1, hrValid_wf.1⟩, hrCC_wf.1⟩, hrAll_wf.1⟩, by have := hrValid_wf.2; omega, by have := hrAll_wf.2; omega⟩
+  · have h0 : progWF (n + sat3Side n) (rVC.1 ++ rValid.1 ++ rCC.1 ++ rAll.1 ++ [.and rValid.2 rAll.2]) := by
+      rw [show n + sat3Side n = base from rfl]
+      refine (progWF_append base (rVC.1 ++ rValid.1 ++ rCC.1 ++ rAll.1) [.and rValid.2 rAll.2]).mpr ⟨?_, ?_⟩
+      · refine (progWF_append base (rVC.1 ++ rValid.1 ++ rCC.1) rAll.1).mpr ⟨?_, ?_⟩
+        · refine (progWF_append base (rVC.1 ++ rValid.1) rCC.1).mpr ⟨?_, ?_⟩
+          · exact (progWF_append base rVC.1 rValid.1).mpr ⟨hrVC_wf.1, hrValid_wf.1⟩
+          · simp only [List.length_append, ← Nat.add_assoc]; exact hrCC_wf.1
+        · simp only [List.length_append, ← Nat.add_assoc]; exact hrAll_wf.1
+      · simp only [progWF, BoolGate.wf, List.length_append, List.length_cons, List.length_nil]
+        refine ⟨?_, ?_⟩
+        · have := hrv2; have := hra2; have := hoff2; omega
+        · trivial
+    exact h0
   · simp only [List.length_append, List.length_cons, List.length_nil]; omega
   · simp only [List.length_append, List.length_cons, List.length_nil]
     have h1 := collectProg_length_le validClause (9 * s + 16) hvc_len base (List.finRange s)
-    have h2 : rValid.1.length = s + 1 := by simp [rValid, foldAndProg_length, collectProg_out_length]
+    have h2 : rValid.1.length = s + 1 := by simp [rValid, rVC, foldAndProg_length, collectProg_out_length, List.length_finRange]
     have h3 := collectProg_length_le clauseSat (21 * s + 7) hcs_len off2 (List.finRange s)
-    have h4 : rAll.1.length = s + 1 := by simp [rAll, foldAndProg_length, collectProg_out_length]
+    have h4 : rAll.1.length = s + 1 := by simp [rAll, rCC, foldAndProg_length, collectProg_out_length, List.length_finRange]
     simp only [List.length_finRange] at h1 h3
     have hsq := sat3Side_sq_le n; have hsle := sat3Side_le n; nlinarith
-  · intro bits σ b0
+  · intro bits σ
+    set b0 : ℕ → Bool := fun i =>
+      if h1 : i < n then bits ⟨i, h1⟩ else if h2 : i < n + sat3Side n then σ ⟨i - n, by omega⟩ else false
     have hev_vs : ∀ off p (b : ℕ → Bool), base ≤ off →
         progWF off (validSlot off p).1 ∧ (validSlot off p).2 < off + (validSlot off p).1.length ∧
         evalProg off (validSlot off p).1 b (validSlot off p).2 =
@@ -4043,10 +4198,10 @@ theorem sat3EvalProg_spec (n : ℕ) :
       rw [evalProg_append, foldAndProg_eval _ _ hrVC_wf.2, ← list_all_map_id]
       rw [collectProg_eval_stable validClause base
         (fun b' c => (List.finRange 3).all fun l => exactlyOne ((List.finRange s).map fun j => b' (selIdx c l j).val))
-        (fun _ _ c heq => List.all_congr_left fun l _ =>
+        (fun _ _ c heq => list_all_congr fun l _ =>
           congrArg exactlyOne (List.map_congr_left fun j _ => heq _ (by have := (selIdx c l j).isLt; omega)))
         hev_vc base le_rfl (List.finRange s) b0, list_all_map_id]
-      exact List.all_congr_left fun c _ => List.all_congr_left fun l _ =>
+      exact list_all_congr fun c _ => list_all_congr fun l _ =>
         congrArg exactlyOne (List.map_congr_left fun j _ => by simp [b0, (selIdx c l j).isLt])
     set b2 := evalProg base (rVC.1 ++ rValid.1) b0
     have hb2_lt : ∀ i < base, b2 i = b0 i := fun i hi => evalProg_lt base _ b0 hi
@@ -4056,8 +4211,13 @@ theorem sat3EvalProg_spec (n : ℕ) :
           (b (selIdx p.1 p.2.1 p.2.2).val && (if b (polIdx p.1 p.2.1).val then b (n + p.2.2.val) else !(b (n + p.2.2.val)))) := fun off p b hb => by
       refine ⟨(hls_wf off p hb).1, (hls_wf off p hb).2, ?_⟩
       have h1 := (selIdx p.1 p.2.1 p.2.2).isLt; have h2 := (polIdx p.1 p.2.1).isLt; have h3 := p.2.2.isLt
-      simp only [litStep, litSatProg, evalProg, BoolGate.eval, Function.update_self]
-      repeat rw [Function.update_of_ne (by omega)]
+      dsimp only [litStep, litSatProg]
+      simp only [evalProg, BoolGate.eval]
+      rw [show off + 1 + 1 + 1 + 1 + 1 = off + 5 from by omega,
+          show off + 1 + 1 + 1 + 1 = off + 4 from by omega,
+          show off + 1 + 1 + 1 = off + 3 from by omega,
+          show off + 1 + 1 = off + 2 from by omega]
+      repeat (first | rw [Function.update_self] | rw [Function.update_of_ne (by omega)])
       cases b (selIdx p.1 p.2.1 p.2.2).val <;> cases b (polIdx p.1 p.2.1).val <;> cases b (n + p.2.2.val) <;> rfl
     have hev_ss : ∀ off p (b : ℕ → Bool), base ≤ off →
         progWF off (slotSat off p).1 ∧ (slotSat off p).2 < off + (slotSat off p).1.length ∧
@@ -4070,8 +4230,10 @@ theorem sat3EvalProg_spec (n : ℕ) :
       rw [foldOrProg_eval _ _ hcol_wf.2, ← list_any_map_id]
       rw [collectProg_eval_stable litStep base
         (fun b' q => b' (selIdx q.1 q.2.1 q.2.2).val && (if b' (polIdx q.1 q.2.1).val then b' (n + q.2.2.val) else !(b' (n + q.2.2.val))))
-        (fun _ _ q heq => by rw [heq _ (by have := (selIdx q.1 q.2.1 q.2.2).isLt; omega),
-          heq _ (by have := (polIdx q.1 q.2.1).isLt; omega), heq _ (by have := q.2.2.isLt; omega)])
+        (fun _ _ q heq => by
+          dsimp only
+          rw [heq _ (by have := (selIdx q.1 q.2.1 q.2.2).isLt; omega),
+            heq _ (by have := (polIdx q.1 q.2.1).isLt; omega), heq _ (by have := q.2.2.isLt; omega)])
         hev_ls off hb ((List.finRange s).map fun j => (p.1, p.2, j)) b, list_any_map_id, List.any_map]; rfl
     have hev_cs : ∀ off c (b : ℕ → Bool), base ≤ off →
         progWF off (clauseSat off c).1 ∧ (clauseSat off c).2 < off + (clauseSat off c).1.length ∧
@@ -4084,7 +4246,7 @@ theorem sat3EvalProg_spec (n : ℕ) :
       rw [foldOrProg_eval _ _ hcol_wf.2, ← list_any_map_id]
       rw [collectProg_eval_stable slotSat base
         (fun b' p => (List.finRange s).any fun j => b' (selIdx p.1 p.2 j).val && (if b' (polIdx p.1 p.2).val then b' (n + j.val) else !(b' (n + j.val))))
-        (fun _ _ p heq => List.any_congr_left fun j _ => by
+        (fun _ _ p heq => list_any_congr fun j _ => by
           rw [heq _ (by have := (selIdx p.1 p.2 j).isLt; omega),
               heq _ (by have := (polIdx p.1 p.2).isLt; omega), heq _ (by have := j.isLt; omega)])
         hev_ss off hb ((List.finRange 3).map fun l => (c, l)) b, list_any_map_id, List.any_map]; rfl
@@ -4093,19 +4255,23 @@ theorem sat3EvalProg_spec (n : ℕ) :
       rw [collectProg_eval_stable clauseSat base
         (fun b' c => (List.finRange 3).any fun l => (List.finRange s).any fun j =>
           b' (selIdx c l j).val && (if b' (polIdx c l).val then b' (n + j.val) else !(b' (n + j.val))))
-        (fun _ _ c heq => List.any_congr_left fun l _ => List.any_congr_left fun j _ => by
+        (fun _ _ c heq => list_any_congr fun l _ => list_any_congr fun j _ => by
           rw [heq _ (by have := (selIdx c l j).isLt; omega),
               heq _ (by have := (polIdx c l).isLt; omega), heq _ (by have := j.isLt; omega)])
         hev_cs off2 (by omega) (List.finRange s) b2, list_all_map_id]
-      refine List.all_congr_left fun c _ => List.any_congr_left fun l _ => List.any_congr_left fun j _ => ?_
+      refine list_all_congr fun c _ => list_any_congr fun l _ => list_any_congr fun j _ => ?_
       rw [hb2_lt _ (by have := (selIdx c l j).isLt; omega), hb2_lt _ (by have := (polIdx c l).isLt; omega), hb2_lt _ (by have := j.isLt; omega)]
-      simp [b0, (selIdx c l j).isLt, (polIdx c l).isLt, show ¬(n + j.val < n) by omega, show n + j.val < n + s by omega]
+      simp [b0, (selIdx c l j).isLt, (polIdx c l).isLt, j.isLt, show ¬(n + j.val < n) by omega,
+        show n + j.val < n + s by omega, show n + j.val - n < s by omega,
+        decide_eq_true (show j.val < sat3Side n from j.isLt)]
     have hsplit : rVC.1 ++ rValid.1 ++ rCC.1 ++ rAll.1 ++ [.and rValid.2 rAll.2] =
         (rVC.1 ++ rValid.1) ++ ((rCC.1 ++ rAll.1) ++ [.and rValid.2 rAll.2]) := by simp [List.append_assoc]
     change evalProg base (rVC.1 ++ rValid.1 ++ rCC.1 ++ rAll.1 ++ [.and rValid.2 rAll.2]) b0 (off2 + rCC.1.length + rAll.1.length) = _
-    rw [hsplit, evalProg_append, show base + (rVC.1 ++ rValid.1).length = off2 by simp [off2, List.length_append], evalProg_append]
+    rw [hsplit, evalProg_append, show base + (rVC.1 ++ rValid.1).length = off2 by simp [off2, List.length_append, Nat.add_assoc], evalProg_append]
     simp only [evalProg, BoolGate.eval, Function.update_self]
-    rw [evalProg_lt off2 (rCC.1 ++ rAll.1) b2 (by have := hrValid_wf.2; simp [List.length_append]; omega), hrValid_val, hrAll_val]; rfl
+    rw [evalProg_lt off2 (rCC.1 ++ rAll.1) b2 (by have := hrValid_wf.2; simp [List.length_append]; omega), hrValid_val, hrAll_val,
+      show off2 + (rCC.1 ++ rAll.1).length = off2 + rCC.1.length + rAll.1.length from by simp [List.length_append, Nat.add_assoc]]
+    exact Function.update_self _ _ _
 
 theorem sat3_fp_verifier_pullback (n : ℕ) :
     let m := sat3Side n; let a := 40 * (n + 1) ^ 2
@@ -4119,10 +4285,23 @@ theorem sat3_fp_verifier_pullback (n : ℕ) :
           sat3Eval n (fun i => xw ⟨i.val, by omega⟩) (fun j => xw ⟨n + j.val, by omega⟩)) := by
   let m := sat3Side n; let a := 40 * (n + 1) ^ 2; let K := n + m + a + 1; let r := sat3EvalProg n
   have hsp := sat3EvalProg_spec n
-  have hK : n + m + r.1.length ≤ K := by have := hsp.2.2.1; omega
-  let outWire : Fin K := ⟨r.2, by have := hsp.2.1; omega⟩
+  have hK : n + m + r.1.length ≤ K := by
+    have h2 : r.1.length ≤ a := hsp.2.2.1
+    have hK' : K = n + m + a + 1 := rfl
+    omega
+  let outWire : Fin K := ⟨r.2, by
+    have h2 : r.1.length ≤ a := hsp.2.2.1
+    have h3 : r.2 < n + m + r.1.length := hsp.2.1
+    have hK' : K = n + m + a + 1 := rfl
+    omega⟩
+  let dst : Fin K := ⟨n + m + a, by omega⟩
+  have hdstv : dst.val = n + m + a := rfl
   let C : RevCircuit K := progToRev K (n + m) r.1 ++
-    [.cnot outWire ⟨n + m + a, by omega⟩ (by intro h; have := congrArg Fin.val h; have := hsp.2.1; have := hsp.2.2.1; omega)]
+    [.cnot outWire dst (by
+      intro h; have hv : r.2 = dst.val := congrArg Fin.val h
+      have h2 : r.1.length ≤ a := hsp.2.2.1
+      have h3 : r.2 < n + m + r.1.length := hsp.2.1
+      omega)]
   have hev_all : ∀ xw : Fin (n + m) → Bool,
       evalPad C xw = sat3Eval n (fun i => xw ⟨i.val, by omega⟩) (fun j => xw ⟨n + j.val, by omega⟩) := fun xw => by
     let b0 := padZero (a := a) xw
@@ -4131,16 +4310,30 @@ theorem sat3_fp_verifier_pullback (n : ℕ) :
         (fun i => if h1 : i < n then xw ⟨i, by omega⟩ else if h2 : i < n + m then xw ⟨n + (i - n), by omega⟩ else false) := by
       funext i; by_cases h1 : i < n
       · simp [b0, padZero, h1, show i < n + m by omega, show i < K by omega]
-      · by_cases h2 : i < n + m <;> simp [b0, padZero, h1, h2, show i < K by omega, show n + (i - n) = i by omega]
-    have hout : (progToRev K (n + m) r.1).eval b0 outWire = _ := by rw [hpr outWire, hfn]; exact hsp.2.2.2 _ _
-    have hdst : (progToRev K (n + m) r.1).eval b0 ⟨n + m + a, by omega⟩ = false := by
-      rw [hpr ⟨n + m + a, by omega⟩, hfn, evalProg_ge (n + m) r.1 _ (by have := hsp.2.2.1; omega)]
-      simp [show ¬(n + m + a < n) by omega, show ¬(n + m + a < n + m) by omega]
-    dsimp [evalPad, C]; rw [RevCircuit.append_eval]; dsimp [RevCircuit.eval, RevGate.eval]; rw [hout, hdst]
-    cases sat3Eval n (fun i => xw ⟨i.val, by omega⟩) (fun j => xw ⟨n + j.val, by omega⟩) <;> simp [Function.update_self]
+      · by_cases h2 : i < n + m
+        · simp [b0, padZero, h1, h2, show i < K by omega, show n + (i - n) = i by omega]
+        · by_cases hK : i < K <;> simp [b0, padZero, h1, h2, hK]
+    have hout : (progToRev K (n + m) r.1).eval b0 outWire =
+        sat3Eval n (fun i => xw ⟨i.val, by omega⟩) (fun j => xw ⟨n + j.val, by omega⟩) := by
+      rw [hpr outWire, hfn]
+      exact hsp.2.2.2 (fun i => xw ⟨i.val, by omega⟩) (fun j => xw ⟨n + j.val, by omega⟩)
+    have hdst : (progToRev K (n + m) r.1).eval b0 dst = false := by
+      rw [hpr dst, hfn]
+      rw [evalProg_ge (n + m) r.1 _
+        (show n + m + r.1.length ≤ dst.val from by
+          have h2 : r.1.length ≤ a := hsp.2.2.1; omega)]
+      simp [show ¬(dst.val < n) by omega, show ¬(dst.val < n + m) by omega]
+    dsimp [evalPad, C]; rw [show (⟨n + m + a, by omega⟩ : Fin K) = dst from rfl, RevCircuit.append_eval]; dsimp [RevCircuit.eval, RevGate.eval]; rw [hout, hdst]
+    cases sat3Eval n (fun i => xw ⟨i.val, by omega⟩) (fun j => xw ⟨n + j.val, by omega⟩) with
+    | false => exact hdst
+    | true => simp [Function.update_self, hdst]
   refine ⟨C, ?_, ?_, revCircuit_pullback_eq_memProj C _ hev_all⟩
-  · simp only [C, List.length_append, List.length_cons, List.length_nil]
-    have h1 := progToRev_length_le K (n + m) r.1; have := hsp.2.2.1; omega
+  · have h1 := progToRev_length_le K (n + m) r.1
+    have h2 : r.1.length ≤ a := hsp.2.2.1
+    have hsle := sat3Side_le n
+    have hpos : n ≤ (n + 1) ^ 2 := by nlinarith
+    have hC' : C.length = (progToRev K (n + m) r.1).length + 1 := by simp [C, List.length_append]
+    omega
   · intro bits w
     let xw : Fin (n + m) → Bool := fun i => if hi : i.val < n then bits ⟨i.val, hi⟩ else w ⟨i.val - n, by omega⟩
     have hpad : padZero (a := a) xw = embedIW (by omega : n + m ≤ K) bits w := funext fun i => by
@@ -4168,7 +4361,9 @@ def clauseEval {v : ℕ} (σ : Fin v → Bool) (c : Clause3 v) : Bool := litEval
 def evalClauses {v : ℕ} (cs : List (Clause3 v)) (σ : Fin v → Bool) : Bool := cs.all (clauseEval σ)
 theorem evalClauses_append {v : ℕ} (c₁ c₂ : List (Clause3 v)) (σ : Fin v → Bool) :
     evalClauses (c₁ ++ c₂) σ = (evalClauses c₁ σ && evalClauses c₂ σ) := by simp [evalClauses, List.all_append]
-structure CNF3 where numVars : ℕ; clauses : List (Clause3 numVars)
+structure CNF3 where
+  numVars : ℕ
+  clauses : List (Clause3 numVars)
 def CNF3.eval (φ : CNF3) (σ : Fin φ.numVars → Bool) : Bool := evalClauses φ.clauses σ
 def CNF3.IsSat (φ : CNF3) : Prop := ∃ σ : Fin φ.numVars → Bool, φ.eval σ = true
 
@@ -4198,22 +4393,27 @@ def gateClauses {k s : ℕ} (g : RevGate k) (t : Fin s) : List (Clause3 ((s + 1)
 theorem gateClauses_eval_iff {k s : ℕ} (g : RevGate k) (t : Fin s) (σ : Fin ((s + 1) * k + s) → Bool) :
     evalClauses (gateClauses g t) σ = true ↔
       (∀ j : Fin k, σ (wireVar k s (t.val + 1) t.isLt j) = g.eval (fun i => σ (wireVar k s t.val (Nat.le_of_lt t.isLt) i)) j) ∧
-      (match g with | .ccnot c₁ c₂ _ _ _ _ =>
-        σ (auxVar k s t) = (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) && σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂)) | _ => True) := by
-  have heqI : ∀ {v} (a b : Fin v), evalClauses (eqClauses a b) σ = true ↔ σ a = σ b := fun a b => by
+      (match g with
+        | .ccnot c₁ c₂ _ _ _ _ =>
+          σ (auxVar k s t) = (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) && σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂))
+        | _ => True) := by
+  have heqI : ∀ {v} (a b : Fin v) (σ : Fin v → Bool), evalClauses (eqClauses a b) σ = true ↔ σ a = σ b := fun a b σ => by
     simp [eqClauses, evalClauses, clauseEval, binClause, litEval]; cases σ a <;> cases σ b <;> simp
-  have hnotI : ∀ {v} (a b : Fin v), evalClauses (notClauses a b) σ = true ↔ σ a = !(σ b) := fun a b => by
+  have hnotI : ∀ {v} (a b : Fin v) (σ : Fin v → Bool), evalClauses (notClauses a b) σ = true ↔ σ a = !(σ b) := fun a b σ => by
     simp [notClauses, evalClauses, clauseEval, binClause, litEval]; cases σ a <;> cases σ b <;> simp
-  have hxorI : ∀ {v} (y a b : Fin v), evalClauses (xorClauses y a b) σ = true ↔ σ y = (if σ a then !(σ b) else σ b) := fun y a b => by
+  have hxorI : ∀ {v} (y a b : Fin v) (σ : Fin v → Bool), evalClauses (xorClauses y a b) σ = true ↔ σ y = (if σ a then !(σ b) else σ b) := fun y a b σ => by
     simp [xorClauses, evalClauses, clauseEval, litEval]; cases σ y <;> cases σ a <;> cases σ b <;> simp
-  have handI : ∀ {v} (z a b : Fin v), evalClauses (andClauses z a b) σ = true ↔ σ z = (σ a && σ b) := fun z a b => by
+  have handI : ∀ {v} (z a b : Fin v) (σ : Fin v → Bool), evalClauses (andClauses z a b) σ = true ↔ σ z = (σ a && σ b) := fun z a b σ => by
     simp [andClauses, evalClauses, clauseEval, binClause, litEval]; cases σ z <;> cases σ a <;> cases σ b <;> simp
   rw [show evalClauses (gateClauses g t) σ = true ↔ ∀ j : Fin k, evalClauses (gateWireClauses g t j) σ = true by
     simp [gateClauses, evalClauses, List.all_flatMap]]
   cases g with
   | x i =>
     simp only [and_true, gateWireClauses, RevGate.eval]
-    exact forall_congr' fun j => by by_cases h : j = i <;> [subst h; skip] <;> simp [h, hnotI, heqI]
+    exact forall_congr' fun j => by
+      by_cases h : j = i
+      · subst h; simp [hnotI, heqI]
+      · simp [h, hnotI, heqI]
   | cnot c tgt _ =>
     simp only [and_true, gateWireClauses, RevGate.eval]
     exact forall_congr' fun j => by
@@ -4225,15 +4425,17 @@ theorem gateClauses_eval_iff {k s : ℕ} (g : RevGate k) (t : Fin s) (σ : Fin (
     · intro h; have ht := h tgt
       simp only [gateWireClauses, ↓reduceIte, evalClauses_append, Bool.and_eq_true, handI, hxorI] at ht
       refine ⟨fun j => ?_, ht.1⟩; by_cases hj : j = tgt
-      · subst hj; rw [ht.2, ht.1]
+      · subst hj; rw [ht.2, ht.1]; simp only [RevGate.eval]
         cases (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) && σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂)) <;> simp
-      · have hj' := h j; simp only [gateWireClauses, if_neg hj, heqI] at hj'; rw [hj']
+      · have hj' := h j; simp only [gateWireClauses, if_neg hj, heqI] at hj'; rw [hj', RevGate.eval]
         cases (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) && σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂)) <;> simp [hj]
     · rintro ⟨hstep, haux⟩ j; by_cases hj : j = tgt
       · subst hj; simp only [gateWireClauses, ↓reduceIte, evalClauses_append, Bool.and_eq_true, handI, hxorI]
-        exact ⟨haux, by rw [haux, hstep tgt]; cases (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) &&
-            σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂)) <;> simp⟩
-      · simp only [gateWireClauses, if_neg hj, heqI]; rw [hstep j]
+        refine ⟨haux, ?_⟩
+        rw [haux, hstep j]; simp only [RevGate.eval]
+        cases (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) &&
+          σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂)) <;> simp
+      · simp only [gateWireClauses, if_neg hj, heqI]; rw [hstep j, RevGate.eval]
         cases (σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₁) && σ (wireVar k s t.val (Nat.le_of_lt t.isLt) c₂)) <;> simp [hj]
 
 def tseitinTail {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : out < k) (C : RevCircuit k) :
@@ -4251,29 +4453,30 @@ theorem tseitin_clauses_length_le {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) 
     (C : RevCircuit k) (x : Fin n → Bool) :
     (tseitin hnm out hout C x).clauses.length ≤ n + k + 1 + C.length * (2 * k + 5) := by
   have hgc : ∀ (g : RevGate k) (t : Fin C.length), (gateClauses g t).length ≤ 2 * k + 5 := fun g t => by
-    rw [gateClauses, List.length_flatMap, Fin.sum_univ_def.symm]
+    rw [gateClauses, List.length_flatMap, ← Fin.sum_univ_def]
     let tgt : Fin k := match g with | .x i => i | .cnot _ tgt _ => tgt | .ccnot _ _ tgt _ _ _ => tgt
     calc ∑ j : Fin k, (gateWireClauses g t j).length
         ≤ ∑ j : Fin k, (2 + if j = tgt then 5 else 0) := Finset.sum_le_sum fun j _ => by
           by_cases h : j = tgt
           · subst h; cases g <;> simp [tgt, gateWireClauses, notClauses, xorClauses, andClauses]
           · cases g <;> simp [tgt, gateWireClauses, h, eqClauses]
-      _ = 2 * k + 5 := by simp [Finset.sum_add_distrib, Finset.sum_ite_eq']
+      _ = 2 * k + 5 := by simp [Finset.sum_add_distrib, Finset.sum_ite_eq']; omega
   simp only [tseitin, tseitinTail, List.length_append, List.length_map, List.length_finRange,
     List.length_cons, List.length_nil, List.length_flatMap]
   have hanc : ((List.finRange k).map fun i : Fin k =>
       (if n + m ≤ i.val then [unitClause (wireVar k C.length 0 (Nat.zero_le _) i, false)] else []).length).sum ≤ k := by
-    rw [Fin.sum_univ_def.symm]
+    rw [← Fin.sum_univ_def]
     calc ∑ i : Fin k, (if n + m ≤ i.val then [unitClause (wireVar k C.length 0 (Nat.zero_le _) i, false)] else []).length
         ≤ ∑ _i : Fin k, 1 := Finset.sum_le_sum fun _ _ => by split_ifs <;> simp
       _ = k := by simp
   have hgates : ((List.finRange C.length).map fun t : Fin C.length => (gateClauses C[t] t).length).sum ≤ C.length * (2 * k + 5) := by
-    rw [Fin.sum_univ_def.symm]
+    rw [← Fin.sum_univ_def]
     calc ∑ t : Fin C.length, (gateClauses C[t] t).length
         ≤ ∑ _t : Fin C.length, (2 * k + 5) := Finset.sum_le_sum fun t _ => hgc C[t] t
       _ = C.length * (2 * k + 5) := by simp
   omega
 
+set_option maxHeartbeats 1000000 in
 theorem tseitin_sat_iff {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : out < k)
     (C : RevCircuit k) (x : Fin n → Bool) :
     (tseitin hnm out hout C x).IsSat ↔ ∃ w : Fin m → Bool, C.eval (embedIW hnm x w) ⟨out, hout⟩ = true := by
@@ -4290,13 +4493,14 @@ theorem tseitin_sat_iff {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
       by_cases h1 : i.val < n
       · have hi := hinp ⟨i.val, h1⟩; simp only [embedIW, dif_pos h1]; cases hx : x ⟨i.val, h1⟩ <;> simp_all
       · by_cases h2 : i.val < n + m
-        · simp only [embedIW, dif_neg h1, dif_pos h2, w]; congr 2; ext; omega
+        · simp only [embedIW, dif_neg h1, dif_pos h2, w]; congr 2; ext; simp only [wireVar]; omega
         · have hi := hanc i
-          simp only [if_pos (not_lt.mp h2), List.all_cons, List.all_nil, Bool.and_true,
-            clauseEval, unitClause, litEval, Bool.or_self] at hi
-          simp only [embedIW, dif_neg h1, dif_neg h2]; cases σ (wireVar k C.length 0 (Nat.zero_le _) i) <;> simp_all
+          simp only [if_pos (not_lt.mp h2)] at hi
+          simp only [embedIW, dif_neg h1, dif_neg h2]
+          simp [clauseEval, unitClause, litEval] at hi
+          exact hi
     have htrace : ∀ (t : ℕ) (ht : t ≤ C.length) (i : Fin k),
-        σ (wireVar k C.length t ht i) = (C.take t).eval (embedIW hnm x w) i := fun t => by
+        σ (wireVar k C.length t ht i) = RevCircuit.eval (C.take t) (embedIW hnm x w) i := fun t => by
       induction t with
       | zero => intro _ i; exact h0 i
       | succ t ih =>
@@ -4308,16 +4512,19 @@ theorem tseitin_sat_iff {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
   · rintro ⟨w, hw⟩
     let σ : Fin ((C.length + 1) * k + C.length) → Bool := fun idx =>
       if h : idx.val < (C.length + 1) * k then
-        (C.take (idx.val / k)).eval (embedIW hnm x w) ⟨idx.val % k, Nat.mod_lt _ hk_pos⟩
+        RevCircuit.eval (C.take (idx.val / k)) (embedIW hnm x w) ⟨idx.val % k, Nat.mod_lt _ hk_pos⟩
       else let t := idx.val - (C.length + 1) * k; if ht : t < C.length then
-        match C[t] with | .ccnot c₁ c₂ _ _ _ _ => let st := (C.take t).eval (embedIW hnm x w); st c₁ && st c₂ | _ => false
+        match C[t] with | .ccnot c₁ c₂ _ _ _ _ => let st := RevCircuit.eval (C.take t) (embedIW hnm x w); st c₁ && st c₂ | _ => false
       else false
     have hσ_wire : ∀ (t : ℕ) (ht : t ≤ C.length) (i : Fin k),
-        σ (wireVar k C.length t ht i) = (C.take t).eval (embedIW hnm x w) i := fun t ht i => by
+        σ (wireVar k C.length t ht i) = RevCircuit.eval (C.take t) (embedIW hnm x w) i := fun t ht i => by
       have hlt : t * k + i.val < (C.length + 1) * k := by nlinarith [i.isLt]
-      rw [show (t * k + i.val) / k = t by rw [Nat.mul_add_div hk_pos, Nat.div_eq_of_lt i.isLt, add_zero] |> fun h => h]
-      simp only [σ, wireVar, dif_pos hlt, Nat.mul_add_div hk_pos, Nat.div_eq_of_lt i.isLt, add_zero,
-        Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
+      have hdiv : (t * k + i.val) / k = t := by
+        rw [Nat.mul_comm, Nat.mul_add_div hk_pos, Nat.div_eq_of_lt i.isLt, add_zero]
+      have heq : (⟨(t * k + i.val) % k, Nat.mod_lt _ hk_pos⟩ : Fin k) = i := by
+        simp [Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
+      simp only [σ, wireVar, dif_pos hlt, hdiv]
+      exact congrArg (RevCircuit.eval (List.take t C) (embedIW hnm x w)) heq
     refine ⟨σ, ?_⟩
     simp only [CNF3.eval, tseitin, tseitinTail, evalClauses_append, Bool.and_eq_true]
     refine ⟨?_, ⟨⟨?_, ?_⟩, ?_⟩⟩
@@ -4327,11 +4534,12 @@ theorem tseitin_sat_iff {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
       intro i; cases x i <;> simp
     · simp only [evalClauses, List.all_flatMap, List.all_eq_true, List.mem_finRange, true_implies]
       intro i; by_cases hge : n + m ≤ i.val
-      · simp [if_pos hge, clauseEval, unitClause, litEval, hσ_wire, embedIW, show ¬(i.val < n) by omega, show ¬(i.val < n + m) by omega]
+      · simp [if_pos hge, clauseEval, unitClause, litEval, hσ_wire, RevCircuit.eval, embedIW, show ¬(i.val < n) by omega, show ¬(i.val < n + m) by omega]
       · simp [if_neg hge]
     · simp [evalClauses, clauseEval, unitClause, litEval, hσ_wire, List.take_length, hw]
     · simp only [evalClauses, List.all_flatMap, List.all_eq_true, List.mem_finRange, true_implies]
-      intro t; refine (gateClauses_eval_iff C[t] t σ).mpr ⟨fun j => ?_, ?_⟩
+      intro t; rw [← List.all_eq_true]
+      refine (gateClauses_eval_iff C[t] t σ).mpr ⟨fun j => ?_, ?_⟩
       · rw [hσ_wire (t.val + 1) t.isLt j, RevCircuit.take_succ_eval C t.isLt]
         congr 1; funext i; exact (hσ_wire t.val (Nat.le_of_lt t.isLt) i).symm
       · cases hg : C[t] with
@@ -4339,28 +4547,31 @@ theorem tseitin_sat_iff {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
         | ccnot c₁ c₂ _ _ _ _ =>
           have hnotlt : ¬((C.length + 1) * k + t.val < (C.length + 1) * k) := by omega
           have hsub : (C.length + 1) * k + t.val - (C.length + 1) * k = t.val := by omega
-          simp only [σ, auxVar, dif_neg hnotlt, hsub, dif_pos t.isLt, hg]
+          dsimp only
           rw [hσ_wire t.val (Nat.le_of_lt t.isLt) c₁, hσ_wire t.val (Nat.le_of_lt t.isLt) c₂]
+          simp only [σ, auxVar, dif_neg hnotlt, hsub, dif_pos t.isLt, hg]
+          have hg' : C[(t : ℕ)] = RevGate.ccnot c₁ c₂ _ _ _ _ := hg
+          simp [hg']
 
 private lemma exactlyOne_singleton_true (s : ℕ) (target : Fin s) :
     exactlyOne ((List.finRange s).map fun j => decide (j = target)) = true := by
-  have hnd : ∀ (xs : List (Fin s)), xs.Nodup → ∀ (seen over : Bool),
-      let r := xs.foldl (fun p j => exactlyOneStep p (decide (j = target))) (seen, over)
-      (target ∈ xs → seen = false → r = (true, over)) ∧ (target ∉ xs → r = (seen, over)) := fun xs hnod => by
+  have hnd : ∀ (xs : List (Fin s)), xs.Nodup → ∀ (seen ovr : Bool),
+      let r := xs.foldl (fun p j => exactlyOneStep p (decide (j = target))) (seen, ovr)
+      (target ∈ xs → seen = false → r = (true, ovr)) ∧ (target ∉ xs → r = (seen, ovr)) := fun xs hnod => by
     induction xs with
-    | nil => intro seen over; exact ⟨fun h => by simp at h, fun _ => rfl⟩
+    | nil => intro seen ovr; exact ⟨fun h => by simp at h, fun _ => rfl⟩
     | cons a as ih =>
-      obtain ⟨hana, hnod'⟩ := List.nodup_cons.mp hnod; intro seen over; by_cases ha : a = target
+      obtain ⟨hana, hnod'⟩ := List.nodup_cons.mp hnod; intro seen ovr; by_cases ha : a = target
       · subst ha; refine ⟨fun _ hs => ?_, fun h => by simp at h⟩
         simp only [List.foldl_cons, exactlyOneStep, hs, decide_true, Bool.false_or, Bool.false_and, Bool.or_false]
-        exact (ih hnod' true over).2 hana
+        exact (ih hnod' true ovr).2 hana
       · refine ⟨fun hmem hs => ?_, fun hnot => ?_⟩
-        · simp only [List.mem_cons, ha, false_or] at hmem
+        · have hmem' : target ∈ as := (List.mem_cons.mp hmem).resolve_left fun h => ha h.symm
           simp only [List.foldl_cons, exactlyOneStep, decide_eq_false ha, Bool.or_false, Bool.and_false]
-          exact (ih hnod' seen over).1 hmem hs
+          exact (ih hnod' seen ovr).1 hmem' hs
         · simp only [List.mem_cons, not_or] at hnot
           simp only [List.foldl_cons, exactlyOneStep, decide_eq_false ha, Bool.or_false, Bool.and_false]
-          exact (ih hnod' seen over).2 hnot.2
+          exact (ih hnod' seen ovr).2 hnot.2
   have h := (hnd (List.finRange s) (List.nodup_finRange s) false false).1 (List.mem_finRange target) rfl
   simp only [exactlyOne, List.foldl_map]; rw [h]; rfl
 
@@ -4403,32 +4614,51 @@ theorem tseitinSrc_spec {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
     have hlen := tseitin_clauses_length_le hnm out hout C x
     rw [show (tseitin hnm out hout C x).clauses.length = n + tail.length by simp [tseitin, tail, List.length_append]] at hlen
     exact le_trans hlen (le_trans (le_max_right _ _) (le_max_left _ _))
+  have hMe' : max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1 = M := rfl
+  have hdiv_of : ∀ (q r : ℕ), r < M + 1 →
+      (q * (sat3Side N + 1) + r) / (max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1 + 1) = q := by
+    intro q r hr
+    rw [hMe', hS, Nat.mul_comm q (M + 1), Nat.mul_add_div (by omega),
+      Nat.div_eq_of_lt (by omega), Nat.add_zero]
+  have hmod_of : ∀ (q r : ℕ), r < M + 1 →
+      (q * (sat3Side N + 1) + r) % (max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1 + 1) = r := by
+    intro q r hr
+    rw [hMe', hS, Nat.add_comm (q * (M + 1)) r, Nat.mul_comm q (M + 1), Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr]
   have hsel : ∀ (c : Fin (sat3Side N)) (l : Fin 3) (j : Fin (sat3Side N)),
       bits (selIdx c l j) = if hc : c.val < n then decide (j.val = (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩).val)
         else if ht : c.val - n < tail.length then decide (j.val = (getLit tail[c.val - n] l).1.val) else decide (j.val = 0) := by
     intro c l j
-    have hdiv : ((c.val * 3 + l.val) * (sat3Side N + 1) + j.val) / (M + 1) = c.val * 3 + l.val := by
-      rw [hS, Nat.mul_add_div (by omega), Nat.div_eq_of_lt (by have := j.isLt; omega), add_zero]
-    have hmod : ((c.val * 3 + l.val) * (sat3Side N + 1) + j.val) % (M + 1) = j.val := by
-      rw [hS, Nat.mul_add_mod, Nat.mod_eq_of_lt (by have := j.isLt; omega)]
-    have hqlt : c.val * 3 + l.val < 3 * M := by have := c.isLt; have := l.isLt; omega
-    have hcd : (c.val * 3 + l.val) / 3 = c.val := by rw [Nat.mul_add_div (by norm_num), Nat.div_eq_of_lt l.isLt, add_zero]
+    have hjM : j.val < M + 1 := by have h1 := j.isLt; have h2 := hS; omega
+    have hqltM : c.val * 3 + l.val < 3 * M := by have h1 := c.isLt; have h2 := l.isLt; have h3 := hS; omega
+    have hqlt : c.val * 3 + l.val < 3 * max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1 := by rw [hMe']; exact hqltM
+    have hjMe : j.val < max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1 := by rw [hMe']; have h1 := j.isLt; have h2 := hS; omega
+    have hcd : (c.val * 3 + l.val) / 3 = c.val := by
+      rw [Nat.mul_comm c.val 3, Nat.mul_add_div (by norm_num), Nat.div_eq_of_lt l.isLt, Nat.add_zero]
+    have hlmv : (c.val * 3 + l.val) % 3 = l.val := by
+      rw [Nat.mul_comm c.val 3, Nat.mul_add_mod, Nat.mod_eq_of_lt l.isLt]
     have hlm : (⟨(c.val * 3 + l.val) % 3, Nat.mod_lt _ (by norm_num)⟩ : Fin 3) = l := by
-      ext; rw [Nat.mul_add_mod, Nat.mod_eq_of_lt l.isLt]
-    simp only [bits, tseitinSrc, selIdx, hdiv, hmod, dif_pos hqlt, hcd, hlm, if_pos (show j.val < M by have := j.isLt; omega)]
+      ext; exact hlmv
+    simp only [bits, tseitinSrc, selIdx, tail,
+      hdiv_of (c.val * 3 + l.val) j.val hjM, hmod_of (c.val * 3 + l.val) j.val hjM,
+      dif_pos hqlt, hcd, hlm, if_pos hjMe, wireVar, Nat.zero_mul, Nat.zero_add]
     split_ifs <;> rfl
   have hpol : ∀ (c : Fin (sat3Side N)) (l : Fin 3),
       bits (polIdx c l) = if hc : c.val < n then x ⟨c.val, hc⟩ else if ht : c.val - n < tail.length then (getLit tail[c.val - n] l).2 else (l.val != 1) := by
     intro c l
-    have hdiv : ((c.val * 3 + l.val) * (sat3Side N + 1) + sat3Side N) / (M + 1) = c.val * 3 + l.val := by
-      rw [hS, Nat.mul_add_div (by omega), Nat.div_eq_of_lt (by omega), add_zero]
-    have hmod : ((c.val * 3 + l.val) * (sat3Side N + 1) + sat3Side N) % (M + 1) = M := by
-      rw [hS, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-    have hqlt : c.val * 3 + l.val < 3 * M := by have := c.isLt; have := l.isLt; omega
-    have hcd : (c.val * 3 + l.val) / 3 = c.val := by rw [Nat.mul_add_div (by norm_num), Nat.div_eq_of_lt l.isLt, add_zero]
+    have hqltM : c.val * 3 + l.val < 3 * M := by have h1 := c.isLt; have h2 := l.isLt; have h3 := hS; omega
+    have hqlt : c.val * 3 + l.val < 3 * max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1 := by rw [hMe']; exact hqltM
+    have hneg : ¬(sat3Side N < max (max ((C.length + 1) * k + C.length) (n + k + 1 + C.length * (2 * k + 5))) 1) := by rw [hMe']; have h3 := hS; omega
+    have hcd : (c.val * 3 + l.val) / 3 = c.val := by
+      rw [Nat.mul_comm c.val 3, Nat.mul_add_div (by norm_num), Nat.div_eq_of_lt l.isLt, Nat.add_zero]
+    have hlmv : (c.val * 3 + l.val) % 3 = l.val := by
+      rw [Nat.mul_comm c.val 3, Nat.mul_add_mod, Nat.mod_eq_of_lt l.isLt]
     have hlm : (⟨(c.val * 3 + l.val) % 3, Nat.mod_lt _ (by norm_num)⟩ : Fin 3) = l := by
-      ext; rw [Nat.mul_add_mod, Nat.mod_eq_of_lt l.isLt]
-    simp only [bits, tseitinSrc, polIdx, hdiv, hmod, dif_pos hqlt, hcd, hlm, lt_irrefl, if_false]; split_ifs <;> rfl
+      ext; exact hlmv
+    simp only [bits, tseitinSrc, polIdx, tail,
+      hdiv_of (c.val * 3 + l.val) (sat3Side N) (by have h3 := hS; omega),
+      hmod_of (c.val * 3 + l.val) (sat3Side N) (by have h3 := hS; omega),
+      dif_pos hqlt, hcd, hlm, if_neg hneg, wireVar, Nat.zero_mul, Nat.zero_add]
+    split_ifs <;> simp only [BitSource.eval, hlmv]
   have hvalid : sat3Valid N bits = true := by
     simp only [sat3Valid, List.all_eq_true, List.mem_finRange, true_implies]; intro c l; simp_rw [hsel c l]
     by_cases hc : c.val < n
@@ -4446,28 +4676,29 @@ theorem tseitinSrc_spec {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
         rw [show (fun j : Fin (sat3Side N) => decide (j.val = 0)) = fun j => decide (j = tgt) from
           funext fun j => by simp [tgt, Fin.ext_iff]]; exact exactlyOne_singleton_true _ tgt
   have hclause_eval : ∀ (σ : Fin (sat3Side N) → Bool) (c : Fin (sat3Side N)),
-      let σ0 : Fin V → Bool := fun i => σ ⟨i.val, by omega⟩
       sat3ClauseSat N bits σ c = if hc : c.val < n then
-          clauseEval σ0 (unitClause (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩, x ⟨c.val, hc⟩))
-        else if ht : c.val - n < tail.length then clauseEval σ0 tail[c.val - n] else true := by
-    intro σ c σ0; simp only [sat3ClauseSat]
+          clauseEval (fun i : Fin V => σ ⟨i.val, by omega⟩)
+            (unitClause (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩, x ⟨c.val, hc⟩))
+        else if ht : c.val - n < tail.length then
+          clauseEval (fun i : Fin V => σ ⟨i.val, by omega⟩) tail[c.val - n] else true := by
+    intro σ c; simp only [sat3ClauseSat]
     by_cases hc : c.val < n
     · simp only [dif_pos hc]; let tgt : Fin (sat3Side N) :=
         ⟨(wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩).val,
           by have := (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩).isLt; omega⟩
       have hslot : ∀ l : Fin 3, ((List.finRange (sat3Side N)).any fun j => bits (selIdx c l j) && (if bits (polIdx c l) then σ j else !(σ j))) =
-          litEval σ0 (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩, x ⟨c.val, hc⟩) := fun l => by
+          litEval (fun i : Fin V => σ ⟨i.val, by omega⟩) (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩, x ⟨c.val, hc⟩) := fun l => by
         simp_rw [hsel c l, dif_pos hc, hpol c l, dif_pos hc]
         rw [show (fun j : Fin (sat3Side N) => decide (j.val = tgt.val) && (if x ⟨c.val, hc⟩ then σ j else !(σ j))) =
           fun j => decide (j = tgt) && (if x ⟨c.val, hc⟩ then σ j else !(σ j)) from funext fun j => by simp [Fin.ext_iff]]
         change ((List.finRange (sat3Side N)).any fun j => decide (j = tgt) && (if x ⟨c.val, hc⟩ then σ j else !(σ j))) = _
         rw [any_decide_eq tgt]; rfl
       simp_rw [hslot]; simp [List.any_eq_true, clauseEval, unitClause]
-      cases litEval σ0 (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩, x ⟨c.val, hc⟩) <;> simp
+      cases litEval (fun i : Fin V => σ ⟨i.val, by omega⟩) (wireVar k C.length 0 (Nat.zero_le _) ⟨c.val, by omega⟩, x ⟨c.val, hc⟩) <;> simp
     · by_cases ht : c.val - n < tail.length
       · simp only [dif_neg hc, dif_pos ht]
         have hslot : ∀ l : Fin 3, ((List.finRange (sat3Side N)).any fun j => bits (selIdx c l j) && (if bits (polIdx c l) then σ j else !(σ j))) =
-            litEval σ0 (getLit tail[c.val - n] l) := fun l => by
+            litEval (fun i : Fin V => σ ⟨i.val, by omega⟩) (getLit tail[c.val - n] l) := fun l => by
           let tgt : Fin (sat3Side N) := ⟨(getLit tail[c.val - n] l).1.val, by have := (getLit tail[c.val - n] l).1.isLt; omega⟩
           simp_rw [hsel c l, dif_neg hc, dif_pos ht, hpol c l, dif_neg hc, dif_pos ht]
           rw [show (fun j : Fin (sat3Side N) => decide (j.val = tgt.val) && (if (getLit tail[c.val - n] l).2 then σ j else !(σ j))) =
@@ -4479,14 +4710,14 @@ theorem tseitinSrc_spec {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
         have hslot0 : ((List.finRange (sat3Side N)).any fun j => bits (selIdx c ⟨0, by omega⟩ j) &&
             (if bits (polIdx c ⟨0, by omega⟩) then σ j else !(σ j))) = σ z0 := by
           simp_rw [hsel c ⟨0, by omega⟩, dif_neg hc, dif_neg ht, hpol c ⟨0, by omega⟩, dif_neg hc, dif_neg ht]
-          rw [show (fun j : Fin (sat3Side N) => decide (j.val = z0.val) && (if (true : Bool) then σ j else !(σ j))) =
-            fun j => decide (j = z0) && σ j from funext fun j => by simp [Fin.ext_iff]]
+          rw [show (fun j : Fin (sat3Side N) => decide (j.val = 0) && (if ((0 : ℕ) != 1) = true then σ j else !(σ j))) =
+            fun j => decide (j = z0) && σ j from funext fun j => by simp [Fin.ext_iff, z0]]
           change ((List.finRange (sat3Side N)).any fun j => decide (j = z0) && σ j) = _; rw [any_decide_eq z0]
         have hslot1 : ((List.finRange (sat3Side N)).any fun j => bits (selIdx c ⟨1, by omega⟩ j) &&
             (if bits (polIdx c ⟨1, by omega⟩) then σ j else !(σ j))) = !(σ z0) := by
           simp_rw [hsel c ⟨1, by omega⟩, dif_neg hc, dif_neg ht, hpol c ⟨1, by omega⟩, dif_neg hc, dif_neg ht]
-          rw [show (fun j : Fin (sat3Side N) => decide (j.val = z0.val) && (if (false : Bool) then σ j else !(σ j))) =
-            fun j => decide (j = z0) && !(σ j) from funext fun j => by simp [Fin.ext_iff]]
+          rw [show (fun j : Fin (sat3Side N) => decide (j.val = 0) && (if ((1 : ℕ) != 1) = true then σ j else !(σ j))) =
+            fun j => decide (j = z0) && !(σ j) from funext fun j => by simp [Fin.ext_iff, z0]]
           change ((List.finRange (sat3Side N)).any fun j => decide (j = z0) && !(σ j)) = _; rw [any_decide_eq z0]
         rw [List.any_eq_true]; by_cases hz : σ z0 = true
         · exact ⟨⟨0, by omega⟩, List.mem_finRange _, by rw [hslot0, hz]⟩
@@ -4494,17 +4725,21 @@ theorem tseitinSrc_spec {n m k : ℕ} (hnm : n + m ≤ k) (out : ℕ) (hout : ou
   simp only [SAT3_Lang, decide_eq_true_iff, sat3Eval, hvalid, Bool.true_and, CNF3.IsSat, CNF3.eval, tseitin, evalClauses_append, Bool.and_eq_true]
   constructor
   · rintro ⟨σ, hσ⟩; simp only [List.all_eq_true, List.mem_finRange, true_implies] at hσ
-    refine ⟨fun i => σ ⟨i.val, by omega⟩, ?_, ?_⟩
+    refine ⟨fun i => σ ⟨i.val, by show i.val < sat3Side (6 * M * M); have hS' : sat3Side (6 * M * M) = M := hS; omega⟩, ?_, ?_⟩
     · simp only [evalClauses, List.all_map, List.all_eq_true, List.mem_finRange, true_implies, Function.comp_apply]
-      intro i; have := hσ ⟨i.val, by omega⟩; rwa [hclause_eval σ ⟨i.val, by omega⟩, dif_pos i.isLt] at this
+      intro i; have := hσ.2 ⟨i.val, by show i.val < sat3Side N; omega⟩;
+        rwa [hclause_eval σ ⟨i.val, by show i.val < sat3Side N; omega⟩, dif_pos i.isLt] at this
     · rw [evalClauses, List.all_eq_true]; intro cl hcl; obtain ⟨idx, hidx, rfl⟩ := List.mem_iff_getElem.mp hcl
-      have := hσ ⟨n + idx, by omega⟩
-      rw [hclause_eval σ ⟨n + idx, by omega⟩, dif_neg (by omega), dif_pos (by omega : n + idx - n < tail.length)] at this
+      have hbr : List.length tail = List.length (tseitinTail hnm out hout C) := rfl
+      have := hσ.2 ⟨n + idx, by show n + idx < sat3Side N; omega⟩
+      rw [hclause_eval σ ⟨n + idx, by show n + idx < sat3Side N; omega⟩,
+        dif_neg (by show ¬(n + idx < n); omega),
+        dif_pos (by show n + idx - n < List.length tail; omega)] at this
       simpa using this
   · rintro ⟨σ0, hinp, htail⟩
     let σ : Fin (sat3Side N) → Bool := fun j => if hj : j.val < V then σ0 ⟨j.val, hj⟩ else false
     have hres : (fun i : Fin V => σ ⟨i.val, by omega⟩) = σ0 := funext fun i => by simp [σ, i.isLt]
-    refine ⟨σ, ?_⟩; simp only [List.all_eq_true, List.mem_finRange, true_implies]; intro c; rw [hclause_eval σ c, hres]
+    refine ⟨σ, hvalid, ?_⟩; simp only [List.all_eq_true, List.mem_finRange, true_implies]; intro c; rw [hclause_eval σ c, hres]
     by_cases hc : c.val < n
     · simp only [dif_pos hc]; simp only [evalClauses, List.all_map, List.all_eq_true, List.mem_finRange, true_implies, Function.comp_apply] at hinp
       exact hinp ⟨c.val, hc⟩
@@ -4527,19 +4762,32 @@ theorem tseitin_reduces_NP_poly_to_SAT3 (L : Language) (hL : InNP_poly L)
     (isPoly_mul hlenP (isPoly_add (isPoly_mul (isPoly_const 2) hkP) (isPoly_const 5)))
   have hNP := isPoly_mul (isPoly_mul (isPoly_const 6) (isPoly_max (isPoly_max hVP hCLP) (isPoly_const 1)))
     (isPoly_max (isPoly_max hVP hCLP) (isPoly_const 1))
-  refine InP_poly_of_bitSource_reduction N hNP (fun n => tseitinSrc (by omega) (n + m n + a n) (by omega) (C n))
+  refine InP_poly_of_bitSource_reduction N hNP (fun n => tseitinSrc (by show n + m n ≤ n + m n + a n + 1; omega) (n + m n + a n)
+      (by show n + m n + a n < n + m n + a n + 1; omega) (C n))
     (fun n x => ?_) hSAT
-  have h1 := tseitinSrc_spec (by omega : n + m n ≤ k n) (n + m n + a n) (by omega) (C n) x
-  have h2 := tseitin_sat_iff (by omega : n + m n ≤ k n) (n + m n + a n) (by omega) (C n) x
-  have hiff : L n x = true ↔ SAT3_Lang (N n) (fun idx => (tseitinSrc (by omega) (n + m n + a n) (by omega) (C n) idx).eval x) = true := by
-    rw [h1, h2, ← hCsat n x]
+  have h1 := tseitinSrc_spec (by show n + m n ≤ n + m n + a n + 1; omega : n + m n ≤ k n) (n + m n + a n)
+    (by show n + m n + a n < n + m n + a n + 1; omega) (C n) x
+  have h2 := tseitin_sat_iff (by show n + m n ≤ n + m n + a n + 1; omega : n + m n ≤ k n) (n + m n + a n)
+    (by show n + m n + a n < n + m n + a n + 1; omega) (C n) x
+  have hiff : L n x = true ↔ SAT3_Lang (N n) (fun idx =>
+        (tseitinSrc (by show n + m n ≤ n + m n + a n + 1; omega) (n + m n + a n)
+          (by show n + m n + a n < n + m n + a n + 1; omega) (C n) idx).eval x) = true := by
+    have hkey : SAT3_Lang (N n) (fun idx =>
+        (tseitinSrc (by show n + m n ≤ n + m n + a n + 1; omega) (n + m n + a n)
+          (by show n + m n + a n < n + m n + a n + 1; omega) (C n) idx).eval x) = true ↔
+      (tseitin (by show n + m n ≤ n + m n + a n + 1; omega : n + m n ≤ k n) (n + m n + a n)
+        (by show n + m n + a n < n + m n + a n + 1; omega) (C n) x).IsSat := h1
+    rw [hkey, h2, ← hCsat n x]
     have hval : partialTraceW (memProj fun p : (Fin n → Bool) × (Fin (m n) → Bool) =>
         (C n).eval (embedIW (by omega) p.1 p.2) ⟨n + m n + a n, by omega⟩) x x =
         ((Finset.univ.filter fun w : Fin (m n) → Bool =>
           (C n).eval (embedIW (by omega) x w) ⟨n + m n + a n, by omega⟩ = true).card : ℂ) := by
       simp [partialTraceW, memProj, Matrix.diagonal_apply, Finset.sum_boole]
     rw [hval]; constructor
-    · intro hne; obtain ⟨w, hw⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero fun h0 => hne (by simp [h0]))
+    · intro hne; obtain ⟨w, hw⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero
+        (fun h0 : (Finset.univ.filter fun w : Fin (m n) → Bool =>
+            (C n).eval (embedIW (by omega) x w) ⟨n + m n + a n, by omega⟩ = true).card = 0 =>
+          hne (by simp [h0])))
       exact ⟨w, (Finset.mem_filter.mp hw).2⟩
     · rintro ⟨w, hw⟩ h0
       have hc : (Finset.univ.filter fun w' : Fin (m n) → Bool =>
@@ -4572,7 +4820,8 @@ theorem sat3_postselect_norm_sq (n : ℕ) (bits : Fin n → Bool) :
   let ψ : (Fin K → Bool) → ℂ := (outProj (n + m) a * C.toMatrix).mulVec φ
   let count : ℕ := (Finset.univ.filter fun w : Fin m → Bool => sat3Eval n bits w = true).card
   let Cequiv : (Fin K → Bool) ≃ (Fin K → Bool) :=
-    ⟨C.eval, C.reverse.eval, C.reverse_eval, fun s => by simpa [List.reverse_reverse] using C.reverse.reverse_eval s⟩
+    ⟨C.eval, RevCircuit.eval C.reverse, C.reverse_eval,
+      fun s => by simpa [List.reverse_reverse] using RevCircuit.reverse_eval C.reverse s⟩
   have hψ : ∀ t : Fin K → Bool, ψ (C.eval t) = (if C.eval t ⟨n + m + a, by omega⟩ then 1 else 0) * φ t := fun t => by
     simp only [ψ, Matrix.mulVec, dotProduct, Matrix.mul_apply, outProj, memProj, Matrix.diagonal_apply]
     rw [Finset.sum_eq_single t]
@@ -4596,21 +4845,22 @@ theorem sat3_postselect_norm_sq (n : ℕ) (bits : Fin n → Bool) :
               by_cases h2 : C.eval t ⟨n + m + a, by omega⟩ = true <;> simp [h1, h2, hnorm_sq]
       _ = ∑ t ∈ Finset.univ.image (embedIW (by omega : n + m ≤ K) bits),
             if C.eval t ⟨n + m + a, by omega⟩ = true then ((2 : ℝ) ^ m)⁻¹ else 0 := by
-          rw [Finset.sum_subset (Finset.subset_univ _)]
-          · exact Finset.sum_congr rfl fun t ht => by
-              obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp ht
-              simp [show ∃ w' : Fin m → Bool, embedIW (by omega : n + m ≤ K) bits w = embedIW (by omega) bits w' from ⟨w, rfl⟩]
-          · intro t _ ht; simp [show ¬ ∃ w : Fin m → Bool, t = embedIW (by omega : n + m ≤ K) bits w from
-              fun ⟨w, h⟩ => ht (Finset.mem_image.mpr ⟨w, Finset.mem_univ w, h.symm⟩)]
+          rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (embedIW (by omega : n + m ≤ K) bits)))
+            (fun t _ ht => by
+              rw [if_neg (fun ⟨⟨w, h⟩, _⟩ => ht (Finset.mem_image.mpr ⟨w, Finset.mem_univ w, h.symm⟩))])]
+          exact Finset.sum_congr rfl fun t ht => by
+            obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp ht
+            simp [show ∃ w' : Fin m → Bool, embedIW (by omega : n + m ≤ K) bits w = embedIW (by omega) bits w' from ⟨w, rfl⟩]
       _ = ∑ w : Fin m → Bool, if sat3Eval n bits w = true then ((2 : ℝ) ^ m)⁻¹ else 0 := by
           rw [Finset.sum_image (fun w₁ _ w₂ _ h => hemb_inj h)]; exact Finset.sum_congr rfl fun w _ => by rw [hCev bits w]
       _ = (count : ℝ) / (2 : ℝ) ^ m := by rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]
   have htr : partialTraceW (memProj fun p : (Fin n → Bool) × (Fin m → Bool) => sat3Eval n p.1 p.2) bits bits = (count : ℂ) := by
-    simp [partialTraceW, memProj, Matrix.diagonal_apply, Finset.sum_boole, count]
+    simp [partialTraceW, memProj, Matrix.diagonal_apply, Finset.sum_boole, count, m]
   refine ⟨hsum, by rw [hsum, htr]; push_cast; rfl, ?_⟩
   rw [hsum, div_pos_iff_of_pos_right (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)]
   simp only [Nat.cast_pos, count, Finset.card_pos, Finset.Nonempty, Finset.mem_filter, Finset.mem_univ,
     true_and, SAT3_Lang, decide_eq_true_iff]
+  exact Iff.rfl
 
 end PvsNPAndTensorBarrier
 
@@ -4733,7 +4983,7 @@ theorem exists_bilinear_factor_iff_rank_le {K : Type*} [Field K] {α β : Type*}
     let v : LinearMap.range M.mulVecLin := ⟨M.mulVecLin (Pi.single b 1), ⟨Pi.single b 1, rfl⟩⟩
     have hval : ∑ i : Fin d, (bas i).1 a * bas.repr v i = M a b := by
       have hcoord := congrFun (congrArg Subtype.val (bas.sum_repr v)) a
-      have hv : v.1 a = M a b := by change (M.mulVec (Pi.single b 1)) a = M a b; simp [Matrix.mulVec, dotProduct]
+      have hv : v.1 a = M a b := by change (M.mulVec (Pi.single b 1)) a = M a b; simp only [Matrix.mulVec, dotProduct, Pi.single_apply]; simp
       rw [hv] at hcoord; rw [← hcoord]
       simp only [Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul]
       exact Finset.sum_congr rfl fun i _ => mul_comm _ _
@@ -4741,10 +4991,11 @@ theorem exists_bilinear_factor_iff_rank_le {K : Type*} [Field K] {α β : Type*}
         ∑ k ∈ Finset.univ.filter (fun k : Fin r => k.val < d), L k a * B k b := by
       rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun k _ => by by_cases hk : k.val < d <;> simp [L, B, hk]
     rw [hsum_eq, ← hval]
-    refine Finset.sum_bij (fun k hk => ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
-      (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => by ext; exact congrArg Fin.val h)
-      (fun i _ => ⟨⟨i.val, lt_of_lt_of_le i.isLt hr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
-      (fun k hk => by simp [L, B, (Finset.mem_filter.mp hk).2])
+    refine Finset.sum_bij (fun i _ => ⟨i.val, lt_of_lt_of_le i.isLt hr⟩)
+      (fun i _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
+      (fun _ _ _ _ h => Fin.val_injective (by simpa using h))
+      (fun k hk => ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun i _ => by simp only [L, B, v, dif_pos i.isLt]; rfl)
 
 /-! ### 2. PEO, Dirac's Universal Vertex Lemma, GRT Balanced Clique Separator, & Master Barrier -/
 
@@ -4759,21 +5010,41 @@ theorem ReachIn.trans {s : ℕ} {H : Fin s → Fin s → Prop} {R : Finset (Fin 
   induction h2 with | refl _ => exact h1 | step _ hxy hy ih => exact ReachIn.step ih hxy hy
 theorem ReachIn.symm {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symmetric H) {R : Finset (Fin s)}
     {u v : Fin s} (h : ReachIn H R u v) : ReachIn H R v u := by
-  induction h with | refl hv => exact ReachIn.refl hv
+  induction h with
+  | refl hv => exact ReachIn.refl hv
   | step h1 hxy hy ih => exact ReachIn.trans (ReachIn.step (ReachIn.refl hy) (hHs hxy) h1.mem_right) ih
 
-def compOf {s : ℕ} (H : Fin s → Fin s → Prop) (R : Finset (Fin s)) (v : Fin s) : Finset (Fin s) :=
+noncomputable def compOf {s : ℕ} (H : Fin s → Fin s → Prop) (R : Finset (Fin s)) (v : Fin s) : Finset (Fin s) :=
   Finset.univ.filter fun w => @decide (ReachIn H R v w) (Classical.propDecidable _)
 theorem mem_compOf_iff {s : ℕ} (H : Fin s → Fin s → Prop) (R : Finset (Fin s)) (v w : Fin s) :
     w ∈ compOf H R v ↔ ReachIn H R v w := by simp [compOf]
 def IsClique {s : ℕ} (H : Fin s → Fin s → Prop) (K : Finset (Fin s)) : Prop := ∀ x ∈ K, ∀ y ∈ K, x ≠ y → H x y
-def maxCompSize {s : ℕ} (H : Fin s → Fin s → Prop) (K : Finset (Fin s)) : ℕ :=
+noncomputable def maxCompSize {s : ℕ} (H : Fin s → Fin s → Prop) (K : Finset (Fin s)) : ℕ :=
   Finset.univ.sup fun v => if v ∈ K then 0 else (compOf H Kᶜ v).card
 def IsBalancedSep {s : ℕ} (G : Fin s → Fin s → Prop) (X : Finset (Fin s)) : Prop := maxCompSize G X ≤ s / 2
 def IsPEO {s : ℕ} (H : Fin s → Fin s → Prop) (pos : Fin s → ℕ) : Prop :=
   Function.Injective pos ∧ ∀ a b c : Fin s, pos a < pos b → pos a < pos c → H a b → H a c → b ≠ c → H b c
 def IsPathIn {s : ℕ} (H : Fin s → Fin s → Prop) (R : Finset (Fin s)) (p : List (Fin s)) : Prop :=
-  (∀ v ∈ p, v ∈ R) ∧ p.Chain' H
+  (∀ v ∈ p, v ∈ R) ∧ p.IsChain H
+
+theorem ReachIn.path_spec {s : ℕ} {H : Fin s → Fin s → Prop} {R : Finset (Fin s)} {a b : Fin s}
+    (hr : ReachIn H R a b) :
+    ∃ (p : List (Fin s)) (hp : p ≠ []), IsPathIn H R p ∧ p.head hp = a ∧ p.getLast hp = b := by
+  induction hr with
+  | refl hu => exact ⟨[a], by simp, ⟨by simpa using hu, by simp⟩, rfl, rfl⟩
+  | @step b w h1 hxy hy ih =>
+    obtain ⟨p, hp, ⟨hsub, hch⟩, hhd, hlt⟩ := ih
+    refine ⟨p ++ [w], by simp, ⟨?_, ?_⟩, by rwa [List.head_append_of_ne_nil hp], by simp⟩
+    · intro v hv
+      rcases List.mem_append.mp hv with hm | hm
+      · exact hsub v hm
+      · rcases List.mem_cons.mp hm with heq | hnil
+        · subst heq; exact hy
+        · simp at hnil
+    · exact List.isChain_append.mpr ⟨hch, by simp, fun a ha z hz => by
+        rw [Option.mem_def, List.getLast?_eq_some_getLast hp, Option.some.injEq] at ha
+        rw [Option.mem_def, List.head?_cons, Option.some.injEq] at hz
+        rw [← ha, ← hz, hlt]; exact hxy⟩
 
 theorem peo_no_chordless_cycle {s L : ℕ} (hL : 4 ≤ L) {H : Fin s → Fin s → Prop} (hHs : Symmetric H)
     {pos : Fin s → ℕ} (hpeo : IsPEO H pos) (c : Fin L → Fin s) (hcinj : Function.Injective c)
@@ -4782,14 +5053,86 @@ theorem peo_no_chordless_cycle {s L : ℕ} (hL : 4 ≤ L) {H : Fin s → Fin s �
   obtain ⟨i, _, hmin⟩ := Finset.exists_min_image Finset.univ (fun i : Fin L => pos (c i)) ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
   let nxt : Fin L := ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩
   let prv : Fin L := ⟨(i.val + L - 1) % L, Nat.mod_lt _ (by omega)⟩
-  have hne_np : prv ≠ nxt := by intro h; have := congrArg Fin.val h; dsimp [prv, nxt] at this; omega
-  have hne_ip : i ≠ prv := by intro h; have := congrArg Fin.val h; dsimp [prv] at this; omega
-  have hne_in : i ≠ nxt := by intro h; have := congrArg Fin.val h; dsimp [nxt] at this; omega
+  have hiL : i.val < L := i.isLt
+  have hnxt : nxt.val = if i.val + 1 < L then i.val + 1 else 0 := by
+    dsimp [nxt]
+    by_cases h1 : i.val + 1 < L
+    · rw [if_pos h1, Nat.mod_eq_of_lt h1]
+    · have hL1 : i.val + 1 = L := by omega
+      rw [if_neg h1, hL1, Nat.mod_self]
+  have hprv : prv.val = if i.val = 0 then L - 1 else i.val - 1 := by
+    dsimp [prv]
+    by_cases h0 : i.val = 0
+    · rw [if_pos h0]
+      have hz : i.val + L - 1 = L - 1 := by omega
+      rw [hz, Nat.mod_eq_of_lt (by omega)]
+    · rw [if_neg h0]
+      have hshift : i.val + L - 1 = i.val - 1 + L := by omega
+      rw [hshift, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+  have hprv1 : (prv.val + 1) % L = i.val := by
+    by_cases h0 : i.val = 0
+    · have hpv : prv.val + 1 = L := by have := hprv; rw [if_pos h0] at this; omega
+      rw [hpv, Nat.mod_self]; exact h0.symm
+    · have hpv : prv.val + 1 = i.val := by have := hprv; rw [if_neg h0] at this; omega
+      rw [hpv, Nat.mod_eq_of_lt hiL]
+  have hne_np : prv ≠ nxt := by
+    intro h
+    have heq : prv.val = nxt.val := congrArg Fin.val h
+    rw [hprv, hnxt] at heq
+    by_cases h0 : i.val = 0
+    · rw [if_pos h0] at heq
+      by_cases h1 : i.val + 1 < L
+      · rw [if_pos h1] at heq; omega
+      · rw [if_neg h1] at heq; omega
+    · rw [if_neg h0] at heq
+      by_cases h1 : i.val + 1 < L
+      · rw [if_pos h1] at heq; omega
+      · rw [if_neg h1] at heq; omega
+  have hne_ip : i ≠ prv := by
+    intro h
+    have heq : i.val = prv.val := congrArg Fin.val h
+    rw [hprv] at heq
+    by_cases h0 : i.val = 0
+    · rw [if_pos h0] at heq; omega
+    · rw [if_neg h0] at heq; omega
+  have hne_in : i ≠ nxt := by
+    intro h
+    have heq : i.val = nxt.val := congrArg Fin.val h
+    rw [hnxt] at heq
+    by_cases h1 : i.val + 1 < L
+    · rw [if_pos h1] at heq; omega
+    · rw [if_neg h1] at heq; omega
+  have hnxt1 : (nxt.val + 1) % L ≠ prv.val := by
+    by_cases h0 : i.val = 0
+    · have h1 : i.val + 1 < L := by omega
+      have hnv : nxt.val = 1 := by rw [hnxt, if_pos h1]; omega
+      have hpv : prv.val = L - 1 := by have := hprv; rw [if_pos h0] at this; omega
+      have hmod : (nxt.val + 1) % L = 2 := by rw [hnv]; exact Nat.mod_eq_of_lt (by omega)
+      omega
+    · have hge : 1 ≤ i.val := by omega
+      by_cases h1 : i.val + 1 < L
+      · have hnv : nxt.val = i.val + 1 := by rw [hnxt, if_pos h1]
+        have hpv : prv.val = i.val - 1 := by have := hprv; rw [if_neg h0] at this; omega
+        by_cases h2 : i.val + 2 < L
+        · have hmod : (nxt.val + 1) % L = i.val + 2 := by rw [hnv]; exact Nat.mod_eq_of_lt (by omega)
+          omega
+        · have hnv1 : nxt.val + 1 = L := by rw [hnv]; omega
+          have hmod : (nxt.val + 1) % L = 0 := by rw [hnv1, Nat.mod_self]
+          omega
+      · have hL1 : i.val + 1 = L := by omega
+        have hnv : nxt.val = 0 := by rw [hnxt, if_neg h1]
+        have hpv : prv.val = i.val - 1 := by have := hprv; rw [if_neg h0] at this; omega
+        have hmod : (nxt.val + 1) % L = 1 := by rw [hnv]; exact Nat.mod_eq_of_lt (by omega)
+        omega
   have hpos_n := lt_of_le_of_ne (hmin nxt (Finset.mem_univ _)) (fun h => hne_in (hcinj (hpeo.1 h)))
   have hpos_p := lt_of_le_of_ne (hmin prv (Finset.mem_univ _)) (fun h => hne_ip (hcinj (hpeo.1 h)))
   have he_p : H (c i) (c prv) := hHs (by
-    have := hedge prv; rwa [show (⟨(prv.val + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) = i by ext; dsimp [prv]; omega] at this)
-  exact hnochord prv nxt hne_np (by dsimp [prv, nxt]; omega) (by dsimp [prv, nxt]; omega)
+    have hh := hedge prv
+    rwa [show (⟨(prv.val + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) = i by
+      ext; exact hprv1] at hh)
+  exact hnochord prv nxt hne_np
+    (by rw [hprv1]; exact fun h => hne_in (Fin.ext h))
+    hnxt1
     (hpeo.2 (c i) (c prv) (c nxt) hpos_p hpos_n he_p (hedge i) (fun h => hne_np (hcinj h)))
 
 theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symmetric H) {pos : Fin s → ℕ}
@@ -4810,21 +5153,13 @@ theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symm
       u ∈ C ∧ (K₀.filter fun y => H u y).card = maxD ∧ x ∈ K₀ ∧ ¬ H u x ∧
       p.length = n ∧ IsPathIn H C p ∧ p.head hp = u ∧ H (p.getLast hp) x := by
     obtain ⟨x0, hx0K, hnot0⟩ := hmiss u0 hu0C; obtain ⟨w0, hw0C, hxw0⟩ := hnb x0 hx0K
-    have hpath : ∃ (p : List (Fin s)) (hp : p ≠ []), IsPathIn H C p ∧ p.head hp = u0 ∧ p.getLast hp = w0 := by
-      have hr := hconn u0 hu0C w0 hw0C; induction hr with
-      | refl hu => exact ⟨[u0], by simp, ⟨by simpa using hu, by simp⟩, rfl, rfl⟩
-      | @step _ b w _ hxy hy ih =>
-        obtain ⟨p, hp, ⟨hsub, hch⟩, hhd, hlt⟩ := ih
-        refine ⟨p ++ [w], by simp, ⟨fun v hv => by rcases List.mem_append.mp hv with hm | hm <;> [exact hsub v hm; simpa using (hm ▸ hy)],
-          List.chain'_append.mpr ⟨hch, by simp, fun a ha z hz => by
-            have ha' : a = p.getLast hp := by simpa [List.getLast?_eq_some_getLast hp] using ha
-            have hz' : z = w := by simpa using hz
-            rw [ha', hlt, hz']; exact hxy⟩⟩, by rwa [List.head_append_of_ne_nil hp], by simp⟩
+    have hpath : ∃ (p : List (Fin s)) (hp : p ≠ []), IsPathIn H C p ∧ p.head hp = u0 ∧ p.getLast hp = w0 :=
+      ReachIn.path_spec (hconn u0 hu0C w0 hw0C)
     obtain ⟨p, hp, hpi, hhd, hlt⟩ := hpath
     exact ⟨p.length, u0, x0, p, hp, hu0C, rfl, hx0K, hnot0, rfl, hpi, hhd, hlt ▸ hHs hxw0⟩
   let L := Nat.find hdist_ex
   obtain ⟨u, x, p, hp, huC, hudeg, hxK, hnotux, hplen, ⟨hsub, hch⟩, hphd, hplast⟩ := Nat.find_spec hdist_ex
-  have hL_min := fun n hn => Nat.find_min hdist_ex hn
+  have hL_min := fun (n : ℕ) (hn : n < L) => Nat.find_min hdist_ex hn
   have hlen_ge2 : 2 ≤ p.length := by
     by_contra hlt; have h1 : p.length = 1 := by have := List.length_pos_of_ne_nil hp; omega
     have heq : p.getLast hp = p.head hp := by rw [List.getLast_eq_getElem, List.head_eq_getElem]; congr 1; omega
@@ -4835,9 +5170,10 @@ theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symm
     have hdne : p.drop j ≠ [] := by simp; omega
     have hq_ne : q ≠ [] := fun h => htne (List.append_eq_nil_iff.mp h).1
     have hq_len : q.length < L := by simp [q, List.length_append, List.length_take, List.length_drop]; omega
-    have hq_ch : q.Chain' H := List.chain'_append.mpr ⟨hch.take (i + 1), hch.drop j, fun a ha b hb => by
-      rw [List.getLast?_eq_some_getLast htne, Option.some.injEq] at ha; rw [List.head?_eq_some_head hdne, Option.some.injEq] at hb
-      rw [ha, List.getLast_eq_getElem, hb, List.head_eq_getElem]
+    have hq_ch : q.Chain' H := List.isChain_append.mpr ⟨hch.take (i + 1), hch.drop j, fun a ha b hb => by
+      rw [Option.mem_def, List.getLast?_eq_some_getLast htne, Option.some.injEq] at ha
+      rw [Option.mem_def, List.head?_eq_some_head hdne, Option.some.injEq] at hb
+      rw [← ha, List.getLast_eq_getElem, ← hb, List.head_eq_getElem]
       simp [show (p.take (i + 1)).length = i + 1 by simp; omega]; exact hchij⟩
     exact hL_min q.length hq_len ⟨u, x, q, hq_ne, huC, hudeg, hxK, hnotux, rfl,
       ⟨fun v hv => by rcases List.mem_append.mp hv with hm | hm <;> [exact hsub v (List.mem_of_mem_take hm); exact hsub v (List.mem_of_mem_drop hm)], hq_ch⟩,
@@ -4850,17 +5186,18 @@ theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symm
       have hdne : p.drop b ≠ [] := by simp; omega
       have hq_ne : q ≠ [] := fun h => hdne (List.append_eq_nil_iff.mp h).2
       have hq_len : q.length < L := by simp [q, List.length_append, List.length_take, List.length_drop]; omega
-      have hq_ch : q.Chain' H := List.chain'_append.mpr ⟨hch.take a, hch.drop b, fun z1 hz1 z2 hz2 => by
+      have hq_ch : q.Chain' H := List.isChain_append.mpr ⟨hch.take a, hch.drop b, fun z1 hz1 z2 hz2 => by
         have hane : a ≠ 0 := fun ha0 => by subst ha0; simp at hz1
-        have htne : p.take a ≠ [] := by simp; omega
-        rw [List.getLast?_eq_some_getLast htne, Option.some.injEq] at hz1; rw [List.head?_eq_some_head hdne, Option.some.injEq] at hz2
-        rw [hz1, List.getLast_eq_getElem, hz2, List.head_eq_getElem]
+        have htne : p.take a ≠ [] := by simp [hp, hane]
+        rw [Option.mem_def, List.getLast?_eq_some_getLast htne, Option.some.injEq] at hz1
+        rw [Option.mem_def, List.head?_eq_some_head hdne, Option.some.injEq] at hz2
+        rw [← hz1, List.getLast_eq_getElem, ← hz2, List.head_eq_getElem]
         simp [show (p.take a).length = a by simp; omega, ← hab_eq]
-        simpa [show a - 1 + 1 = a by omega] using List.chain'_iff_getElem.mp hch (a - 1) (by omega)⟩
+        simpa [show a - 1 + 1 = a by omega] using hch.getElem (a - 1) (by omega)⟩
       have hq_hd : q.head hq_ne = u := by
         cases a with
         | zero => simp [q, List.head_eq_getElem, ← hab_eq, show p[0] = u by simpa [List.head_eq_getElem] using hphd]
-        | succ a' => rw [List.head_append_of_ne_nil (by simp), List.head_eq_getElem]; simp [← List.head_eq_getElem hp, hphd]
+        | succ a' => rw [List.head_append_of_ne_nil (by simp [hp]), List.head_eq_getElem]; simp [← List.head_eq_getElem hp, hphd]
       exact hL_min q.length hq_len ⟨u, x, q, hq_ne, huC, hudeg, hxK, hnotux, rfl,
         ⟨fun v hv => by rcases List.mem_append.mp hv with hm | hm <;> [exact hsub v (List.mem_of_mem_take hm); exact hsub v (List.mem_of_mem_drop hm)], hq_ch⟩,
         hq_hd, by rw [List.getLast_append_of_ne_nil _ hdne, List.getLast_drop]; exact hplast⟩
@@ -4884,33 +5221,34 @@ theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symm
       refine peo_no_chordless_cycle (by omega : 4 ≤ j + 2) hHs hpeo cyc ?_ ?_ ?_
       · intro a b hab; by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0
         · ext; omega
-        · simp [cyc, ha, hb] at hab; exact (hnot_in_p y hyK _ _ hab).elim
-        · simp [cyc, ha, hb] at hab; exact (hnot_in_p y hyK _ _ hab.symm).elim
-        · simp [cyc, ha, hb] at hab
+        · simp only [cyc, dif_pos ha, dif_neg hb] at hab; exact (hnot_in_p y hyK _ _ hab).elim
+        · simp only [cyc, dif_neg ha, dif_pos hb] at hab; exact (hnot_in_p y hyK _ _ hab.symm).elim
+        · simp only [cyc, dif_neg ha, dif_neg hb] at hab
           have := (List.nodup_iff_injective_getElem.mp hnd) (a₁ := ⟨a.val - 1, by omega⟩) (a₂ := ⟨b.val - 1, by omega⟩) hab
-          ext; have := congrArg Fin.val this; omega
+          ext; have h2 : a.val - 1 = b.val - 1 := congrArg Fin.val this; omega
       · intro idx; by_cases h0 : idx.val = 0
-        · simp only [cyc, dif_pos h0, show (idx.val + 1) % (j + 2) = 1 by omega, show ¬((1 : ℕ) = 0) by norm_num, dif_neg, Nat.sub_self]
+        · simp only [cyc, dif_pos h0, show (idx.val + 1) % (j + 2) = 1 by rw [h0, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega), show ¬((1 : ℕ) = 0) by norm_num, dif_neg, Nat.sub_self]
           simpa [← List.head_eq_getElem hp, hphd] using hHs huy
         · by_cases hlast : idx.val = j + 1
-          · simp only [cyc, dif_neg h0, show (idx.val + 1) % (j + 2) = 0 by omega, dif_pos]; simpa [show idx.val - 1 = j by omega] using hj_y
+          · simp only [cyc, dif_neg h0, show (idx.val + 1) % (j + 2) = 0 by rw [show idx.val + 1 = j + 2 by omega, Nat.mod_self], dif_pos]
+            simp only [show idx.val - 1 = j by omega]; exact hj_y
           · simp only [cyc, dif_neg h0, Nat.mod_eq_of_lt (by omega : idx.val + 1 < j + 2), show ¬(idx.val + 1 = 0) by omega, dif_neg, Nat.add_sub_cancel]
-            simpa [show idx.val - 1 + 1 = idx.val by omega] using List.chain'_iff_getElem.mp hch (idx.val - 1) (by omega)
+            simpa [show idx.val - 1 + 1 = idx.val by omega] using hch.getElem (idx.val - 1) (by omega)
       · intro a b hab hn1 hn2 hH
         by_cases ha : a.val = 0
         · have hb : b.val ≠ 0 := fun h => hab (by ext; omega)
-          have hb_ge2 : 2 ≤ b.val := by have : b.val ≠ 1 := fun h => hn1 (by omega); omega
-          have hb_le : b.val ≤ j := by have : b.val ≠ j + 1 := fun h => hn2 (by omega); omega
-          simp [cyc, ha, hb] at hH
+          have hb_ge2 : 2 ≤ b.val := by have : b.val ≠ 1 := fun h => hn1 (by rw [ha, Nat.zero_add, h]; exact Nat.mod_eq_of_lt (by omega)); omega
+          have hb_le : b.val ≤ j := by have : b.val ≠ j + 1 := fun h => hn2 (by rw [show b.val + 1 = j + 2 by omega, ha]; exact Nat.mod_self (j + 2)); omega
+          simp only [cyc, dif_pos ha, dif_neg hb] at hH
           by_cases hb2 : b.val = 2
-          · subst hb2; exact hnot1 (by simpa [u1] using hHs hH)
+          · exact hnot1 (by simpa [u1, show b.val - 1 = 1 by omega] using hHs hH)
           · exact hj_min (b.val - 1) (by omega) (by omega) (by omega) (hHs hH)
         · by_cases hb : b.val = 0
-          · have ha_ge2 : 2 ≤ a.val := by have : a.val ≠ 1 := fun h => hn2 (by omega); omega
-            have ha_le : a.val ≤ j := by have : a.val ≠ j + 1 := fun h => hn1 (by omega); omega
-            simp [cyc, ha, hb] at hH
+          · have ha_ge2 : 2 ≤ a.val := by have : a.val ≠ 1 := fun h => hn2 (by rw [hb, Nat.zero_add, h]; exact Nat.mod_eq_of_lt (by omega)); omega
+            have ha_le : a.val ≤ j := by have : a.val ≠ j + 1 := fun h => hn1 (by rw [show a.val + 1 = j + 2 by omega, hb]; exact Nat.mod_self (j + 2)); omega
+            simp only [cyc, dif_neg ha, dif_pos hb] at hH
             by_cases ha2 : a.val = 2
-            · subst ha2; exact hnot1 (by simpa [u1] using hH)
+            · exact hnot1 (by simpa [u1, show a.val - 1 = 1 by omega] using hH)
             · exact hj_min (a.val - 1) (by omega) (by omega) (by omega) hH
           · simp only [cyc, dif_neg ha, dif_neg hb] at hH
             rcases Nat.lt_or_gt_of_ne (fun h => hab (Fin.ext h)) with hlt | hgt
@@ -4924,33 +5262,40 @@ theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symm
       refine peo_no_chordless_cycle (by omega : 4 ≤ p.length + 2) hHs hpeo cyc ?_ ?_ ?_
       · intro a b hab; by_cases ha0 : a.val = 0 <;> by_cases ha1 : a.val = 1 <;>
           by_cases hb0 : b.val = 0 <;> by_cases hb1 : b.val = 1 <;> simp only [cyc, ha0, ha1, hb0, hb1, ↓reduceDIte] at hab
-        all_goals first | (ext; omega) | exact (hnot_in_p x hxK _ _ hab).elim | exact (hnot_in_p x hxK _ _ hab.symm).elim
-          | exact (hnot_in_p y hyK _ _ hab).elim | exact (hnot_in_p y hyK _ _ hab.symm).elim | exact absurd hab hyx.symm | exact absurd hab hyx
-          | (have := (List.nodup_iff_injective_getElem.mp hnd) (a₁ := ⟨a.val - 2, by omega⟩) (a₂ := ⟨b.val - 2, by omega⟩) hab
-             ext; have := congrArg Fin.val this; omega)
+        all_goals
+          first
+            | (ext; omega)
+            | exact (hnot_in_p x hxK _ _ hab).elim
+            | exact (hnot_in_p x hxK _ _ hab.symm).elim
+            | exact (hnot_in_p y hyK _ _ hab).elim
+            | exact (hnot_in_p y hyK _ _ hab.symm).elim
+            | exact absurd hab hyx.symm
+            | exact absurd hab hyx
+            | (have hnd2 := (List.nodup_iff_injective_getElem.mp hnd) (a₁ := ⟨a.val - 2, by omega⟩) (a₂ := ⟨b.val - 2, by omega⟩) hab; ext; have h2 : a.val - 2 = b.val - 2 := congrArg Fin.val hnd2; omega)
       · intro idx; by_cases h0 : idx.val = 0
-        · simp [cyc, h0, Nat.mod_eq_of_lt (by omega : 1 < p.length + 2), hxy]
+        · simp only [cyc, dif_pos h0, show (idx.val + 1) % (p.length + 2) = 1 by rw [h0, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega), show ¬False by simp, dif_neg, dif_pos]; simpa using hxy
         · by_cases h1 : idx.val = 1
-          · simp [cyc, h1, Nat.mod_eq_of_lt (by omega : 2 < p.length + 2)]; simpa [← List.head_eq_getElem hp, hphd] using huy
+          · simp only [cyc, dif_neg (by omega : Fin.val idx ≠ 0), dif_pos h1, show (idx.val + 1) % (p.length + 2) = 2 by rw [h1]; exact Nat.mod_eq_of_lt (by omega), show ¬((2 : ℕ) = 0) by norm_num, dif_neg, show ¬((2 : ℕ) = 1) by norm_num, dif_neg, Nat.sub_self]
+            simpa [← List.head_eq_getElem hp, hphd] using hHs huy
           · by_cases hlast : idx.val = p.length + 1
-            · simp only [cyc, dif_neg h0, dif_neg h1, show (idx.val + 1) % (p.length + 2) = 0 by omega, dif_pos]
+            · simp only [cyc, dif_neg h0, dif_neg h1, show (idx.val + 1) % (p.length + 2) = 0 by rw [show idx.val + 1 = p.length + 2 by omega, Nat.mod_self], dif_pos]
               simpa [List.getLast_eq_getElem, show idx.val - 2 = p.length - 1 by omega] using hplast
             · simp only [cyc, dif_neg h0, dif_neg h1, Nat.mod_eq_of_lt (by omega : idx.val + 1 < p.length + 2),
                 show ¬(idx.val + 1 = 0) by omega, show ¬(idx.val + 1 = 1) by omega, dif_neg]
-              simpa [show idx.val - 2 + 1 = idx.val + 1 - 2 by omega] using List.chain'_iff_getElem.mp hch (idx.val - 2) (by omega)
+              simpa [show idx.val - 2 + 1 = idx.val + 1 - 2 by omega] using hch.getElem (idx.val - 2) (by omega)
       · intro a b hab hn1 hn2 hH
         have hpair : ∀ (i j : Fin (p.length + 2)), i.val < j.val →
             (i.val + 1) % (p.length + 2) ≠ j.val → (j.val + 1) % (p.length + 2) ≠ i.val → ¬ H (cyc i) (cyc j) := by
           intro i j hij hn1' hn2' hHij; by_cases hi0 : i.val = 0
-          · have : 2 ≤ j.val := by have : j.val ≠ 1 := fun h => hn1' (by omega); omega
-            have : j.val < p.length + 1 := by have : j.val ≠ p.length + 1 := fun h => hn2' (by omega); omega
+          · have : 2 ≤ j.val := by have : j.val ≠ 1 := fun h => hn1' (by rw [hi0, Nat.zero_add, h]; exact Nat.mod_eq_of_lt (by omega)); omega
+            have : j.val < p.length + 1 := by have : j.val ≠ p.length + 1 := fun h => hn2' (by rw [show j.val + 1 = p.length + 2 by omega, hi0]; exact Nat.mod_self (p.length + 2)); omega
             simp only [cyc, dif_pos hi0, dif_neg (by omega : j.val ≠ 0), dif_neg (by omega : j.val ≠ 1)] at hHij
             exact hfirst_x (j.val - 2) (by omega) (by omega) (hHs hHij)
           · by_cases hi1 : i.val = 1
-            · have : 3 ≤ j.val := by have : j.val ≠ 2 := fun h => hn1' (by omega); omega
+            · have : 3 ≤ j.val := by have : j.val ≠ 2 := fun h => hn1' (by rw [hi1, h]; exact Nat.mod_eq_of_lt (by omega)); omega
               simp only [cyc, dif_neg hi0, dif_pos hi1, dif_neg (by omega : j.val ≠ 0), dif_neg (by omega : j.val ≠ 1)] at hHij
               by_cases h3 : j.val = 3
-              · subst h3; exact hnot1 (by simpa [u1] using hHs hHij)
+              · exact hnot1 (by simpa [u1, show j.val - 2 = 1 by omega] using hHs hHij)
               · exact hhit (j.val - 2) (by omega) (by omega) (hHs hHij)
             · simp only [cyc, dif_neg hi0, dif_neg hi1, dif_neg (by omega : j.val ≠ 0), dif_neg (by omega : j.val ≠ 1)] at hHij
               have : i.val - 2 + 1 < j.val - 2 := by by_contra hle; exact hn1' (by rw [show j.val = i.val + 1 by omega]; exact Nat.mod_eq_of_lt (by omega))
@@ -4966,11 +5311,11 @@ theorem peo_dirac_universal {s : ℕ} {H : Fin s → Fin s → Prop} (hHs : Symm
     omega
   let q := p.tail
   have hq_ne : q ≠ [] := fun h => by have := congrArg List.length h; simp [q] at this; omega
-  exact hL_min q.length (by simp [q]; omega) ⟨u1, x, q, hq_ne, hu1C, hdeg_u1, hxK, hnot_u1x, rfl,
+  exact False.elim (hL_min q.length (by simp [q]; omega) ⟨u1, x, q, hq_ne, hu1C, hdeg_u1, hxK, hnot_u1x, rfl,
     ⟨fun v hv => hsub v (List.mem_of_mem_tail hv), hch.tail⟩,
     by rw [List.head_eq_getElem]; simp [q, u1],
     by rw [List.getLast_eq_getElem]; simpa [q, show q.length = p.length - 1 by simp [q],
-      show 1 + (p.length - 1 - 1) = p.length - 1 by omega, ← List.getLast_eq_getElem hp] using hplast⟩
+      show (p.length - 1 - 1) + 1 = p.length - 1 by omega, ← List.getLast_eq_getElem hp] using hplast⟩)
 
 theorem peo_balanced_clique_separator {s : ℕ} {H : Fin s → Fin s → Prop}
     (hHs : Symmetric H) {pos : Fin s → ℕ} (hpeo : IsPEO H pos) :
@@ -4979,12 +5324,25 @@ theorem peo_balanced_clique_separator {s : ℕ} {H : Fin s → Fin s → Prop}
   let cliques : Finset (Finset (Fin s)) := Finset.univ.filter fun K => IsClique H K
   obtain ⟨K, hKm, hKmin⟩ := Finset.exists_min_image cliques (maxCompSize H) ⟨∅, by simp [cliques, IsClique]⟩
   have hKcl := (Finset.mem_filter.mp hKm).2
-  refine ⟨K, hKcl, ?_⟩; by_contra hgt; push_neg at hgt
+  refine ⟨K, hKcl, ?_⟩; by_contra hgt; simp only [IsBalancedSep, not_le] at hgt
+  have hmaxUB : maxCompSize H K ≤ s := by
+    rw [maxCompSize, Finset.sup_le_iff]
+    intro v _
+    split_ifs with hm
+    · omega
+    · calc (compOf H Kᶜ v).card = (Finset.univ.filter _).card := by rw [compOf]
+        _ ≤ Finset.univ.card := Finset.card_le_card (Finset.filter_subset _ _)
+        _ = s := by rw [Finset.card_univ]; exact Fintype.card_fin s
+  have hs0 : 0 < s := by omega
   have hs_pos : 0 < maxCompSize H K := by omega
+  haveI : Nonempty (Fin s) := ⟨⟨0, hs0⟩⟩
   obtain ⟨v₀, _, hv₀⟩ := Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty
     (fun v => if v ∈ K then 0 else (compOf H Kᶜ v).card)
-  have hv₀K : v₀ ∉ K := fun hm => by simp [hm] at hv₀; omega
-  have hCcard : (compOf H Kᶜ v₀).card = maxCompSize H K := by simpa [hv₀K] using hv₀
+  have hv₀K : v₀ ∉ K := fun hm => by
+    have hv₀' : maxCompSize H K = (if v₀ ∈ K then 0 else (compOf H Kᶜ v₀).card) := hv₀
+    simp only [if_pos hm] at hv₀'
+    omega
+  have hCcard : (compOf H Kᶜ v₀).card = maxCompSize H K := by simpa [maxCompSize, hv₀K] using hv₀.symm
   let C := compOf H Kᶜ v₀
   have hCne : C.Nonempty := ⟨v₀, (mem_compOf_iff _ _ _ _).mpr (ReachIn.refl (by simp [hv₀K]))⟩
   have hCsub : C ⊆ Kᶜ := fun z hz => ((mem_compOf_iff _ _ _ _).mp hz).mem_right
@@ -4992,11 +5350,14 @@ theorem peo_balanced_clique_separator {s : ℕ} {H : Fin s → Fin s → Prop}
   have hK₀cl : IsClique H K₀ := fun x hx y hy hxy => hKcl x (Finset.mem_filter.mp hx).1 y (Finset.mem_filter.mp hy).1 hxy
   have hdisj : Disjoint C K₀ := Finset.disjoint_left.mpr fun z hz hzk => Finset.mem_compl.mp (hCsub hz) (Finset.mem_filter.mp hzk).1
   have hconn : ∀ u ∈ C, ∀ w ∈ C, ReachIn H C u w := fun u hu w hw => by
-    have hlift : ∀ {a b : Fin s}, ReachIn H Kᶜ a b → ReachIn H Kᶜ v₀ a → ReachIn H C a b := fun hab => by
+    have hlift : ∀ {a b : Fin s}, ReachIn H Kᶜ a b → ReachIn H Kᶜ v₀ a → ReachIn H C a b := by
+      intro a b hab
       induction hab with
       | refl _ => intro hva; exact ReachIn.refl ((mem_compOf_iff _ _ _ _).mpr hva)
-      | step h1 hxy hy ih => intro hva; exact ReachIn.step (ih hva) hxy
-          ((mem_compOf_iff _ _ _ _).mpr (ReachIn.step (ReachIn.trans hva h1) hxy hy))
+      | step h1 hxy hy ih =>
+        intro hva
+        refine ReachIn.step (ih hva) hxy ?_
+        exact (mem_compOf_iff _ _ _ _).mpr (ReachIn.step (ReachIn.trans hva h1) hxy hy)
     exact hlift (ReachIn.trans (ReachIn.symm hHs ((mem_compOf_iff _ _ _ _).mp hu)) ((mem_compOf_iff _ _ _ _).mp hw))
       ((mem_compOf_iff _ _ _ _).mp hu)
   obtain ⟨u, huC, huall⟩ := peo_dirac_universal hHs hpeo K₀ C hK₀cl hCne hdisj hconn (fun _ hy => (Finset.mem_filter.mp hy).2)
@@ -5014,11 +5375,11 @@ theorem peo_balanced_clique_separator {s : ℕ} {H : Fin s → Fin s → Prop}
       have hstay : ∀ {a b : Fin s}, ReachIn H K'ᶜ a b → a ∈ C → b ∈ C := fun hab => by
         induction hab with
         | refl _ => intro ha; exact ha
-        | @step x y z _ hxy hy ih =>
+        | @step v w u hvw hw ih =>
           intro ha; have hax := ih ha
-          have hnotK : z ∉ K := fun hm =>
-            Finset.mem_compl.mp hy (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hm, y, hax, hHs hxy⟩))
-          exact (mem_compOf_iff _ _ _ _).mpr (ReachIn.step ((mem_compOf_iff _ _ _ _).mp hax) hxy (Finset.mem_compl.mpr hnotK))
+          have hnotK : w ∉ K := fun hm =>
+            Finset.mem_compl.mp hw (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hm, v, hax, hHs hvw⟩))
+          exact (mem_compOf_iff _ _ _ _).mpr (ReachIn.step ((mem_compOf_iff _ _ _ _).mp hax) hvw (Finset.mem_compl.mpr hnotK))
       by_cases hwC : w ∈ C
       · have hsub : D ⊆ C.erase u := fun z hz =>
           Finset.mem_erase.mpr ⟨fun hzu => Finset.mem_compl.mp ((mem_compOf_iff _ _ _ _).mp hz).mem_right
@@ -5030,8 +5391,10 @@ theorem peo_balanced_clique_separator {s : ℕ} {H : Fin s → Fin s → Prop}
           calc D.card + C.card = (D ∪ C).card := (Finset.card_union_of_disjoint hdisjDC).symm
             _ ≤ (Finset.univ : Finset (Fin s)).card := Finset.card_le_card (Finset.subset_univ _)
             _ = s := Fintype.card_fin s
+        have hDcard : D.card = (compOf H K'ᶜ w).card := rfl
+        have hCcard2 : C.card = (compOf H Kᶜ v₀).card := rfl
         omega
-    refine lt_of_le_of_lt (Finset.sup_le fun w _ => ?_) (show C.card - 1 < C.card by omega)
+    refine lt_of_le_of_lt (Finset.sup_le fun w _ => ?_) (show (compOf H Kᶜ v₀).card - 1 < (compOf H Kᶜ v₀).card by omega)
     split_ifs with hm <;> [omega; exact Nat.le_pred_of_lt (hall w hm)]
   have hmin := hKmin K' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hK'cl⟩); rw [hCcard] at hK'lt; omega
 
@@ -5074,8 +5437,10 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
         a ⊆ (unionScopes n').erase v → xs.foldl (fun u T => u ∪ T.scope) a ⊆ (unionScopes n').erase v := by
       intro xs; induction xs with
       | nil => exact fun _ _ ha => ha
-      | cons T Ts ih => exact fun a hxs ha => ih (a ∪ T.scope) (fun U hU => hxs U (by simp [hU]))
-          (Finset.union_subset ha (hxs T (by simp)))
+      | cons T Ts ih =>
+        exact fun a hxs ha =>
+          ih (a ∪ T.scope) (fun U hU => hxs U (List.mem_cons_of_mem _ hU))
+            (Finset.union_subset ha (hxs T List.mem_cons_self))
     exact haux _ ∅ hm (Finset.empty_subset _)
   have hus_ord : ∀ (vs : List (Fin s)) (n' : List (LocalTensor R s)), unionScopes (elimOrder vs n') ⊆ unionScopes n' := by
     intro vs; induction vs with
@@ -5085,8 +5450,8 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
     intro vs; induction vs with
     | nil => exact fun _ _ _ _ hu => by cases hu
     | cons v vs ih =>
-      intro n' T hT u hu; rcases List.mem_cons.mp hu with rfl | hm
-      · exact fun hmem => (Finset.mem_erase.mp (hus_var v n' (hus_ord vs (elimVar v n') (mem_unionScopes_of_mem _ hT hmem)))).1 rfl
+      intro n' T hT u hu; rcases List.mem_cons.mp hu with heq | hm
+      · rw [heq]; exact fun hmem => (Finset.mem_erase.mp (hus_var v n' (hus_ord vs (elimVar v n') (mem_unionScopes_of_mem _ hT hmem)))).1 rfl
       · exact ih (elimVar v n') T hT u hm
   have hf_le : ∀ (o : List (Fin s)) (n' : List (LocalTensor R s)) (k : ℕ) (hk : k < o.length),
       (elimFrontier o[k] (elimOrder (o.take k) n')).card ≤ maxFrontier o n' := by
@@ -5104,13 +5469,16 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
   have hnot_in_take : ∀ (x : Fin s) (k : ℕ), k ≤ pos x → x ∉ ord.take k := fun x k hk hx => by
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
     have hlen : i < k := by have : (ord.take k).length ≤ k := List.length_take_le k ord; omega
-    rw [List.getElem_take, hpos_get i (by omega)] at hk; omega
+    have h1 : pos ((ord.take k)[i]) < ord.length := hpos_lt _
+    have h2 : pos ((ord.take k)[i]) = pos ord[i] := by rw [List.getElem_take]
+    have h3 : pos ord[i] = i := hpos_get i (by have := List.length_take_le k ord; omega)
+    omega
   have hmem_F_gt : ∀ (k : ℕ) (hk : k < ord.length) (y : Fin s),
       y ∈ elimFrontier ord[k] (elimOrder (ord.take k) net) → k < pos y := by
     intro k hk y hy; have hne := (Finset.mem_erase.mp hy).1; have hmem := (Finset.mem_erase.mp hy).2
     by_contra hle; push_neg at hle
-    have hlt : pos y < k := lt_of_le_of_ne hle fun h => hne (by rw [← hget_pos y, h])
-    have hy_in : y ∈ ord.take k := List.mem_iff_getElem.mpr ⟨pos y, by simp; omega, by rw [List.getElem_take, hget_pos]⟩
+    have hlt : pos y < k := lt_of_le_of_ne hle fun h => hne (by subst h; exact (hget_pos y).symm)
+    have hy_in : y ∈ ord.take k := List.mem_iff_getElem.mpr ⟨pos y, by simp; omega, by simp [hget_pos]⟩
     have hex : ∃ T ∈ elimOrder (ord.take k) net, y ∈ T.scope := by
       have ha : ∀ (ys : List (LocalTensor R s)) (a : Finset (Fin s)),
           y ∈ ys.foldl (fun u T => u ∪ T.scope) a → y ∈ a ∨ ∃ T ∈ ys, y ∈ T.scope := fun ys => by
@@ -5119,7 +5487,7 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
         | cons T Ts ih => exact fun a h => match ih (a ∪ T.scope) h with
           | Or.inl ha' => (Finset.mem_union.mp ha').elim Or.inl fun hT => Or.inr ⟨T, by simp, hT⟩
           | Or.inr ⟨U, hU, hyU⟩ => Or.inr ⟨U, by simp [hU], hyU⟩
-      obtain ⟨T, hT, hyT⟩ := (ha _ ∅ hmem).resolve_left (Finset.not_mem_empty y)
+      obtain ⟨T, hT, hyT⟩ := (ha _ ∅ hmem).resolve_left (by simp : y ∉ (∅ : Finset (Fin s)))
       exact ⟨T, (List.mem_filter.mp hT).1, hyT⟩
     obtain ⟨T, hT, hyT⟩ := hex; exact hdisj (ord.take k) net T hT y hy_in hyT
   have hHs : Symmetric H := fun _ _ ⟨hne, k, hk, hd⟩ => ⟨hne.symm, k, hk, hd.symm⟩
@@ -5132,13 +5500,14 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
       fun l₁ => by induction l₁ with | nil => exact fun _ _ => rfl | cons _ _ ih => exact fun l₂ n' => ih l₂ _
     have hpair_a : ∃ T ∈ elimOrder (ord.take (pos a + 1)) net, b ∈ T.scope ∧ c ∈ T.scope := by
       rw [show ord.take (pos a + 1) = ord.take (pos a) ++ [a] by simpa [hget_pos a] using List.take_succ_eq_append_getElem (hpos_lt a), hcomp]
-      exact ⟨_, List.head_mem _, hmem_F b hab hHab, hmem_F c hac hHac⟩
+      exact ⟨(elimOrder [a] (elimOrder (ord.take (pos a)) net)).head (by simp [elimOrder, elimVar]),
+        List.head_mem (by simp [elimOrder, elimVar]), hmem_F b hab hHab, hmem_F c hac hHac⟩
     have hordered : ∀ u v : Fin s, pos a < pos u → pos u < pos v →
         (∃ T ∈ elimOrder (ord.take (pos a + 1)) net, u ∈ T.scope ∧ v ∈ T.scope) → H u v := fun u v _ huv hp => by
       have hne : u ≠ v := fun h => by rw [h] at huv; exact Nat.lt_irrefl _ huv
       have hdrop : ord.take (pos u) = ord.take (pos a + 1) ++ (ord.drop (pos a + 1)).take (pos u - (pos a + 1)) := by
         conv_lhs => rw [← List.take_append_drop (pos a + 1) ord]
-        rw [List.take_append_eq_append_take, List.take_of_length_le (by simp; omega)]; congr 2; simp; omega
+        rw [List.take_append, List.take_of_length_le (by simp; omega)]; congr 2; simp; have hpa := hpos_lt a; omega
       obtain ⟨T, hT, huT, hvT⟩ := (hdrop ▸ hcomp _ _ _ ▸ hpers _ u v
         (fun hu => hnot_in_take u (pos u) le_rfl (hdrop ▸ List.mem_append_right _ hu))
         (fun hv => hnot_in_take v (pos u) (le_of_lt huv) (hdrop ▸ List.mem_append_right _ hv)) _ hp)
@@ -5152,7 +5521,8 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
       obtain ⟨T, hT, huT, hvT⟩ := hpers (ord.take (pos u)) u v (hnot_in_take u (pos u) le_rfl)
         (hnot_in_take v (pos u) (le_of_lt huv)) net (hcov u v hGuv)
       refine ⟨fun h => by rw [h] at huv; exact Nat.lt_irrefl _ huv, pos u, hpos_lt u, Or.inl ⟨(hget_pos u).symm, ?_⟩⟩
-      rw [hget_pos u]; exact hmem_pair u v (fun h => by rw [h] at huv; exact Nat.lt_irrefl _ huv).symm _ ⟨T, hT, huT, hvT⟩
+      have hvne : v ≠ u := fun h => by rw [h] at huv; exact Nat.lt_irrefl _ huv
+      rw [hget_pos u]; exact hmem_pair u v hvne _ ⟨T, hT, huT, hvT⟩
     rcases Nat.lt_or_gt_of_ne (fun h => hne (hpos_inj h)) with hlt | hgt
     · exact hstep x y hGxy hlt
     · exact hHs (hstep y x (hGs hGxy) hgt)
@@ -5165,19 +5535,26 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
       have hlift : ∀ {a b : Fin s}, ReachIn G Kᶜ a b → ReachIn H Kᶜ a b := fun hab => by
         induction hab with
         | refl ha => exact ReachIn.refl ha
-        | @step _ x y _ hxy hy ih => by_cases heq : x = y <;> [subst heq; exact ReachIn.step ih (hGH _ _ hxy heq) hy] <;> exact ih
+        | @step v w u hvw hw ih =>
+          by_cases heq : v = w
+          · subst heq; exact ih
+          · exact ReachIn.step ih (hGH _ _ hvw heq) hw
       exact hlift hw) hKbal
   have hK_le : K.card ≤ maxFrontier ord net + 1 := by
     by_cases hne : K.Nonempty
     · obtain ⟨a, haK, hmin⟩ := Finset.exists_min_image K pos hne
-      have hsub : K.erase a ⊆ elimFrontier ord[pos a]'(hpos_lt a) (elimOrder (ord.take (pos a)) net) := fun b hb => by
+      have hsub : K.erase a ⊆ elimFrontier (ord[pos a]'(hpos_lt a)) (elimOrder (ord.take (pos a)) net) := fun b hb => by
         obtain ⟨hba, hbK⟩ := Finset.mem_erase.mp hb
-        have hab_lt := lt_of_le_of_ne (hmin b hbK) (fun h => hba (hpos_inj h.symm))
+        have hab_lt : pos a < pos b := by
+          refine lt_of_le_of_ne (hmin b hbK) ?_; intro h; exact hba (hpos_inj h.symm)
         obtain ⟨_, k, hk, hd⟩ := hKcl a haK b hbK hba.symm; rw [hget_pos a]
         rcases hd with ⟨ha_eq, hbF⟩ | ⟨hb_eq, haF⟩
         · have : k = pos a := by rw [← hpos_get k hk, ← ha_eq]
           subst this; simpa [hget_pos a] using hbF
-        · have := hmem_F_gt k hk a haF; rw [hpos_get k hk] at hab_lt; omega
+        · exfalso
+          have hk' : pos b = k := by rw [hb_eq]; exact hpos_get k hk
+          have h2 := hmem_F_gt k hk a haF
+          omega
       have h1 := Finset.card_le_card hsub; have h2 := hf_le ord net (pos a) (hpos_lt a)
       have h3 := Finset.card_erase_of_mem haK; omega
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne]; simp
@@ -5185,6 +5562,7 @@ theorem maxFrontier_ge_of_no_balanced_sep {R : Type*} [CommSemiring R] {s β : �
 
 /-! ### 3. Expander Barrier & Bilinear Compression Duality (ZERO `sorry`, ZERO false lemmas!) -/
 
+open Classical in
 structure ExpanderGraph (s : ℕ) where
   adj : Fin s → Fin s → Prop
   symm : Symmetric adj
@@ -5239,7 +5617,7 @@ def fwdCarryAux {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (carry 
   | r + 2, _ =>
       fwdCarryAux ctrl cnt carry h1 h2 h3 h4 (r + 1) (by omega) ++
       [.ccnot (carry ⟨r, by omega⟩) (cnt ⟨r + 1, by omega⟩) (carry ⟨r + 1, by omega⟩)
-        (fun h => by have := congrArg Fin.val (h4 h); omega) (h3 _ _) (fun h => h3 _ _ h.symm)]
+        (fun h => by have h5 : r = r + 1 := congrArg Fin.val (h4 h); omega) (h3 _ _) (fun h => h3 _ _ h.symm)]
 
 def flipCntAux {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (carry : Fin s → Fin K)
     (h1 : ∀ j, ctrl ≠ cnt j) (h3 : ∀ i j, cnt i ≠ carry j) : (r : ℕ) → r ≤ s + 1 → RevCircuit K
@@ -5257,7 +5635,7 @@ def revCarryAux {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (carry 
   | r + 2, _ =>
       [.x (cnt ⟨r + 1, by omega⟩),
        .ccnot (carry ⟨r, by omega⟩) (cnt ⟨r + 1, by omega⟩) (carry ⟨r + 1, by omega⟩)
-         (fun h => by have := congrArg Fin.val (h4 h); omega) (h3 _ _) (fun h => h3 _ _ h.symm),
+         (fun h => by have h5 : r = r + 1 := congrArg Fin.val (h4 h); omega) (h3 _ _) (fun h => h3 _ _ h.symm),
        .x (cnt ⟨r + 1, by omega⟩)] ++ revCarryAux ctrl cnt carry h1 h2 h3 h4 (r + 1) (by omega)
 
 def ctrlInc {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (carry : Fin s → Fin K)
@@ -5280,6 +5658,46 @@ theorem ctrlInc_length {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) 
 
 def bitsToNat {m : ℕ} (f : Fin m → Bool) : ℕ := ∑ i : Fin m, if f i then 2 ^ i.val else 0
 
+private theorem sum_split_lt_hlpr {s : ℕ} (g : Fin s → ℕ) {t : ℕ} (ht : t < s) :
+    (∑ i : Fin s, (if (i : ℕ) < t + 1 then g i else 0)) =
+      (∑ i : Fin s, (if (i : ℕ) < t then g i else 0)) + g ⟨t, ht⟩ := by
+  have hpt : ∀ i : Fin s, (if (i : ℕ) < t + 1 then g i else 0) =
+      (if (i : ℕ) < t then g i else 0) + (if (i : ℕ) = t then g i else 0) := by
+    intro i
+    rcases Nat.lt_trichotomy (i : ℕ) t with h1 | h1 | h1
+    · rw [if_pos (show (i : ℕ) < t + 1 by omega), if_pos h1,
+        if_neg (show ¬((i : ℕ) = t) from Nat.ne_of_lt h1)]
+      omega
+    · subst h1
+      rw [if_pos (Nat.lt_succ_self (i : ℕ)), if_neg (show ¬((i : ℕ) < (i : ℕ)) from Nat.lt_irrefl _),
+        if_pos rfl]
+      omega
+    · rw [if_neg (show ¬((i : ℕ) < t + 1) by omega), if_neg (show ¬((i : ℕ) < t) by omega),
+        if_neg (Nat.ne_of_gt h1)]
+  rw [Finset.sum_congr rfl fun i _ => hpt i, Finset.sum_add_distrib]
+  have hsingle : (∑ i : Fin s, (if (i : ℕ) = t then g i else 0)) = g ⟨t, ht⟩ := by
+    rw [Finset.sum_eq_single_of_mem (⟨t, ht⟩ : Fin s) (Finset.mem_univ _)
+      (fun i _ hi => if_neg (fun h => hi (Fin.ext h)))]
+    simp
+  rw [hsingle]
+
+private theorem hsum0' {K s : ℕ} (cnt : Fin (s + 1) → Fin K) (b : Fin K → Bool) (ctrl : Fin K)
+    (hctrl : b ctrl = true) (cVal : ℕ → Bool)
+    (hcVal : ∀ j : ℕ, cVal j = if j = 0 then b ctrl else b ctrl && decide (∀ i : Fin (s + 1), i.val < j → b (cnt i) = true))
+    {t : ℕ} (ha : ∀ i : Fin (s + 1), i.val < t → b (cnt i) = true) :
+    (∑ i : Fin (s + 1), if i.val < t then (if (if cVal i.val then !(b (cnt i)) else b (cnt i)) then 2 ^ i.val else 0) else 0) = 0 := by
+  refine Finset.sum_eq_zero fun i _ => ?_
+  by_cases hi : i.val < t
+  · rw [if_pos hi]
+    have hci : cVal i.val = true := by
+      by_cases h0 : i.val = 0
+      · rw [hcVal, if_pos h0]; exact hctrl
+      · rw [hcVal, if_neg h0, hctrl, Bool.true_and]
+        exact decide_eq_true (fun k hk => ha k (by omega))
+    simp [hci, ha i hi]
+  · rw [if_neg (show ¬(i.val < t) by omega)]
+
+set_option maxHeartbeats 800000 in
 theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (carry : Fin s → Fin K)
     (h1 : ∀ j, ctrl ≠ cnt j) (h2 : ∀ j, ctrl ≠ carry j) (h3 : ∀ i j, cnt i ≠ carry j)
     (h4 : Function.Injective carry) (hcnt_inj : Function.Injective cnt)
@@ -5295,12 +5713,16 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
     intro r hr; induction r with
     | zero => exact ⟨fun j => by simp [fwdCarryAux, RevCircuit.eval, hzero j], fun _ _ => rfl⟩
     | succ r ih => cases r with
-      | zero => refine ⟨fun j => ?_, fun w hw => ?_⟩
+      | zero =>
+        refine ⟨fun j => ?_, fun w hw => ?_⟩
         · dsimp [fwdCarryAux, RevCircuit.eval, RevGate.eval]; by_cases hj0 : j.val = 0
-          · have heq : j = ⟨0, by omega⟩ := Fin.ext hj0; subst heq; simp only [hj0, show 0 < 1 by norm_num, ↓reduceIte, hzero]
-            have hiff : (∀ i : Fin (s + 1), i.val ≤ 0 → b (cnt i) = true) ↔ b (cnt ⟨0, by omega⟩) = true :=
-              ⟨fun ha => ha ⟨0, by omega⟩ le_rfl, fun ha i hi => by have : i = ⟨0, by omega⟩ := Fin.ext (by omega); rwa [this]⟩
-            simp only [hiff]; cases b ctrl <;> cases b (cnt ⟨0, by omega⟩) <;> simp [Function.update_eq_self]
+          · have h0s : 0 < s := by omega
+            have heq : j = ⟨0, h0s⟩ := Fin.ext hj0
+            subst heq
+            simp only [hj0, show 0 < 1 by norm_num, ↓reduceIte, hzero]
+            have hiff : (∀ i : Fin (s + 1), i.val ≤ 0 → b (cnt i) = true) ↔ b (cnt 0) = true :=
+              ⟨fun ha => ha 0 le_rfl, fun ha i hi => by have : i = ⟨0, by omega⟩ := Fin.ext (by omega); rwa [this]⟩
+            simp only [hiff]; cases b ctrl <;> cases b (cnt 0) <;> simp [Function.update_eq_self, hzero]
           · simp only [show ¬(j.val < 1) by omega, ↓reduceIte]
             split_ifs <;> [rw [Function.update_of_ne (fun h => hj0 (congrArg Fin.val (h4 h)))]; skip] <;> exact hzero j
         · dsimp [fwdCarryAux, RevCircuit.eval, RevGate.eval]; split_ifs <;> [exact Function.update_of_ne (hw _) _ _; rfl]
@@ -5316,33 +5738,48 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
           have hiff : (∀ i : Fin (s + 1), i.val ≤ r' + 1 → b (cnt i) = true) ↔
               (∀ i : Fin (s + 1), i.val ≤ r' → b (cnt i) = true) ∧ b (cnt ⟨r' + 1, by omega⟩) = true :=
             ⟨fun ha => ⟨fun i hi => ha i (by omega), ha ⟨r' + 1, by omega⟩ le_rfl⟩,
-             fun ⟨ha, hb⟩ i hi => if hle : i.val ≤ r' then ha i hle else by have : i = ⟨r' + 1, by omega⟩ := Fin.ext (by omega); rwa [this]⟩
+             fun ⟨ha, hb⟩ i hi => if hle : i.val ≤ r' then ha i hle
+               else by
+                 have hlt : r' + 1 < s + 1 := by omega
+                 have hiv : i.val = r' + 1 := by omega
+                 rw [show i = ⟨r' + 1, hlt⟩ from Fin.ext hiv]
+                 exact hb⟩
           rw [Bool.and_assoc]; congr 1
           by_cases ha : ∀ i : Fin (s + 1), i.val ≤ r' → b (cnt i) = true <;> by_cases hb : b (cnt ⟨r' + 1, by omega⟩) = true <;> simp [hiff, ha, hb]
         have hb2 : (fwdCarryAux ctrl cnt carry h1 h2 h3 h4 (r' + 2) hr).eval b =
             Function.update b1 (carry ⟨r' + 1, by omega⟩) (b1 (carry ⟨r', by omega⟩) && b1 (cnt ⟨r' + 1, by omega⟩)) := by
-          dsimp [fwdCarryAux]; rw [RevCircuit.append_eval]; dsimp [RevCircuit.eval, RevGate.eval]; rw [hdst_r]
-          cases b1 (carry ⟨r', by omega⟩) <;> cases b1 (cnt ⟨r' + 1, by omega⟩) <;> simp [Function.update_eq_self]
+          dsimp [fwdCarryAux]; rw [RevCircuit.append_eval]; dsimp [RevCircuit.eval, RevGate.eval]
+          have hfold : ∀ w : Fin K, (fwdCarryAux ctrl cnt carry h1 h2 h3 h4 (r' + 1) (by omega)).eval b w = b1 w := fun w => rfl
+          simp only [hfold]
+          funext w
+          by_cases hw : w = carry ⟨r' + 1, by omega⟩
+          · subst hw; cases hfan : b1 (carry ⟨r', by omega⟩) && b1 (cnt ⟨r' + 1, by omega⟩) <;>
+              simp [hfan, hdst_r, hfold]
+          · split_ifs <;> simp [Function.update_of_ne hw, hfold]
         refine ⟨fun j => ?_, fun w hw => ?_⟩
         · rw [hb2]; by_cases hj : j.val = r' + 1
-          · have heq : j = ⟨r' + 1, by omega⟩ := Fin.ext hj; subst heq; simp [hstep]
+          · have hlt : r' + 1 < s := by omega
+            have heq : j = ⟨r' + 1, hlt⟩ := Fin.ext hj
+            subst heq
+            simp [hstep]
           · rw [Function.update_of_ne (fun h => hj (congrArg Fin.val (h4 h))), hih.1 j]
             by_cases hlt : j.val < r' + 1 <;> simp [hlt, show j.val < r' + 2 ↔ j.val < r' + 1 by omega]
         · rw [hb2, Function.update_of_ne (hw _)]; exact hih.2 w hw
   set b1 := (fwdCarryAux ctrl cnt carry h1 h2 h3 h4 s le_rfl).eval b; have h1s := hfwd s le_rfl
+  have h1s2 : ∀ w : Fin K, (∀ j : Fin s, w ≠ carry j) → b1 w = b w := h1s.2
   have hb1_carry : ∀ j : Fin s, b1 (carry j) = cVal (j.val + 1) := fun j => by
     have := h1s.1 j; simp [j.isLt, cVal, show ∀ i : Fin (s + 1), i.val < j.val + 1 ↔ i.val ≤ j.val from fun _ => by omega] at this ⊢; exact this
   have hflip : ∀ (r : ℕ) (hr : r ≤ s + 1), let b2 := (flipCntAux ctrl cnt carry h1 h3 r hr).eval b1
       (∀ j : Fin (s + 1), b2 (cnt j) = if j.val < r then (if cVal j.val then !(b (cnt j)) else b (cnt j)) else b (cnt j)) ∧
       (∀ w : Fin K, (∀ j : Fin (s + 1), w ≠ cnt j) → b2 w = b1 w) := by
     intro r hr; induction r with
-    | zero => exact ⟨fun j => by simp [flipCntAux, RevCircuit.eval, h1s.2 _ (h3 j)], fun _ _ => rfl⟩
+    | zero => exact ⟨fun j => by simp [flipCntAux, RevCircuit.eval]; exact h1s.2 (cnt j) (h3 j), fun _ _ => rfl⟩
     | succ r ih => cases r with
       | zero =>
-        have hctrl1 := h1s.2 ctrl h2; have hcnt0 := h1s.2 _ (h3 _)
+        have hctrl1 : b1 ctrl = b ctrl := h1s.2 ctrl h2; have hcnt0 : b1 (cnt ⟨0, by omega⟩) = b (cnt ⟨0, by omega⟩) := h1s.2 _ (h3 _)
         refine ⟨fun j => ?_, fun w hw => ?_⟩
         · dsimp [flipCntAux, RevCircuit.eval, RevGate.eval]; rw [hctrl1]; by_cases hj : j.val = 0
-          · have heq : j = ⟨0, by omega⟩ := Fin.ext hj; subst heq; simp [cVal, hcnt0]; cases b ctrl <;> simp
+          · have heq : j = ⟨0, by omega⟩ := Fin.ext hj; rw [heq]; simp [cVal, hcnt0]; cases b ctrl <;> simp <;> exact hcnt0
           · simp only [show ¬(j.val < 1) by omega, ↓reduceIte]
             split_ifs <;> [rw [Function.update_of_ne (fun h => hj (congrArg Fin.val (hcnt_inj h)))]; skip] <;> exact h1s.2 _ (h3 j)
         · dsimp [flipCntAux, RevCircuit.eval, RevGate.eval]; split_ifs <;> [exact Function.update_of_ne (hw _) _ _; rfl]
@@ -5351,8 +5788,10 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
         set g0 : RevGate K := .cnot (carry ⟨r', by omega⟩) (cnt ⟨r' + 1, by omega⟩) (fun h => h3 _ _ h.symm)
         have hg0_eq : g0.eval b1 = Function.update b1 (cnt ⟨r' + 1, by omega⟩)
             (if cVal (r' + 1) then !(b (cnt ⟨r' + 1, by omega⟩)) else b (cnt ⟨r' + 1, by omega⟩)) := by
-          dsimp [g0, RevGate.eval]; rw [hb1_carry ⟨r', by omega⟩, h1s.2 _ (h3 _)]
-          cases cVal (r' + 1) <;> simp [Function.update_eq_self]
+          dsimp [g0, RevGate.eval]; rw [hb1_carry ⟨r', by omega⟩, h1s2 (cnt ⟨r' + 1, by omega⟩) (h3 _)]
+          have hc : cVal ((⟨r', by omega⟩ : Fin s).val + 1) = cVal (r' + 1) := by simp
+          rw [hc]
+          cases cVal (r' + 1) <;> simp [*]
         have htail_ind : ∀ (t : ℕ) (ht : t ≤ r' + 1) (u : Fin K → Bool) (v : Bool),
             (flipCntAux ctrl cnt carry h1 h3 t (by omega)).eval (Function.update u (cnt ⟨r' + 1, by omega⟩) v) =
             Function.update ((flipCntAux ctrl cnt carry h1 h3 t (by omega)).eval u) (cnt ⟨r' + 1, by omega⟩) v := by
@@ -5360,15 +5799,17 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
           | zero => rfl
           | succ t ih' => cases t with
             | zero =>
-              have htgt : cnt ⟨0, by omega⟩ ≠ cnt ⟨r' + 1, by omega⟩ := fun h => by have := congrArg Fin.val (hcnt_inj h); omega
+              have htgt : cnt 0 ≠ cnt ⟨r' + 1, by omega⟩ := fun h => by have h6 := congrArg Fin.val (hcnt_inj h); exact absurd (show (0 : ℕ) = r' + 1 from h6) (by omega)
               funext w; dsimp [flipCntAux, RevCircuit.eval, RevGate.eval]; rw [Function.update_of_ne (h1 _)]
               by_cases hw : w = cnt ⟨r' + 1, by omega⟩
               · subst hw; split_ifs <;> simp [Function.update_of_ne htgt.symm]
               · split_ifs <;> simp [Function.update_of_ne hw]
-                by_cases h0 : w = cnt ⟨0, by omega⟩ <;> [subst h0; skip] <;> simp [Function.update_of_ne, *]
+                by_cases h0 : w = cnt 0
+                · subst h0; simp [Function.update_of_ne htgt]
+                · rw [Function.update_of_ne h0, Function.update_of_ne h0, Function.update_of_ne hw]
             | succ t' =>
               have hc : carry ⟨t', by omega⟩ ≠ cnt ⟨r' + 1, by omega⟩ := fun h => h3 _ _ h.symm
-              have htgt : cnt ⟨t' + 1, by omega⟩ ≠ cnt ⟨r' + 1, by omega⟩ := fun h => by have := congrArg Fin.val (hcnt_inj h); omega
+              have htgt : cnt ⟨t' + 1, by omega⟩ ≠ cnt ⟨r' + 1, by omega⟩ := fun h => by have h6 := congrArg Fin.val (hcnt_inj h); exact absurd (show (t' + 1 : ℕ) = r' + 1 from h6) (by omega)
               have hswap : (RevGate.cnot (carry ⟨t', by omega⟩) (cnt ⟨t' + 1, by omega⟩) (fun h => h3 _ _ h.symm)).eval
                   (Function.update u (cnt ⟨r' + 1, by omega⟩) v) =
                   Function.update ((RevGate.cnot (carry ⟨t', by omega⟩) (cnt ⟨t' + 1, by omega⟩) (fun h => h3 _ _ h.symm)).eval u)
@@ -5383,11 +5824,15 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
           (flipCntAux ctrl cnt carry h1 h3 (r' + 1) (by omega)).eval (g0.eval b1) from rfl, hg0_eq, htail_ind (r' + 1) le_rfl b1 _]
         refine ⟨fun j => ?_, fun w hw => ?_⟩
         · by_cases hj : j.val = r' + 1
-          · have heq : j = ⟨r' + 1, by omega⟩ := Fin.ext hj; subst heq; simp
+          · have hlt : r' + 1 < s + 1 := by omega
+            have heq : j = ⟨r' + 1, hlt⟩ := Fin.ext hj
+            subst heq
+            simp
           · rw [Function.update_of_ne (fun h => hj (congrArg Fin.val (hcnt_inj h))), hih.1 j]
             simp [show j.val < r' + 2 ↔ j.val < r' + 1 by omega]
         · rw [Function.update_of_ne (hw _)]; exact hih.2 w hw
   set b2 := (flipCntAux ctrl cnt carry h1 h3 (s + 1) le_rfl).eval b1; have h2s := hflip (s + 1) le_rfl
+  have h2s2 : ∀ w : Fin K, (∀ j : Fin (s + 1), w ≠ cnt j) → b2 w = b1 w := h2s.2
   have hrev : ∀ (r : ℕ) (hr : r ≤ s), let b3 := (revCarryAux ctrl cnt carry h1 h2 h3 h4 r hr).eval b2
       (∀ j : Fin s, b3 (carry j) = if j.val < r then false else b2 (carry j)) ∧
       (∀ w : Fin K, (∀ j : Fin s, w ≠ carry j) → b3 w = b2 w) := by
@@ -5396,43 +5841,61 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
     | succ r ih =>
       have hstep_clean : ∀ (u : Fin K → Bool) (cin x c : Fin K) (hc1 : cin ≠ c) (hc2 : x ≠ c) (hc3 : cin ≠ x) (origX : Bool),
           u x = (if u cin then !origX else origX) → u c = (u cin && origX) →
-          ([RevGate.x x, RevGate.ccnot cin x c hc1 hc2 hc3, RevGate.x x] : RevCircuit K).eval u = Function.update u c false := by
+          RevCircuit.eval [RevGate.x x, RevGate.ccnot cin x c hc1 hc2 hc3, RevGate.x x] u = Function.update u c false := by
         intro u cin x c hc1 hc2 hc3 origX hux huc; funext w; dsimp [RevCircuit.eval, RevGate.eval]
         by_cases hwx : w = x
-        · subst hwx; simp only [Function.update_of_ne hc2, Function.update_of_ne hc2.symm, Function.update_of_ne hc3.symm]
-          cases hcin : u cin <;> simp [hcin, Function.update_of_ne hc2.symm]
+        · subst hwx; simp only [Function.update_of_ne hc2, Function.update_of_ne hc2.symm, Function.update_of_ne hc3]
+          cases hcin : u cin <;> cases hx : u w <;> simp [hcin, hx, hux, huc, Function.update_of_ne hc2, Function.update_of_ne hc2.symm]
         · by_cases hwc : w = c
           · subst hwc; simp only [Function.update_self, Function.update_of_ne hc1, Function.update_of_ne hc2.symm, hux, huc]
-            cases u cin <;> cases origX <;> simp
-          · simp [Function.update_of_ne hwx, Function.update_of_ne hwc]
+            cases hcin : u cin <;> cases origX <;>
+              simp [Function.update_of_ne hc3, Function.update_of_ne hwx, hux, huc, hcin]
+          · split_ifs <;> simp [Function.update_of_ne hwx, Function.update_of_ne hwc]
       cases r with
       | zero =>
         have hb2_x : b2 (cnt ⟨0, by omega⟩) = if b2 ctrl then !(b (cnt ⟨0, by omega⟩)) else b (cnt ⟨0, by omega⟩) := by
-          rw [h2s.2 ctrl (h1 _), h1s.2 ctrl h2]; simpa [cVal] using h2s.1 ⟨0, by omega⟩
+          rw [h2s2 ctrl h1, h1s2 ctrl h2]; simpa [cVal] using h2s.1 ⟨0, by omega⟩
         have hb2_c : b2 (carry ⟨0, by omega⟩) = (b2 ctrl && b (cnt ⟨0, by omega⟩)) := by
-          rw [h2s.2 _ (fun j => (h3 j _).symm), h2s.2 ctrl (h1 _), h1s.2 ctrl h2, hb1_carry ⟨0, by omega⟩]
+          rw [h2s2 (carry ⟨0, by omega⟩) (fun j => (h3 j _).symm), h2s2 ctrl h1, h1s2 ctrl h2, hb1_carry ⟨0, by omega⟩]
+          show cVal 1 = (b ctrl && b (cnt ⟨0, by omega⟩))
           have hiff : (∀ i : Fin (s + 1), i.val < 1 → b (cnt i) = true) ↔ b (cnt ⟨0, by omega⟩) = true :=
-            ⟨fun ha => ha ⟨0, by omega⟩ (by omega), fun ha i hi => by have : i = ⟨0, by omega⟩ := Fin.ext (by omega); rwa [this]⟩
-          cases b ctrl <;> cases h0 : b (cnt ⟨0, by omega⟩) <;> simp [cVal, hiff, h0]
+            ⟨fun ha => ha ⟨0, by omega⟩ (show (0 : ℕ) < 1 by omega),
+             fun ha i hi => by
+               have hiv : i.val = 0 := by omega
+               have hlt : 0 < s + 1 := Nat.succ_pos s
+               rw [show i = ⟨0, hlt⟩ from Fin.ext hiv]
+               exact ha⟩
+          by_cases h0 : b (cnt ⟨0, by omega⟩) = true <;> simp [cVal, hiff, h0]
         have heq := hstep_clean b2 ctrl (cnt ⟨0, by omega⟩) (carry ⟨0, by omega⟩) (h2 _) (h3 _ _) (h1 _) (b (cnt ⟨0, by omega⟩)) hb2_x hb2_c
         refine ⟨fun j => ?_, fun w hw => ?_⟩
-        · change ([_, _, _] : RevCircuit K).eval b2 (carry j) = _; rw [heq]; by_cases hj : j.val = 0
-          · have : j = ⟨0, by omega⟩ := Fin.ext hj; subst this; simp
-          · simp [Function.update_of_ne (fun h => hj (congrArg Fin.val (h4 h))), show ¬(j.val < 1) by omega]
-        · change ([_, _, _] : RevCircuit K).eval b2 w = _; rw [heq, Function.update_of_ne (hw _)]
+        · change RevCircuit.eval [_, _, _] b2 (carry j) = _; rw [heq]; by_cases hj : j.val = 0
+          · have hlt : 0 < s := by omega
+            have heq : j = ⟨0, hlt⟩ := Fin.ext hj
+            subst heq
+            simp
+          · have hne : carry j ≠ carry (⟨0, by omega⟩ : Fin s) := fun h => hj (congrArg Fin.val (h4 h))
+            rw [Function.update_of_ne hne, if_neg (show ¬(j.val < 0 + 1) by omega)]
+        · change RevCircuit.eval [_, _, _] b2 w = _; rw [heq, Function.update_of_ne (hw _)]
       | succ r' =>
         have hb2_x : b2 (cnt ⟨r' + 1, by omega⟩) = if b2 (carry ⟨r', by omega⟩) then !(b (cnt ⟨r' + 1, by omega⟩)) else b (cnt ⟨r' + 1, by omega⟩) := by
-          rw [h2s.2 _ (fun j => (h3 j _).symm), hb1_carry ⟨r', by omega⟩]; simpa [cVal] using h2s.1 ⟨r' + 1, by omega⟩
+          rw [h2s2 (carry ⟨r', by omega⟩) (fun j => (h3 j _).symm), hb1_carry ⟨r', by omega⟩]
+          have hrs : r' < s := by omega
+          simpa [cVal, hrs] using h2s.1 ⟨r' + 1, by omega⟩
         have hb2_c : b2 (carry ⟨r' + 1, by omega⟩) = (b2 (carry ⟨r', by omega⟩) && b (cnt ⟨r' + 1, by omega⟩)) := by
-          rw [h2s.2 _ (fun j => (h3 j _).symm), h2s.2 _ (fun j => (h3 j _).symm), hb1_carry ⟨r', by omega⟩, hb1_carry ⟨r' + 1, by omega⟩]
+          rw [h2s2 (carry ⟨r' + 1, by omega⟩) (fun j => (h3 j _).symm), h2s2 (carry ⟨r', by omega⟩) (fun j => (h3 j _).symm), hb1_carry ⟨r', by omega⟩, hb1_carry ⟨r' + 1, by omega⟩]
+          show cVal (r' + 2) = (cVal (r' + 1) && b (cnt ⟨r' + 1, by omega⟩))
           have hiff : (∀ i : Fin (s + 1), i.val < r' + 2 → b (cnt i) = true) ↔
               (∀ i : Fin (s + 1), i.val < r' + 1 → b (cnt i) = true) ∧ b (cnt ⟨r' + 1, by omega⟩) = true :=
-            ⟨fun ha => ⟨fun i hi => ha i (by omega), ha ⟨r' + 1, by omega⟩ (by omega)⟩,
-             fun ⟨ha, hb⟩ i hi => if hlt : i.val < r' + 1 then ha i hlt else by have : i = ⟨r' + 1, by omega⟩ := Fin.ext (by omega); rwa [this]⟩
-          by_cases hbc : b ctrl = true <;> by_cases ha : ∀ i : Fin (s + 1), i.val < r' + 1 → b (cnt i) = true <;>
-            by_cases hb : b (cnt ⟨r' + 1, by omega⟩) = true <;> simp [cVal, hbc, ha, hb, hiff]
+            ⟨fun ha => ⟨fun i hi => ha i (by omega), ha ⟨r' + 1, by omega⟩ (show (r' + 1 : ℕ) < r' + 2 by omega)⟩,
+             fun ⟨ha, hb⟩ i hi => if hlt : i.val < r' + 1 then ha i hlt
+               else by
+                 have hlt : r' + 1 < s + 1 := by omega
+                 have hiv : i.val = r' + 1 := by omega
+                 rw [show i = ⟨r' + 1, hlt⟩ from Fin.ext hiv]
+                 exact hb⟩
+          by_cases hb : b (cnt ⟨r' + 1, by omega⟩) = true <;> simp [cVal, hiff, hb]
         have heq := hstep_clean b2 (carry ⟨r', by omega⟩) (cnt ⟨r' + 1, by omega⟩) (carry ⟨r' + 1, by omega⟩)
-          (fun h => by have := congrArg Fin.val (h4 h); omega) (h3 _ _) (fun h => h3 _ _ h.symm)
+          (fun h => by have h6 := congrArg Fin.val (h4 h); exact absurd (show (r' : ℕ) = r' + 1 from h6) (by omega)) (h3 _ _) (fun h => h3 _ _ h.symm)
           (b (cnt ⟨r' + 1, by omega⟩)) hb2_x hb2_c
         have hcomm : ∀ (t : ℕ) (ht : t ≤ r' + 1) (u : Fin K → Bool) (v : Bool),
             (revCarryAux ctrl cnt carry h1 h2 h3 h4 t (by omega)).eval (Function.update u (carry ⟨r' + 1, by omega⟩) v) =
@@ -5442,34 +5905,50 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
           | succ t ih' =>
             have hstep_c : ∀ (cin x c : Fin K) (hc1 : cin ≠ c) (hc2 : x ≠ c) (hc3 : cin ≠ x)
                 (hcin : cin ≠ carry ⟨r' + 1, by omega⟩) (hx : x ≠ carry ⟨r' + 1, by omega⟩) (hc : c ≠ carry ⟨r' + 1, by omega⟩) (u' : Fin K → Bool),
-                ([RevGate.x x, RevGate.ccnot cin x c hc1 hc2 hc3, RevGate.x x] : RevCircuit K).eval (Function.update u' (carry ⟨r' + 1, by omega⟩) v) =
-                Function.update (([RevGate.x x, RevGate.ccnot cin x c hc1 hc2 hc3, RevGate.x x] : RevCircuit K).eval u') (carry ⟨r' + 1, by omega⟩) v := by
+                RevCircuit.eval [RevGate.x x, RevGate.ccnot cin x c hc1 hc2 hc3, RevGate.x x] (Function.update u' (carry ⟨r' + 1, by omega⟩) v) =
+                Function.update (RevCircuit.eval [RevGate.x x, RevGate.ccnot cin x c hc1 hc2 hc3, RevGate.x x] u') (carry ⟨r' + 1, by omega⟩) v := by
               intro cin x c hc1 hc2 hc3 hcin hx hc u'; funext w; dsimp [RevCircuit.eval, RevGate.eval]
-              rw [Function.update_of_ne hx, Function.update_of_ne hcin]
+              simp only [Function.update_of_ne hx, Function.update_of_ne hcin]
               by_cases hw : w = carry ⟨r' + 1, by omega⟩
-              · subst hw; simp [Function.update_of_ne hx.symm, Function.update_of_ne hc.symm]; split_ifs <;> simp [Function.update_of_ne hc.symm, Function.update_of_ne hx.symm]
+              · subst hw; simp [Function.update_of_ne hx.symm, Function.update_of_ne hc.symm, Function.update_of_ne hcin]; split_ifs <;> simp [Function.update_of_ne hc.symm, Function.update_of_ne hx.symm, Function.update_of_ne hcin]
               · split_ifs <;> simp [Function.update_of_ne hw] <;>
-                  (by_cases hwx : w = x <;> [subst hwx; skip] <;> by_cases hwc : w = c <;> [subst hwc; skip] <;>
-                   simp [Function.update_of_ne hx, Function.update_of_ne hc, Function.update_of_ne hw, *])
+                  (by_cases hwx : w = x <;> by_cases hwc : w = c <;>
+                   first
+                     | (subst hwx; subst hwc; simp_all)
+                     | (subst hwx; simp [Function.update_of_ne hwc])
+                     | (subst hwc; simp_all [Function.update_of_ne hwx, Function.update_of_ne hw,
+                          Function.update_of_ne hc3, Function.update_of_ne hcin])
+                     | simp [Function.update_of_ne hwx, Function.update_of_ne hwc, Function.update_of_ne hw])
             cases t with
-            | zero => exact hstep_c ctrl (cnt ⟨0, by omega⟩) (carry ⟨0, by omega⟩) (h2 _) (h3 _ _) (h1 _) (h2 _) (h3 _ _) (fun h => by have := congrArg Fin.val (h4 h); omega) u
+            | zero => exact hstep_c ctrl (cnt ⟨0, by omega⟩) (carry ⟨0, by omega⟩) (h2 _) (h3 _ _) (h1 _) (h2 _) (h3 _ _) (fun h => by have h6 := congrArg Fin.val (h4 h); exact absurd (show (0 : ℕ) = r' + 1 from h6) (by omega)) u
             | succ t' =>
-              change (revCarryAux ctrl cnt carry h1 h2 h3 h4 (t' + 1) (by omega)).eval (([_, _, _] : RevCircuit K).eval (Function.update u (carry ⟨r' + 1, by omega⟩) v)) = _
-              rw [hstep_c _ _ _ _ _ _ (fun h => by have := congrArg Fin.val (h4 h); omega) (h3 _ _) (fun h => by have := congrArg Fin.val (h4 h); omega) u]
+              simp only [revCarryAux]
+              rw [RevCircuit.append_eval, hstep_c _ _ _ _ _ _
+                (fun h => by have h6 := congrArg Fin.val (h4 h); exact absurd (show (t' : ℕ) = r' + 1 from h6) (by omega)) (h3 _ _)
+                (fun h => by have h6 := congrArg Fin.val (h4 h); exact absurd (show (t' + 1 : ℕ) = r' + 1 from h6) (by omega)) u]
               exact ih' (by omega) _
         have hih := ih (by omega)
-        rw [show (revCarryAux ctrl cnt carry h1 h2 h3 h4 (r' + 2) hr).eval b2 =
-          (revCarryAux ctrl cnt carry h1 h2 h3 h4 (r' + 1) (by omega)).eval (Function.update b2 (carry ⟨r' + 1, by omega⟩) false) by
-          dsimp [revCarryAux]; rw [RevCircuit.append_eval, heq], hcomm (r' + 1) le_rfl b2 false]
+        rw [show RevCircuit.eval (revCarryAux ctrl cnt carry h1 h2 h3 h4 (r' + 2) hr) b2 =
+          RevCircuit.eval (revCarryAux ctrl cnt carry h1 h2 h3 h4 (r' + 1) (by omega)) (Function.update b2 (carry ⟨r' + 1, by omega⟩) false) by
+          simp only [revCarryAux]; rw [RevCircuit.append_eval, heq], hcomm (r' + 1) le_rfl b2 false]
         refine ⟨fun j => ?_, fun w hw => ?_⟩
         · by_cases hj : j.val = r' + 1
-          · have : j = ⟨r' + 1, by omega⟩ := Fin.ext hj; subst this; simp
-          · rw [Function.update_of_ne (fun h => hj (congrArg Fin.val (h4 h))), hih.1 j]; simp [show j.val < r' + 2 ↔ j.val < r' + 1 by omega]
+          · have hlt : r' + 1 < s := by omega
+            have heq : j = ⟨r' + 1, hlt⟩ := Fin.ext hj
+            subst heq
+            simp
+          · rw [Function.update_of_ne (fun h => hj (congrArg Fin.val (h4 h)))]
+            rw [hih.1 j]; simp [show j.val < r' + 2 ↔ j.val < r' + 1 by omega]
         · rw [Function.update_of_ne (hw _)]; exact hih.2 w hw
   set b3 := (revCarryAux ctrl cnt carry h1 h2 h3 h4 s le_rfl).eval b2; have h3s := hrev s le_rfl
-  refine ⟨fun j => by simpa [j.isLt] using h3s.1 j, fun w hwc hwy => by rw [h3s.2 w hwy, h2s.2 w hwc, h1s.2 w hwy], ?_⟩
+  have h3s2 : ∀ w : Fin K, (∀ j : Fin s, w ≠ carry j) → b3 w = b2 w := h3s.2
+  have hsplit : (ctrlInc ctrl cnt carry h1 h2 h3 h4).eval b = b3 := by
+    simp only [ctrlInc, RevCircuit.append_eval]
+    rfl
+  refine ⟨fun j => by rw [hsplit]; simpa [j.isLt] using h3s.1 j, fun w hwc hwy => by rw [hsplit, h3s2 w hwy, h2s2 w hwc, h1s2 w hwy], ?_⟩
   have hcnt_final : ∀ j : Fin (s + 1), b3 (cnt j) = if cVal j.val then !(b (cnt j)) else b (cnt j) := fun j => by
-    rw [h3s.2 _ (h3 j)]; simpa [j.isLt] using h2s.1 j
+    rw [h3s2 (cnt j) (h3 j)]; simpa [j.isLt] using h2s.1 j
+  rw [hsplit]
   change bitsToNat (fun j => b3 (cnt j)) = _; simp_rw [hcnt_final]
   have hlt_pow : ∀ m : ℕ, ∀ f : Fin m → Bool, bitsToNat f < 2 ^ m := fun m f => by
     induction m with
@@ -5486,34 +5965,93 @@ theorem ctrlInc_eval {K s : ℕ} (ctrl : Fin K) (cnt : Fin (s + 1) → Fin K) (c
       | zero => simp
       | succ t ih =>
         have hih := ih (by omega)
-        have hsplit : ∀ f : Fin (s + 1) → ℕ, (∑ i : Fin (s + 1), if i.val < t + 1 then f i else 0) =
-            (∑ i : Fin (s + 1), if i.val < t then f i else 0) + f ⟨t, by omega⟩ := fun f => by
-          have : ∀ i : Fin (s + 1), (if i.val < t + 1 then f i else 0) = (if i.val < t then f i else 0) + (if i = ⟨t, by omega⟩ then f i else 0) := by
-            intro i; by_cases h1 : i.val < t
-            · simp [h1, show i.val < t + 1 by omega, show i ≠ ⟨t, by omega⟩ by intro h; have := congrArg Fin.val h; omega]
-            · by_cases h2 : i.val = t
-              · have : i = ⟨t, by omega⟩ := Fin.ext h2; subst this; simp
-              · simp [h1, show ¬(i.val < t + 1) by omega, show i ≠ ⟨t, by omega⟩ by intro h; have := congrArg Fin.val h; omega]
-          simp_rw [this, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-        rw [hsplit, hsplit]
+        have hcVal : ∀ j : ℕ, cVal j = if j = 0 then b ctrl else b ctrl && decide (∀ i : Fin (s + 1), i.val < j → b (cnt i) = true) := fun j => rfl
         have hct : cVal t = decide (∀ i : Fin (s + 1), i.val < t → b (cnt i) = true) := by cases t <;> simp [cVal, hctrl]
         have hall_iff : (∀ i : Fin (s + 1), i.val < t + 1 → b (cnt i) = true) ↔
-            (∀ i : Fin (s + 1), i.val < t → b (cnt i) = true) ∧ b (cnt ⟨t, by omega⟩) = true :=
-          ⟨fun ha => ⟨fun i hi => ha i (by omega), ha ⟨t, by omega⟩ (by omega)⟩,
-           fun ⟨ha, hb⟩ i hi => if hlt : i.val < t then ha i hlt else by have : i = ⟨t, by omega⟩ := Fin.ext (by omega); rwa [this]⟩
-        rw [hct]; by_cases ha : ∀ i : Fin (s + 1), i.val < t → b (cnt i) = true <;>
-          by_cases hb : b (cnt ⟨t, by omega⟩) = true <;> simp [ha, hb, hall_iff, pow_succ] at hih ⊢ <;> omega
+            (∀ i : Fin (s + 1), i.val < t → b (cnt i) = true) ∧ b (cnt ⟨t, ht⟩) = true := by
+          constructor
+          · intro ha
+            exact ⟨fun i hi => ha i (by omega), ha ⟨t, ht⟩ (Nat.lt_succ_self t)⟩
+          · rintro ⟨ha, hb⟩ i hi
+            by_cases hlt : i.val < t
+            · exact ha i hlt
+            · have hiv : i.val = t := by omega
+              rw [show i = ⟨t, ht⟩ from Fin.ext hiv]
+              exact hb
+        by_cases ha : ∀ i : Fin (s + 1), i.val < t → b (cnt i) = true
+        · have hcT : cVal t = true := by rw [hct]; exact decide_eq_true ha
+          by_cases hb : b (cnt ⟨t, ht⟩) = true
+          · have hall1 : ∀ i : Fin (s + 1), i.val < t + 1 → b (cnt i) = true := hall_iff.mpr ⟨ha, hb⟩
+            rw [sum_split_lt_hlpr (fun i => (if (if cVal i.val then !(b (cnt i)) else b (cnt i)) then 2 ^ i.val else 0)) ht,
+                sum_split_lt_hlpr (fun i => (if b (cnt i) then 2 ^ i.val else 0)) ht]
+            rw [show (⟨t, ht⟩ : Fin (s + 1)).val = t from rfl]
+            rw [if_pos hall1]
+            rw [if_pos ha] at hih
+            rw [hsum0' cnt b ctrl hctrl cVal hcVal ha]
+            have hsum0 := hsum0' cnt b ctrl hctrl cVal hcVal ha
+            have hINt : (if (if cVal t then !(b (cnt ⟨t, ht⟩)) else b (cnt ⟨t, ht⟩)) then 2 ^ t else 0) = 0 := by
+              simp [hcT, hb]
+            have hIN : (if b (cnt ⟨t, ht⟩) then 2 ^ t else 0) = 2 ^ t := by
+              simp [hb]
+            rw [hINt, hIN]
+            have hp : 2 ^ (t + 1) = 2 ^ t * 2 := Nat.pow_succ 2 t
+            omega
+          · have hcb : b (cnt ⟨t, ht⟩) = false := Bool.eq_false_iff.mpr hb
+            rw [sum_split_lt_hlpr (fun i => (if (if cVal i.val then !(b (cnt i)) else b (cnt i)) then 2 ^ i.val else 0)) ht,
+                sum_split_lt_hlpr (fun i => (if b (cnt i) then 2 ^ i.val else 0)) ht]
+            rw [show (⟨t, ht⟩ : Fin (s + 1)).val = t from rfl]
+            rw [if_neg (c := (∀ i : Fin (s + 1), i.val < t + 1 → b (cnt i) = true)) (fun hHall => hb (hHall ⟨t, ht⟩ (Nat.lt_succ_self t)))]
+            rw [if_pos ha] at hih
+            rw [hsum0' cnt b ctrl hctrl cVal hcVal ha]
+            have hsum0 := hsum0' cnt b ctrl hctrl cVal hcVal ha
+            have hINt : (if (if cVal t then !(b (cnt ⟨t, ht⟩)) else b (cnt ⟨t, ht⟩)) then 2 ^ t else 0) = 2 ^ t := by
+              simp [hcT, hcb]
+            have hIN : (if b (cnt ⟨t, ht⟩) then 2 ^ t else 0) = 0 := by
+              simp [hcb]
+            rw [hINt, hIN]
+            omega
+        · have hcF : cVal t = false := by rw [hct]; exact decide_eq_false ha
+          by_cases hb : b (cnt ⟨t, ht⟩) = true
+          · rw [sum_split_lt_hlpr (fun i => (if (if cVal i.val then !(b (cnt i)) else b (cnt i)) then 2 ^ i.val else 0)) ht,
+                sum_split_lt_hlpr (fun i => (if b (cnt i) then 2 ^ i.val else 0)) ht]
+            rw [show (⟨t, ht⟩ : Fin (s + 1)).val = t from rfl]
+            rw [if_neg (c := (∀ i : Fin (s + 1), i.val < t + 1 → b (cnt i) = true)) (fun hHall => ha (fun i hi => hHall i (by omega)))]
+            rw [if_neg ha] at hih
+            have hINt : (if (if cVal t then !(b (cnt ⟨t, ht⟩)) else b (cnt ⟨t, ht⟩)) then 2 ^ t else 0) = 2 ^ t := by
+              simp [hcF, hb]
+            have hIN : (if b (cnt ⟨t, ht⟩) then 2 ^ t else 0) = 2 ^ t := by
+              simp [hb]
+            rw [hINt, hIN]
+            omega
+          · have hcb : b (cnt ⟨t, ht⟩) = false := Bool.eq_false_iff.mpr hb
+            rw [sum_split_lt_hlpr (fun i => (if (if cVal i.val then !(b (cnt i)) else b (cnt i)) then 2 ^ i.val else 0)) ht,
+                sum_split_lt_hlpr (fun i => (if b (cnt i) then 2 ^ i.val else 0)) ht]
+            rw [show (⟨t, ht⟩ : Fin (s + 1)).val = t from rfl]
+            rw [if_neg (c := (∀ i : Fin (s + 1), i.val < t + 1 → b (cnt i) = true)) (fun hHall => ha (fun i hi => hHall i (by omega)))]
+            rw [if_neg ha] at hih
+            have hINt : (if (if cVal t then !(b (cnt ⟨t, ht⟩)) else b (cnt ⟨t, ht⟩)) then 2 ^ t else 0) = 0 := by
+              simp [hcF, hcb]
+            have hIN : (if b (cnt ⟨t, ht⟩) then 2 ^ t else 0) = 0 := by
+              simp [hcb]
+            rw [hINt, hIN]
+            omega
     have hfull := hsum_step (s + 1) le_rfl; simp only [show ∀ i : Fin (s + 1), i.val < s + 1 from fun i => i.isLt, ↓reduceIte] at hfull
     by_cases ha : ∀ i : Fin (s + 1), b (cnt i) = true
     · simp only [ha, forall_true_left, ↓reduceIte] at hfull
       have hsum_eq : ∑ i : Fin (s + 1), (if b (cnt i) then 2 ^ i.val else 0) = 2 ^ (s + 1) - 1 := by
         have : ∀ m : ℕ, (∑ i : Fin m, 2 ^ i.val) = 2 ^ m - 1 := fun m => by
-          induction m with | zero => simp | succ m ih => rw [Fin.sum_univ_castSucc, ih]; simp [pow_succ]; have := Nat.one_le_pow m 2 (by norm_num); omega
+          induction m with
+          | zero => simp
+          | succ m ih =>
+            have hcast : ∑ i : Fin m, 2 ^ i.castSucc.val = ∑ i : Fin m, 2 ^ i.val :=
+              Finset.sum_congr rfl fun i _ => by rw [Fin.val_castSucc]
+            rw [Fin.sum_univ_castSucc, Fin.val_last, pow_succ, hcast, ih]
+            have := Nat.one_le_pow m 2 (by norm_num); omega
         simpa [ha] using this (s + 1)
       have hzero_out : bitsToNat (fun j => if cVal j.val then !(b (cnt j)) else b (cnt j)) = 0 := by
-        dsimp [bitsToNat]; simp only [bitsToNat] at hfull; omega
+        dsimp [bitsToNat]; simp [cVal, ha, hctrl]
       change bitsToNat (fun j => if cVal j.val then !(b (cnt j)) else b (cnt j)) = _
-      rw [hzero_out]; dsimp [bitsToNat]; rw [hsum_eq]; have := Nat.one_le_pow (s + 1) 2 (by norm_num); omega
+      rw [hzero_out]; dsimp [bitsToNat]; rw [hsum_eq, Nat.sub_add_cancel (Nat.one_le_pow (s + 1) 2 (by norm_num)), Nat.mod_self]
     · simp only [show ¬(∀ i : Fin (s + 1), True → b (cnt i) = true) from fun h => ha fun i => h i trivial, ↓reduceIte, add_zero] at hfull
       have hlt := hlt_pow (s + 1) (fun j => if cVal j.val then !(b (cnt j)) else b (cnt j))
       dsimp [bitsToNat] at hlt ⊢; rw [hfull, Nat.mod_eq_of_lt (by omega)]
@@ -5545,9 +6083,9 @@ def polyspaceAncilla (n : ℕ) : ℕ :=
   s + W + 1 + (s + 1) + s + (s + 2)
 
 theorem polyspaceAncilla_isPoly : IsPoly polyspaceAncilla := by
-  dsimp [polyspaceAncilla]
+  show IsPoly (fun n => sat3Side n + 40 * (n + 1) ^ 2 + 1 + (sat3Side n + 1) + sat3Side n + (sat3Side n + 2))
   have hs := isPoly_mono sat3Side_le isPoly_id
-  have hW : IsPoly (fun n => 40 * (n + 1) ^ 2) := ⟨40, 2, fun _ => le_rfl⟩
+  have hW : PvsNPAndTensorBarrier.IsPoly (fun n => 40 * (n + 1) ^ 2) := ⟨40, 2, fun _ => le_rfl⟩
   exact isPoly_add (isPoly_add (isPoly_add (isPoly_add (isPoly_add hs hW) (isPoly_const 1)) (isPoly_add hs (isPoly_const 1))) hs)
     (isPoly_add hs (isPoly_const 2))
 
@@ -5555,8 +6093,10 @@ theorem polyspaceAncilla_isPoly : IsPoly polyspaceAncilla := by
 def polyspaceSATCircuit (n : ℕ) : RevCircuit (n + polyspaceAncilla n + 1) :=
   let s := sat3Side n; let W := 40 * (n + 1) ^ 2; let a := polyspaceAncilla n; let K := n + a + 1
   let r0 := sat3EvalProg n; have hsp0 := sat3EvalProg_spec n
+  have hr02 : r0.2 = (sat3EvalProg n).2 := rfl
+  have hr01L : r0.1.length = (sat3EvalProg n).1.length := rfl
   let ctrl : Fin K := ⟨n + s + W, by dsimp [K, a, polyspaceAncilla]; omega⟩
-  let out0 : Fin K := ⟨r0.2, by have := hsp0.2.1; omega⟩
+  let out0 : Fin K := ⟨r0.2, by have := hsp0.2.1; have := hsp0.2.2.1; dsimp [K, a, polyspaceAncilla]; omega⟩
   let cnt : Fin (s + 1) → Fin K := fun j => ⟨n + s + W + 1 + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩
   let carry : Fin s → Fin K := fun j => ⟨n + s + W + 1 + (s + 1) + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩
   let h1 : ∀ j, ctrl ≠ cnt j := fun j h => by have := congrArg Fin.val h; dsimp [ctrl, cnt] at this; omega
@@ -5567,16 +6107,31 @@ def polyspaceSATCircuit (n : ℕ) : RevCircuit (n + polyspaceAncilla n + 1) :=
     ((List.finRange s).filter fun j => σ j).map fun j => RevGate.x ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩
   let verC : RevCircuit K := progToRev K (n + s) r0.1
   let copyC : RevCircuit K :=
-    [.cnot out0 ctrl (by intro h; have := congrArg Fin.val h; have := hsp0.2.1; have := hsp0.2.2.1; dsimp [ctrl, out0, W] at this ⊢; omega)]
+    [.cnot out0 ctrl (by intro h; have hc := congrArg Fin.val h; have hb := hsp0.2.1; have hl := hsp0.2.2.1; dsimp [ctrl, out0] at hc; omega)]
   let incC : RevCircuit K := ctrlInc ctrl cnt carry h1 h2 h3 h4
   let stepSigma : (Fin s → Bool) → RevCircuit K := fun σ => let core := loadSigma σ ++ verC ++ copyC; core ++ incC ++ core.reverse
   let orOff := n + s + W + 1 + (s + 1) + s
   let rOr := foldOrProg orOff ((List.finRange (s + 1)).map fun j => (cnt j).val)
-  let hrOr_wf := foldOrProg_wf orOff _ (fun w hw => by obtain ⟨j, _, rfl⟩ := List.mem_map.mp hw; dsimp [cnt, orOff]; omega)
+  let hrOr_wf := foldOrProg_wf orOff ((List.finRange (s + 1)).map fun j => (cnt j).val) (fun w hw => by obtain ⟨j, _, rfl⟩ := List.mem_map.mp hw; dsimp [cnt, orOff]; omega)
   let finalOut : Fin K := ⟨n + a, by dsimp [K]; omega⟩
   (allFinBool s).flatMap stepSigma ++ progToRev K orOff rOr.1 ++
-    [.cnot ⟨rOr.2, by have := hrOr_wf.2; omega⟩ finalOut
-      (by intro h; have := congrArg Fin.val h; have := hrOr_wf.2; simp [rOr, foldOrProg_length, orOff, finalOut, a, polyspaceAncilla] at this ⊢; omega)]
+    [.cnot ⟨rOr.2, (by
+      have h2 : rOr.2 < orOff + rOr.1.length := hrOr_wf.2
+      have hlen : rOr.1.length = s + 2 := by simp [rOr, foldOrProg_length]
+      show rOr.2 < n + (sat3Side n + 40 * (n + 1) ^ 2 + 1 + (sat3Side n + 1) + sat3Side n + (sat3Side n + 2)) + 1
+      omega)⟩ finalOut
+      (by
+        intro h
+        have hc : rOr.2 = n + a := congrArg Fin.val h
+        have h2 : rOr.2 < orOff + rOr.1.length := hrOr_wf.2
+        have hlen : rOr.1.length = s + 2 := by simp [rOr, foldOrProg_length]
+        dsimp [a, polyspaceAncilla] at hc
+        omega)]
+
+private def revGateBounded (B : ℕ) : {k : ℕ} → RevGate k → Prop
+  | _, .x t => t.val < B
+  | _, .cnot c t _ => c.val < B ∧ t.val < B
+  | _, .ccnot c₁ c₂ t _ _ _ => c₁.val < B ∧ c₂.val < B ∧ t.val < B
 
 theorem polyspaceSATCircuit_spec (n : ℕ) :
     (polyspaceSATCircuit n).length ≤ 2 ^ (sat3Side n) * (248 * (n + 1) ^ 2 + 1) + (3 * sat3Side n + 7) ∧
@@ -5587,6 +6142,8 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
       ancEmbed n (polyspaceAncilla n) = memProj (SAT3_Lang n) := by
   let s := sat3Side n; let W := 40 * (n + 1) ^ 2; let a := polyspaceAncilla n; let K := n + a + 1
   let r0 := sat3EvalProg n; have hsp0 := sat3EvalProg_spec n
+  have hr02 : r0.2 = (sat3EvalProg n).2 := rfl
+  have hr01L : r0.1.length = (sat3EvalProg n).1.length := rfl
   have hK0 : n + s + r0.1.length ≤ K := by have := hsp0.2.2.1; dsimp [K, a, polyspaceAncilla, W]; omega
   let ctrl : Fin K := ⟨n + s + W, by dsimp [K, a, polyspaceAncilla]; omega⟩
   let out0 : Fin K := ⟨r0.2, by have := hsp0.2.1; omega⟩
@@ -5603,40 +6160,59 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
       (∀ j : Fin s, b ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ = false) →
       (loadSigma σ).eval b = fun i => if h : n ≤ i.val ∧ i.val < n + s then σ ⟨i.val - n, by omega⟩ else b i := fun σ b hz => by
     have haux : ∀ (xs : List (Fin s)), xs.Nodup → ∀ u : Fin K → Bool,
-        (xs.map fun j => RevGate.x ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩).eval u =
+        (RevCircuit.eval (xs.map fun j => RevGate.x ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩) u) =
           fun i => if h : n ≤ i.val ∧ i.val < n + s then (if ⟨i.val - n, by omega⟩ ∈ xs then !(u i) else u i) else u i := by
       intro xs hnod; induction xs with
-      | nil => intro u; funext i; simp [RevCircuit.eval]
+      | nil =>
+        intro u
+        funext i
+        by_cases hr : n ≤ i.val ∧ i.val < n + s
+        · simp only [List.map_nil, RevCircuit.eval, dif_pos hr]
+          simp [List.not_mem_nil]
+        · simp only [List.map_nil, RevCircuit.eval, dif_neg hr]
       | cons j js ih =>
         obtain ⟨hj, hnod'⟩ := List.nodup_cons.mp hnod; intro u; simp only [List.map_cons, RevCircuit.eval]; rw [ih hnod' _]; funext i
         by_cases hrange : n ≤ i.val ∧ i.val < n + s
         · simp only [dif_pos hrange]; by_cases hji : (⟨i.val - n, by omega⟩ : Fin s) = j
-          · have hieq : i = ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := by ext; have := congrArg Fin.val hji; omega
-            simp [hji, hji ▸ hj, hieq, RevGate.eval]
-          · have hne : i ≠ ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := fun h => hji (by ext; have := congrArg Fin.val h; omega)
+          · have hieq : i = ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := by ext; have h5 : i.val - n = j.val := congrArg Fin.val hji; show i.val = n + j.val; omega
+            have hx : (RevGate.x ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩).eval u ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ =
+                !u ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := by
+              dsimp [RevGate.eval]; exact Function.update_self _ _ _
+            rw [hji]; simp [hj, hx, hieq]
+          · have hne : i ≠ ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := fun h => hji (by ext; have h5 : i.val = n + j.val := congrArg Fin.val h; show i.val - n = j.val; omega)
             simp [hji, RevGate.eval, Function.update_of_ne hne]
-        · have hne : i ≠ ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := fun h => by have := congrArg Fin.val h; omega
+        · have hne : i ≠ ⟨n + j.val, by dsimp [K, a, polyspaceAncilla]; omega⟩ := fun h => by have h5 : i.val = n + j.val := congrArg Fin.val h; omega
           simp [hrange, RevGate.eval, Function.update_of_ne hne]
     rw [haux _ ((List.nodup_finRange s).filter _) b]; funext i; by_cases hr : n ≤ i.val ∧ i.val < n + s
     · simp only [dif_pos hr, List.mem_filter, List.mem_finRange, true_and]
       have hbi : b i = false := by
-        have := hz ⟨i.val - n, by omega⟩; rwa [show (⟨n + (i.val - n), by dsimp [K, a, polyspaceAncilla]; omega⟩ : Fin K) = i by ext; omega] at this
+        have h5 : b ⟨n + (i.val - n), by dsimp [K, a, polyspaceAncilla]; omega⟩ = false := hz ⟨i.val - n, by omega⟩
+        have h7 : (⟨n + (i.val - n), by dsimp [K, a, polyspaceAncilla]; omega⟩ : Fin K).val = i.val := by
+          show n + (i.val - n) = i.val; omega
+        have h6 : (⟨n + (i.val - n), by dsimp [K, a, polyspaceAncilla]; omega⟩ : Fin K) = i :=
+          Fin.val_inj.mp h7
+        rw [h6] at h5; exact h5
       cases σ ⟨i.val - n, by omega⟩ <;> simp [hbi]
     · simp [hr]
   let verC : RevCircuit K := progToRev K (n + s) r0.1
   let copyC : RevCircuit K :=
-    [.cnot out0 ctrl (by intro h; have := congrArg Fin.val h; have := hsp0.2.1; have := hsp0.2.2.1; dsimp [ctrl, out0, W] at this ⊢; omega)]
+    [.cnot out0 ctrl (by intro h; have hc := congrArg Fin.val h; have hb := hsp0.2.1; have hl := hsp0.2.2.1; dsimp [ctrl, out0] at hc; omega)]
   let incC : RevCircuit K := ctrlInc ctrl cnt carry h1 h2 h3 h4
   let stepSigma : (Fin s → Bool) → RevCircuit K := fun σ => let core := loadSigma σ ++ verC ++ copyC; core ++ incC ++ core.reverse
   let loopAux : List (Fin s → Bool) → RevCircuit K := fun σs => σs.flatMap stepSigma
   let orOff := n + s + W + 1 + (s + 1) + s
   let rOr := foldOrProg orOff ((List.finRange (s + 1)).map fun j => (cnt j).val)
-  have hrOr_wf := foldOrProg_wf orOff _ (fun w hw => by obtain ⟨j, _, rfl⟩ := List.mem_map.mp hw; dsimp [cnt, orOff]; omega)
-  have hK_or : orOff + rOr.1.length ≤ K := by simp [rOr, foldOrProg_length, orOff, K, a, polyspaceAncilla]
+  have hrOr_wf := foldOrProg_wf orOff ((List.finRange (s + 1)).map fun j => (cnt j).val) (fun w hw => by obtain ⟨j, _, rfl⟩ := List.mem_map.mp hw; dsimp [cnt, orOff]; omega)
+  have hK_or : orOff + rOr.1.length ≤ K := by
+    have h2 : rOr.1.length = s + 2 := by simp [rOr, foldOrProg_length]
+    rw [h2]; dsimp [orOff, K, a, polyspaceAncilla]; omega
   let finalOut : Fin K := ⟨n + a, by dsimp [K]; omega⟩
   have hstep_len : ∀ σ : Fin s → Bool, (stepSigma σ).length ≤ 248 * (n + 1) ^ 2 + 1 := fun σ => by
     have hll : (loadSigma σ).length ≤ s := le_trans (by simp [loadSigma]; exact List.length_filter_le _ _) (by simp)
-    have hvl : verC.length ≤ 120 * (n + 1) ^ 2 := by have := progToRev_length_le K (n + s) r0.1; have := hsp0.2.2.1; omega
+    have hvl : verC.length ≤ 120 * (n + 1) ^ 2 := by
+      have hpl : verC.length ≤ 3 * r0.1.length := progToRev_length_le K (n + s) r0.1
+      have hrl : r0.1.length ≤ 40 * (n + 1) ^ 2 := hsp0.2.2.1
+      omega
     have hinc := ctrlInc_length ctrl cnt carry h1 h2 h3 h4
     have hs_le := sat3Side_le n; have hn1 : n + 1 ≤ (n + 1) ^ 2 := by nlinarith
     simp only [stepSigma, List.length_append, List.length_reverse, copyC, List.length_cons, List.length_nil]
@@ -5655,13 +6231,16 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
       have hlt : ∀ m (f : Fin m → Bool), bitsToNat f < 2 ^ m := fun m f => by
         induction m with | zero => simp [bitsToNat] | succ m ih =>
           dsimp [bitsToNat] at ih ⊢; rw [Fin.sum_univ_castSucc, pow_succ]; have := ih (fun i => f i.castSucc); cases f (Fin.last m) <;> simp <;> omega
-      exact (Nat.mod_eq_of_lt (hlt (s + 1) _)).symm
+      exact ⟨fun i h1 h2 => hz i h1 (by omega), (Nat.mod_eq_of_lt (hlt (s + 1) (fun j => b (cnt j)))).symm⟩
     | cons σ σs ih =>
       intro b hz hc; let core := loadSigma σ ++ verC ++ copyC; let bits : Fin n → Bool := fun i => b ⟨i.val, by dsimp [K, a, polyspaceAncilla]; omega⟩
-      set b1 := (loadSigma σ).eval b
-      have hb1 := hload_eval σ b (fun j => hz _ (by omega) (by omega))
+      set b1 := (loadSigma σ).eval b with hb1_def
+      have hcntK : ∀ j : Fin s, n + j.val < K := fun j => by dsimp [K, a, polyspaceAncilla]; omega
+      have hb1 := hload_eval σ b (fun j => hz ⟨n + j.val, hcntK j⟩ (by show n ≤ n + j.val; omega) (by show n + j.val < n + s + W + 1; omega))
+      rw [← hb1_def] at hb1
       have hpr := progToRev_eval K (n + s) r0.1 hK0 hsp0.1 b1 (fun i hi1 hi2 => by
-        rw [hb1]; simp [show ¬(n ≤ i ∧ i < n + s) by omega]; exact hz _ (by omega) (by have := hsp0.2.2.1; dsimp [W]; omega))
+        rw [hb1]; simp [show ¬(n ≤ i ∧ i < n + s) by omega]
+        exact hz ⟨i, by omega⟩ (by show n ≤ i; omega) (by have := hsp0.2.2.1; show i < n + s + W + 1; omega))
       have hfn : (fun i => if h : i < K then b1 ⟨i, h⟩ else false) =
           (fun i => if h1 : i < n then bits ⟨i, h1⟩ else if h2 : i < n + s then σ ⟨i - n, by omega⟩ else if h3 : i < K then b ⟨i, h3⟩ else false) := funext fun i => by
         by_cases hi1 : i < n
@@ -5669,7 +6248,7 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
         · by_cases hi2 : i < n + s
           · simp [hi1, hi2, show i < K by omega, hb1, show n ≤ i by omega]
           · by_cases hiK : i < K <;> simp [hi1, hi2, hiK, hb1, show ¬(n ≤ i ∧ i < n + s) by omega]
-      set b2 := verC.eval b1
+      set b2 := verC.eval b1 with hb2_def
       have hb2_out0 : b2 out0 = sat3Eval n bits σ := by
         rw [hpr out0, hfn]
         have heq_in : ∀ i < n + s, (if h1 : i < n then bits ⟨i, h1⟩ else if h2 : i < n + s then σ ⟨i - n, by omega⟩ else if h3 : i < K then b ⟨i, h3⟩ else false) =
@@ -5681,44 +6260,80 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
             intro o hP u v h i hi
             have hg : g.eval u = g.eval v := by cases g <;> simp [BoolGate.eval] <;> [exact h _ hP.1; (rw [h _ hP.1.1, h _ hP.1.2]); (rw [h _ hP.1.1, h _ hP.1.2])]
             simp only [evalProg, List.length_cons] at hi ⊢
-            exact ih' (o + 1) hP.2 _ _ (fun j hj => by by_cases hjo : j = o <;> [subst hjo; skip] <;> simp [Function.update_of_ne, *, hg]) i (by omega)
+            exact ih' (o + 1) hP.2 _ _
+              (fun j hj => by
+                by_cases hjo : j = o
+                · subst hjo; simp [hg]
+                · rw [Function.update_of_ne hjo, Function.update_of_ne hjo]; exact h j (by omega)) i (by omega)
         rw [hcongr r0.1 (n + s) hsp0.1 _ _ heq_in r0.2 hsp0.2.1]; exact hsp0.2.2.2 bits σ
       have hb2_hi : ∀ i : Fin K, ctrl.val ≤ i.val → b2 i = b i := fun i hi => by
-        rw [hpr i, hfn, evalProg_ge (n + s) r0.1 _ (by have := hsp0.2.2.1; dsimp [ctrl, W] at hi ⊢; omega)]
+        rw [hpr i, hfn, evalProg_ge (n + s) r0.1 _ (by have := hsp0.2.2.1; dsimp [ctrl, W] at hi; omega)]
         simp [show ¬(i.val < n) by dsimp [ctrl] at hi; omega, show ¬(i.val < n + s) by dsimp [ctrl] at hi; omega, i.isLt]
       set b3 := core.eval b
       have hb3_eq : b3 = Function.update b2 ctrl (sat3Eval n bits σ) := by
         dsimp [b3, core]; rw [RevCircuit.append_eval, RevCircuit.append_eval]; dsimp [copyC, RevCircuit.eval, RevGate.eval]
+        rw [← hb1_def, ← hb2_def]
         rw [hb2_out0, hb2_hi ctrl le_rfl, hz ctrl (by dsimp [ctrl]; omega) (by dsimp [ctrl]; omega)]
-        cases sat3Eval n bits σ <;> simp [Function.update_eq_self]
+        have hbc2 : b2 ctrl = false := by rw [hb2_hi ctrl le_rfl]; exact hz ctrl (by dsimp [ctrl]; omega) (by dsimp [ctrl]; omega)
+        cases sat3Eval n bits σ with
+        | true => simp [Function.update_eq_self, hbc2]
+        | false => rw [← hbc2, if_neg (show ¬(b2 ctrl = true) by simp [hbc2])]; exact (Function.update_eq_self ctrl b2).symm
       have hinc_spec := ctrlInc_eval ctrl cnt carry h1 h2 h3 h4 hcnt_inj b3
         (fun j => by rw [hb3_eq, Function.update_of_ne (h2 j).symm, hb2_hi _ (by dsimp [ctrl, carry]; omega), hc j])
       set b4 := incC.eval b3
-      have hcore_lt : ∀ g ∈ core.reverse, match g with
-          | .x t => t.val < n + s + W + 1 | .cnot c t _ => c.val < n + s + W + 1 ∧ t.val < n + s + W + 1
-          | .ccnot c₁ c₂ t _ _ _ => c₁.val < n + s + W + 1 ∧ c₂.val < n + s + W + 1 ∧ t.val < n + s + W + 1 := by
+      have hcore_lt : ∀ g ∈ core.reverse, revGateBounded (n + s + W + 1) g := by
         intro g hg; have hg' := List.mem_reverse.mp hg; simp only [core, List.mem_append] at hg'
         rcases hg' with (hl | hv) | hc''
-        · obtain ⟨j, _, rfl⟩ := List.mem_map.mp hl; dsimp; omega
+        · obtain ⟨j, _, rfl⟩ := List.mem_map.mp hl; dsimp [revGateBounded]; omega
         · have hpr_b : ∀ (P : List BoolGate) (o : ℕ), progWF o P → o + P.length ≤ n + s + W + 1 → ∀ g'' ∈ progToRev K o P,
-              match g'' with | .x t => t.val < n + s + W + 1 | .cnot c t _ => c.val < n + s + W + 1 ∧ t.val < n + s + W + 1
-                | .ccnot c₁ c₂ t _ _ _ => c₁.val < n + s + W + 1 ∧ c₂.val < n + s + W + 1 ∧ t.val < n + s + W + 1 := by
+              revGateBounded (n + s + W + 1) g'' := by
             intro P; induction P with
             | nil => intro _ _ _ _ hm; simp [progToRev] at hm
             | cons pg pgs ih' =>
               intro o hP ho g'' hm; simp only [progToRev, List.mem_append] at hm; rcases hm with h1g | h2g
               · dsimp [gateToRev] at h1g; split_ifs at h1g
-                · cases pg with
-                  | const v => cases v <;> simp at h1g <;> [skip; (subst h1g; dsimp; simp at ho; omega)]
-                  | not x => simp at h1g; rcases h1g with rfl | rfl <;> (dsimp; have := hP.1; simp at ho; omega)
-                  | and x y => split_ifs at h1g <;> simp at h1g <;> subst h1g <;> (dsimp; have := hP.1; simp at ho; omega)
-                  | or x y => split_ifs at h1g <;> simp at h1g <;> (try rcases h1g with rfl | rfl | rfl) <;>
-                      (try subst h1g) <;> (dsimp; have := hP.1; simp at ho; omega)
+                · by_cases hdst : o < K
+                  · cases pg with
+                    | const v => cases v with
+                      | false => simp [gateToRev, dif_pos hdst] at h1g
+                      | true =>
+                        simp [gateToRev, dif_pos hdst] at h1g
+                        rcases h1g with rfl; dsimp [revGateBounded]; simp at ho; omega
+                    | not x =>
+                      by_cases hx : x < o
+                      · simp [gateToRev, dif_pos hdst, dif_pos hx] at h1g
+                        rcases h1g with rfl | rfl
+                        · dsimp [revGateBounded]; simp at ho; omega
+                        · dsimp [revGateBounded]; simp at ho; omega
+                      · simp [gateToRev, dif_pos hdst, dif_neg hx] at h1g
+                    | and x y =>
+                      by_cases hxy : x < o ∧ y < o
+                      · by_cases hac : x = y
+                        · simp [gateToRev, dif_pos hdst, dif_pos hxy, dif_pos hac] at h1g
+                          rcases h1g with rfl; dsimp [revGateBounded]; simp at ho; omega
+                        · simp [gateToRev, dif_pos hdst, dif_pos hxy, dif_neg hac] at h1g
+                          rcases h1g with rfl; dsimp [revGateBounded]; simp at ho; omega
+                      · simp [gateToRev, dif_pos hdst, dif_neg hxy] at h1g
+                    | or x y =>
+                      by_cases hxy : x < o ∧ y < o
+                      · by_cases hac : x = y
+                        · simp [gateToRev, dif_pos hdst, dif_pos hxy, dif_pos hac] at h1g
+                          rcases h1g with rfl; dsimp [revGateBounded]; simp at ho; omega
+                        · simp [gateToRev, dif_pos hdst, dif_pos hxy, dif_neg hac] at h1g
+                          rcases h1g with rfl | rfl | rfl
+                          · dsimp [revGateBounded]; simp at ho; omega
+                          · dsimp [revGateBounded]; simp at ho; omega
+                          · dsimp [revGateBounded]; simp at ho; omega
+                      · simp [gateToRev, dif_pos hdst, dif_neg hxy] at h1g
+                  · exfalso
+                    have ho1 : o + 1 ≤ n + s + W + 1 := by have hcop := ho; simp only [List.length_cons] at hcop; omega
+                    have haW : n + s + W + 1 ≤ K := by dsimp [K, a, polyspaceAncilla]; omega
+                    omega
                 · simp at h1g
               · exact ih' (o + 1) hP.2 (by simp at ho; omega) g'' h2g
           exact hpr_b r0.1 (n + s) hsp0.1 (by have := hsp0.2.2.1; dsimp [W]; omega) g hv
-        · simp [copyC] at hc''; subst hc''; dsimp [out0, ctrl, W]; have := hsp0.2.1; have := hsp0.2.2.1; omega
-      have hcore_ind : ∀ (w : Fin K), (∃ j, w = cnt j) ∨ (∃ j, w = carry j) → ∀ u : Fin K → Bool, (core.reverse.eval u) w = u w := fun w hw u => by
+        · simp [copyC] at hc''; subst hc''; dsimp [revGateBounded, out0, ctrl, W]; have := hsp0.2.1; have := hsp0.2.2.1; omega
+      have hcore_ind : ∀ (w : Fin K), (∃ j, w = cnt j) ∨ (∃ j, w = carry j) → ∀ u : Fin K → Bool, (RevCircuit.eval core.reverse u) w = u w := fun w hw u => by
         have hlt_w : n + s + W + 1 ≤ w.val := by rcases hw with ⟨j, rfl⟩ | ⟨j, rfl⟩ <;> dsimp [cnt, carry] <;> omega
         have hstep_rev : ∀ (C' : RevCircuit K), (∀ g ∈ C', g ∈ core.reverse) → ∀ u', C'.eval u' w = u' w := fun C' hC' => by
           induction C' with
@@ -5726,18 +6341,27 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
           | cons g gs ih' =>
             intro u'; simp only [RevCircuit.eval]; rw [ih' (fun g' hg' => hC' g' (by simp [hg']))]
             have hb := hcore_lt g (hC' g (by simp))
-            cases g <;> dsimp [RevGate.eval] <;> split_ifs <;>
-              simp [Function.update_of_ne (show w ≠ _ by intro h; subst h; omega)]
+            cases g with
+            | x t =>
+              have htb : t.val < n + s + W + 1 := hb
+              dsimp [RevGate.eval]; simp [Function.update_of_ne (show w ≠ t by intro h; subst h; omega)]
+            | cnot c t _ =>
+              have htb : c.val < n + s + W + 1 ∧ t.val < n + s + W + 1 := hb
+              dsimp [RevGate.eval]; split_ifs <;>
+                simp [Function.update_of_ne (show w ≠ t by intro h; subst h; omega)]
+            | ccnot c₁ c₂ t _ _ _ =>
+              have htb : c₁.val < n + s + W + 1 ∧ c₂.val < n + s + W + 1 ∧ t.val < n + s + W + 1 := hb
+              dsimp [RevGate.eval]; split_ifs <;>
+                simp [Function.update_of_ne (show w ≠ t by intro h; subst h; omega)]
         exact hstep_rev core.reverse (fun _ h => h) u
       have hcomm_core_cnt : ∀ (u : Fin K → Bool),
           (∀ i : Fin K, (∀ j, i ≠ cnt j) → (∀ j, i ≠ carry j) → u i = b3 i) →
-          ∀ i : Fin K, (∀ j, i ≠ cnt j) → (∀ j, i ≠ carry j) → (core.reverse.eval u) i = b i := by
+          ∀ i : Fin K, (∀ j, i ≠ cnt j) → (∀ j, i ≠ carry j) → (RevCircuit.eval core.reverse u) i = b i := by
         intro u hsame i hi1 hi2
         have hagree : ∀ w : Fin K, w.val < n + s + W + 1 → u w = b3 w := fun w hw =>
           hsame w (fun j h => by subst h; dsimp [cnt] at hw; omega) (fun j h => by subst h; dsimp [carry] at hw; omega)
         have hrev_local : ∀ (C' : RevCircuit K),
-            (∀ g ∈ C', match g with | .x t => t.val < n + s + W + 1 | .cnot c t _ => c.val < n + s + W + 1 ∧ t.val < n + s + W + 1
-              | .ccnot c₁ c₂ t _ _ _ => c₁.val < n + s + W + 1 ∧ c₂.val < n + s + W + 1 ∧ t.val < n + s + W + 1) →
+            (∀ g ∈ C', revGateBounded (n + s + W + 1) g) →
             ∀ (u1 u2 : Fin K → Bool), (∀ w : Fin K, w.val < n + s + W + 1 → u1 w = u2 w) →
               ∀ w : Fin K, w.val < n + s + W + 1 → C'.eval u1 w = C'.eval u2 w := by
           intro C'; induction C' with
@@ -5746,27 +6370,48 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
             intro hC' u1 u2 h w hw; have hb := hC' g (by simp)
             refine ih' (fun g' hg' => hC' g' (by simp [hg'])) _ _ (fun v hv => ?_) w hw
             cases g with
-            | x t => by_cases hvt : v = t <;> [subst hvt; skip] <;> simp [RevGate.eval, hvt, h v hv, h t hb]
-            | cnot c t _ => dsimp [RevGate.eval]; rw [h c hb.1]; split_ifs <;>
-                (by_cases hvt : v = t <;> [subst hvt; skip] <;> simp [hvt, h v hv, h t hb.2])
-            | ccnot c₁ c₂ t _ _ _ => dsimp [RevGate.eval]; rw [h c₁ hb.1, h c₂ hb.2.1]; split_ifs <;>
-                (by_cases hvt : v = t <;> [subst hvt; skip] <;> simp [hvt, h v hv, h t hb.2.2])
+            | x t =>
+              by_cases hvt : v = t
+              · rw [hvt]; simp [RevGate.eval, h t hb]
+              · simp [RevGate.eval, Function.update_of_ne hvt, h v hv]
+            | cnot c t _ =>
+              dsimp [RevGate.eval]; rw [h c hb.1]; split_ifs
+              · by_cases hvt : v = t
+                · rw [hvt]; simp [h t hb.2]
+                · simp [Function.update_of_ne hvt, h v hv]
+              · exact h v hv
+            | ccnot c₁ c₂ t _ _ _ =>
+              dsimp [RevGate.eval]; rw [h c₁ hb.1, h c₂ hb.2.1]; split_ifs
+              · by_cases hvt : v = t
+                · rw [hvt]; simp [h t hb.2.2]
+                · simp [Function.update_of_ne hvt, h v hv]
+              · exact h v hv
         by_cases hlt : i.val < n + s + W + 1
         · rw [hrev_local core.reverse hcore_lt u b3 hagree i hlt, RevCircuit.reverse_eval]
         · have hfixed : ∀ (C' : RevCircuit K),
-              (∀ g ∈ C', match g with | .x t => t.val < n + s + W + 1 | .cnot c t _ => c.val < n + s + W + 1 ∧ t.val < n + s + W + 1
-                | .ccnot c₁ c₂ t _ _ _ => c₁.val < n + s + W + 1 ∧ c₂.val < n + s + W + 1 ∧ t.val < n + s + W + 1) →
+              (∀ g ∈ C', revGateBounded (n + s + W + 1) g) →
               ∀ v : Fin K → Bool, C'.eval v i = v i := by
             intro C' hC'; induction C' with
             | nil => exact fun _ => rfl
             | cons g gs ih' =>
               intro v; simp only [RevCircuit.eval]; rw [ih' (fun g' hg' => hC' g' (by simp [hg']))]
-              have hb := hC' g (by simp); cases g <;> dsimp [RevGate.eval] <;> split_ifs <;>
-                simp [Function.update_of_ne (show i ≠ _ by intro h; subst h; omega)]
+              have hb := hC' g (by simp)
+              cases g with
+              | x t =>
+                have htb : t.val < n + s + W + 1 := hb
+                dsimp [RevGate.eval]; simp [Function.update_of_ne (show i ≠ t by intro h; subst h; omega)]
+              | cnot c t _ =>
+                have htb : c.val < n + s + W + 1 ∧ t.val < n + s + W + 1 := hb
+                dsimp [RevGate.eval]; split_ifs <;>
+                  simp [Function.update_of_ne (show i ≠ t by intro h; subst h; omega)]
+              | ccnot c₁ c₂ t _ _ _ =>
+                have htb : c₁.val < n + s + W + 1 ∧ c₂.val < n + s + W + 1 ∧ t.val < n + s + W + 1 := hb
+                dsimp [RevGate.eval]; split_ifs <;>
+                  simp [Function.update_of_ne (show i ≠ t by intro h; subst h; omega)]
           rw [hfixed core.reverse hcore_lt u, hsame i hi1 hi2, show b3 i = (core.eval b) i from rfl,
             hfixed core (fun g hg => hcore_lt g (List.mem_reverse.mpr hg)) b]
       set bNext := (stepSigma σ).eval b
-      have hbNext_eq : bNext = core.reverse.eval b4 := by dsimp [bNext, stepSigma]; rw [RevCircuit.append_eval, RevCircuit.append_eval]
+      have hbNext_eq : bNext = RevCircuit.eval core.reverse b4 := by dsimp [bNext, stepSigma]; rw [RevCircuit.append_eval, RevCircuit.append_eval]
       have hbNext_agree : ∀ i : Fin K, (∀ j, i ≠ cnt j) → (∀ j, i ≠ carry j) → bNext i = b i := fun i hi1 hi2 => by
         rw [hbNext_eq]; exact hcomm_core_cnt b4 hinc_spec.2.1 i hi1 hi2
       have hbNext_carry : ∀ j : Fin s, bNext (carry j) = false := fun j => by
@@ -5784,19 +6429,27 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
           (fun j h => by have := congrArg Fin.val h; dsimp [carry] at this; omega)
       rw [show (loopAux (σ :: σs)).eval b = (loopAux σs).eval bNext by dsimp [loopAux]; rw [List.flatMap_cons, RevCircuit.append_eval]]
       refine ⟨fun i hi => by
-        rw [hih.1 i hi, hbNext_agree i (fun j h => by subst h; dsimp [cnt, orOff] at hi; rcases hi with h1 | h2 <;> omega)
+        rw [show (loopAux σs).eval bNext i = bNext i from hih.1 i hi, hbNext_agree i (fun j h => by subst h; dsimp [cnt, orOff] at hi; rcases hi with h1 | h2 <;> omega)
           (fun j h => by subst h; dsimp [carry, orOff] at hi; rcases hi with h1 | h2 <;> omega)],
         hih.2.1, hih.2.2.1, ?_⟩
-      rw [hih.2.2.2, hbits_eq, hcnt_step, Nat.add_mod_mod]; congr 1
+      show bitsToNat (fun j => (loopAux σs).eval bNext (cnt j)) =
+        ((bitsToNat fun j ↦ b (cnt j)) + (List.filter (fun σ ↦ sat3Eval n bits σ) (σ :: σs)).length) % 2 ^ (s + 1)
+      have hfilter_eq : (List.filter (fun σ ↦ sat3Eval n (fun i ↦ bNext ⟨↑i, by dsimp [K, a, polyspaceAncilla]; omega⟩) σ) σs).length =
+          (List.filter (fun σ ↦ sat3Eval n bits σ) σs).length := by rw [hbits_eq]
+      rw [show bitsToNat (fun j => (loopAux σs).eval bNext (cnt j)) =
+        ((bitsToNat fun j ↦ bNext (cnt j)) +
+          (List.filter (fun σ ↦ sat3Eval n (fun i ↦ bNext ⟨↑i, by dsimp [K, a, polyspaceAncilla]; omega⟩) σ) σs).length) % 2 ^ (s + 1) from hih.2.2.2,
+        hfilter_eq, hcnt_step, Nat.mod_add_mod]
+      congr 1
       cases hval : sat3Eval n bits σ <;> simp [hval, List.filter_cons] <;> omega
   have hev : ∀ bits : Fin n → Bool, evalPad (polyspaceSATCircuit n) bits = SAT3_Lang n bits := fun bits => by
     let b0 : Fin K → Bool := padZero (a := a) bits
     have hl := hloop_spec (allFinBool s) b0 (fun i hi _ => by simp [b0, padZero, show ¬(i.val < n) by omega])
-      (fun j => by simp [b0, padZero, carry])
+      (fun j => by simp [b0, padZero, carry, show ¬(n + s + W + 1 + (s + 1) + j.val < n) by omega])
     set b1 := (loopAux (allFinBool s)).eval b0
     have hcount_val : bitsToNat (fun j => b1 (cnt j)) = ((allFinBool s).filter fun σ => sat3Eval n bits σ).length := by
       have h := hl.2.2.2
-      rw [show bitsToNat (fun j => b0 (cnt j)) = 0 by simp [bitsToNat, b0, padZero, cnt],
+      rw [show bitsToNat (fun j => b0 (cnt j)) = 0 by simp [bitsToNat, b0, padZero, cnt, show ∀ j : Fin (s + 1), ¬(n + s + W + 1 + j.val < n) by intro j; omega],
         show (fun i : Fin n => b0 ⟨i.val, by dsimp [K, a, polyspaceAncilla]; omega⟩) = bits from funext fun i => by simp [b0, padZero, i.isLt],
         zero_add] at h
       have hle : ((allFinBool s).filter fun σ => sat3Eval n bits σ).length ≤ 2 ^ s :=
@@ -5811,22 +6464,41 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
           exact hne (Finset.sum_eq_zero fun j _ => by simp [Bool.eq_false_iff.mpr (hall j)])
         · rintro ⟨j, hj⟩ hz
           have hge := Finset.single_le_sum (fun i _ => Nat.zero_le (if b1 (cnt i) then 2 ^ i.val else 0)) (Finset.mem_univ j)
-          simp [hj, hz] at hge; exact absurd hge (by have := Nat.one_le_pow j.val 2 (by norm_num); omega)
-      rw [← hpos_iff, hcount_val, List.length_ne_zero_iff, ← List.exists_mem_of_ne_nil_iff, List.exists_mem_filter]
+          rw [show bitsToNat (fun j => b1 (cnt j)) = ∑ i : Fin (s + 1), if b1 (cnt i) then 2 ^ i.val else 0 from rfl] at hz
+          rw [hz] at hge; rw [if_pos hj] at hge
+          exact absurd hge (by have := Nat.one_le_pow j.val 2 (by norm_num); omega)
+      rw [← hpos_iff, hcount_val]
+      have hstep : ((allFinBool s).filter fun σ => sat3Eval n bits σ).length ≠ 0 ↔
+          0 < ((allFinBool s).filter fun σ => sat3Eval n bits σ).length := by
+        constructor <;> intro h <;> omega
+      rw [hstep, List.length_pos_iff_ne_nil]
+      have hmem_iff : ((allFinBool s).filter fun σ => sat3Eval n bits σ) ≠ [] ↔
+          ∃ σ : Fin s → Bool, σ ∈ allFinBool s ∧ sat3Eval n bits σ = true := by
+        constructor
+        · intro hne; obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hne
+          obtain ⟨hxm, hxs⟩ := List.mem_filter.mp hx
+          exact ⟨x, hxm, hxs⟩
+        · rintro ⟨σ, hmem, hsat⟩
+          exact List.ne_nil_of_mem (List.mem_filter.mpr ⟨hmem, hsat⟩)
+      rw [hmem_iff]
       simp only [SAT3_Lang, decide_eq_true_iff]; exact ⟨fun ⟨σ, _, hσ⟩ => ⟨σ, hσ⟩, fun ⟨σ, hσ⟩ => ⟨σ, mem_allFinBool σ, hσ⟩⟩
     have hpr_or := progToRev_eval K orOff rOr.1 hK_or hrOr_wf.1 b1 (fun i hi1 _ => by
-      rw [hl.1 _ (Or.inr hi1)]; simp [b0, padZero, show ¬(i < n) by dsimp [orOff] at hi1; omega])
-    have hor_val : (progToRev K orOff rOr.1).eval b1 ⟨rOr.2, by have := hrOr_wf.2; omega⟩ = SAT3_Lang n bits := by
+      rw [hl.1 _ (Or.inr hi1)]; simp [b0, padZero, show ¬(i < n) by have h3 : n + s + W + 1 + (s + 1) + s ≤ i := hi1; omega])
+    have hor_val : (progToRev K orOff rOr.1).eval b1 ⟨rOr.2, lt_of_lt_of_le hrOr_wf.2 hK_or⟩ = SAT3_Lang n bits := by
       rw [hpr_or, foldOrProg_eval orOff _ (fun w hw => by obtain ⟨j, _, rfl⟩ := List.mem_map.mp hw; dsimp [cnt, orOff]; omega)]
       apply Bool.eq_iff_iff.mpr; simp only [List.any_eq_true, List.mem_map, List.mem_finRange, true_and, exists_exists_eq_and]
       simp_rw [show ∀ j : Fin (s + 1), (if h : (cnt j).val < K then b1 ⟨(cnt j).val, h⟩ else false) = b1 (cnt j) from fun j => by simp [(cnt j).isLt]]
       exact hnonzero_iff
     have hfin_zero : (progToRev K orOff rOr.1).eval b1 finalOut = false := by
-      rw [hpr_or, evalProg_ge orOff rOr.1 _ (by simp [rOr, foldOrProg_length, orOff, finalOut, a, polyspaceAncilla])]
-      simp [finalOut, hl.1 _ (Or.inr (by dsimp [finalOut, orOff, a, polyspaceAncilla]; omega)), b0, padZero]
+      rw [hpr_or, evalProg_ge orOff rOr.1 _ (by simp [rOr, foldOrProg_length, orOff, finalOut, a, polyspaceAncilla]; omega)]
+      simp [finalOut, hl.1 finalOut (Or.inr (by dsimp [finalOut, orOff, a, polyspaceAncilla]; omega)), b0, padZero]
     change (polyspaceSATCircuit n).eval b0 finalOut = SAT3_Lang n bits
     dsimp [polyspaceSATCircuit]; rw [RevCircuit.append_eval, RevCircuit.append_eval]; dsimp [RevCircuit.eval, RevGate.eval]
-    rw [hor_val, hfin_zero]; cases SAT3_Lang n bits <;> simp [Function.update_self]
+    have hfo : finalOut = ⟨n + polyspaceAncilla n, by dsimp [K, a, polyspaceAncilla]; omega⟩ := rfl
+    rw [hor_val, hfin_zero, ← hfo]
+    cases SAT3_Lang n bits with
+    | false => exact hfin_zero
+    | true => simp [Function.update_self]
   refine ⟨?_, hev, revCircuit_pullback_eq_memProj (polyspaceSATCircuit n) (SAT3_Lang n) hev⟩
   have hloop_len : (loopAux (allFinBool s)).length ≤ 2 ^ s * (248 * (n + 1) ^ 2 + 1) := by
     have hfl : ∀ (xs : List (Fin s → Bool)), (loopAux xs).length ≤ xs.length * (248 * (n + 1) ^ 2 + 1) := fun xs => by
@@ -5834,7 +6506,10 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
         simp only [loopAux, List.flatMap_cons, List.length_append, List.length_cons]; have := hstep_len σ; nlinarith
     simpa [allFinBool_length] using hfl (allFinBool s)
   have hor_len : (progToRev K orOff rOr.1).length ≤ 3 * (s + 2) := by
-    have h1 := progToRev_length_le K orOff rOr.1; have h2 : rOr.1.length = s + 2 := by simp [rOr, foldOrProg_length]; omega
+    have h1 := progToRev_length_le K orOff rOr.1; have h2 : rOr.1.length = s + 2 := by simp [rOr, foldOrProg_length]
+    omega
+  have hz2 : (2 : ℕ) ^ s = 2 ^ sat3Side n := rfl
+  rw [hz2] at hloop_len
   change (loopAux (allFinBool s) ++ progToRev K orOff rOr.1 ++ _).length ≤ _
   simp only [List.length_append, List.length_cons, List.length_nil]; omega
 
@@ -5843,31 +6518,53 @@ theorem polyspaceSATCircuit_spec (n : ℕ) :
 private lemma poly_growth_dominated (c d : ℕ) : ∃ M : ℕ, ∀ m ≥ M, c * (6 * m * m + 1) ^ d < 2 ^ m := by
   have htend : Filter.Tendsto (fun m : ℕ => ((7 * (m : ℝ) ^ 2 + 1) ^ d) / (2 : ℝ) ^ m) Filter.atTop (nhds 0) := by
     have h0 := tendsto_pow_const_div_const_pow_of_one_lt (2 * d) (by norm_num : (1 : ℝ) < 2)
-    have hle : ∀ᶠ (m : ℕ) in Filter.atTop, ((7 * (m : ℝ) ^ 2 + 1) ^ d) ≤ (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) := by
-      filter_upwards [Filter.eventually_ge_atTop 1] with m hm
+    have hle : ∀ m ≥ 1, ((7 * (m : ℝ) ^ 2 + 1) ^ d) ≤ (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) := fun m hm => by
       have hm1 : 1 ≤ (m : ℝ) := by exact_mod_cast hm
       have h7 : 7 * (m : ℝ) ^ 2 + 1 ≤ 8 * (m : ℝ) ^ 2 := by linarith [show 1 ≤ (m : ℝ) ^ 2 by nlinarith]
       calc (7 * (m : ℝ) ^ 2 + 1) ^ d ≤ (8 * (m : ℝ) ^ 2) ^ d := pow_le_pow_left₀ (by positivity) h7 d
         _ = (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) := by rw [mul_pow, ← pow_mul]
-    refine tendsto_zero_of_eventually_le_top (fun _ => by simp only [w]; positivity) ?_
-    refine Filter.Tendsto.congr' ?_ (h0.const_mul ((8 : ℝ) ^ d))
-    filter_upwards [hle] with m hm; dsimp; exact div_le_div_of_nonneg_right hm (by positivity)
+    have hle2 : ∀ m : ℕ, ((7 * (m : ℝ) ^ 2 + 1) ^ d) ≤ (8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) + 1 := fun m => by
+      rcases Nat.eq_zero_or_pos m with rfl | hm0
+      · have e0 : ((0:ℕ):ℝ) = 0 := by simp
+        have e1 : (7 * (0:ℝ) ^ 2 + 1) ^ d = 1 := by simp
+        have e2 : (0:ℝ) ≤ (8:ℝ) ^ d * (0:ℝ) ^ (2 * d) := by positivity
+        rw [e0, e1]; linarith
+      · linarith [hle (m:ℝ) (by exact_mod_cast hm0)]
+    have hscaled : Filter.Tendsto (fun m : ℕ => ((8 : ℝ) ^ d) * ((m : ℝ) ^ (2 * d) / (2 : ℝ) ^ m) + (1 : ℝ) / (2 : ℝ) ^ m) Filter.atTop (nhds 0) := by
+      have h0' := tendsto_pow_const_div_const_pow_of_one_lt 0 (by norm_num : (1 : ℝ) < 2)
+      have h1s : Filter.Tendsto (fun m : ℕ => ((8 : ℝ) ^ d) * ((m : ℝ) ^ (2 * d) / (2 : ℝ) ^ m)) Filter.atTop (nhds 0) := by
+        simpa [mul_zero] using h0.const_mul ((8 : ℝ) ^ d)
+      have h2s : Filter.Tendsto (fun m : ℕ => (1 : ℝ) / (2 : ℝ) ^ m) Filter.atTop (nhds 0) := by
+        simpa [pow_zero] using h0'
+      simpa using Filter.Tendsto.add h1s h2s
+    refine squeeze_zero (fun m => by positivity) (fun m => ?_) hscaled
+    calc (7 * (m : ℝ) ^ 2 + 1) ^ d / (2 : ℝ) ^ m
+        ≤ ((8 : ℝ) ^ d * (m : ℝ) ^ (2 * d) + 1) / (2 : ℝ) ^ m := by
+          exact (div_le_div_iff_of_pos_right (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)).mpr (hle2 m)
+      _ = (8 : ℝ) ^ d * ((m : ℝ) ^ (2 * d) / (2 : ℝ) ^ m) + (1 : ℝ) / (2 : ℝ) ^ m := by rw [add_div, mul_div_assoc']
   have hc_pos : (0 : ℝ) < (c : ℝ) + 1 := by positivity
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp htend) (c + 1)⁻¹ (by positivity)
   refine ⟨M + 1, fun m hm => ?_⟩; have hdist := hM m (by omega)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hdist
   have hmul : ((c : ℝ) + 1) * ((7 * (m : ℝ) ^ 2 + 1) ^ d) < (2 : ℝ) ^ m := by
     have := mul_lt_mul_of_pos_left ((div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)).mp hdist) hc_pos
-    rwa [mul_inv_cancel₀ hc_pos.ne', one_mul] at this
-  have hle_c : (c : ℝ) * ((6 * (m : ℝ) ^ 2 + 1) ^ d) < ((c : ℝ) + 1) * ((7 * (m : ℝ) ^ 2 + 1) ^ d) := by
+    rwa [← mul_assoc, mul_inv_cancel₀ hc_pos.ne', one_mul] at this
+  have hle_c : (c : ℝ) * ((6 * (m : ℝ) * m + 1) ^ d) < ((c : ℝ) + 1) * ((7 * (m : ℝ) ^ 2 + 1) ^ d) := by
+    have hsq : (6:ℝ) * (m:ℝ) * m = 6 * (m:ℝ)^2 := by ring
+    rw [hsq]
     have h2 : (6 * (m : ℝ) ^ 2 + 1) ^ d ≤ (7 * (m : ℝ) ^ 2 + 1) ^ d :=
       pow_le_pow_left₀ (by positivity) (by linarith [show 0 ≤ (m : ℝ) ^ 2 by positivity]) d
-    nlinarith
+    have hpos : (0:ℝ) < (7 * (m:ℝ)^2 + 1)^d := by positivity
+    have hsplit : ((c:ℝ) + 1) * ((7 * (m:ℝ)^2 + 1)^d) = (c:ℝ) * ((7 * (m:ℝ)^2 + 1)^d) + (7 * (m:ℝ)^2 + 1)^d := by ring
+    have hmono : (c:ℝ) * ((6 * (m:ℝ)^2 + 1)^d) ≤ (c:ℝ) * ((7 * (m:ℝ)^2 + 1)^d) :=
+      mul_le_mul_of_nonneg_left h2 (by positivity)
+    linarith
   exact_mod_cast lt_trans hle_c hmul
 
 theorem not_isPoly_two_pow_sat3Side : ¬ IsPoly (fun n => 2 ^ (sat3Side n)) := by
   rintro ⟨c, d, hpoly⟩; obtain ⟨M, hM⟩ := poly_growth_dominated c d
-  have hle := hpoly (6 * (M + 1) * (M + 1)); rw [sat3Side_of_six_mul_sq] at hle
+  have hle : 2 ^ sat3Side (6 * (M + 1) * (M + 1)) ≤ c * (6 * (M + 1) * (M + 1) + 1) ^ d := hpoly _
+  rw [sat3Side_of_six_mul_sq] at hle
   have hgt := hM (M + 1) (by omega); omega
 
 theorem polyspaceSATCircuit_length_not_isPoly :
@@ -5875,9 +6572,11 @@ theorem polyspaceSATCircuit_length_not_isPoly :
   rintro ⟨c, d, h⟩; apply not_isPoly_two_pow_sat3Side; refine ⟨c, d, fun n => ?_⟩
   have hle1 : 2 ^ (sat3Side n) ≤ 2 ^ (sat3Side n) * (248 * (n + 1) ^ 2 + 1) :=
     Nat.le_mul_of_pos_right _ (by omega)
-  exact le_trans (by omega) (h n)
+  exact le_trans hle1 (le_trans (Nat.le_add_right _ _) (h n))
 
-structure ComputationSchedule (n : ℕ) where peakSpace : ℕ; totalTime : ℕ
+structure ComputationSchedule (n : ℕ) where
+  peakSpace : ℕ
+  totalTime : ℕ
 def IsPolyspaceEnumeration (n : ℕ) (sched : ComputationSchedule n) : Prop :=
   sched.peakSpace ≤ 45 * (n + 1) ^ 2 ∧ 2 ^ (sat3Side n) ≤ sched.totalTime
 def IsLowTreewidthContraction (n tw : ℕ) (sched : ComputationSchedule n) : Prop :=
@@ -5897,7 +6596,12 @@ theorem treewidth_bond_dim_obstruction (tw : ℕ → ℕ) (htw : ∀ n : ℕ, sa
 
 /-! ### 6. Closed 12-Slot Forced-T Protocol Executing `polyspaceSATCircuit` on Arbitrary Formulas -/
 
-structure Reg4 where T : Bool; F : Bool; t : Bool; f : Bool deriving DecidableEq, Repr
+structure Reg4 where
+  T : Bool
+  F : Bool
+  t : Bool
+  f : Bool
+  deriving DecidableEq, Repr
 def Reg4.toMask (x : Reg4) : Nat :=
   (if x.T then 1 else 0) + (if x.F then 2 else 0) + (if x.t then 4 else 0) + (if x.f then 8 else 0)
 inductive Verdict | F_illTyped | N_void | N_noFork | B_open | N_identity | B_paradoxHeld | T_closes

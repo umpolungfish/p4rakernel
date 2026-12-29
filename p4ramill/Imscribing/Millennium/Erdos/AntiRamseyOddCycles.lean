@@ -46,7 +46,7 @@ odd cycles in graphs exceeding the Turán threshold.
   K=egg (slow threshold: transition at k=3)
   G=bib (local edge correlations)
   Γ=measure (sequential k→k+1)
-  φ̂=roar (complex-axis: analytic asymptotics for n²/8)
+  ⊙=roar (complex-axis: analytic asymptotics for n²/8)
   H=kick (weak chiral: coloring is weakly directional)
   Σ=hung (1:1)
   Ω=oak (ℤ₂ parity protection for odd cycles)

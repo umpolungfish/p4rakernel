@@ -8189,11 +8189,11 @@ import Imscribing.Paraconsistent.LeanOnlyMembrane
 #print axioms Imscribing.Frobenius.F_bottom_eq
 #print axioms Imscribing.Frobenius.K_bottom_eq
 #print axioms Imscribing.Frobenius.G_bottom_eq
-#print axioms Imscribing.Registers.Frobenius.Γ_bottom_eq
-#print axioms Imscribing.Registers.Frobenius.Φ_bottom_eq
+#print axioms Imscribing.Frobenius.Γ_bottom_eq
+#print axioms Imscribing.Frobenius.Φ_bottom_eq
 #print axioms Imscribing.Frobenius.H_bottom_eq
 #print axioms Imscribing.Frobenius.S_bottom_eq
-#print axioms Imscribing.Registers.Frobenius.Ω_bottom_eq
+#print axioms Imscribing.Frobenius.Ω_bottom_eq
 #print axioms Imscribing.Frobenius.mu_delta_A_id
 #print axioms Imscribing.Frobenius.mu_delta_B_id
 #print axioms Imscribing.Frobenius.mu_delta_D_id

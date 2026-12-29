@@ -239,7 +239,7 @@ structure OntologicalPrecondition where
   kinetics : String         -- ⊤: relaxation rate vs observation
   scope : String            -- ∈: interaction range
   composition : String      -- ∋: how components compose
-  criticality : String      -- φ̂: distance from critical point
+  criticality : String      -- ⊙: distance from critical point
   chirality : String        -- ⊥: Markov order / memory depth
   stoichiometry : String    -- ⊞: component type multiplicity
   winding : String          -- ⊡: topological invariant

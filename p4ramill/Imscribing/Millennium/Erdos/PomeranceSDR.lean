@@ -75,7 +75,7 @@ a matching order it does not have.
   K=egg (slow: n √(log n/log log n) is barely superlinear)
   G=ice (global: all primes ≤ n contribute via CRT)
   Γ=measure (sequential: distribute 1,…,n across interval)
-  φ̂=roar (complex-axis: Dickman ρ via Laplace transform in ℂ)
+  ⊙=roar (complex-axis: Dickman ρ via Laplace transform in ℂ)
   H=sure (persistent chiral: k∣a_k is directed)
   Σ=hung (1:1: one interval → one SDR existence claim)
   Ω=ah (integer winding: interval length is an integer)

@@ -1308,16 +1308,13 @@ private theorem occupationSupport_of_finset {n : ℕ} (s : Finset (Fin n)) :
 
 /-- A Boolean occupation field is equivalent to its occupied-site subset. -/
 def singleCoordinateFinsetEquiv {n : ℕ} (k : ℕ) :
-    SingleCoordinateFiber (n := n) k ≃ Set.powersetCard (Fin n) k where
+    SingleCoordinateFiber (n := n) k ≃ {s : Finset (Fin n) // s.card = k} where
   toFun x := ⟨occupationSupport x.1, by
-    rw [Set.powersetCard.mem_iff]
     simpa [occupationCount, occupationSupport] using x.2⟩
-  invFun x := ⟨fun i => decide (i ∈ (x : Finset (Fin n))), by
-    have hx := x.2
-    rw [Set.powersetCard.mem_iff] at hx
+  invFun x := ⟨fun i => decide (i ∈ x.1), by
     change (occupationSupport (fun i => decide (i ∈ (x : Finset (Fin n))))).card = k
     rw [occupationSupport_of_finset]
-    exact hx⟩
+    exact x.2⟩
   left_inv := by
     intro x
     apply Subtype.ext
@@ -1332,12 +1329,10 @@ theorem single_coordinate_occupation_count_is_binomial {n : ℕ} (k : ℕ) :
     Fintype.card (SingleCoordinateFiber (n := n) k) = Nat.choose n k := by
   calc
     Fintype.card (SingleCoordinateFiber (n := n) k) =
-        Fintype.card (Set.powersetCard (Fin n) k) :=
+        Fintype.card {s : Finset (Fin n) // s.card = k} :=
       Fintype.card_congr (singleCoordinateFinsetEquiv k)
-    _ = Nat.card (Set.powersetCard (Fin n) k) := by
-      rw [Fintype.card_eq_nat_card]
-    _ = (Nat.card (Fin n)).choose k := Set.powersetCard.card (Fin n) k
-    _ = Nat.choose n k := by simp
+    _ = Nat.choose n k := by
+      simpa using (Fintype.card_powersetCard k (Finset.univ : Finset (Fin n)))
 
 /-- The four-coordinate macrostate fiber with prescribed occupation counts. -/
 abbrev MacrostateFiber {n : ℕ} (k : Fin 4 → ℕ) :=

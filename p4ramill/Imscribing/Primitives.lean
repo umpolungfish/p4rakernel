@@ -14,4 +14,3 @@ import Imscribing.Primitives.SacredVessel
 import Imscribing.Primitives.ScrollInvariant
 import Imscribing.Primitives.TierCrossing
 import Imscribing.Primitives.Types
-import Imscribing.Primitives.Types

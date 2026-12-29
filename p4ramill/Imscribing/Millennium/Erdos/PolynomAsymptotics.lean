@@ -62,7 +62,7 @@ sum, which is why Q3 does not follow from it.
   K=egg (slow growth: log n → n^c gap)
   G=ice (global correlations: all n points interact via discrepancy)
   Γ=measure (sequential n→∞)
-  φ̂=roar (complex-axis: unit circle = ℂ boundary)
+  ⊙=roar (complex-axis: unit circle = ℂ boundary)
   H=sure (persistent chiral: product is directional on S¹)
   Σ=hung (1:1: one point configuration → one M_n value)
   Ω=ah (integer winding: n counts points → ℤ-valued parameter)

@@ -43,7 +43,7 @@ theorem crystal_size_confirmed : CRYSTAL_SIZE = 17280000 := rfl
 -- ============================================================
 -- §2. THE KERNEL'S OWN TYPE
 -- ============================================================
--- The kernel: ⟨𐑦; 𐑸; 𐑾; 𐑹; 𐑐; 𐑧; 𐑲; 𐑠; φ̂_ÿ; 𐑖; 𐑳; 𐑭⟩
+-- The kernel: ⟨𐑦; 𐑸; 𐑾; 𐑹; 𐑐; 𐑧; 𐑲; 𐑠; ⊙_ÿ; 𐑖; 𐑳; 𐑭⟩
 --
 -- The kernel is the ONE type that manages all others. It is
 -- distinct from paradox_fs (𐑙 — one-to-one) because the kernel manages
@@ -58,7 +58,7 @@ theorem crystal_size_confirmed : CRYSTAL_SIZE = 17280000 := rfl
 --   𐑧: near-equilibrium (kernel idle loop is the attractor; interrupts perturb)
 --   𐑲: maximal scope (kernel sees all address spaces, all devices)
 --   𐑠: sequential (one syscall at a time per CPU; scheduler orders them)
---   φ̂_ÿ: self-modeling gate open (/proc, /sys, debugfs — kernel knows itself)
+--   ⊙_ÿ: self-modeling gate open (/proc, /sys, debugfs — kernel knows itself)
 --   𐑖: two-step Markov (previous state + interrupt vector → next state)
 --   𐑳: many heterogeneous (processes, files, sockets, devices, timers...)
 --   𐑭: integer winding (jiffies counter; scheduler epoch; boot count)

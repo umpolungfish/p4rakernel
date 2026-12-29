@@ -51,7 +51,7 @@ whole interval [x,2x] rather than a gap between two bounds inside it.
   P=out (±1 sign of ω(n)−log log n), F=peep (analytic NT precision),
   K=egg (log log n grows extremely slowly), G=ice (all primes up to
     √x contribute — truly global correlations),
-  Γ=measure (sequential through interval), φ̂=woe (subcritical —
+  Γ=measure (sequential through interval), ⊙=woe (subcritical —
     below the phase transition threshold),
   H=sure (persistent chiral), Σ=hung (1:1), Ω=ah (integer interval length)
 -/
@@ -222,10 +222,10 @@ open conjecture contributes N, which the join absorbs.
   ✗ Chowla Conjecture: correlations of μ(n) vanish
   ✗ Sarnak Conjecture: Möbius randomness
 
-**Barrier:** φ̂=woe (subcritical) — the hardest promotion. Moving to
+**Barrier:** ⊙=woe (subcritical) — the hardest promotion. Moving to
 monad (O_inf criticality) requires proving strong Möbius randomness
 (Chowla/Sarnak). Diffs to kernel: D(array→if'), T(judge→are),
-φ̂(woe→monad), Ω(ah→zoo). This is the largest gap among
+⊙(woe→monad), Ω(ah→zoo). This is the largest gap among
 all four problems.
 -/
 

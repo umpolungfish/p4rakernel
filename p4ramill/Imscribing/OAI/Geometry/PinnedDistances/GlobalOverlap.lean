@@ -176,7 +176,7 @@ lemma arch_small_fiber (hn : 2 ≤ Fintype.card P) (v : InfinitePlace K)
     (B τ lam H : ℝ) (hB : 0 ≤ B) (hlam : 0 ≤ lam) (hlam2 : lam ≤ 1/2)
     (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hτn : 2 ≤ τ*(Fintype.card P:ℝ)) (hH : 0 ≤ H)
     (hdom : ∀ a b, a ≠ b → edgeLaw w p x a b ≤ B/((Fintype.card P:ℝ)*((Fintype.card P:ℝ)-1))) :
-    (∑ C, (∫ ω, (arch Z₁ v ω).mass C ∂Grid.fullLaw)*slice w p x lam C) ≤
+    (∑ C, (∫ ω, (arch Z₁ v ω).mass C ∂Grid.fullLaw)*WeakPinned.SmallFiber.slice w p x lam C) ≤
       (2*lam/τ^2)*(∑ C, (∫ ω, (arch Z₁ v ω).mass C ∂Grid.fullLaw)*pairCell Finset.univ C) +
       B*τ/(Fintype.card P:ℝ)*((∑ y, ∫ ω, (arch Z₁ v ω).potential y ∂Grid.fullLaw)+
         (∑ y, ∫ ω, (arch Z₂ v ω).potential y ∂Grid.fullLaw)) +
@@ -201,7 +201,7 @@ lemma arch_small_fiber (hn : 2 ≤ Fintype.card P) (v : InfinitePlace K)
   have hA' := (integrable_finset_sum (s:=Finset.univ) (fun C _ => (hiM₂ C).mul_const (pairCell Finset.univ C))).const_mul (2*lam*B)
   have hE := integrable_finset_sum (s:=Finset.univ) (fun i _ =>
     (integrable_finset_sum (s:=Finset.univ) (fun y _ => (hiE i y).const_mul (p i y))).const_mul (w i))
-  have hb := integral_mono (integrable_finset_sum (s:=Finset.univ) (fun C _ => (hiM₁ C).mul_const (slice w p x lam C)))
+  have hb := integral_mono (integrable_finset_sum (s:=Finset.univ) (fun C _ => (hiM₁ C).mul_const (WeakPinned.SmallFiber.slice w p x lam C)))
     ((((hA.add hS).add hA').add (integrable_const (2*lam*H))).add hE)
     (fun ω => by
       simpa only [Pi.add_apply,sub_neg_eq_add] using
@@ -217,7 +217,7 @@ lemma arch_small_fiber (hn : 2 ≤ Fintype.card P) (v : InfinitePlace K)
   rw [hI₁,hI₂,hI₃,hI₄] at hb
   simp only [integral_const,probReal_univ,one_smul,integral_const_mul] at hb
   rw [hI₅] at hb
-  rw [integral_finset_sum _ (fun C _ => (hiM₁ C).mul_const (slice w p x lam C)),
+  rw [integral_finset_sum _ (fun C _ => (hiM₁ C).mul_const (WeakPinned.SmallFiber.slice w p x lam C)),
     integral_finset_sum _ (fun C _ => (hiM₁ C).mul_const (pairCell Finset.univ C)),
     integral_finset_sum _ (fun C _ => (hiM₂ C).mul_const (pairCell Finset.univ C)),
     integral_finset_sum _ (fun y _ => hiS₁ y),integral_finset_sum _ (fun y _ => hiS₂ y)] at hb
@@ -233,7 +233,7 @@ lemma finite_small_fiber (hn : 2 ≤ Fintype.card P) (v : FinitePlace K)
     (B τ lam : ℝ) (hB : 0 ≤ B) (hlam : 0 ≤ lam) (hlam2 : lam ≤ 1/2)
     (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hτn : 2 ≤ τ*(Fintype.card P:ℝ))
     (hdom : ∀ a b, a ≠ b → edgeLaw w p x a b ≤ B/((Fintype.card P:ℝ)*((Fintype.card P:ℝ)-1))) :
-    (∑ C, (finite Z₁ h₁ v).mass C*slice w p x lam C) ≤
+    (∑ C, (finite Z₁ h₁ v).mass C*WeakPinned.SmallFiber.slice w p x lam C) ≤
       (2*lam/τ^2)*(∑ C, (finite Z₁ h₁ v).mass C*pairCell Finset.univ C) +
       B*τ/(Fintype.card P:ℝ)*((∑ y, (finite Z₁ h₁ v).potential y)+(∑ y, (finite Z₂ h₂ v).potential y)) +
       2*lam*B*(∑ C, (finite Z₂ h₂ v).mass C*pairCell Finset.univ C) := by
@@ -357,7 +357,7 @@ lemma arithmetic_small_fiber_one (hn : 2 ≤ Fintype.card P)
     (B τ lam H : ℝ) (hB : 0 ≤ B) (hlam : 0 ≤ lam) (hlam2 : lam ≤ 1/2)
     (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hτn : 2 ≤ τ*(Fintype.card P:ℝ)) (hH : 0 ≤ H)
     (hdom : ∀ a b, a ≠ b → edgeLaw w p x a b ≤ B/((Fintype.card P:ℝ)*((Fintype.card P:ℝ)-1))) :
-    weightedIntegral (cellMass Z₁ h₁) (slice w p x lam) ≤
+    weightedIntegral (cellMass Z₁ h₁) (WeakPinned.SmallFiber.slice w p x lam) ≤
       (2*lam/τ^2)*weightedIntegral (cellMass Z₁ h₁) (pairCell Finset.univ) +
       B*τ/(Fintype.card P:ℝ)*((∑ y, S Z₁ h₁ y)+(∑ y, S Z₂ h₂ y)) +
       2*lam*B*weightedIntegral (cellMass Z₂ h₂) (pairCell Finset.univ) + 2*lam*H +
@@ -366,7 +366,7 @@ lemma arithmetic_small_fiber_one (hn : 2 ≤ Fintype.card P)
   let V := badPlaces Z₁ h₁ ∪ badPlaces Z₂ h₂
   have hV₁ : badPlaces Z₁ h₁ ⊆ V := Finset.subset_union_left
   have hV₂ : badPlaces Z₂ h₂ ⊆ V := Finset.subset_union_right
-  have hf (v : FinitePlace K) : (∑ C, (finite Z₁ h₁ v).mass C*slice w p x lam C) ≤
+  have hf (v : FinitePlace K) : (∑ C, (finite Z₁ h₁ v).mass C*WeakPinned.SmallFiber.slice w p x lam C) ≤
       (2*lam/τ^2)*(∑ C, (finite Z₁ h₁ v).mass C*pairCell Finset.univ C) +
       B*τ/(Fintype.card P:ℝ)*((∑ y, (finite Z₁ h₁ v).potential y)+(∑ y, (finite Z₂ h₂ v).potential y)) +
       2*lam*B*(∑ C, (finite Z₂ h₂ v).mass C*pairCell Finset.univ C) + 0 + 0 := by
@@ -390,7 +390,7 @@ lemma arithmetic_small_fiber (hn : 2 ≤ Fintype.card P)
     (B τ lam H : ℝ) (hB : 0 ≤ B) (hlam : 0 ≤ lam) (hlam2 : lam ≤ 1/2)
     (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hτn : 2 ≤ τ*(Fintype.card P:ℝ)) (hH : 0 ≤ H)
     (hdom : ∀ a b, a ≠ b → edgeLaw w p x a b ≤ B/((Fintype.card P:ℝ)*((Fintype.card P:ℝ)-1))) :
-    weightedIntegral (totalMass Z₁ Z₂ h₁ h₂) (slice w p x lam) ≤
+    weightedIntegral (totalMass Z₁ Z₂ h₁ h₂) (WeakPinned.SmallFiber.slice w p x lam) ≤
       (2*lam/τ^2+2*lam*B)*weightedIntegral (totalMass Z₁ Z₂ h₁ h₂) (pairCell Finset.univ) +
       2*B*τ/(Fintype.card P:ℝ)*(∑ y, totalPotential Z₁ Z₂ h₁ h₂ y) + 4*lam*H +
       32*Real.exp (-H/2) := by

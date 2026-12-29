@@ -79,7 +79,7 @@ theorem frobenius_unification :
     all share the same type at O_inf:
     ⟨𐑦; 𐑸; 𐑾; 𐑹; 𐑐; 𐑧; 𐑲; 𐑠; ⊙; 𐑖; 𐑳; 𐑭⟩
 
-    The tuple is O_inf because φ̂_ÿ (self-modeling criticality) and 𐑹
+    The tuple is O_inf because ⊙_ÿ (self-modeling criticality) and 𐑹
     (Frobenius-special parity) jointly define the self-closure condition. -/
 def majoranaFixedImscription : Imscription :=
   {

@@ -2105,7 +2105,7 @@ def belnapShtuka : TrilatticeShtuka Type where
     intro h
     have h_val := congrArg
       (fun k : BelnapVal ⊗ BelnapVal ⟶ BelnapVal ⊗ BelnapVal =>
-        (ConcreteCategory.hom k ((BelnapVal.t, BelnapVal.t) : BelnapVal ⊗ BelnapVal)).2) h
+        (k ((BelnapVal.t, BelnapVal.t) : BelnapVal ⊗ BelnapVal)).2) h
     simp only [CategoryTheory.types_comp_apply, CategoryTheory.types_id_apply] at h_val
     change BelnapVal.f = BelnapVal.t at h_val
     exact BelnapVal.noConfusion h_val
@@ -2612,7 +2612,7 @@ def sixteen3Shtuka : TrilatticeShtuka Type where
     intro h
     have h_val := congrArg
       (fun k : Sixteen3 ⊗ Sixteen3 ⟶ Sixteen3 ⊗ Sixteen3 =>
-        (ConcreteCategory.hom k ((Sixteen3.void, Sixteen3.total) : Sixteen3 ⊗ Sixteen3)).2.1) h
+        (k ((Sixteen3.void, Sixteen3.total) : Sixteen3 ⊗ Sixteen3)).2.1) h
     simp only [CategoryTheory.types_comp_apply, CategoryTheory.types_id_apply] at h_val
     change BelnapVal.neither = BelnapVal.both at h_val
     exact BelnapVal.noConfusion h_val

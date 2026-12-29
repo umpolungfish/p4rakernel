@@ -61,7 +61,7 @@ below in `not_repArith_six` and `six_is_least_excluded`.
   K=egg (slow asymptotic: construction complexity grows with n)
   G=bib (local: neighboring subtriangles share edges/vertices)
   Γ=measure (sequential: one partition construction at a time)
-  φ̂=woe (subcritical: geometry is Euclidean, no complex-analytic
+  ⊙=woe (subcritical: geometry is Euclidean, no complex-analytic
     criticality needed)
   H=kick (weak chiral: triangle orientation may flip between
     subtriangles)
@@ -73,7 +73,7 @@ below in `not_repArith_six` and `six_is_least_excluded`.
 /--
 The triangle partition congruence problem as an Imscription.
 Tier: O₀ — woe+kick at bib with mime topology, oak protection.
-  The subcritical φ̂=woe reflects the Euclidean (non-critical) nature
+  The subcritical ⊙=woe reflects the Euclidean (non-critical) nature
   of the geometry. The classification is arithmetic once the area
   constraint fixes the ratio at 1/√n (`rep_ratio` below), which is
   what keeps the whole problem subcritical.
@@ -310,8 +310,8 @@ what collapsing them hid.
 
 **Barrier:** The problem is structurally "solved" (all n work) but the
 constructive classification (which triangles for which n?) remains
-open. Diffs to kernel: D(ash→if'), T(mime→are), φ̂(woe→monad),
-Ω(oak→zoo). The φ̂ promotion from woe (subcritical Euclidean geometry)
+open. Diffs to kernel: D(ash→if'), T(mime→are), ⊙(woe→monad),
+Ω(oak→zoo). The ⊙ promotion from woe (subcritical Euclidean geometry)
 to monad (O_inf self-modeling) would require a geometric Langlands-
 type correspondence, which is far beyond current mathematics.
 -/

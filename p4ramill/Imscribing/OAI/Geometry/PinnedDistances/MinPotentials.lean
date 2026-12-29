@@ -75,7 +75,7 @@ lemma cell_second_moment (w : I → ℝ) (B : I → Finset P) (T M κ : ℝ)
     have hκmean := mul_le_mul_of_nonneg_left hmean hκ
     nlinarith [pairCell_nonneg Finset.univ C]
 
-/-- Small positive-mass cut contributions are slice contributions or variance. -/
+/-- Small positive-mass cut contributions are WeakPinned.SmallFiber.slice contributions or variance. -/
 lemma small_mass_qCell {w : I → ℝ} {B : I → Finset P} (src : I → P) (T δ : ℝ)
     (hw : ∀ i, 0≤w i) (hδ : 0<δ) (hk : ∀ i, 2/((B i).card:ℝ)≤2*δ)
     (C : Finset P) (hC : cellProb Finset.univ C≤δ) :

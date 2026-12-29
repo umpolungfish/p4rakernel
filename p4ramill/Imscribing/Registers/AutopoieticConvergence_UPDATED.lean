@@ -28,7 +28,7 @@ open Imscribing.Frobenius
 open Imscribing.Consciousness
 open Imscribing.MomonadOS
 
-namespace Imscribing.MomonadOS.AutopoieticConvergence
+namespace Imscribing.MomonadOS.AutopoieticConvergenceUpdated
 
 set_option linter.style.nativeDecide false
 
@@ -158,4 +158,4 @@ theorem canonical_in_sweet_spot : sweetSpot canonicalWeight := by
 theorem autopoietic_convergence_framework :
     imscriptionTier momonados = .O_inf := MomonadOS.momonados_is_O_inf
 
-end Imscribing.MomonadOS.AutopoieticConvergence
+end Imscribing.MomonadOS.AutopoieticConvergenceUpdated

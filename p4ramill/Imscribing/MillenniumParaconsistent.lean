@@ -1,4 +1,3 @@
-import Imscribing.MillenniumParaconsistent.MillenniumParaconsistent
 import Imscribing.MillenniumParaconsistent.ParaconsistentBSD
 import Imscribing.MillenniumParaconsistent.ParaconsistentHodge
 import Imscribing.MillenniumParaconsistent.ParaconsistentMaster

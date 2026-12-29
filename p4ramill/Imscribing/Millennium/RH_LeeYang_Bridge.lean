@@ -16,7 +16,7 @@ all zeros of the partition function lie on the unit circle |z| = 1.
 The Riemann Hypothesis is the conjecture that the *same* computation, with
 `P_neutral` instead of `P_doublebarpipe`, yields zeros on the critical line `Re(s) = 1/2`.
 
-Both sit at `φ̂_Æ` (complex-axis criticality). The difference is polar: Lee-Yang has
+Both sit at `⊙_Æ` (complex-axis criticality). The difference is polar: Lee-Yang has
 `𐑿` (ℤ₂ symmetry — the double-bar pipe), while RH has `𐑗` (no enforced symmetry —
 neutral). This single primitive is the content of the gap.
 
@@ -124,7 +124,7 @@ def P_doublebarpipe : Polarity := Polarity.out
 def P_neutral : Polarity := Polarity.church
 
 /-- The criticality shared by both C₁₃ instances: complex-axis criticality.
-    `φ̂_Æ` — analytic continuation required; the fixed point lives in the
+    `⊙_Æ` — analytic continuation required; the fixed point lives in the
     complex plane, not on the real axis. -/
 def odot_Ae : Criticality := Criticality.roar
 
@@ -168,7 +168,7 @@ def rh_C13 : C13Instance := {
 -- §5. Theorems
 -- ============================================================
 
-/-- Lee-Yang and RH share criticality `φ̂_Æ` (complex-axis criticality).
+/-- Lee-Yang and RH share criticality `⊙_Æ` (complex-axis criticality).
     Both are C₁₃ constraint map computations — the structural difference
     is entirely in the polarity primitive. -/
 theorem lee_yang_rh_share_criticality :

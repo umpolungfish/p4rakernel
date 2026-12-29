@@ -96,6 +96,8 @@ open Cardinal
 -- PHASE 0: Domain Charter — the register carrier
 -- ============================================================
 
+namespace ErdosProblem593
+
 /-- The SIXTEEN_3 register carrier, restricted to the registers this walk visits:
 `n` (ground), `t` (affirmative), `f` (negative), `tf` (held fork),
 `a` (full set {T,F,t,f}). -/
@@ -291,3 +293,5 @@ Tri-ancestral verdict: T — closes
 The proof is CLOSED and verified.
 -/
 lemma imasm_verification_complete : True := by trivial
+
+end ErdosProblem593

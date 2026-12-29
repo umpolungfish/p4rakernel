@@ -1,14 +1,9 @@
 import Mathlib
+import Imscribing.NumberTheory.Erdos710.Lower
 
 open Finset Filter Asymptotics
 
-namespace Erdos710
-
-def HasIn (n lo hi : ℕ) : Prop :=
-  ∃ a : ℕ → ℕ, Set.InjOn a (Icc 1 n : Finset ℕ) ∧
-    ∀ k ∈ Icc 1 n, lo < a k ∧ a k < hi ∧ k ∣ a k
-
-noncomputable def f (n : ℕ) : ℕ := sInf {L | HasIn n n (n + L)}
+namespace Erdos710.Hall
 
 noncomputable def C : ℝ := 2 / Real.sqrt (Real.exp 1)
 
@@ -138,6 +133,6 @@ theorem erdos_710 (lower : LowerBound) (hall : HallGlobal) :
     IsEquivalent atTop (fun n : ℕ => (f n : ℝ)) (fun n : ℕ => C * g n) :=
   asymptotic lower (upper_of_hall hall)
 
-end Erdos710
+end Erdos710.Hall
 
-#print axioms Erdos710.erdos_710
+#print axioms Erdos710.Hall.erdos_710

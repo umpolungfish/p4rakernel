@@ -38,6 +38,6 @@ def ErdosStrausDecomposition_program : List Imscribing.IMASM.IMASMOpcode :=
 
 /-- Frobenius closure: μ∘δ=id for ErdosStrausDecomposition -/
 theorem ErdosStrausDecomposition_frobenius :
-    Imscribing.Registers.Frobenius.μ_B (Imscribing.Registers.Frobenius.δ_B ErdosStrausDecomposition).1
-      (Imscribing.Registers.Frobenius.δ_B ErdosStrausDecomposition).2 = ErdosStrausDecomposition := by
+    Imscribing.Frobenius.μ_B (Imscribing.Frobenius.δ_B ErdosStrausDecomposition).1
+      (Imscribing.Frobenius.δ_B ErdosStrausDecomposition).2 = ErdosStrausDecomposition := by
   exact Imscribing.Frobenius.mu_delta_B_id ErdosStrausDecomposition

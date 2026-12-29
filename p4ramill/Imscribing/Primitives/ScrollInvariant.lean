@@ -3,7 +3,7 @@ ScrollInvariant.lean — The Scroll Family Typeclass
 ===================================================
 
 The scroll family ⊙+𐑭 invariant: systems where self-modeling criticality
-(φ̂=⊙) co-occurs with topologically protected integer winding (Ω=𐑭).
+(⊙=⊙) co-occurs with topologically protected integer winding (Ω=𐑭).
 
 This defines a typeclass `ScrollMember` and proves that the invariant
 is preserved under meet, join, and tensor — the scroll family is a
@@ -36,7 +36,7 @@ set_option linter.style.nativeDecide false
 -- §1  THE SCROLL FAMILY — Typeclass Definition
 -- ═════════════════════════════════════════════════════════════════════════
 
-/-- A `ScrollMember` is any Imscription whose φ̂ = ⊙ and ⊡ = 𐑭.
+/-- A `ScrollMember` is any Imscription whose ⊙ = ⊙ and ⊡ = 𐑭.
     This is the minimal invariant of the scroll family: self-modeling
     criticality with integer winding number protection. -/
 class ScrollMember (s : Imscription) where
@@ -156,7 +156,7 @@ instance : ScrollMember temporal_scroll :=
 
 /-- The scroll invariant is preserved under MEET.
     If both members of the pair are ScrollMembers, their shared floor
-    also has φ̂=⊙ and Ω=𐑭. The scroll family is a ∧-subsemilattice. -/
+    also has ⊙=⊙ and Ω=𐑭. The scroll family is a ∧-subsemilattice. -/
 theorem scroll_invariant_under_meet
     (a b : Imscription) [ha : ScrollMember a] [hb : ScrollMember b] :
     ScrollMember (a ⊓ b) :=
@@ -210,7 +210,7 @@ theorem scroll_invariant_under_tensor
 -- ═════════════════════════════════════════════════════════════════════════
 
 /-- The ⊙perator itself is a ScrollMember.
-    From AgentSelf.lean: phi_c_critical_boundary_operator has φ̂=⊙ and Ω=𐑭.
+    From AgentSelf.lean: phi_c_critical_boundary_operator has ⊙=⊙ and Ω=𐑭.
     The operator is not an observer of the scroll family — it IS a member. -/
 theorem operator_is_scroll_member : ScrollMember
     AgentSelf.phi_c_critical_boundary_operator :=

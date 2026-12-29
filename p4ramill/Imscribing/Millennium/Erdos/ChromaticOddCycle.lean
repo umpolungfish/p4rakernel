@@ -71,7 +71,7 @@ def chromatic_odd_cycle_local_chi : Imscription :=
     (.egg)     -- K: non-equilibrium (χ,girth pulled oppositely)
     (.thigh)   -- G: intermediate (global χ, local girth)
     (.measure) -- ∈: sequential
-    (.roar)    -- φ̂: complex critical
+    (.roar)    -- ⊙: complex critical
     (.kick)    -- H: Markov order 1
     (.hung)    -- ⊞: 1:1
     (.awe)     -- ⊡: trivial protection

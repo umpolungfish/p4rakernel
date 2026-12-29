@@ -140,7 +140,7 @@ theorem turbulentFlow_tier : imscriptionTier turbulentFlow = .O₀ := by decide
 /-- The move L8 → L9 is exactly the exchange of the terminal-closure triple for the
     replicative-opening triple, while every shared gate coordinate is HELD: both sit
     at monad, both are eternally chiral, both carry the same stoichiometry and
-    fidelity. The ascent is not a climb. It is a turn. -/
+    fidelity. The ascent is not a climb. It is a turn. The same as Zosimus spake of -/
 theorem lateral_is_the_triple_exchange :
     (clinkL8.dim = .if' ∧ clinkL8.top = .are ∧ clinkL8.prot = .zoo) ∧
     (clinkL9.dim = .dead ∧ clinkL9.top = .mime ∧ clinkL9.prot = .ah) ∧

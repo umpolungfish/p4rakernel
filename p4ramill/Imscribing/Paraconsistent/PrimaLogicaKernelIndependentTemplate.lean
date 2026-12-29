@@ -1,110 +1,103 @@
--- Kernel-independence proof. No fork, no custom command, import Init only.
-structure Sixteen3 where
-  hasN : Bool
-  hasT : Bool
-  hasF : Bool
-  hasB : Bool
-deriving Inhabited, BEq, DecidableEq, Repr
+import Imscribing.FiveLatticeConstructs.PrimaLogica
+import Imscribing.FiveLatticeConstructs.AppendOnlyUnfolding
 
-namespace Sixteen3
-def ofBelnap (n t f b : Bool) : Sixteen3 := ⟨n, t, f, b⟩
-def join_i (x y : Sixteen3) : Sixteen3 :=
-  ⟨x.hasN || y.hasN, x.hasT || y.hasT, x.hasF || y.hasF, x.hasB || y.hasB⟩
-def le_i (x y : Sixteen3) : Bool :=
-  (!x.hasN || y.hasN) && (!x.hasT || y.hasT) &&
-  (!x.hasF || y.hasF) && (!x.hasB || y.hasB)
-def complete : Sixteen3 := ofBelnap true true true true
-def unmarked : Sixteen3 := ofBelnap false false false false
-def onlyN : Sixteen3 := ofBelnap true false false false
-def onlyB : Sixteen3 := ofBelnap false false false true
-end Sixteen3
-open Sixteen3
+/-!
+# Prima Logica with append-only unfolding
 
-def stage : Nat → Sixteen3
-  | 0 => unmarked
-  | 1 => onlyN
-  | 2 => ofBelnap true true false false
-  | 3 => ofBelnap true true true false
-  | _ => complete
+This template uses the canonical `Sixteen3` carrier, three order readings,
+re-entry map, and split/fuse maps from `PrimaLogica`. It uses
+`AppendOnlyUnfolding` for winding phases, process states, and append-only frame
+history. It defines no second carrier or process model.
 
-def wind (s : Sixteen3) : Sixteen3 :=
-  if s.hasN = false then join_i s onlyN
-  else if s.hasT = false then join_i s (ofBelnap false true false false)
-  else if s.hasF = false then join_i s (ofBelnap false false true false)
-  else if s.hasB = false then join_i s onlyB
-  else s
+Replace the example declarations in this namespace with the development's
+states and predicates. Reuse the imported definitions and proved process lemmas.
+-/
 
-def work (s : Sixteen3) : Nat :=
-  (if s.hasN then 0 else 1) + (if s.hasT then 0 else 1) +
-  (if s.hasF then 0 else 1) + (if s.hasB then 0 else 1)
+namespace Imscribing.FiveLatticeConstructs.PrimaLogicaKernelIndependentTemplate
 
--- A: rfl
-theorem wind_stage_three : wind (stage 3) = complete := rfl
--- A: decide
-theorem wind_four_unmarked : wind (wind (wind (wind unmarked))) = complete := by decide
--- B: one state
-theorem work_le_four (s : Sixteen3) : work s ≤ 4 := by
-  rcases s with ⟨n, t, f, b⟩
-  cases n <;> cases t <;> cases f <;> cases b <;> decide
-theorem wind_four_from_any (s : Sixteen3) :
-    wind (wind (wind (wind s))) = complete := by
-  rcases s with ⟨n, t, f, b⟩
-  cases n <;> cases t <;> cases f <;> cases b <;> rfl
--- B: two states
-theorem wind_monotone (s t : Sixteen3) :
-    le_i s t = true → le_i (wind s) (wind t) = true := by
-  rcases s with ⟨sn, st, sf, sb⟩
-  rcases t with ⟨tn, tt, tf, tb⟩
-  cases sn <;> cases st <;> cases sf <;> cases sb <;>
-    cases tn <;> cases tt <;> cases tf <;> cases tb <;> decide
+open Imscribing.FiveLatticeConstructs.PrimaLogica
+open Imscribing.FiveLatticeConstructs.AppendOnlyUnfolding
 
--- C: inductive predicate, portable rw/change case
-inductive Clone : (Sixteen3 → Sixteen3) → Prop where
-  | id : Clone (fun x => x)
-  | const (c : Sixteen3) : Clone (fun _ => c)
-  | join {f g} : Clone f → Clone g → Clone (fun x => join_i (f x) (g x))
+/-! ## Canonical carrier -/
 
-theorem clone_TF_determined {f : Sixteen3 → Sixteen3} (hf : Clone f) :
-    ∀ x y, x.hasT = y.hasT → x.hasF = y.hasF →
-      (f x).hasT = (f y).hasT ∧ (f x).hasF = (f y).hasF := by
-  induction hf with
-  | id => intro x y ht hf; exact ⟨ht, hf⟩
-  | const c => intro x y ht hf; exact ⟨rfl, rfl⟩
-  | join =>
-      rename_i f g hf hg ihf ihg
-      intro x y ht hf
-      rcases ihf x y ht hf with ⟨hfT, hfF⟩
-      rcases ihg x y ht hf with ⟨hgT, hgF⟩
-      constructor
-      · change ((f x).hasT || (g x).hasT) = ((f y).hasT || (g y).hasT)
-        rw [hfT, hgT]
-      · change ((f x).hasF || (g x).hasF) = ((f y).hasF || (g y).hasF)
-        rw [hfF, hgF]
+-- The information walk is monotone on the canonical carrier.
+theorem information_step (x : Sixteen3) : leI x (wind x) = true :=
+  wind_information_monotone x
 
-theorem wind_not_in_clone : ¬ Clone wind := by
-  intro h
-  have hdet := (clone_TF_determined h unmarked onlyN rfl rfl).1
-  change false = true at hdet
-  cases hdet
+-- The split/fuse pair returns the original carrier.
+theorem split_fuse_returns (x : Sixteen3) : mu (delta x) = x :=
+  mu_delta x
 
-#print axioms wind_stage_three
-#print axioms wind_four_unmarked
-#print axioms work_le_four
-#print axioms wind_four_from_any
-#print axioms wind_monotone
-#print axioms clone_TF_determined
-#print axioms wind_not_in_clone
+-- Re-entry is noncommutative and totality is fixed.
+theorem reentry_order_matters : inc onlyT onlyF ≠ inc onlyF onlyT :=
+  inc_noncommutative
 
-#eval show IO Unit from do
-  for mask in [:16] do
-    let s := match mask with
-      | 0 => unmarked | 1 => onlyN | 2 => ofBelnap false true false false
-      | 3 => ofBelnap true true false false | 4 => ofBelnap false false true false
-      | 5 => ofBelnap true false true false | 6 => ofBelnap false true true false
-      | 7 => ofBelnap true true true false | 8 => onlyB | 9 => ofBelnap true false false true
-      | 10 => ofBelnap false true false true | 11 => ofBelnap true true false true
-      | 12 => ofBelnap false false true true | 13 => ofBelnap true false true true
-      | 14 => ofBelnap false true true true | _ => complete
-    unless wind (wind (wind (wind s))) == complete do
-      throw <| IO.userError "winding failed"
-  IO.println "stock kernel: all 16 states reach complete"
+theorem total_is_reentry_fixed : inc total total = total :=
+  inc_total_fixed
+
+/-! ## One append-only process -/
+
+def start : ProcessState := ⟨void, ⟨.p00, 0⟩, []⟩
+
+-- Every frame stores the exact source and its canonical split.
+theorem frame_split_reassembles (phase : WindingPhase) (x : Sixteen3) :
+    mu (unfoldFrame phase x).split = x :=
+  frame_reassembles phase x
+
+-- One transition preserves information and extends history by one frame.
+theorem step_preserves_process_order (p : ProcessState) :
+    ProcessLe p (advance p) :=
+  advance_preserves_information p
+
+theorem step_appends_current_frame (p : ProcessState) :
+    (advance p).history =
+      p.history ++ [unfoldFrame p.winding.phase p.carrier] :=
+  advance_history p
+
+theorem step_changes_process_even_at_total (history : List Frame) :
+    advance ⟨total, ⟨.p00, 0⟩, history⟩ ≠ ⟨total, ⟨.p00, 0⟩, history⟩ :=
+  total_is_not_terminal history
+
+/-! ## Finite-run results -/
+
+theorem four_steps_reach_total : (run 4 start).carrier = total := by
+  exact run_four_carrier_total start
+
+theorem four_steps_complete_one_winding :
+    (run 4 start).winding = ⟨.p00, 1⟩ := by
+  exact run_four_starts_new_winding start rfl
+
+theorem four_steps_append_four_frames : (run 4 start).history.length = 4 := by
+  rw [run_history_length]
+  rfl
+
+theorem every_run_step_is_strict (n : Nat) :
+    run (n + 1) start ≠ run n start :=
+  run_step_strict n start
+
+theorem every_run_step_preserves_process_order (n : Nat) :
+    ProcessLe (run n start) (run (n + 1) start) :=
+  run_step_information n start
+
+-- The carrier reaches total in four steps; later steps keep the carrier there
+-- while winding and append-only history continue to advance.
+theorem total_carrier_persists (n : Nat) :
+    (run n ⟨total, ⟨.p00, 0⟩, []⟩).carrier = total :=
+  run_from_total_carrier n []
+
+#print axioms split_fuse_returns
+#print axioms information_step
+#print axioms reentry_order_matters
+#print axioms total_is_reentry_fixed
+#print axioms frame_split_reassembles
+#print axioms step_preserves_process_order
+#print axioms step_appends_current_frame
+#print axioms step_changes_process_even_at_total
+#print axioms four_steps_reach_total
+#print axioms four_steps_complete_one_winding
+#print axioms four_steps_append_four_frames
+#print axioms every_run_step_is_strict
+#print axioms every_run_step_preserves_process_order
+#print axioms total_carrier_persists
+
+end Imscribing.FiveLatticeConstructs.PrimaLogicaKernelIndependentTemplate

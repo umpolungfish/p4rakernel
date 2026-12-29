@@ -4252,7 +4252,7 @@ theorem compact_sa_pos_exists_max_eigenvector
   have hT_pos_norm : 0 < ‖T‖ := lt_of_le_of_ne (norm_nonneg T) (Ne.symm (norm_ne_zero_iff.mpr hT_ne))
   let s : ℝ := ⨆ x : V, |T.rayleighQuotient x|
   have hbdd : BddAbove (Set.range fun x : V => |T.rayleighQuotient x|) :=
-    ContinuousLinearMap.bddAbove_rayleighQuotient T
+    ⟨‖T‖, by rintro _ ⟨x, rfl⟩; exact abs_rayleighQuotient_le_norm T x⟩
   have hnorm_eq : ‖T‖ = s := norm_eq_iSup_rayleighQuotient hT_selfadj
   have hu_ex : ∀ n : ℕ, ∃ u : V, ‖T‖ * (1 - 1 / ((n : ℝ) + 2)) < |T.rayleighQuotient u| := by
     intro n
@@ -4295,7 +4295,7 @@ theorem compact_sa_pos_exists_max_eigenvector
     field_simp [hnorm_u]
   have hlam_mem : ∀ n : ℕ, lam n ∈ Set.Icc (-‖T‖) ‖T‖ := fun n => by
     rw [Set.mem_Icc, ← abs_le, hlam_eq_rq n]
-    exact T.rayleighQuotient_le_norm (u n)
+    exact abs_rayleighQuotient_le_norm T (u n)
   have hTx_mem : ∀ n : ℕ, T (x n) ∈ closure (T '' Metric.closedBall (0 : V) 1) := fun n => by
     apply subset_closure
     refine ⟨x n, ?_, rfl⟩

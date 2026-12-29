@@ -22,6 +22,8 @@ import Mathlib.Tactic
 
 namespace Imscribing.Paraconsistent
 
+namespace NonexistenceOfProbability
+
 open Belnap
 
 -- SECTION 1: GLUT AS THE PRIMITIVE DIALETHEIC STATE
@@ -239,23 +241,25 @@ theorem primacy_of_glut :
          Born_rule_Glut_F, designated_Glut_is_one, designated_Glut_negation_invariant,
          born_Glut_outcomes⟩
 
+end NonexistenceOfProbability
+
 end Imscribing.Paraconsistent
 
-#print axioms Imscribing.Paraconsistent.Glut_is_B
-#print axioms Imscribing.Paraconsistent.Glut_negation_fixed_point
-#print axioms Imscribing.Paraconsistent.split_fuse_id
-#print axioms Imscribing.Paraconsistent.Glut_is_negation_fixed_point
-#print axioms Imscribing.Paraconsistent.only_B_splits_to_TF
-#print axioms Imscribing.Paraconsistent.designated_Glut_is_one
-#print axioms Imscribing.Paraconsistent.designated_Glut_negation_invariant
-#print axioms Imscribing.Paraconsistent.designated_zero_on_F_N
-#print axioms Imscribing.Paraconsistent.truth_adjoint_b 
-#print axioms Imscribing.Paraconsistent.born_Glut_outcomes
-#print axioms Imscribing.Paraconsistent.born_Glut_negation_symmetric
-#print axioms Imscribing.Paraconsistent.Born_rule_Glut_T
-#print axioms Imscribing.Paraconsistent.Born_rule_Glut_F
-#print axioms Imscribing.Paraconsistent.Born_rule_certain_T
-#print axioms Imscribing.Paraconsistent.Born_rule_certain_F
-#print axioms Imscribing.Paraconsistent.Born_rule_vanishes_on_N_T
-#print axioms Imscribing.Paraconsistent.Born_rule_vanishes_on_N_F
-#print axioms Imscribing.Paraconsistent.primacy_of_glut
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Glut_is_B
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Glut_negation_fixed_point
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.split_fuse_id
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Glut_is_negation_fixed_point
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.only_B_splits_to_TF
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.designated_Glut_is_one
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.designated_Glut_negation_invariant
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.designated_zero_on_F_N
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.truth_adjoint_b 
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.born_Glut_outcomes
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.born_Glut_negation_symmetric
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Born_rule_Glut_T
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Born_rule_Glut_F
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Born_rule_certain_T
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Born_rule_certain_F
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Born_rule_vanishes_on_N_T
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.Born_rule_vanishes_on_N_F
+#print axioms Imscribing.Paraconsistent.NonexistenceOfProbability.primacy_of_glut

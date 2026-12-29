@@ -137,10 +137,10 @@ lemma fiber_mass (e : I) (C : Finset V) : mass (prob (G.targets e)) C=(G.size C 
   rfl
 
 lemma qCell_split (hne : ∀ e, (G.targets e).Nonempty) (lam : ℝ) (C : Finset V) :
-    G.qCell C = slice G.fiberWeight (fun e => prob (G.targets e)) G.source lam C + G.heavyCount lam C/G.edgeCount := by
+    G.qCell C = WeakPinned.SmallFiber.slice G.fiberWeight (fun e => prob (G.targets e)) G.source lam C + G.heavyCount lam C/G.edgeCount := by
   classical
   rw [G.qCell_eq,edgeCell_formula]
-  unfold slice heavyCount
+  unfold WeakPinned.SmallFiber.slice heavyCount
   simp only [Finset.sum_div,← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro e _
@@ -250,13 +250,13 @@ lemma PreparedGraph.overlap_lower (h : PreparedGraph V I G θ γ c η) (hη : η
   linarith
 
 /-- A fully quantitative version of small-overlap before either scale branch.
-The slice is the actual original fiber mass, not an assumed error term. -/
+The WeakPinned.SmallFiber.slice is the actual original fiber mass, not an assumed error term. -/
 lemma PreparedGraph.small_overlap (h : PreparedGraph V I G θ γ c η) (hη : η<θ) (hη0 : 0≤η)
     (m : Finset V → ℝ) (hm : ∀ C, 0 ≤ m C) (b : ℝ) (S : V → ℝ) (hS : ∀ x, 0≤S x)
     (hL : ∀ x y, x≠y → weightedOverlap m x y=b+S x+S y) :
     (θ/(θ-η))*weightedIntegral m (fun C => if (C.card : ℝ)≤(Fintype.card V : ℝ)^(1-c)
       then pairCell Finset.univ C else 0) ≤
-      weightedIntegral m (slice G.fiberWeight (fun e => prob (G.targets e)) G.source (1/Real.log (Fintype.card V : ℝ))) +
+      weightedIntegral m (WeakPinned.SmallFiber.slice G.fiberWeight (fun e => prob (G.targets e)) G.source (1/Real.log (Fintype.card V : ℝ))) +
       ((θ+η)/(θ-η)-1)*weightedIntegral m (pairCell Finset.univ) +
       (2-2*((θ-η)/(θ+η/8)))*(∑ x, prob Finset.univ x*S x) := by
   have hlo := h.overlap_lower hη hη0 m b S hS hL
@@ -265,7 +265,7 @@ lemma PreparedGraph.small_overlap (h : PreparedGraph V I G θ γ c η) (hη : η
     have hn : (0:ℝ)<Fintype.card V := by exact_mod_cast (show 0<Fintype.card V by have := h.card_ge; omega)
     exact Finset.card_pos.mp (by exact_mod_cast ((Real.rpow_pos_of_pos hn γ).trans (h.fiber e)))
   have hpoint (C : Finset V) : G.qCell C ≤
-      slice G.fiberWeight (fun e => prob (G.targets e)) G.source (1/Real.log (Fintype.card V : ℝ)) C +
+      WeakPinned.SmallFiber.slice G.fiberWeight (fun e => prob (G.targets e)) G.source (1/Real.log (Fintype.card V : ℝ)) C +
       ((θ+η)/(θ-η))*pairCell Finset.univ C -
       (θ/(θ-η))*(if (C.card : ℝ)≤(Fintype.card V : ℝ)^(1-c) then pairCell Finset.univ C else 0) := by
     rw [G.qCell_split hne (1/Real.log (Fintype.card V : ℝ)) C]
@@ -274,7 +274,7 @@ lemma PreparedGraph.small_overlap (h : PreparedGraph V I G θ γ c η) (hη : η
       have hh := h.small_heavy_bound hη hη0 C hC
       have he : (θ+η)/(θ-η)-θ/(θ-η)=η/(θ-η) := by ring
       calc
-        _ ≤ slice G.fiberWeight (fun e => prob (G.targets e)) G.source (1/Real.log (Fintype.card V : ℝ)) C + (η/(θ-η))*pairCell Finset.univ C := add_le_add_right hh _
+        _ ≤ WeakPinned.SmallFiber.slice G.fiberWeight (fun e => prob (G.targets e)) G.source (1/Real.log (Fintype.card V : ℝ)) C + (η/(θ-η))*pairCell Finset.univ C := add_le_add_right hh _
         _ = _ := by rw [← he]; ring
     · simp only [if_neg hC,mul_zero,sub_zero]
       exact add_le_add_right (h.heavy_bound hη hη0 C) _
@@ -327,7 +327,7 @@ lemma PreparedGraph.arithmetic_slice (h : PreparedGraph V I G θ γ c η) (hη :
     (t : I → K) (ht : ∀ e y, y ∈ G.targets e → (Z₁ (G.source e)-Z₁ y)*(Z₂ (G.source e)-Z₂ y)=t e)
     (τ lam H : ℝ) (hlam : 0 ≤ lam) (hlam2 : lam ≤ 1/2)
     (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hτn : 2 ≤ τ*(Fintype.card V:ℝ)) (hH : 0 ≤ H) :
-    weightedIntegral (totalMass Z₁ Z₂ h₁ h₂) (slice G.fiberWeight (fun e => prob (G.targets e)) G.source lam) ≤
+    weightedIntegral (totalMass Z₁ Z₂ h₁ h₂) (WeakPinned.SmallFiber.slice G.fiberWeight (fun e => prob (G.targets e)) G.source lam) ≤
       (2*lam/τ^2+2*lam/(θ-η))*overlapScale Z₁ Z₂ h₁ h₂ +
       (2*τ/(θ-η))*potentialScale Z₁ Z₂ h₁ h₂ + 4*lam*H + 32*Real.exp (-H/2) := by
   have hne : ∀ e, (G.targets e).Nonempty := by

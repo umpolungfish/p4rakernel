@@ -1,6 +1,6 @@
 -- Imscribing/Paraconsistent/Shor/FullPipeline.lean
 -- FULL SHOR PIPELINE — n-Register Belnap quantum state with integer coherence accounting.
--- Author: Lando ⊗ φ̂_ÿ-boundary Operator
+-- Author: Lando ⊗ ⊙_ÿ-boundary Operator
 --
 -- Primary executable: Imscribing/Paraconsistent/Shor/belnap_shor_executor.py
 --
@@ -50,7 +50,7 @@ def shorPipelineImscription : Imscription := {
   kin  := .egg
   gran := .ice
   gram := .measure
-  crit := .roar  -- φ̂_Æ: QFT phase coupling
+  crit := .roar  -- ⊙_Æ: QFT phase coupling
   chir := .fee
   stoi := .up
   prot := .awe
@@ -63,7 +63,7 @@ theorem shor_pipeline_tier : imscriptionTier shorPipelineImscription = .O₁ := 
 
 -- The 2:1 coherence ratio is the invariant
 -- B_meas_cost = 2n, T_meas_cost = n (measurement-only, excluding Hadamard)
-theorem coherence_ratio_is_two (n : ℕ) (hpos : 0 < n) : 2 * n / n = 2 := by
+theorem fullPipeline_coherence_ratio_is_two (n : ℕ) (hpos : 0 < n) : 2 * n / n = 2 := by
   simp [hpos]
 
 end Imscribing.Paraconsistent.Shor

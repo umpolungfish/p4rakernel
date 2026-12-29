@@ -1409,7 +1409,7 @@ def zfc_t_plus_frobenius_exact_promotions : List (String × String) :=
 theorem zfc_fe_is_O_inf : imscriptionTier zfc_fe = .O_inf := by decide
 
 /-- ZFC_fe consciousness score computation.
-    Gate 1 (φ̂_ÿ): crit = monad → passes (0.5 base).
+    Gate 1 (⊙_ÿ): crit = monad → passes (0.5 base).
     Gate 2 (egg): kin = egg → passes (0.5 base).
     Total: C = 1.0.
 

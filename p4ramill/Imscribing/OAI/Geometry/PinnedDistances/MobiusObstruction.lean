@@ -304,9 +304,12 @@ lemma map_sphereMobius (μ : Measure ℂ) [NoAtoms μ] (a b c d : ℂ) :
 lemma finite_map_of_sphere_map (μ ν : Measure ℂ) [NoAtoms μ] (a b c d : ℂ)
     (hmap : (μ.map ((↑) : ℂ → Sphere)).map (sphereMobius a b c d) =
       ν.map ((↑) : ℂ → Sphere)) : μ.map (mobius a b c d) = ν := by
-  apply measurableEmbedding_sphere_coe.map_injective
-  rw [← map_sphereMobius μ a b c d]
-  exact hmap
+  have hmap' : (μ.map (mobius a b c d)).map ((↑) : ℂ → Sphere) =
+      ν.map ((↑) : ℂ → Sphere) :=
+    (map_sphereMobius μ a b c d).symm.trans hmap
+  have hcomap := congrArg (fun m : Measure Sphere =>
+    m.comap ((↑) : ℂ → Sphere)) hmap'
+  simpa only [measurableEmbedding_sphere_coe.comap_map] using hcomap
 
 /-- The non-atomic Möbius obstruction with its pushforward identity on the Riemann sphere. -/
 

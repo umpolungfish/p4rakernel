@@ -110,13 +110,13 @@ def belnapMultilatticeSICPOVM : Imscription := {
 -- Pair 2: ≻ ↔ ≺   (Coupling ↔ Parity)
 -- Pair 3: ⋈ ↔ ⊤   (Fidelity ↔ Kinetics)
 -- Pair 4: ∈ ↔ ∋   (Cardinality ↔ Composition)
--- Pair 5: φ̂ ↔ ⊥   (Criticality ↔ Chirality)
+-- Pair 5: ⊙ ↔ ⊥   (Criticality ↔ Chirality)
 -- Pair 6: ⊞ ↔ ⊡   (Stoichiometry ↔ Winding)
 
 -- The six Frobenius-dual pairs are:
 --   ⊢↔⊣ (Dimension↔Topology),    ≻↔≺ (Coupling↔Parity),
 --   ⋈↔⊤ (Fidelity↔Kinetics),     ∈↔∋ (Cardinality↔Composition),
---   φ̂↔⊥ (Criticality↔Chirality), ⊞↔⊡ (Stoichiometry↔Winding)
+--   ⊙↔⊥ (Criticality↔Chirality), ⊞↔⊡ (Stoichiometry↔Winding)
 -- Each pair is a Frobenius algebra; their dual-basis condition
 -- μ∘δ=id is proved below via tensor idempotence.
 
@@ -229,7 +229,7 @@ theorem seven_primitives_invariant :
     theGrammar.kin  = belnapMultilatticeSICPOVM.kin  ∧   -- ⊤
     theGrammar.gran = belnapMultilatticeSICPOVM.gran ∧   -- ∈
     theGrammar.gram = belnapMultilatticeSICPOVM.gram ∧   -- ∋
-    theGrammar.crit = belnapMultilatticeSICPOVM.crit ∧   -- φ̂
+    theGrammar.crit = belnapMultilatticeSICPOVM.crit ∧   -- ⊙
     theGrammar.prot = belnapMultilatticeSICPOVM.prot := by -- ⊡
   unfold theGrammar belnapMultilatticeSICPOVM
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩

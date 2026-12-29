@@ -173,6 +173,40 @@ lemma I4 : Complex.I^4 = 1 := by
 lemma I5 : Complex.I^5 = Complex.I := by
   calc Complex.I^5 = Complex.I^4*Complex.I := by ring
        _ = Complex.I := by rw [I4]; ring
+
+lemma I6 : Complex.I^6 = -1 := by
+  calc Complex.I^6 = Complex.I^2 * Complex.I^4 := by ring
+       _ = -1 := by simp [I4, I2]
+lemma I7 : Complex.I^7 = -Complex.I := by
+  calc Complex.I^7 = Complex.I^3 * Complex.I^4 := by ring
+       _ = -Complex.I := by simp [I4, I3]
+lemma I8 : Complex.I^8 = 1 := by
+  calc Complex.I^8 = Complex.I^4 * Complex.I^4 := by ring
+       _ = 1 := by simp [I4, I4]
+lemma I9 : Complex.I^9 = Complex.I := by
+  calc Complex.I^9 = Complex.I^5 * Complex.I^4 := by ring
+       _ = Complex.I := by simp [I4, I5]
+lemma I10 : Complex.I^10 = -1 := by
+  calc Complex.I^10 = Complex.I^6 * Complex.I^4 := by ring
+       _ = -1 := by simp [I4, I6]
+lemma I11 : Complex.I^11 = -Complex.I := by
+  calc Complex.I^11 = Complex.I^7 * Complex.I^4 := by ring
+       _ = -Complex.I := by simp [I4, I7]
+lemma I12 : Complex.I^12 = 1 := by
+  calc Complex.I^12 = Complex.I^8 * Complex.I^4 := by ring
+       _ = 1 := by simp [I4, I8]
+lemma I13 : Complex.I^13 = Complex.I := by
+  calc Complex.I^13 = Complex.I^9 * Complex.I^4 := by ring
+       _ = Complex.I := by simp [I4, I9]
+lemma I14 : Complex.I^14 = -1 := by
+  calc Complex.I^14 = Complex.I^10 * Complex.I^4 := by ring
+       _ = -1 := by simp [I4, I10]
+lemma I15 : Complex.I^15 = -Complex.I := by
+  calc Complex.I^15 = Complex.I^11 * Complex.I^4 := by ring
+       _ = -Complex.I := by simp [I4, I11]
+lemma I16 : Complex.I^16 = 1 := by
+  calc Complex.I^16 = Complex.I^12 * Complex.I^4 := by ring
+       _ = 1 := by simp [I4, I12]
 lemma omega4 : Millennium.SIC_POVM_Stark.omega_d 4 = Complex.I := by
   rw [Millennium.SIC_POVM_Stark.omega_d]; norm_num
   rw [show (2 * Real.pi * Complex.I / (4:ℂ)) = (Real.pi / 2 : ℂ) * Complex.I by ring]
@@ -191,273 +225,532 @@ lemma A1_nonneg : 0 ≤ A1 := by
   have hs5nn : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg 5
   have hs10nn : 0 ≤ Real.sqrt 2 * Real.sqrt 5 := mul_nonneg hs2nn hs5nn
   nlinarith [hs2sq, hs5sq, hs10sq, hs2nn, hs5nn, hs10nn]
+
+lemma d4_univ : 5 * (36 + 12*s5 - 24*s2 - 8*s2*s5) *
+    ((10 + 5*s2 - 2*s5 - s2*s5)/40)^2 = 1 := by
+  ring_nf
+  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4]
+  ring_nf
+
+lemma d4_inner_0_1 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 0 1 0 v) =
+    ((2*s2 - 2 : ℝ) : ℂ) + ((2*s2*uu - 2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_0_2 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 0 2 0 v) =
+    ((1*s2*s5 + 1*s2 - 2*s5 - 2 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_0_3 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 0 3 0 v) =
+    ((2*s2 - 2 : ℝ) : ℂ) + ((2*uu - 2*s2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_1_0 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 1 0 0 v) =
+    ((2*s2*uu - 2*uu : ℝ) : ℂ) + ((2 - 2*s2 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_1_1 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 1 1 0 v) =
+    ((2 + 2*uu - s2*uu - s2 : ℝ) : ℂ) + ((-2 + s2 + 2*uu - s2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_1_2 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 1 2 0 v) =
+    ((2*s2 - 2 : ℝ) : ℂ) + ((2*s2*uu - 2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_1_3 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 1 3 0 v) =
+    ((-2 + s2 - 2*uu + s2*uu : ℝ) : ℂ) + ((-2 + s2 + 2*uu - s2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_2_0 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 2 0 0 v) =
+    ((2 + 2*s5 - s2*s5 - s2 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_2_1 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 2 1 0 v) =
+    ((2*s2*uu - 2*uu : ℝ) : ℂ) + ((2*s2 - 2 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_2_2 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 2 2 0 v) =
+    ((1*s2*s5 + 1*s2 - 2*s5 - 2 : ℝ) : ℂ) + ((0 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_2_3 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 2 3 0 v) =
+    ((2*uu - 2*s2*uu : ℝ) : ℂ) + ((2*s2 - 2 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_3_0 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 3 0 0 v) =
+    ((2*s2*uu - 2*uu : ℝ) : ℂ) + ((2*s2 - 2 : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_3_1 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 3 1 0 v) =
+    ((2 - s2 - 2*uu + s2*uu : ℝ) : ℂ) + ((2 - s2 + 2*uu - s2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_3_2 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 3 2 0 v) =
+    ((2 - 2*s2 : ℝ) : ℂ) + ((2*s2*uu - 2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
+lemma d4_inner_3_3 : Millennium.SIC_POVM_Stark.wh_inner 4 v
+    (Millennium.SIC_POVM_Stark.D_ah 4 3 3 0 v) =
+    ((-2 + s2 + 2*uu - s2*uu : ℝ) : ℂ) + ((2 - s2 + 2*uu - s2*uu : ℝ) : ℂ) * Complex.I := by
+  simp [v, r1re, r1im, r3re, r3im, tt, Millennium.SIC_POVM_Stark.D_ah,
+    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
+    Millennium.SIC_POVM_Stark.wh_inner, Fin.sum_univ_four]
+  ring_nf
+  simp [I2, I3, I4, I5, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16,
+    ← Complex.ofReal_pow, map_ofNat]
+  norm_num
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+  try simp [s2_sq, s5_sq, uu_sq, s2_p3, s5_p3, s2_p4, s5_p4, uu_p3, uu_p4,
+    ← Complex.ofReal_pow]
+  try ring_nf
+
 lemma d4_overlap_0_1 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 0 1 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_0_1, Complex.normSq_add_mul_I]
+  have hQ : (2*s2 - 2)^2 + (2*s2*uu - 2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_0_2 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 0 2 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_0_2, Complex.normSq_add_mul_I]
+  have hQ : (1*s2*s5 + 1*s2 - 2*s5 - 2)^2 + (0 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_0_3 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 0 3 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_0_3, Complex.normSq_add_mul_I]
+  have hQ : (2*s2 - 2)^2 + (2*uu - 2*s2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_1_0 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 1 0 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_1_0, Complex.normSq_add_mul_I]
+  have hQ : (2*s2*uu - 2*uu)^2 + (2 - 2*s2 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_1_1 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 1 1 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_1_1, Complex.normSq_add_mul_I]
+  have hQ : (2 + 2*uu - s2*uu - s2)^2 + (-2 + s2 + 2*uu - s2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_1_2 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 1 2 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_1_2, Complex.normSq_add_mul_I]
+  have hQ : (2*s2 - 2)^2 + (2*s2*uu - 2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_1_3 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 1 3 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_1_3, Complex.normSq_add_mul_I]
+  have hQ : (-2 + s2 - 2*uu + s2*uu)^2 + (-2 + s2 + 2*uu - s2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_2_0 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 2 0 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_2_0, Complex.normSq_add_mul_I]
+  have hQ : (2 + 2*s5 - s2*s5 - s2)^2 + (0 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_2_1 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 2 1 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_2_1, Complex.normSq_add_mul_I]
+  have hQ : (2*s2*uu - 2*uu)^2 + (2*s2 - 2 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_2_2 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 2 2 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_2_2, Complex.normSq_add_mul_I]
+  have hQ : (1*s2*s5 + 1*s2 - 2*s5 - 2)^2 + (0 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_2_3 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 2 3 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_2_3, Complex.normSq_add_mul_I]
+  have hQ : (2*uu - 2*s2*uu)^2 + (2*s2 - 2 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_3_0 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 3 0 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_3_0, Complex.normSq_add_mul_I]
+  have hQ : (2*s2*uu - 2*uu)^2 + (2*s2 - 2 : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_3_1 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 3 1 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_3_1, Complex.normSq_add_mul_I]
+  have hQ : (2 - s2 - 2*uu + s2*uu)^2 + (2 - s2 + 2*uu - s2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_3_2 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 3 2 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_3_2, Complex.normSq_add_mul_I]
+  have hQ : (2 - 2*s2)^2 + (2*s2*uu - 2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
 
 lemma d4_overlap_3_3 : 5 * Complex.normSq (Millennium.SIC_POVM_Stark.wh_inner 4 v
     (Millennium.SIC_POVM_Stark.D_ah 4 3 3 0 v)) * A1^2 = 1 := by
-  simp [v, Millennium.SIC_POVM_Stark.D_ah, Millennium.SIC_POVM_Stark.X_d,
-    Millennium.SIC_POVM_Stark.Z_d, omega4, Millennium.SIC_POVM_Stark.wh_inner,
-    Fin.sum_univ_four]
-  rw [Complex.normSq_apply]
-  ring_nf
-  simp [I2,I3,I4,I5, ← Complex.ofReal_pow]
-  ring_nf
-  unfold r1re r1im r3re r3im A1 tt
-  ring_nf
-  simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  ring_nf
-  try simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, s2_p5, s5_p5, s2_p6, s5_p6, s2_p7, s5_p7, s2_p8, s5_p8, s2_p9, s5_p9, s2_p10, s5_p10, s2_p11, s5_p11, s2_p12, s5_p12, uu_p2, uu_p3, uu_p4, uu_p5, uu_p6, uu_p7, uu_p8, uu_p9, uu_p10, uu_p11, uu_p12]
-  try ring_nf
+  rw [d4_inner_3_3, Complex.normSq_add_mul_I]
+  have hQ : (-2 + s2 + 2*uu - s2*uu)^2 + (2 - s2 + 2*uu - s2*uu : ℝ)^2 = 36 + 12*s5 - 24*s2 - 8*s2*s5 := by
+    ring_nf
+    simp only [s2_p2, s5_p2, s2_p3, s5_p3, s2_p4, s5_p4, uu_p2, uu_p3, uu_p4]
+    ring_nf
+  rw [hQ]
+  unfold A1
+  exact d4_univ
+
+/-- Scaling a vector by a constant commutes through the phase operator. -/
+lemma Z_d_const_mul {c : ℂ} {w : Fin 4 → ℂ} (k : Fin 4) :
+    Millennium.SIC_POVM_Stark.Z_d 4 (fun j => c * w j) k
+      = c * Millennium.SIC_POVM_Stark.Z_d 4 w k := by
+  show Millennium.SIC_POVM_Stark.omega_d 4 ^ (k : ℕ) * (c * w k) =
+    c * (Millennium.SIC_POVM_Stark.omega_d 4 ^ (k : ℕ) * w k)
+  ring
+
+/-- Scaling a vector by a constant commutes through the shift operator. -/
+lemma X_d_const_mul {c : ℂ} {w : Fin 4 → ℂ} (k : Fin 4) :
+    Millennium.SIC_POVM_Stark.X_d 4 (fun j => c * w j) k
+      = c * Millennium.SIC_POVM_Stark.X_d 4 w k := rfl
+
+lemma Z_d_iterate_const_mul (b : ℕ) {c : ℂ} {w : Fin 4 → ℂ} :
+    (Millennium.SIC_POVM_Stark.Z_d 4)^[b] (fun j => c * w j)
+      = fun k => c * ((Millennium.SIC_POVM_Stark.Z_d 4)^[b] w) k := by
+  induction b with
+  | zero => rfl
+  | succ n ih =>
+    funext k
+    simp only [Function.iterate_succ_apply']
+    show Millennium.SIC_POVM_Stark.omega_d 4 ^ (k : ℕ) *
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[n] (fun j => c * w j)) k =
+      c * (Millennium.SIC_POVM_Stark.omega_d 4 ^ (k : ℕ) *
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[n] w) k)
+    rw [ih]
+    show Millennium.SIC_POVM_Stark.omega_d 4 ^ (k : ℕ) *
+        (c * ((Millennium.SIC_POVM_Stark.Z_d 4)^[n] w) k) =
+      c * (Millennium.SIC_POVM_Stark.omega_d 4 ^ (k : ℕ) *
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[n] w) k)
+    ring
+
+lemma X_d_iterate_const_mul (b : ℕ) {c : ℂ} {w : Fin 4 → ℂ} :
+    (Millennium.SIC_POVM_Stark.X_d 4)^[b] (fun j => c * w j)
+      = fun k => c * ((Millennium.SIC_POVM_Stark.X_d 4)^[b] w) k := by
+  induction b with
+  | zero => rfl
+  | succ n ih =>
+    funext k
+    simp only [Function.iterate_succ_apply']
+    show Millennium.SIC_POVM_Stark.X_d 4
+        ((Millennium.SIC_POVM_Stark.X_d 4)^[n] (fun j => c * w j)) k =
+      c * (Millennium.SIC_POVM_Stark.X_d 4 ((Millennium.SIC_POVM_Stark.X_d 4)^[n] w) k)
+    rw [ih]
+    rfl
+
+/-- The displacement D_{a,b,t} is ℂ-linear in its vector argument. -/
+lemma D_ah_const_mul (a b t : Fin 4) {c : ℂ} {w : Fin 4 → ℂ} :
+    Millennium.SIC_POVM_Stark.D_ah 4 a b t (fun j => c * w j)
+      = fun k => c * Millennium.SIC_POVM_Stark.D_ah 4 a b t w k := by
+  funext k
+  show Millennium.SIC_POVM_Stark.omega_d 4 ^ (t : ℕ) *
+      ((Millennium.SIC_POVM_Stark.X_d 4)^[↑a]
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[↑b] (fun j => c * w j))) k =
+    c * (Millennium.SIC_POVM_Stark.omega_d 4 ^ (t : ℕ) *
+      ((Millennium.SIC_POVM_Stark.X_d 4)^[↑a]
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[↑b] w)) k)
+  rw [Z_d_iterate_const_mul, X_d_iterate_const_mul]
+  show Millennium.SIC_POVM_Stark.omega_d 4 ^ (t : ℕ) *
+      (c * ((Millennium.SIC_POVM_Stark.X_d 4)^[↑a]
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[↑b] w)) k) =
+    c * (Millennium.SIC_POVM_Stark.omega_d 4 ^ (t : ℕ) *
+      ((Millennium.SIC_POVM_Stark.X_d 4)^[↑a]
+        ((Millennium.SIC_POVM_Stark.Z_d 4)^[↑b] w)) k)
+  ring
+
+/-- `wh_inner` is linear in its first argument. -/
+lemma wh_inner_const_mul_left {c : ℂ} {f w : Fin 4 → ℂ} :
+    Millennium.SIC_POVM_Stark.wh_inner 4 (fun k => c * f k) w
+      = c * Millennium.SIC_POVM_Stark.wh_inner 4 f w := by
+  rw [Millennium.SIC_POVM_Stark.wh_inner, Millennium.SIC_POVM_Stark.wh_inner, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  show c * f k * star (w k) = c * (f k * star (w k))
+  ring
+
+/-- `wh_inner` is antilinear in its second argument. -/
+lemma wh_inner_const_mul_right {c : ℂ} {f g : Fin 4 → ℂ} :
+    Millennium.SIC_POVM_Stark.wh_inner 4 f (fun k => c * g k)
+      = star c * Millennium.SIC_POVM_Stark.wh_inner 4 f g := by
+  rw [Millennium.SIC_POVM_Stark.wh_inner, Millennium.SIC_POVM_Stark.wh_inner, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  show f k * star (c * g k) = star c * (f k * star (g k))
+  rw [star_mul]
+  ring
 
 
 def psi : Fin 4 → ℂ := fun k => (Real.sqrt A1 : ℂ) * v k
@@ -467,9 +760,8 @@ lemma psi_inner_scale (a b : Fin 4) :
         (Millennium.SIC_POVM_Stark.D_ah 4 a b 0 psi) =
       (A1 : ℂ) * Millennium.SIC_POVM_Stark.wh_inner 4 v
         (Millennium.SIC_POVM_Stark.D_ah 4 a b 0 v) := by
-  simp [psi, Millennium.SIC_POVM_Stark.wh_inner, Millennium.SIC_POVM_Stark.D_ah,
-    Millennium.SIC_POVM_Stark.X_d, Millennium.SIC_POVM_Stark.Z_d, omega4,
-    Fin.sum_univ_four]
-  ring_nf
-  rw [Real.sq_sqrt A1_nonneg]
+  unfold psi
+  rw [D_ah_const_mul a b 0, wh_inner_const_mul_right, wh_inner_const_mul_left]
+  have hstar : star (Real.sqrt A1 : ℂ) = (Real.sqrt A1 : ℂ) := Complex.conj_ofReal _
+  rw [hstar, ← mul_assoc, ← Complex.ofReal_mul, Real.mul_self_sqrt A1_nonneg]
 

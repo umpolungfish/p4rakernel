@@ -323,4 +323,3 @@ import Imscribing.Ob3ects.zauner_fiducial_scaffold
 import Imscribing.Ob3ects.zero_point_energy_scaffold
 import Imscribing.Ob3ects.zfc_math_scaffold
 import Imscribing.Ob3ects.zosimos_stilling_scaffold
-import Imscribing.Ob3ects.GateCheck

@@ -38,7 +38,7 @@ Three key results intersect:
   R=tot (functorial inclusion maps), P=out (A_n/S_n dichotomy),
   F=peep (probabilistic precision), K=loll (moderate convergence),
   G=thigh (Landau-PNT coupling at intermediate scale),
-  Γ=measure (sequential n→∞), φ̂=roar (Fourier-analytic methods),
+  Γ=measure (sequential n→∞), ⊙=roar (Fourier-analytic methods),
   H=sure (persistent chiral), Σ=so (n:n subgroup→order mapping),
   Ω=ah (LCM of cycle lengths = integer winding)
 -/

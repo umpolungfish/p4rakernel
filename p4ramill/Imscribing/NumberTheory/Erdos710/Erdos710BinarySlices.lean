@@ -208,6 +208,9 @@ theorem card_le_diameter_add_one (s : Finset ℕ) (K : ℕ)
     have hcard := Finset.card_le_card hsub
     have hcard' : s.card ≤ m + K + 1 - m := by simpa using hcard
     omega
+  · have hempty : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs
+    rw [hempty]
+    simp
 
 /-- Weighted products indexed by a finite exponent vector. -/
 def weightedProduct {d : ℕ} (p e : Fin d → ℕ) : ℕ :=
@@ -231,41 +234,42 @@ def binaryHeadFiber (d M j : ℕ) (p : Fin (d + 1) → ℕ)
 bounded span. -/
 theorem binaryHeadFiber_diameter (d M j : ℕ) (p : Fin (d + 1) → ℕ)
     (hM : 2 * j ≤ M) (hp0 : 2 ≤ p 0)
-    (htail : ∀ i, 1 ≤ p i.succ) (tail : Fin d → ℕ)
+    (htail : ∀ i : Fin d, 1 ≤ p i.succ) (tail : Fin d → ℕ)
     {a b : ℕ} (ha : a ∈ binaryHeadFiber d M j p tail)
     (hb : b ∈ binaryHeadFiber d M j p tail) (hab : a ≤ b) :
     b - a ≤ 3 * j := by
   have ha' := (Finset.mem_filter.mp ha).2
   have hb' := (Finset.mem_filter.mp hb).2
-  have hpowtail : 0 < weightedProduct p.tail tail := by
+  have hpowtail : 0 < ∏ i : Fin d, p i.succ ^ tail i := by
     apply Finset.prod_pos
     intro i hi
-    exact pow_pos (by positivity : 0 < p i.succ) _
+    have hi' := htail i
+    exact pow_pos (by omega) _
   have hlow : 2 ^ (M - 2 * j) <
-      p 0 ^ a * weightedProduct p.tail tail := by
+      p 0 ^ a * (∏ i : Fin d, p i.succ ^ tail i) := by
     simpa [weightedProduct, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ] using ha'.1
-  have hhigh : p 0 ^ b * weightedProduct p.tail tail ≤ 2 ^ (M + j) := by
+  have hhigh : p 0 ^ b * (∏ i : Fin d, p i.succ ^ tail i) ≤ 2 ^ (M + j) := by
     simpa [weightedProduct, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ] using hb'.2
   have hdiff : a + (b - a) = b := Nat.add_sub_of_le hab
   have hmul : 2 ^ (M - 2 * j) * p 0 ^ (b - a) < 2 ^ (M + j) := by
     have hleft := Nat.mul_lt_mul_of_pos_right hlow (pow_pos (by omega : 0 < p 0) (b - a))
-    have heq : p 0 ^ a * weightedProduct p.tail tail * p 0 ^ (b - a) =
-        p 0 ^ b * weightedProduct p.tail tail := by
-      rw [← mul_assoc, ← pow_add, hdiff]
-      ac_rfl
+    have heq : (p 0 ^ a * (∏ i : Fin d, p i.succ ^ tail i)) * p 0 ^ (b - a) =
+        p 0 ^ b * (∏ i : Fin d, p i.succ ^ tail i) := by
+      calc
+        (p 0 ^ a * (∏ i : Fin d, p i.succ ^ tail i)) * p 0 ^ (b - a)
+            = (p 0 ^ a * p 0 ^ (b - a)) * (∏ i : Fin d, p i.succ ^ tail i) := by ac_rfl
+        _ = p 0 ^ b * (∏ i : Fin d, p i.succ ^ tail i) := by rw [← pow_add, hdiff]
     rw [heq] at hleft
     exact hleft.trans_le hhigh
   have hpowle : 2 ^ (b - a) ≤ p 0 ^ (b - a) :=
-    Nat.pow_le_pow_left hp0
+    Nat.pow_le_pow_left hp0 (b - a)
   have hpowcmp : 2 ^ (M - 2 * j + (b - a)) < 2 ^ (M + j) := by
     have := Nat.mul_le_mul_left (2 ^ (M - 2 * j)) hpowle
     rw [← pow_add] at this
     exact lt_of_le_of_lt this hmul
   have hexp : M - 2 * j + (b - a) < M + j :=
-    (pow_lt_pow_iff_right' (by norm_num : 1 < (2 : ℕ))).mp hpowcmp
+    (Nat.pow_lt_pow_iff_right (by norm_num : 1 < (2 : ℕ))).mp hpowcmp
   omega
-  · simp only [Finset.not_nonempty_iff_eq_empty.mp hs, Finset.card_empty]
-    omega
 
 end Erdos710
 

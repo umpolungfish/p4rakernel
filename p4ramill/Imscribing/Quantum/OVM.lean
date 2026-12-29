@@ -582,7 +582,7 @@ def frobenius_dual_pairs : List FrobeniusDualPair :=
   , ⟨.R_, .P_, true⟩   -- ≻↔≺
   , ⟨.F_, .K_, true⟩   -- ⋈↔⊤
   , ⟨.G_, .Gm, true⟩   -- ∈↔∋
-  , ⟨.Od, .H_, true⟩   -- φ̂↔Ħ (⊙↔⊥)
+  , ⟨.Od, .H_, true⟩   -- ⊙↔Ħ (⊙↔⊥)
   , ⟨.S_, .W_, true⟩   -- ⊞↔⊡
   ]
 

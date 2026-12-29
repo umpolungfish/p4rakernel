@@ -218,8 +218,12 @@ theorem atom_two_of_val_two (w : WellAddress) (h : value w = 2) :
     rw [Finsupp.sum_single_index]
     rfl
   · unfold binaryAtom binaryCount binarySupport
-    rw [h]
-    decide
+    have hw : w = p_well 2 Nat.prime_two 1 := by
+      apply value_injective
+      rw [h, value_p_well]
+      norm_num
+    rw [hw]
+    exact binaryCount_two_well 1
 
 theorem arithmetic_and_binary_atom_iff (w : WellAddress) :
     (arithmeticAtom w ∧ binaryAtom w) ↔ value w = 2 :=
