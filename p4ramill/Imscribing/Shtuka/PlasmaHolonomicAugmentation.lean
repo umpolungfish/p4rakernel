@@ -369,4 +369,27 @@ theorem collapseWalkM4_4horn_fillable {n : Nat} [NeZero (n + 4)] (j : Fin 5)
         NerveSimplex.face filler fidx = horn.faces fidx hf :=
   segal_weak_kan_horn_filling (n + 4) 2 j horn
 
+#print axioms powerset2_ext
+#print axioms wireDelta_symmDiff_eq
+#print axioms wireDelta_union_eq
+#print axioms bne_bne_cancel
+#print axioms wire_frobenius_singleton
+#print axioms wireDeltaT_in_atomic_stalk
+#print axioms wireDeltaF_in_atomic_stalk
+#print axioms boundary_xor_or
+#print axioms moat_bridge_disjoint
+#print axioms moat_bridge_boundary_frobenius
+#print axioms subspaceBridge_in_idealStalk
+#print axioms f2_kernel_splits_on_boundary
+#print axioms segal_weak_kan_3horn_filling
+#print axioms segal_weak_kan_4horn_filling
+#print axioms hadd_mem_combine
+#print axioms collapseWalkConcat_vertices_monotone
+#print axioms symmDiff_mem_hadd
+#print axioms wireSheafLeft_monotone
+#print axioms wireSheafRight_monotone
+#print axioms wireSheaf_monotone
+#print axioms stageWalk4_monotone
+#print axioms collapseWalkM4_4horn_fillable
+
 end Imscribing.PlasmaHolonomic

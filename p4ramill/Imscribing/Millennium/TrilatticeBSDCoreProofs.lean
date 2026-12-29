@@ -6,6 +6,7 @@ import Imscribing.Millennium.TrilatticeBSDResolution
 import Imscribing.Millennium.TrilatticeBSDUnconditional
 import Imscribing.Millennium.TrilatticeBSD11a1Analytic
 import Imscribing.Millennium.TrilatticeBSD11a1Global
+import Imscribing.Millennium.E2TransformShim
 
 noncomputable section
 

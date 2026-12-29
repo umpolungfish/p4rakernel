@@ -84,7 +84,6 @@ private lemma telescope_gen (f : ℤ → ℂ) (a : ℤ) :
     rw [h1, hset, Finset.sum_union (Finset.disjoint_singleton_right.mpr
       (by simp : (a + (k : ℤ)) ∉ Finset.Ico (a : ℤ) (a + (k : ℤ))))]
     rw [ih, Finset.sum_singleton (fun x : ℤ ↦ (f x - f (x + 1))) (a + (k : ℤ))]
-    push_cast
     ring
 
 /-! ## Auxiliary summability results -/
@@ -146,7 +145,6 @@ lemma summable_right_one_div_linear_sub_one_div_linear_succ (m : ℤ) :
   have hident : 1 / (m * (z : ℂ) + (b : ℂ)) - 1 / (m * (z : ℂ) + (b : ℂ) + 1)
       = ((m * (z : ℂ) + (b : ℂ) + 1) * (m * (z : ℂ) + (b : ℂ)))⁻¹ := by
     field_simp
-    push_cast
     ring
   exact hident.symm
 
@@ -245,8 +243,8 @@ private lemma aux_tendsto_tsum_cexp_pnat :
       (⟨(-((1 : ℕ) : ℂ) / (z : ℂ)), im_pnat_div_pos 1 z⟩ : ℍ)
   have h1 := tendsto_zero_geometric_tsum_pnat hb
   simp only [← exp_nsmul, nsmul_eq_mul, Nat.cast_mul] at h1 ⊢
-  refine h1.congr fun x => ?_
-  exact tsum_congr fun n => by ring
+  refine h1.congr fun x => tsum_congr fun n => ?_
+  ring_nf
 
 /- Now this sum of terms with `-1 / z` tends to `-2 * π * I / z` which is exactly `D2_S`.
 The key is to use the cotangent series to write this as a sum of exponentials. -/
@@ -286,9 +284,8 @@ private lemma aux_tendsto_tsum :
       eq_sub_of_add_eq' h2.symm
     have hx0 : (-((N : ℕ) : ℂ) / (z : ℂ)) ≠ 0 := Complex.integerComplement.ne_zero hmem
     have hz0 : (z : ℂ) ≠ 0 := ne_zero z
-    have hN0 : (((N : ℕ) : ℂ)) ≠ 0 := by
-      have := N.pos
-      simpa using this
+    have hN0 : (((N : ℕ) : ℂ)) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (ne_of_gt N.pos)
     calc 2 / (z : ℂ) * ∑' (m : ℕ+),
           (1 / (-((N : ℕ) : ℂ) / (z : ℂ) - m) + 1 / (-((N : ℕ) : ℂ) / (z : ℂ) + m))
         = 2 / (z : ℂ) *

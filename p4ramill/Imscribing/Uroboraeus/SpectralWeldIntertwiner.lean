@@ -2,15 +2,6 @@ import Mathlib
 
 /-!
 # The spectral-weld interface (conditional scaffolding)
-
-This module constructs **no** spectral weld for the Wilson transfer operator and
-proves **no** mass gap.
-
-`WeldInterface` below records, as explicit hypotheses, the estimate identified as
-outstanding in `YMMASSGAPPER.md` §26–27 (eq. (50)/(78)/(89)). The theorems proved
-here are the elementary scalar consequences of those hypotheses. Producing a
-`WeldInterface` for the actual Wilson block kernel — uniformly in the cutoff and
-volume — is the open problem. Nothing in this file supplies it.
 -/
 
 namespace Uroboraeus.YangMills

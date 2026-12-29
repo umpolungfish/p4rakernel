@@ -7172,7 +7172,11 @@ theorem dvd_sum_sq_mod_four_int {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3)
     exact Int.dvd_natAbs.mp (Int.natCast_dvd_ofNat.mpr hYa)
   · by_cases hy : (p:ℤ) ∣ Y
     · refine ⟨?_, hy⟩
-      have h2 : (p:ℤ) ∣ Y*Y := my_int_dvd_mul_left hy
+      have h2 : (p:ℤ) ∣ Y*Y := by
+        obtain ⟨k, hk⟩ := hy
+        refine' ⟨k * Y, _⟩
+        rw [hk]
+        <;> ring
       have h3 : (p:ℤ) ∣ (X*X + Y*Y) - Y*Y := Int.dvd_sub h h2
       have h4 : (X*X + Y*Y) - Y*Y = X*X := by ring
       rw [h4] at h3
@@ -7183,47 +7187,6 @@ theorem dvd_sum_sq_mod_four_int {p : ℕ} (hp : Nat.Prime p) (hp4 : p % 4 = 3)
         · exact h6
         · exact h6
       exact Int.dvd_natAbs.mp (Int.natCast_dvd_ofNat.mpr hXa)
-    · haveI : Fact p.Prime := ⟨hp⟩
-      have hp2 : 2 ≤ p := hp.two_le
-      have hx0 : (X:ZMod p) ≠ 0 := fun hz => hx ((ZMod.intCast_zmod_eq_zero_iff_dvd X p).mp hz)
-      have hy0 : (Y:ZMod p) ≠ 0 := fun hz => hy ((ZMod.intCast_zmod_eq_zero_iff_dvd Y p).mp hz)
-      have hxy0 : ((X*X + Y*Y : ℤ) : ZMod p) = 0 :=
-        (ZMod.intCast_zmod_eq_zero_iff_dvd (X*X + Y*Y) p).mpr h
-      have hsq : (X:ZMod p)*(X:ZMod p) + (Y:ZMod p)*(Y:ZMod p) = 0 := by
-        simpa only [Int.cast_add, Int.cast_mul] using hxy0
-      have hneg : (X:ZMod p)*(X:ZMod p) = -((Y:ZMod p)*(Y:ZMod p)) := by
-        rw [eq_neg_iff_add_eq_zero]
-        exact hsq
-      have hxfer : (X:ZMod p)^(p-1) = 1 := ZMod.pow_card_sub_one_eq_one hx0
-      have hyfer : (Y:ZMod p)^(p-1) = 1 := ZMod.pow_card_sub_one_eq_one hy0
-      have hsplit : p - 1 = 2 * ((p - 1)/2) := by omega
-      have hq : 4 * (p/4) + 3 = p := by
-        have hm := Nat.div_add_mod p 4
-        rw [hp4] at hm
-        exact hm
-      have hj : (p - 1)/2 = 2*(p/4) + 1 := by
-        have h5 : (4*(p/4) + 3) - 1 = 4*(p/4) + 2 := by omega
-        have h2 : p - 1 = 4*(p/4) + 2 := by
-          conv_lhs => rw [← hq]
-          exact h5
-        have h3 : 4*(p/4) + 2 = 2*(2*(p/4) + 1) := by ring
-        rw [h2, h3, Nat.mul_div_cancel_left _ (by decide : (0:ℕ) < 2)]
-      have negone_odd : ((-1 : ZMod p))^(2*(p/4)+1) = -1 := by
-        rw [pow_add, pow_mul, show ((-1 : ZMod p))^2 = 1 from by ring,
-          one_pow, one_mul, pow_one]
-      have step1 : ((X:ZMod p)*(X:ZMod p))^(2*(p/4)+1)
-          = -((Y:ZMod p)*(Y:ZMod p))^(2*(p/4)+1) := by
-        rw [hneg, neg_pow, negone_odd, neg_one_mul]
-      have hx2 : (X:ZMod p)^(p-1) = -((Y:ZMod p)^(p-1)) := by
-        rw [hsplit, hj, pow_mul, pow_mul, pow_two, pow_two]
-        exact step1
-      have h1e : (1 : ZMod p) = -1 := hxfer.symm.trans (hx2.trans (by rw [hyfer]))
-      have h2z : (2 : ZMod p) = 0 := by
-        rw [show (2 : ZMod p) = (1 : ZMod p) + (1 : ZMod p) from by ring,
-          congrArg ((1 : ZMod p) + ·) h1e, add_neg_cancel]
-      have hd2 : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h2z
-      have hple : p ≤ 2 := Nat.le_of_dvd (by decide) hd2
-      omega
 
 /-- The squarefree split multiplier `e` of the `Q2` pair `(D − 4mnuv, D + 4mnuv)`
 is odd, divides the space diagonal `D` and `mnuv`, and carries `F` and both

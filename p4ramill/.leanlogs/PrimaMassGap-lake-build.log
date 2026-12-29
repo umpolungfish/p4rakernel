@@ -1,0 +1,10 @@
+warning: importGraph: repository '/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/importGraph' has local changes
+warning: batteries: repository '/home/mrnob0dy666/imsgct/p4rakernel/p4ramill/.lake/packages/batteries' has local changes
+⚠ [53/253] Replayed ImportGraph.Imports
+warning: ImportGraph/Imports.lean:35:0: `ImportGraph.Imports` is deprecated! use a subset of`import ImportGraph` instead.
+⚠ [54/253] Replayed ImportGraph.RequiredModules
+warning: ImportGraph/RequiredModules.lean:9:0: `ImportGraph.RequiredModules` is deprecated! use `import ImportGraph.Imports.RequiredModules` instead.
+⚠ [517/530] Replayed ImportGraph.Meta
+warning: ImportGraph/Meta.lean:9:0: `ImportGraph.Imports` is deprecated! use `import ImportGraph.Tools` instead.
+⚠ [964/1031] Replayed Mathlib.Data.List.Chain
+warning: Mathlib/Data/List/Chain.lean:376:2: `List.IsChain.cons_of_imp_of_cons` has been deprecated: Use `List.IsChain.cons_of_imp` instead
