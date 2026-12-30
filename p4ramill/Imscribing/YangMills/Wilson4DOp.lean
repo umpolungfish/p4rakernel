@@ -1781,7 +1781,7 @@ noncomputable def wilson4DLatticeGaugeSetup (L N : ℕ) [NeZero L] (hN : 1 ≤ N
     [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
     [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)] :
     LatticeGaugeSetup (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ)
-      (HaarGaugeSpace (latticeHaarMeasure L N)) :=
+      (HaarGaugeSpace (latticeHaarMeasure L N)) := by
   let K4 := wilson4DKernel L N β
   let hK_cont := continuous_wilson4DKernel L N hN β hβ
   let hK_symm := wilson4DKernel_symm L N β
@@ -1790,59 +1790,89 @@ noncomputable def wilson4DLatticeGaugeSetup (L N : ℕ) [NeZero L] (hN : 1 ≤ N
   let hK_inv : ∀ g U U', K4 (gaugeAct g U) (gaugeAct g U') = K4 U U' := fun g U U' =>
     wilson4DKernel_gauge_inv_two_sided L N β g g U U'
   let c_min : ℝ := Real.exp (-(2 * β * (Fintype.card (cubicTorus3 L).Link : ℝ)))
-  let hc_min : 0 < c_min := Real.exp_pos _
+  have hc_min : 0 < c_min := Real.exp_pos _
   let hK_lb : ∀ U U', c_min ≤ K4 U U' := fun U U' =>
     (wilson4DKernel_bounds L N hN β hβ U U').1
   let hK_bd : ∀ U U', K4 U U' ≤ 1 := fun U U' =>
     (wilson4DKernel_bounds L N hN β hβ U U').2
   let T_raw := wilsonIntegralOp L N β hβ K4 hK_cont hK_nn 1 zero_le_one hK_bd
   let hT_pos := wilson4DTransferOp_pos L N hN β hβ
-  let hpf := wilsonIntegral_perron_frobenius L N β hβ K4 hK_cont hK_symm hK_nn hK_inv
-    c_min hc_min hK_lb 1 zero_le_one hK_bd hT_pos
-  let Ω := Classical.choose hpf
-  let lam0 := Classical.choose (Classical.choose_spec hpf)
-  let Δ := Classical.choose (Classical.choose_spec (Classical.choose_spec hpf))
-  let hspec := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec hpf))
-  let hlam0_pos : 0 < lam0 := hspec.1
+  obtain ⟨Ω, ω, hgs⟩ :=
+    wilsonIntegral_ground_state L N β hβ K4 hK_cont hK_symm hK_nn hK_inv
+      c_min hc_min hK_lb 1 zero_le_one hK_bd hT_pos
+  let lam0 : ℝ := ‖T_raw‖
+  have hlam0_pos : 0 < lam0 := by simpa [lam0] using hgs.norm_pos
   let T_norm : HaarGaugeSpace (latticeHaarMeasure L N) →L[ℂ]
       HaarGaugeSpace (latticeHaarMeasure L N) := ((lam0⁻¹ : ℝ) : ℂ) • T_raw
+  have hT_norm_sa : ∀ x y, ⟪T_norm x, y⟫_ℂ = ⟪x, T_norm y⟫_ℂ := by
+    intro x y
+    change ⟪((lam0⁻¹ : ℝ) : ℂ) • T_raw x, y⟫_ℂ =
+      ⟪x, ((lam0⁻¹ : ℝ) : ℂ) • T_raw y⟫_ℂ
+    rw [inner_smul_left, inner_smul_right, Complex.conj_ofReal]
+    congr 1
+    exact wilson4DTransferOp_sa L N hN β hβ x y
+  have hT_norm_pos : ∀ x, 0 ≤ (⟪x, T_norm x⟫_ℂ).re := by
+    intro x
+    simp only [T_norm, ContinuousLinearMap.smul_apply, inner_smul_right, Complex.mul_re,
+      Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+    exact mul_nonneg (inv_nonneg.mpr hlam0_pos.le) (hT_pos x)
+  have hT_norm_comp : IsCompactOperator ⇑T_norm := by
+    obtain ⟨S, hS_comp, hS_nhds⟩ := wilson4DTransferOp_compact L N hN β hβ
+    exact ⟨(((lam0⁻¹ : ℝ) : ℂ) • ·) '' S,
+      hS_comp.image (continuous_const_smul _), by
+        filter_upwards [hS_nhds] with v hv
+        exact ⟨T_raw v, hv, rfl⟩⟩
+  have hT_norm_le1 : ‖T_norm‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => ?_
+    calc
+      ‖T_norm x‖ = lam0⁻¹ * ‖T_raw x‖ := by
+        rw [show T_norm x = ((lam0⁻¹ : ℝ) : ℂ) • T_raw x by rfl,
+          norm_smul, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_nonneg (inv_nonneg.mpr hlam0_pos.le)]
+      _ ≤ lam0⁻¹ * (lam0 * ‖x‖) :=
+        mul_le_mul_of_nonneg_left (T_raw.le_opNorm x) (inv_nonneg.mpr hlam0_pos.le)
+      _ = 1 * ‖x‖ := by rw [← mul_assoc, inv_mul_cancel₀ hlam0_pos.ne', one_mul]
+  have hT_norm_Ω : T_norm Ω = Ω := by
+    change ((lam0⁻¹ : ℝ) : ℂ) • T_raw Ω = Ω
+    rw [hgs.eig, smul_smul, ← Complex.ofReal_mul, inv_mul_cancel₀ hlam0_pos.ne',
+      Complex.ofReal_one, one_smul]
+  have h_simple : ∀ w, T_norm w = (1 : ℂ) • w → ⟪w, Ω⟫_ℂ = 0 → w = 0 := by
+    intro w hw hwo
+    apply hgs.simple w _ hwo
+    have hraw : T_raw w = (lam0 : ℂ) • w := by
+      calc
+        T_raw w = (lam0 : ℂ) • (T_norm w) := by
+          change T_raw w = (lam0 : ℂ) • (((lam0⁻¹ : ℝ) : ℂ) • T_raw w)
+          rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ hlam0_pos.ne',
+            Complex.ofReal_one, one_smul]
+        _ = (lam0 : ℂ) • w := by simpa [hw]
+    simpa [T_norm, T_raw, lam0] using hraw
+  let h_gap := wilsonExactGap_spec T_norm Ω hT_norm_sa hT_norm_pos
+    hT_norm_comp hT_norm_le1 hT_norm_Ω h_simple
+  let Δ := wilsonExactGap T_norm Ω hT_norm_sa hT_norm_Ω
   { rep := cubicGaugeRep L N
     rep_one := cubicGaugeRep_one L N
     rep_mul := cubicGaugeRep_mul L N
     T := T_norm
     a := 1
     a_pos := one_pos
-    T_sa := fun x y => by
-      change ⟪((lam0⁻¹ : ℝ) : ℂ) • T_raw x, y⟫_ℂ = ⟪x, ((lam0⁻¹ : ℝ) : ℂ) • T_raw y⟫_ℂ
-      rw [inner_smul_left, inner_smul_right, Complex.conj_ofReal]
-      congr 1
-      exact wilson4DTransferOp_sa L N hN β hβ x y
-    T_pos := fun v => by
-      simp only [T_norm, ContinuousLinearMap.smul_apply, inner_smul_right, Complex.mul_re,
-        Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-      exact mul_nonneg (inv_nonneg.mpr hlam0_pos.le) (hT_pos v)
-    T_compact := by
-      obtain ⟨S, hS_comp, hS_nhds⟩ := wilson4DTransferOp_compact L N hN β hβ
-      exact ⟨(((lam0⁻¹ : ℝ) : ℂ) • ·) '' S, hS_comp.image (continuous_const_smul _), by
-        filter_upwards [hS_nhds] with v hv
-        exact ⟨T_raw v, hv, rfl⟩⟩
+    T_sa := hT_norm_sa
+    T_pos := hT_norm_pos
+    T_compact := hT_norm_comp
     T_gauge_inv := fun g => by
       ext1 ψ
       simp only [T_norm, ContinuousLinearMap.comp_apply, ContinuousLinearMap.smul_apply, map_smul]
       congr 1
       exact congrArg (fun f : HaarGaugeSpace (latticeHaarMeasure L N) →L[ℂ] _ => f ψ)
-        (wilsonIntegralOp_gauge_inv L N β hβ K4 hK_cont hK_nn hK_inv 1 zero_le_one hK_bd g)
+        (wilsonIntegralOp_gauge_inv L N β hβ K4 hK_cont hK_nn hK_inv
+          1 zero_le_one hK_bd g)
     Ω := Ω
-    Ω_unit := hspec.2.2.1
-    Ω_vac := by
-      change ((lam0⁻¹ : ℝ) : ℂ) • T_raw Ω = Ω
-      have heig : T_raw Ω = (lam0 : ℂ) • Ω := hspec.2.2.2.1
-      rw [heig, smul_smul, ← Complex.ofReal_mul, inv_mul_cancel₀ hlam0_pos.ne',
-        Complex.ofReal_one, one_smul]
-    Ω_gauge_inv := hspec.2.2.2.2.1
+    Ω_unit := hgs.unit
+    Ω_vac := hT_norm_Ω
+    Ω_gauge_inv := hgs.gauge_inv
     Δ := Δ
-    Δ_pos := hspec.2.1
-    gap := hspec.2.2.2.2.2 }
+    Δ_pos := h_gap.1
+    gap := h_gap.2.1 }
 
 /-- Exact 4D Wilson `NonAbelianWilsonSetup` on `cubicTorus3 L`. -/
 noncomputable def wilson4DNonAbelianSetup (L N : ℕ) [NeZero L] (hN : 2 ≤ N)

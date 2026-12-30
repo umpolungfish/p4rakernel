@@ -5,7 +5,8 @@ import Init
 
 This is a standalone, kernel-independent template. It imports only `Init` and
 contains the finite carrier, its three order readings, re-entry and split/fuse
-maps, the information walk, a constructive operator-family example, and the
+maps, the information walk with its phase split across the isomorphic
+constructivity/falsity readings, a constructive operator-family example, and the
 append-only winding process with its history proofs.
 
 The names are local to this file. A development that imports the project
@@ -128,6 +129,63 @@ theorem missing_coordinates_le_four (x : Sixteen3) : missingCoordinates x ≤ 4 
 theorem wind_four_from_any (x : Sixteen3) :
     wind (wind (wind (wind x))) = total :=
   wind_four_to_total x
+
+/-! ### Phase split of the walk across the isomorphic constructivity readings
+
+`wind` fills the four coordinates in the fixed priority `N, T, F, B`. The
+constructivity order `leConstructivity` (B up, F up, T down, N down) is honored
+exactly by the `{F, B}`-filling steps; its inverse orientation
+`leConstructivityInverse` (T up, N up, F down, B down), the Shramko-Wansing
+falsity order read so that going up makes a state less false, exactly by the
+`{N, T}`-filling steps. The truth-side isomorphic pair `leTruth` /
+`leTruthInverse` splits the same steps into the complementary pairs
+`{T, B}` / `{N, F}`. Isomorphism preserves the order shape, not the route: the
+coordinate swap conjugates `wind` to a different information walk, diverging
+from the first step at the void, while every conjugate step still raises
+information. -/
+
+def swapNF_TB (x : Sixteen3) : Sixteen3 :=
+  ⟨x.hasF, x.hasB, x.hasN, x.hasT⟩
+
+def leConstructivityInverse (x y : Sixteen3) : Bool :=
+  (!x.hasT || y.hasT) && (!x.hasN || y.hasN) &&
+    (!y.hasF || x.hasF) && (!y.hasB || x.hasB)
+
+def leTruthInverse (x y : Sixteen3) : Bool :=
+  (!x.hasN || y.hasN) && (!x.hasF || y.hasF) &&
+    (!y.hasT || x.hasT) && (!y.hasB || x.hasB)
+
+theorem wind_threads_isomorphic_orders_differently :
+    (∀ x y, leConstructivityInverse x y =
+        leConstructivity (swapNF_TB x) (swapNF_TB y)) ∧
+    (∀ x, leConstructivity x (wind x) =
+        (x == total || (x.hasN && x.hasT && (!x.hasF || !x.hasB)))) ∧
+    (∀ x, leConstructivityInverse x (wind x) =
+        (x == total || !x.hasN || !x.hasT)) ∧
+    (∀ x, leTruth x (wind x) =
+        (x == total || (x.hasN && !x.hasT) ||
+          (x.hasN && x.hasT && x.hasF && !x.hasB))) ∧
+    (∀ x, leTruthInverse x (wind x) =
+        (x == total || !x.hasN || (x.hasN && x.hasT && !x.hasF))) ∧
+    (swapNF_TB (wind (swapNF_TB void)) ≠ wind void) ∧
+    (∀ x, leI x (swapNF_TB (wind (swapNF_TB x))) = true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x y
+    rcases x with ⟨n, t, f, b⟩
+    rcases y with ⟨n', t', f', b'⟩
+    cases n <;> cases t <;> cases f <;> cases b <;>
+      cases n' <;> cases t' <;> cases f' <;> cases b' <;> rfl
+  · intro x; rcases x with ⟨n, t, f, b⟩
+    cases n <;> cases t <;> cases f <;> cases b <;> decide
+  · intro x; rcases x with ⟨n, t, f, b⟩
+    cases n <;> cases t <;> cases f <;> cases b <;> decide
+  · intro x; rcases x with ⟨n, t, f, b⟩
+    cases n <;> cases t <;> cases f <;> cases b <;> decide
+  · intro x; rcases x with ⟨n, t, f, b⟩
+    cases n <;> cases t <;> cases f <;> cases b <;> decide
+  · decide
+  · intro x; rcases x with ⟨n, t, f, b⟩
+    cases n <;> cases t <;> cases f <;> cases b <;> decide
 
 /-! ### A restricted family of operators
 
@@ -401,6 +459,7 @@ theorem example_process_steps_are_strict (n : Nat) :
 #print axioms inc_total_fixed
 #print axioms wind_information_monotone
 #print axioms wind_four_to_total
+#print axioms wind_threads_isomorphic_orders_differently
 #print axioms clone_TF_determined
 #print axioms wind_not_in_clone
 #print axioms frame_reassembles

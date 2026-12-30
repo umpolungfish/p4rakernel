@@ -710,7 +710,7 @@ private lemma wilsonGramKernel_sliceCenterFlip (L N : ℕ) [NeZero L] (hN : 2 �
     cubicLinkKineticKernel L N β U W * cubicLinkKineticKernel L N β U' W
   rw [h_chi U W, h_chi U' W]
 
-private noncomputable def cubicGapErr (L N : ℕ) (β : ℝ) : ℝ :=
+noncomputable def cubicGapErr (L N : ℕ) (β : ℝ) : ℝ :=
   let links : ℕ := 3 * L ^ 3
   let ε_sq : ℝ := 4 * (N : ℝ) * ((6 * (N : ℝ) ^ 2 * (links : ℝ) + 2) * Real.log β) / β
   let K : ℕ := Nat.ceil (4 * (N : ℝ) / (1 / Real.sqrt β)) + 1
@@ -2130,8 +2130,14 @@ theorem su_yang_mills_rg_conjecture_unconditional (N : ℕ) (hN : 2 ≤ N) :
       (GaugeField (cubicTorus4 (Ls_seq m) (Lt_seq m))
         (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ) :=
     fun m n xs => iidProbeFamily (Ls_seq m) (Lt_seq m) N n xs m
-  have ha_pos : ∀ m, 0 < a_seq m := fun m =>
-    (fullRankCubicNonAbelianWilsonSetup (Ls_seq m) N hN (β_seq m) (hβ_pos m)).gaugeSetup.Δ_pos
+  have ha_pos : ∀ m, 0 < a_seq m := by
+    intro m
+    letI : NeZero (Ls_seq m) := hLs m
+    obtain ⟨ω, lam0, c_lo, ρ, φ, hlam0, hc_lo, hρ, hωlo, hφcont,
+      hφbound, hmean, hnorm, heig, ε, hε, hεle⟩ :=
+      fullRankCubicNonAbelianWilsonSetup_Doob_eigenmode
+        (Ls_seq m) N hN (β_seq m) (hβ_pos m)
+    exact lt_of_lt_of_le hε (by simpa [a_seq] using hεle)
   have ha_lim : Filter.Tendsto a_seq Filter.atTop (nhds 0) := by
     have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
     have hN_ge : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN

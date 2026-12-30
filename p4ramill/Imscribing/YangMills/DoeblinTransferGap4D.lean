@@ -221,4 +221,45 @@ theorem doeblin_markov_l2_contraction
     _ = (1 - ε) ^ 2 * ∫ y, ‖φ y‖ ^ 2 ∂π := by
           rw [integral_const_mul]; ring
 
+/-- A nonzero bounded mean-zero eigenfunction of a Doeblin Markov operator has
+    eigenvalue at most `exp(-ε)`. This converts the L² contraction estimate into
+    a spectral-radius bound on each such eigenmode. -/
+theorem doeblin_markov_eigenvalue_bound
+    {α : Type*} [MeasurableSpace α] (π : Measure α) [IsProbabilityMeasure π]
+    (K : α → α → ℝ) (hK_meas : Measurable (Function.uncurry K))
+    (BK : ℝ) (hK_bound : ∀ x y, K x y ≤ BK)
+    (hK_symm : ∀ x y, K x y = K y x)
+    (hK_markov : ∀ x, ∫ y, K x y ∂π = 1)
+    {ε ρ : ℝ} (hε_pos : 0 < ε) (hε_le : ε ≤ 1)
+    (hK_lb : ∀ x y, ε ≤ K x y)
+    (φ : α → ℂ) (hφ_meas : Measurable φ) (Bφ : ℝ)
+    (hφ_bound : ∀ y, ‖φ y‖ ≤ Bφ)
+    (h_mean_zero : ∫ y, φ y ∂π = 0)
+    (h_eigen : ∀ x, ∫ y, (K x y : ℂ) * φ y ∂π = (ρ : ℂ) * φ x)
+    (hρ_pos : 0 < ρ)
+    (hφ_sq_pos : 0 < ∫ y, ‖φ y‖ ^ 2 ∂π) :
+    ρ ≤ Real.exp (-ε) := by
+  have hcontract := doeblin_markov_l2_contraction π K hK_meas BK hK_bound
+    hK_symm hK_markov hε_pos hε_le hK_lb φ hφ_meas Bφ hφ_bound h_mean_zero
+  have heigen_norm :
+      (∫ x, ‖∫ y, (K x y : ℂ) * φ y ∂π‖ ^ 2 ∂π) =
+        ρ ^ 2 * ∫ y, ‖φ y‖ ^ 2 ∂π := by
+    rw [show (fun x => ‖∫ y, (K x y : ℂ) * φ y ∂π‖ ^ 2) =
+        fun x => ρ ^ 2 * ‖φ x‖ ^ 2 by
+          funext x
+          rw [h_eigen x, norm_mul, Complex.norm_real]
+          rw [Real.norm_eq_abs, abs_of_pos hρ_pos]
+          ring]
+    rw [integral_const_mul]
+  have h_exp_sq : (Real.exp (-ε)) ^ 2 = Real.exp (-2 * ε) := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have hρ_sq : ρ ^ 2 ≤ (Real.exp (-ε)) ^ 2 := by
+    rw [h_exp_sq]
+    have h_all := hcontract.1.trans hcontract.2
+    exact (mul_le_mul_iff_left₀ hφ_sq_pos).mp (by rw [← heigen_norm]; exact h_all)
+  nlinarith [sq_nonneg (ρ - Real.exp (-ε)), Real.exp_pos (-ε)]
+
 end Imscribing.YangMills.DoeblinGap

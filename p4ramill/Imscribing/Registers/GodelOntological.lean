@@ -1243,4 +1243,393 @@ end KProp
 #print axioms KProp.kAx5
 #print axioms KProp.intuitionistic_witness_obstruction
 
+/-! ## Part VII: L9 Hodge Bridge discharge of the Kripke witness obstruction
+
+The obstruction in `KProp` is:
+
+  kor (kGod true) (kGod false) = s12,
+
+so the direct `{T}`-witness at the root is absent, while
+
+  knot (knot (kor (kGod true) (kGod false))) = top.
+
+The L9 Hodge Bridge embeds this obstruction into `Sixteen3`, maps the direct
+state to the glut `B = {T, F}`, maps the accepted double-negation state to the
+total sink `A = {T, F, t, f}`, and constructs an infinite bounded-step
+informational stream
+
+  B → {T, F, t} → A → A → ...
+
+which is monotone in `≤_i`, adds at most one component per step, and lands in
+an `Inc`-fixed point.
+-/
+
+namespace L9
+
+open Prima
+open Sixteen3
+
+/-- The first stitched state `{T, F, t}`: the glut plus the acceptability bit. -/
+def stitched_TFt : Sixteen3 := ⟨true, true, true, false⟩
+
+/-- Count a Boolean component as `0` or `1`. -/
+def bitNat : Bool → Nat
+  | false => 0
+  | true  => 1
+
+/-- Number of active components in a `Sixteen3` state. -/
+def mass (x : Sixteen3) : Nat :=
+  bitNat x.T + bitNat x.F + bitNat x.t + bitNat x.f
+
+/-- Decidable Boolean comparison for `Nat`, used only for bounded-step certificates. -/
+def natLeB : Nat → Nat → Bool
+  | 0, _ => true
+  | Nat.succ _, 0 => false
+  | Nat.succ n, Nat.succ m => natLeB n m
+
+/-- A bounded Hodge step: information-monotone and adding at most one component. -/
+def boundedStepB (x y : Sixteen3) : Bool :=
+  Sixteen3.le_iB x y && natLeB (mass y) (mass x + 1)
+
+/-- The structural L9 Hodge step relation. -/
+inductive HodgeStep : Sixteen3 → Sixteen3 → Prop
+  | glut_to_stitch : HodgeStep Sixteen3.B_val stitched_TFt
+  | stitch_to_total : HodgeStep stitched_TFt Sixteen3.A_val
+  | total_to_total : HodgeStep Sixteen3.A_val Sixteen3.A_val
+
+/-- The L9 bridge stream. It starts at the direct obstruction state `B`,
+    stitches in `t`, stitches in `f`, reaches the total sink `A`, and remains there. -/
+def bridgePath : Nat → Sixteen3
+  | 0 => Sixteen3.B_val
+  | 1 => stitched_TFt
+  | _ => Sixteen3.A_val
+
+/-- The bridge stream is monotone in the information order `≤_i`. -/
+theorem bridgePath_monotone (n : Nat) :
+    Sixteen3.le_i (bridgePath n) (bridgePath (n + 1)) := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    cases n with
+    | zero => rfl
+    | succ n => exact Sixteen3.le_i_refl Sixteen3.A_val
+
+/-- Each bridge step is bounded: it adds at most one active component. -/
+theorem bridgePath_bounded (n : Nat) :
+    boundedStepB (bridgePath n) (bridgePath (n + 1)) = true := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    cases n with
+    | zero => rfl
+    | succ n => rfl
+
+/-- Each bridge step is one of the structural L9 Hodge steps. -/
+theorem bridgePath_step (n : Nat) :
+    HodgeStep (bridgePath n) (bridgePath (n + 1)) := by
+  cases n with
+  | zero => exact HodgeStep.glut_to_stitch
+  | succ n =>
+    cases n with
+    | zero => exact HodgeStep.stitch_to_total
+    | succ n => exact HodgeStep.total_to_total
+
+/-- Every structural Hodge step is bounded. -/
+theorem hodge_step_bounded {x y : Sixteen3} (h : HodgeStep x y) :
+    boundedStepB x y = true := by
+  cases h
+  · rfl
+  · rfl
+  · rfl
+
+/-- Embed the finite Kripke Heyting algebra `KProp` into `Sixteen3`. -/
+def embedK : KProp → Sixteen3
+  | .bot => Sixteen3.N_val
+  | .s1  => Sixteen3.T_val
+  | .s2  => Sixteen3.F_val
+  | .s12 => Sixteen3.B_val
+  | .top => Sixteen3.A_val
+
+/-- The direct disjunction in the Kripke obstruction embeds as the glut `B = {T, F}`. -/
+theorem direct_state_is_glut :
+    embedK (KProp.kor (KProp.kGod true) (KProp.kGod false)) = Sixteen3.B_val := by
+  rw [KProp.kGod_true, KProp.kGod_false]
+  rfl
+
+/-- The double-negated acceptability closure embeds as the total state `A = {T, F, t, f}`. -/
+theorem accepted_state_is_total :
+    embedK (KProp.knot (KProp.knot (KProp.kor (KProp.kGod true) (KProp.kGod false)))) =
+      Sixteen3.A_val := by
+  rw [KProp.kGod_true, KProp.kGod_false]
+  rfl
+
+/-- L9 Hodge Bridge discharge of the intuitionistic witness obstruction.
+
+The bridge starts at the embedded direct obstruction state, reaches the embedded
+double-negation state, and realizes that state as the `Inc`-fixed total sink.
+The path is infinite, information-monotone, and bounded at every step. -/
+theorem hodge_bridge_witness_discharge :
+    ∃ (path : Nat → Sixteen3) (N : Nat),
+      path 0 = embedK (KProp.kor (KProp.kGod true) (KProp.kGod false)) ∧
+      path N = embedK (KProp.knot (KProp.knot (KProp.kor (KProp.kGod true) (KProp.kGod false)))) ∧
+      path N = Sixteen3.A_val ∧
+      (∀ n, Sixteen3.le_i (path n) (path (n + 1))) ∧
+      (∀ n, boundedStepB (path n) (path (n + 1)) = true) ∧
+      (∀ n, HodgeStep (path n) (path (n + 1))) ∧
+      Sixteen3.Inc (path N) = path N := by
+  refine ⟨bridgePath, 2, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [direct_state_is_glut]; rfl
+  · rw [accepted_state_is_total]; rfl
+  · rfl
+  · exact bridgePath_monotone
+  · exact bridgePath_bounded
+  · exact bridgePath_step
+  · exact Sixteen3.inc_fixed_A
+
+end L9
+
+#print axioms L9.direct_state_is_glut
+#print axioms L9.accepted_state_is_total
+#print axioms L9.bridgePath_monotone
+#print axioms L9.bridgePath_bounded
+#print axioms L9.bridgePath_step
+#print axioms L9.hodge_step_bounded
+#print axioms L9.hodge_bridge_witness_discharge
+
+/-! ## Part VIII: Modal collapse resolved as a terminal bridge switch
+
+The classical Sobel collapse `φ → □φ` is not allowed to flatten the whole
+circuit. Restrict the modal box to the L9 Hodge bridge path. Then collapse
+holds exactly at the terminal sink `A = {T, F, t, f}`, and fails at the
+preterminal obstruction states `B = {T, F}` and `{T, F, t}`.
+
+Thus the collapse becomes a controlled topological switch:
+  - before the sink: no global collapse
+  - at the sink: `φ → □φ` along all future bridge steps
+-/
+
+namespace L9
+
+open Prima
+open Sixteen3
+
+/-- The bridge modal box: `φ` holds at every future bounded-step bridge position. -/
+def BridgeBox (φ : Sixteen3 → Prop) (n : Nat) : Prop :=
+  ∀ k, φ (bridgePath (n + k))
+
+/-- Once the bridge path has reached `A`, the next step remains at `A`. -/
+theorem bridgePath_A_step {n : Nat} (h : bridgePath n = Sixteen3.A_val) :
+    bridgePath (n + 1) = Sixteen3.A_val := by
+  cases n with
+  | zero =>
+      exact False.elim (Bool.noConfusion (congrArg Sixteen3.t h))
+  | succ n =>
+      cases n with
+      | zero =>
+          exact False.elim (Bool.noConfusion (congrArg Sixteen3.f h))
+      | succ n => rfl
+
+/-- Arithmetic helper: `n + (k + 1) = (n + 1) + k`, proved by core lemmas only. -/
+private theorem add_succ_shift (n k : Nat) : n + Nat.succ k = (n + 1) + k :=
+  calc
+    n + Nat.succ k = Nat.succ (n + k) := Nat.add_succ n k
+    _ = Nat.succ n + k := (Nat.succ_add n k).symm
+
+/-- Once the bridge path has reached `A`, all future bridge positions are `A`. -/
+theorem bridgePath_A_future (n k : Nat) (h : bridgePath n = Sixteen3.A_val) :
+    bridgePath (n + k) = Sixteen3.A_val := by
+  induction k generalizing n with
+  | zero => exact h
+  | succ k ih =>
+      have hStep : bridgePath (n + 1) = Sixteen3.A_val := bridgePath_A_step h
+      rw [add_succ_shift]
+      exact ih (n + 1) hStep
+
+/-- Modal collapse restricted to the bridge path: at the terminal sink,
+    every property true at the sink is necessary along all future bridge steps. -/
+theorem modal_collapse_bridge_terminal (φ : Sixteen3 → Prop) (n : Nat)
+    (hn : bridgePath n = Sixteen3.A_val) (hφ : φ (bridgePath n)) :
+    BridgeBox φ n := by
+  have hA : φ Sixteen3.A_val := hn ▸ hφ
+  intro k
+  exact (bridgePath_A_future n k hn).symm ▸ hA
+
+/-- Preterminal non-collapse at the glut `B = {T, F}`. -/
+theorem modal_no_collapse_at_zero :
+    ∃ φ : Sixteen3 → Prop, φ (bridgePath 0) ∧ ¬ BridgeBox φ 0 :=
+  ⟨fun x => x = bridgePath 0, rfl, fun hbox => by
+    have hBox : bridgePath 1 = bridgePath 0 := hbox 1
+    exact Bool.noConfusion (congrArg Sixteen3.t hBox.symm)⟩
+
+/-- Preterminal non-collapse at the stitched state `{T, F, t}`. -/
+theorem modal_no_collapse_at_one :
+    ∃ φ : Sixteen3 → Prop, φ (bridgePath 1) ∧ ¬ BridgeBox φ 1 :=
+  ⟨fun x => x = bridgePath 1, rfl, fun hbox => by
+    have hBox : bridgePath 2 = bridgePath 1 := hbox 1
+    exact Bool.noConfusion (congrArg Sixteen3.f hBox.symm)⟩
+
+/-- Global bridge-collapse at index `n` holds exactly when the bridge state
+    is the terminal total sink `A = {T, F, t, f}`. -/
+theorem modal_collapse_iff_terminal (n : Nat) :
+    (∀ φ : Sixteen3 → Prop, φ (bridgePath n) → BridgeBox φ n) ↔
+    bridgePath n = Sixteen3.A_val := by
+  constructor
+  · intro h
+    cases n with
+    | zero =>
+        have hBox : bridgePath 1 = bridgePath 0 :=
+          h (fun x => x = bridgePath 0) rfl 1
+        exact False.elim (Bool.noConfusion (congrArg Sixteen3.t hBox.symm))
+    | succ n =>
+        cases n with
+        | zero =>
+            have hBox : bridgePath 2 = bridgePath 1 :=
+              h (fun x => x = bridgePath 1) rfl 1
+            exact False.elim (Bool.noConfusion (congrArg Sixteen3.f hBox.symm))
+        | succ n => rfl
+  · intro h φ hφ
+    exact modal_collapse_bridge_terminal φ n h hφ
+
+/-- The controlled topological switch: collapse is valid exactly at the terminal
+    `Inc`-fixed sink `A = {T, F, t, f}`. -/
+theorem modal_collapse_terminal_switch :
+    ∃ N : Nat,
+      bridgePath N = Sixteen3.A_val ∧
+      Sixteen3.Inc (bridgePath N) = bridgePath N ∧
+      ∀ φ : Sixteen3 → Prop, φ (bridgePath N) → BridgeBox φ N := by
+  refine ⟨2, rfl, Sixteen3.inc_fixed_A, fun φ hφ => ?_⟩
+  exact modal_collapse_bridge_terminal φ 2 rfl hφ
+
+end L9
+
+#print axioms L9.bridgePath_A_step
+#print axioms L9.bridgePath_A_future
+#print axioms L9.modal_collapse_bridge_terminal
+#print axioms L9.modal_no_collapse_at_zero
+#print axioms L9.modal_no_collapse_at_one
+#print axioms L9.modal_collapse_iff_terminal
+#print axioms L9.modal_collapse_terminal_switch
+
+/-! ## Part IX: Phase split of the informational walk and the L9 bridge tail
+
+UROSPEC §1.3: the informational walk fills the four components in fixed priority,
+and the phase-split theorem certifies that a step is `≤_c`-increasing exactly while
+the `(T, F)` content is still unfolding, and falsity-order-increasing (in the
+Shramko–Wansing presentation) exactly afterwards.
+
+The falsity-phase order is the Shramko–Wansing falsity order: the constructivity
+order conjugated by the component swap `(T, F) ↔ (t, f)`. It is distinct from
+`Sixteen3.le_f` (the dual of the truth order); under `le_fSW` the falsity-phase
+steps of both the canonical and the conjugate walks are monotone.
+
+Canonical route:  ∅ → {T} → {T,F} → {T,F,t} → {T,F,t,f}, phases (C, C, F, F).
+Conjugate route:  ∅ → {f} → {T,f} → {T,t,f} → {T,F,t,f}, phases (F, C, F, C).
+L9 bridge tail:   {T,F} → {T,F,t} → {T,F,t,f},          phases (F, F).
+-/
+
+namespace L9
+
+open Prima
+open Sixteen3
+
+/-- Component swap `(T, F) ↔ (t, f)`. -/
+def componentSwap (x : Sixteen3) : Sixteen3 := ⟨x.t, x.f, x.T, x.F⟩
+
+theorem componentSwap_involutive (x : Sixteen3) :
+    componentSwap (componentSwap x) = x := by
+  cases x; rfl
+
+/-- Shramko–Wansing falsity order: constructivity conjugated by the component swap. -/
+def le_fSW (x y : Sixteen3) : Prop :=
+  Sixteen3.le_c (componentSwap x) (componentSwap y)
+
+theorem le_fSW_refl (x : Sixteen3) : le_fSW x x :=
+  Sixteen3.le_c_refl (componentSwap x)
+
+theorem le_fSW_trans {x y z : Sixteen3}
+    (hxy : le_fSW x y) (hyz : le_fSW y z) : le_fSW x z :=
+  Sixteen3.le_c_trans hxy hyz
+
+theorem le_fSW_antisymm {x y : Sixteen3}
+    (hxy : le_fSW x y) (hyx : le_fSW y x) : x = y := by
+  have hswap := Sixteen3.le_c_antisymm hxy hyx
+  have h := congrArg componentSwap hswap
+  rw [componentSwap_involutive x, componentSwap_involutive y] at h
+  exact h
+
+/-- Canonical informational walk: ∅ → {T} → {T,F} → {T,F,t} → {T,F,t,f}. -/
+def canonicalWalk : Nat → Sixteen3
+  | 0 => Sixteen3.N_val
+  | 1 => Sixteen3.T_val
+  | 2 => Sixteen3.B_val
+  | 3 => stitched_TFt
+  | _ => Sixteen3.A_val
+
+/-- Conjugate informational walk: ∅ → {f} → {T,f} → {T,t,f} → {T,F,t,f}. -/
+def conjugateWalk : Nat → Sixteen3
+  | 0 => Sixteen3.N_val
+  | 1 => Sixteen3.f_val
+  | 2 => ⟨true, false, false, true⟩
+  | 3 => ⟨true, false, true, true⟩
+  | _ => Sixteen3.A_val
+
+/-- Phase split of the canonical walk: (C, C, F, F). The first two steps are
+    constructivity-increasing; the last two are Shramko–Wansing-falsity-increasing
+    and are provably not constructivity-increasing. -/
+theorem canonicalWalk_phase_split :
+    Sixteen3.le_c (canonicalWalk 0) (canonicalWalk 1) ∧
+    Sixteen3.le_c (canonicalWalk 1) (canonicalWalk 2) ∧
+    le_fSW (canonicalWalk 2) (canonicalWalk 3) ∧
+    le_fSW (canonicalWalk 3) (canonicalWalk 4) ∧
+    ¬ Sixteen3.le_c (canonicalWalk 2) (canonicalWalk 3) ∧
+    ¬ Sixteen3.le_c (canonicalWalk 3) (canonicalWalk 4) := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · intro h; exact Bool.noConfusion h
+  · intro h; exact Bool.noConfusion h
+
+/-- Phase split of the conjugate walk: (F, C, F, C). -/
+theorem conjugateWalk_phase_split :
+    le_fSW (conjugateWalk 0) (conjugateWalk 1) ∧
+    Sixteen3.le_c (conjugateWalk 1) (conjugateWalk 2) ∧
+    le_fSW (conjugateWalk 2) (conjugateWalk 3) ∧
+    Sixteen3.le_c (conjugateWalk 3) (conjugateWalk 4) :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The L9 bridge path is the re-entry (falsity-phase) tail of the canonical walk. -/
+theorem bridgePath_eq_walk2 : bridgePath 0 = canonicalWalk 2 := rfl
+theorem bridgePath_eq_walk3 : bridgePath 1 = canonicalWalk 3 := rfl
+
+/-- Every L9 bridge step is Shramko–Wansing-falsity-increasing: the bridge lies
+    wholly in the re-entry phase. -/
+theorem bridgePath_phase_F (n : Nat) :
+    le_fSW (bridgePath n) (bridgePath (n + 1)) := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+      cases n with
+      | zero => rfl
+      | succ n => rfl
+
+/-- Sharpness of the phase split on the bridge: the falsity-phase bridge steps are
+    not constructivity-increasing. -/
+theorem bridgePath_not_C :
+    ¬ Sixteen3.le_c (bridgePath 0) (bridgePath 1) ∧
+    ¬ Sixteen3.le_c (bridgePath 1) (bridgePath 2) := by
+  constructor
+  · intro h; exact Bool.noConfusion h
+  · intro h; exact Bool.noConfusion h
+
+end L9
+
+#print axioms L9.componentSwap_involutive
+#print axioms L9.le_fSW_refl
+#print axioms L9.le_fSW_trans
+#print axioms L9.le_fSW_antisymm
+#print axioms L9.canonicalWalk_phase_split
+#print axioms L9.conjugateWalk_phase_split
+#print axioms L9.bridgePath_eq_walk2
+#print axioms L9.bridgePath_eq_walk3
+#print axioms L9.bridgePath_phase_F
+#print axioms L9.bridgePath_not_C
+
 end Imscribing.GodelOntological

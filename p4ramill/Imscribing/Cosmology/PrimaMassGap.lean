@@ -6,6 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Analysis.InnerProductSpace.Basic
+import Imscribing.YangMills.SUClosure
 
 /-!
 # Imscription, Prima Logica, and Unified Physics Derivations (Unified Master Script)
@@ -6158,6 +6159,43 @@ theorem canonicalCoarsening_gap_persists (K : ℕ) (mUV : ℝ) (hmUV : 0 ≤ mUV
     simpa [canonicalCoarseningTrajectory] using herr0 K
   simpa [herrK] using h
 
+/-! #### 9.5 Concrete Wilson transfer-gap scaling sequence -/
+
+/-- The local SU closure's explicit finite-volume Wilson gap estimate, re-exported
+    here with its error expression available to downstream scaling arguments. -/
+theorem suClosure_fullRankCubic_gap_upper_bound (L N : ℕ) [NeZero L]
+    (hN : 2 ≤ N) {β : ℝ} (hβ : 1 ≤ β)
+    (herr_lt : YangMills.SUClosure.cubicGapErr L N β < 1) :
+    letI : MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+    haveI : BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+    (YangMills.fullRankCubicNonAbelianWilsonSetup L N hN β
+      (lt_of_lt_of_le zero_lt_one hβ)).gaugeSetup.Δ ≤
+        -Real.log (1 - YangMills.SUClosure.cubicGapErr L N β) := by
+  letI : MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+  haveI : BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+  exact YangMills.SUClosure.fullRankCubic_gap_upper_bound L N hN hβ herr_lt
+
+/-- Concrete SU(N) Wilson scaling data with a uniform rescaled transfer gap.
+    `SUClosure` takes the lattice spacing sequence to be the actual transfer gap,
+    so the rescaled gap is exactly one at every stage. -/
+theorem suClosure_wilson_rg_sequence (N : ℕ) (hN : 2 ≤ N) :
+    letI : MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+    haveI : BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+    YangMills.SUYangMillsRGConjecture N hN := by
+  letI : MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+  haveI : BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+  exact YangMills.SUClosure.su_yang_mills_rg_conjecture_unconditional N hN
+
+/-- Reconstructed 4D SU(N) mass-gap theorem from the concrete Wilson scaling
+    sequence and its uniform rescaled transfer-gap bound. -/
+theorem suClosure_clay_mass_gap (N : ℕ) (hN : 2 ≤ N) :
+    letI : MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+    haveI : BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+    YangMills.ClayYangMillsMassGap4D N hN := by
+  letI : MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+  haveI : BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ) := inferInstance
+  exact YangMills.SUClosure.clay_yang_mills_4d_from_su_closure N hN
+
 #print axioms temporalGaugePrefix_unitary
 #print axioms temporal_gauge_fixing
 #print axioms cylCrossAction_temporal_gauge_eq_linkModes
@@ -6165,5 +6203,8 @@ theorem canonicalCoarsening_gap_persists (K : ℕ) (mUV : ℝ) (hmUV : 0 ≤ mUV
 #print axioms wilson_single_link_lip
 #print axioms dobrushin_exponential_clustering
 #print axioms canonicalCoarsening_gap_persists
+#print axioms suClosure_fullRankCubic_gap_upper_bound
+#print axioms suClosure_wilson_rg_sequence
+#print axioms suClosure_clay_mass_gap
 
 end Imscribing.Unified.Analytic

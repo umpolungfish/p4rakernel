@@ -77,6 +77,31 @@ theorem walk_no_loss_all_steps : ∀ n : Nat, ∀ x : State, le_i x (iterW n x) 
   | zero => intro x; exact le_i_refl x
   | succ k ih => intro x; exact le_i_trans x (W x) (iterW k (W x)) (walk_step_preserves x) (ih (W x))
 
+/-! ### Phase split of the informational walk across the isomorphic order pairs
+
+`W` fills the four components in the fixed priority `T, F, t, f`. The constructivity
+order `le_c` (T up, F up, t down, f down) is honored exactly by the `{T, F}`-filling
+steps; the Shramko-Wansing falsity order `p4_le_f` (t up, f up, T down, F down), the
+`toSW`-conjugate of `le_c`, exactly by the `{t, f}`-filling steps. The truth-side
+isomorphic pair `le_t` / `p4_le_t` splits the same steps into the complementary pairs
+`{T, t}` / `{F, f}`. Isomorphism preserves the order shape, not the route: the swap
+conjugates `W` to a different informational walk, diverging from the first step at the
+Void, while every conjugate step still raises information. -/
+
+theorem walk_threads_isomorphic_orders_differently :
+    (∀ x : State, (le_c x (W x) = true) ↔
+      ((x = Top_i) ∨ (hasT x = false) ∨ (hasF x = false))) ∧
+    (∀ x : State, (p4_le_f x (W x) = true) ↔
+      ((x = Top_i) ∨ (hasT x = true ∧ hasF x = true ∧ (hast x = false ∨ hasf x = false)))) ∧
+    (∀ x : State, (le_t x (W x) = true) ↔
+      ((x = Top_i) ∨ (hasT x = false) ∨ (hasT x = true ∧ hasF x = true ∧ hast x = false))) ∧
+    (∀ x : State, (p4_le_t x (W x) = true) ↔
+      ((x = Top_i) ∨ (hasT x = true ∧ hasF x = false) ∨
+        (hasT x = true ∧ hasF x = true ∧ hast x = true ∧ hasf x = false))) ∧
+    (toSW (W (toSW Bot_i)) ≠ W Bot_i) ∧
+    (∀ x : State, le_i x (toSW (W (toSW x))) = true) := by
+  decide
+
 /-! ## 2. Belnap B4 Core -/
 
 inductive Belnap4 | N | T | F | B deriving DecidableEq, Repr

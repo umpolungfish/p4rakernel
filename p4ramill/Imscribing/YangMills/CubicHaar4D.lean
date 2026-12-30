@@ -1,5 +1,6 @@
 import Mathlib
 import Imscribing.YangMills.Core
+import Imscribing.YangMills.DoeblinTransferGap4D
 
 set_option maxHeartbeats 8000000
 set_option synthInstance.maxHeartbeats 8000000
@@ -3309,6 +3310,56 @@ theorem wilsonIntegralOp_apply_ae (L N : ℕ) [NeZero L] (β : ℝ) (hβ : 0 ≤
       wilsonIntegralFn L N β K_kin ψ :=
   (wilsonIntegralFn_memLp L N β hβ K_kin hK_cont hK_nn M_K hM_K hK_bd ψ).coeFn_toLp
 
+/-- A nonzero eigenvalue of the compact Wilson integral operator gives its
+    `L²` eigenvector a bounded continuous representative. -/
+theorem wilsonIntegralOp_eigenvector_continuous
+    (L N : ℕ) [NeZero L] (β : ℝ) (hβ : 0 ≤ β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (K_kin : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) →
+      GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hK_cont : Continuous (Function.uncurry K_kin))
+    (hK_nn : ∀ U U', 0 ≤ K_kin U U')
+    (M_K : ℝ) (hM_K : 0 ≤ M_K) (hK_bd : ∀ U U', K_kin U U' ≤ M_K)
+    (w : HaarGaugeSpace (latticeHaarMeasure L N)) (c : ℂ) (hc : c ≠ 0)
+    (h_eig : wilsonIntegralOp L N β hβ K_kin hK_cont hK_nn M_K hM_K hK_bd w = c • w) :
+    Continuous (fun U => wilsonIntegralFn L N β K_kin w U / c) ∧
+      ⇑w =ᵐ[latticeHaarMeasure L N]
+        (fun U => wilsonIntegralFn L N β K_kin w U / c) ∧
+      ∀ U, ‖wilsonIntegralFn L N β K_kin w U / c‖ ≤ M_K * ‖w‖ / ‖c‖ := by
+  let T := wilsonIntegralOp L N β hβ K_kin hK_cont hK_nn M_K hM_K hK_bd
+  let f : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ :=
+    fun U => wilsonIntegralFn L N β K_kin w U / c
+  have hf_cont : Continuous f := by
+    dsimp [f]
+    exact (wilsonIntegralFn_continuous L N β hβ K_kin hK_cont hK_nn M_K hK_bd w).div_const c
+  have hT_ae := wilsonIntegralOp_apply_ae L N β hβ K_kin hK_cont hK_nn M_K hM_K hK_bd w
+  have heig_ae : ⇑(T w) =ᵐ[latticeHaarMeasure L N] ⇑(c • w) := by
+    rw [h_eig]
+  have hsmul := MeasureTheory.Lp.coeFn_smul c w
+  have hw_ae : ⇑w =ᵐ[latticeHaarMeasure L N] f := by
+    filter_upwards [hT_ae, heig_ae, hsmul] with U hT he hs
+    have hpoint : wilsonIntegralFn L N β K_kin w U = c * w U := by
+      calc
+        wilsonIntegralFn L N β K_kin w U = ⇑(T w) U := hT.symm
+        _ = ⇑(c • w) U := he
+        _ = c * w U := by simpa only [smul_eq_mul] using hs
+    dsimp [f]
+    rw [hpoint]
+    field_simp [hc]
+  have hc_norm : 0 < ‖c‖ := norm_pos_iff.mpr hc
+  refine ⟨?_, ?_, ?_⟩
+  · simpa [f] using hf_cont
+  · simpa [f] using hw_ae
+  · intro U
+    change ‖f U‖ ≤ M_K * ‖w‖ / ‖c‖
+    rw [show ‖f U‖ = ‖wilsonIntegralFn L N β K_kin w U‖ / ‖c‖ by
+      dsimp [f]
+      rw [norm_div]]
+    exact div_le_div_of_nonneg_right
+      (wilsonIntegralFn_pt_bound L N β hβ K_kin hK_cont hK_nn M_K hM_K hK_bd w U)
+      hc_norm.le
+
 /-- Exact self-adjointness of the full-rank Wilson integral operator via Fubini. -/
 theorem wilsonIntegralOp_sa (L N : ℕ) [NeZero L] (β : ℝ) (hβ : 0 ≤ β)
     [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
@@ -6166,6 +6217,41 @@ noncomputable def linkChiLb (L : ℕ) [NeZero L] (β : ℝ) : ℝ :=
 noncomputable def linkChiUb (L : ℕ) [NeZero L] (β : ℝ) : ℝ :=
   (Real.exp (β / 2)) ^ (Fintype.card (cubicTorus3 L).Link)
 
+/-- Explicit pointwise minorization of the full rank Wilson transfer kernel.
+    The lower constant is the Boltzmann lower bound for both spatial slices
+    times the square of the link kinetic lower bound. -/
+theorem fullRankCubicWilsonKernel_lower_bound (L N : ℕ) [NeZero L] [NeZero N]
+    (β : ℝ) (hβ : 0 ≤ β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (U V : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ)) :
+    Real.exp (-(2 * β * (cubicPlaquettes L).length)) * (linkChiLb L β) ^ 2 ≤
+      wilsonKernel β (cubicPlaquettes L)
+        (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V := by
+  let χ := cubicLinkKineticKernel L N β
+  let Kχ := wilsonGramKernel L N χ
+  have hχ_lower : ∀ X Y, linkChiLb L β ≤ χ X Y := by
+    intro X Y
+    exact (cubicLinkKineticKernel_bounds L N (Nat.succ_le_iff.mpr (NeZero.pos N)) β hβ X Y).1
+  have hχlb_nonneg : 0 ≤ linkChiLb L β := by
+    unfold linkChiLb
+    positivity
+  have hKχ_lower : (linkChiLb L β) ^ 2 ≤ Kχ U V :=
+    wilsonGramKernel_lb L N χ (continuous_cubicLinkKineticKernel L N β)
+      (linkChiLb L β) hχlb_nonneg hχ_lower U V
+  have hU := (wilsonAction_bounds β hβ (cubicPlaquettes L) U).2
+  have hV := (wilsonAction_bounds β hβ (cubicPlaquettes L) V).2
+  have hexp_lower : Real.exp (-(2 * β * (cubicPlaquettes L).length)) ≤
+      Real.exp (-(1 / 2 : ℝ) *
+        (wilsonAction β (cubicPlaquettes L) U + wilsonAction β (cubicPlaquettes L) V)) :=
+    Real.exp_le_exp.mpr (by nlinarith)
+  calc
+    Real.exp (-(2 * β * (cubicPlaquettes L).length)) * (linkChiLb L β) ^ 2
+        ≤ Real.exp (-(1 / 2 : ℝ) *
+            (wilsonAction β (cubicPlaquettes L) U + wilsonAction β (cubicPlaquettes L) V)) * Kχ U V :=
+          mul_le_mul hexp_lower hKχ_lower (sq_nonneg _) (Real.exp_pos _).le
+    _ = wilsonKernel β (cubicPlaquettes L) Kχ U V := rfl
+
 theorem linkChiLb_pos (L : ℕ) [NeZero L] (β : ℝ) : 0 < linkChiLb L β :=
   pow_pos (Real.exp_pos _) _
 
@@ -6176,6 +6262,773 @@ theorem linkChi_nn (L N : ℕ) [NeZero L] (hN : 2 ≤ N) (β : ℝ) (hβ : 0 ≤
     (U W : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ)) :
     0 ≤ cubicLinkKineticKernel L N β U W :=
   (linkChiLb_pos L β).le.trans (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).1
+
+/-- A continuous strictly positive function on a compact space has uniform positive
+    lower and finite upper bounds. -/
+theorem continuous_positive_uniform_bounds {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [Nonempty X]
+    (f : X → ℝ) (hf : Continuous f) (hpos : ∀ x, 0 < f x) :
+    ∃ c_lo c_hi : ℝ, 0 < c_lo ∧ ∀ x, c_lo ≤ f x ∧ f x ≤ c_hi := by
+  obtain ⟨xmin, _, hmin⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hf.continuousOn
+  obtain ⟨xmax, _, hmax⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hf.continuousOn
+  have hmin' : ∀ x, f xmin ≤ f x := isMinOn_univ_iff.mp hmin
+  have hmax' : ∀ x, f x ≤ f xmax := isMaxOn_univ_iff.mp hmax
+  refine ⟨f xmin, f xmax, hpos xmin, fun x => ?_⟩
+  exact ⟨hmin' x, hmax' x⟩
+
+/-- Uniform pointwise bounds for a strictly positive Wilson ground-state
+    eigenfunction on a compact finite-volume configuration space. -/
+theorem wilsonGroundState_uniform_bounds {L N : ℕ} [NeZero L] (β : ℝ)
+    (hβ : 0 ≤ β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (K_kin : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) →
+      GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hK_cont : Continuous (Function.uncurry K_kin))
+    (hK_nn : ∀ U U', 0 ≤ K_kin U U')
+    (M_K : ℝ) (hM_K : 0 ≤ M_K) (hK_bd : ∀ U U', K_kin U U' ≤ M_K)
+    (Ω : HaarGaugeSpace (latticeHaarMeasure L N))
+    (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hgs : IsWilsonGroundState L N β hβ K_kin hK_cont hK_nn M_K hM_K hK_bd Ω ω) :
+    ∃ c_lo c_hi : ℝ, 0 < c_lo ∧ ∀ U, c_lo ≤ ω U ∧ ω U ≤ c_hi := by
+  letI : Nonempty (GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ)) :=
+    ⟨fun _ => 1⟩
+  exact continuous_positive_uniform_bounds ω hgs.ω_cont hgs.ω_pos
+
+/-- Doob-normalized kernel associated to the full rank Wilson transfer kernel and
+    a positive ground-state eigenfunction. -/
+noncomputable def fullRankCubicDoobKernel (L N : ℕ) [NeZero L] (β lam0 : ℝ)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (U V : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ)) : ℝ :=
+  wilsonKernel β (cubicPlaquettes L)
+    (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V /
+      (lam0 * ω U * ω V)
+
+/-- The ground state transform carries every positive Wilson transfer eigenmode
+    to a bounded continuous eigenfunction of the Doeblin Markov kernel. -/
+theorem fullRankCubicDoobKernel_eigenfunction_of_transfer_eigenfunction
+    (L N : ℕ) [NeZero L] [NeZero N] (hN : 2 ≤ N) (β : ℝ) (hβ : 0 ≤ β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hω_cont : Continuous ω) (hω_pos : ∀ U, 0 < ω U)
+    (lam0 : ℝ) (hlam0 : 0 < lam0) (c_lo : ℝ) (hc_lo : 0 < c_lo)
+    (hω_lo : ∀ U, c_lo ≤ ω U)
+    (Ω : HaarGaugeSpace (latticeHaarMeasure L N))
+    (hω_ae : ⇑Ω =ᵐ[latticeHaarMeasure L N] (fun U => (ω U : ℂ)))
+    (ρ : ℝ) (hρ : 0 < ρ)
+    (w : HaarGaugeSpace (latticeHaarMeasure L N)) (c : ℂ) (hc : c ≠ 0)
+    (hw_ne : w ≠ 0)
+    (horth : ⟪w, Ω⟫_ℂ = 0)
+    (hc_eq : c = ((lam0 * ρ : ℝ) : ℂ))
+    (h_eig : wilsonIntegralOp L N β hβ
+      (wilsonGramKernel L N (cubicLinkKineticKernel L N β))
+      (continuous_wilsonGramKernel L N (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ)
+        (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2))
+      (wilsonGramKernel_nonneg L N (cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ))
+      ((linkChiUb L β) ^ 2) (sq_nonneg (linkChiUb L β))
+      (wilsonGramKernel_le L N (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ)
+        (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)) w = c • w)
+    (hν_prob : MeasureTheory.IsProbabilityMeasure
+      ((latticeHaarMeasure L N).withDensity
+        (fun U => ENNReal.ofReal (ω U ^ 2)))) :
+    ∃ φ : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ,
+      Continuous φ ∧
+      (∀ U, ‖φ U‖ ≤
+        ((linkChiUb L β) ^ 2 * ‖w‖ / ‖c‖) / c_lo) ∧
+      (∫ V, φ V ∂((latticeHaarMeasure L N).withDensity
+        (fun V => ENNReal.ofReal (ω V ^ 2))) = 0) ∧
+      (0 < ∫ V, ‖φ V‖ ^ 2 ∂((latticeHaarMeasure L N).withDensity
+        (fun V => ENNReal.ofReal (ω V ^ 2)))) ∧
+      (∀ U, ∫ V, (fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V
+        ∂((latticeHaarMeasure L N).withDensity
+          (fun V => ENNReal.ofReal (ω V ^ 2))) = (ρ : ℂ) * φ U) := by
+  let χ := cubicLinkKineticKernel L N β
+  let Kχ := wilsonGramKernel L N χ
+  let Mχ := linkChiUb L β
+  let hχ_cont := continuous_cubicLinkKineticKernel L N β
+  let hχ_nn := linkChi_nn L N hN β hβ
+  let hχ_bd : ∀ U W, χ U W ≤ Mχ := fun U W =>
+    (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2
+  let hK_cont := continuous_wilsonGramKernel L N χ hχ_cont hχ_nn Mχ
+    (linkChiUb_nonneg L β) hχ_bd
+  let hK_nn := wilsonGramKernel_nonneg L N χ hχ_nn
+  let hK_bd := wilsonGramKernel_le L N χ hχ_cont hχ_nn Mχ
+    (linkChiUb_nonneg L β) hχ_bd
+  let T := wilsonIntegralOp L N β hβ Kχ hK_cont hK_nn (Mχ ^ 2)
+    (sq_nonneg Mχ) hK_bd
+  obtain ⟨hf_cont, hf_ae, hf_bd⟩ :=
+    wilsonIntegralOp_eigenvector_continuous L N β hβ Kχ hK_cont hK_nn
+      (Mχ ^ 2) (sq_nonneg Mχ) hK_bd w c hc (by simpa [T, Kχ, Mχ, hK_cont, hK_nn, hK_bd] using h_eig)
+  let f : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ :=
+    fun U => wilsonIntegralFn L N β Kχ w U / c
+  let φ : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ :=
+    fun U => f U / (ω U : ℂ)
+  let density : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ENNReal :=
+    fun U => ENNReal.ofReal (ω U ^ 2)
+  let ν := (latticeHaarMeasure L N).withDensity density
+  haveI : MeasureTheory.IsProbabilityMeasure ν := by
+    simpa [ν, density] using hν_prob
+  have hdensity_meas : Measurable density := by
+    dsimp [density]
+    exact ENNReal.measurable_ofReal.comp (hω_cont.pow 2).measurable
+  have hdensity_top : ∀ᵐ U ∂(latticeHaarMeasure L N), density U < ⊤ := by
+    filter_upwards with U
+    exact ENNReal.ofReal_lt_top
+  have hφ_cont : Continuous φ := by
+    dsimp [φ]
+    exact hf_cont.div (Complex.continuous_ofReal.comp hω_cont)
+      (fun U => ofReal_ne_zero.mpr (ne_of_gt (hω_pos U)))
+  have hφ_bd : ∀ U, ‖φ U‖ ≤ ((Mχ ^ 2 * ‖w‖ / ‖c‖) / c_lo) := by
+    intro U
+    have hω_norm : c_lo ≤ ‖(ω U : ℂ)‖ := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hω_pos U)]
+      exact hω_lo U
+    rw [show ‖φ U‖ = ‖f U‖ / ‖(ω U : ℂ)‖ by
+      dsimp [φ]
+      rw [norm_div]]
+    calc
+      ‖f U‖ / ‖(ω U : ℂ)‖ ≤ (Mχ ^ 2 * ‖w‖ / ‖c‖) / ‖(ω U : ℂ)‖ :=
+        div_le_div_of_nonneg_right (hf_bd U) (norm_nonneg _)
+      _ ≤ (Mχ ^ 2 * ‖w‖ / ‖c‖) / c_lo :=
+        div_le_div_of_nonneg_left (by positivity) hc_lo hω_norm
+  have horth' : ⟪Ω, w⟫_ℂ = 0 := by
+    rw [← inner_conj_symm, horth, map_zero]
+  have hinner : ∫ V, starRingEnd ℂ (Ω V) * w V
+      ∂(latticeHaarMeasure L N) = 0 := by
+    rw [MeasureTheory.L2.inner_def] at horth'
+    have hcinner : ∀ a b : ℂ, ⟪a, b⟫_ℂ = starRingEnd ℂ a * b := by
+      intro a b
+      have hone : ⟪(1 : ℂ), (1 : ℂ)⟫_ℂ = 1 := by
+        rw [inner_self_eq_norm_sq_to_K]
+        norm_num
+      calc
+        ⟪a, b⟫_ℂ = ⟪a • (1 : ℂ), b • (1 : ℂ)⟫_ℂ := by simp
+        _ = starRingEnd ℂ a * (b * ⟪(1 : ℂ), (1 : ℂ)⟫_ℂ) := by
+          rw [inner_smul_left, inner_smul_right]
+        _ = starRingEnd ℂ a * b := by rw [hone, mul_one]
+    calc
+      ∫ V, starRingEnd ℂ (Ω V) * w V ∂(latticeHaarMeasure L N) =
+          ∫ V, ⟪Ω V, w V⟫_ℂ ∂(latticeHaarMeasure L N) := by
+            apply MeasureTheory.integral_congr_ae
+            filter_upwards with V
+            rw [hcinner]
+      _ = 0 := horth'
+  have hbase_integral : ∫ V, f V * (ω V : ℂ)
+      ∂(latticeHaarMeasure L N) = 0 := by
+    calc
+      ∫ V, f V * (ω V : ℂ) ∂(latticeHaarMeasure L N) =
+          ∫ V, starRingEnd ℂ (Ω V) * w V ∂(latticeHaarMeasure L N) := by
+            apply MeasureTheory.integral_congr_ae
+            filter_upwards [hf_ae, hω_ae] with V hw hΩ
+            rw [hΩ, hw]
+            simp only [Complex.conj_ofReal]
+            ring
+      _ = 0 := hinner
+  have hmean_zero : ∫ V, φ V ∂ν = 0 := by
+    rw [integral_withDensity_eq_integral_toReal_smul hdensity_meas hdensity_top φ]
+    have hpoint : ∀ V, (density V).toReal • φ V = f V * (ω V : ℂ) := by
+      intro V
+      dsimp [density, φ]
+      rw [ENNReal.toReal_ofReal (sq_nonneg (ω V))]
+      push_cast
+      field_simp [(hω_pos V).ne']
+    calc
+      ∫ V, (density V).toReal • φ V ∂(latticeHaarMeasure L N) =
+          ∫ V, f V * (ω V : ℂ) ∂(latticeHaarMeasure L N) := by
+            apply MeasureTheory.integral_congr_ae
+            filter_upwards with V
+            exact hpoint V
+      _ = 0 := hbase_integral
+  have hP_eig : ∀ U, ∫ V,
+      (fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V ∂ν = (ρ : ℂ) * φ U := by
+    intro U
+    have hchange := integral_withDensity_eq_integral_toReal_smul
+      hdensity_meas hdensity_top (fun V =>
+        (fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V)
+    rw [hchange]
+    have hpoint : ∀ V,
+        (density V).toReal •
+          ((fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V) =
+          (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V) /
+            ((lam0 * ω U : ℝ) : ℂ) := by
+      intro V
+      dsimp [density, φ, fullRankCubicDoobKernel, Kχ, χ]
+      rw [ENNReal.toReal_ofReal (sq_nonneg (ω V))]
+      push_cast
+      field_simp [ne_of_gt hlam0, (hω_pos U).ne', (hω_pos V).ne']
+    have h_integrand : (fun V =>
+        (density V).toReal •
+          ((fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V)) =ᵐ[
+            latticeHaarMeasure L N] (fun V =>
+        (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V) /
+          ((lam0 * ω U : ℝ) : ℂ)) := by
+      filter_upwards with V
+      exact hpoint V
+    rw [MeasureTheory.integral_congr_ae h_integrand]
+    have hden_ne : ((lam0 * ω U : ℝ) : ℂ) ≠ 0 :=
+      ofReal_ne_zero.mpr (mul_pos hlam0 (hω_pos U)).ne'
+    have hfactor : ∫ V,
+        (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V) /
+          ((lam0 * ω U : ℝ) : ℂ) ∂(latticeHaarMeasure L N) =
+        (((lam0 * ω U : ℝ) : ℂ)⁻¹) *
+          ∫ V, ((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V
+            ∂(latticeHaarMeasure L N) := by
+      calc
+        _ = ∫ V, (((lam0 * ω U : ℝ) : ℂ)⁻¹) *
+              (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V)
+              ∂(latticeHaarMeasure L N) := by
+                apply MeasureTheory.integral_congr_ae
+                filter_upwards with V
+                field_simp [hden_ne]
+        _ = (((lam0 * ω U : ℝ) : ℂ)⁻¹) *
+              ∫ V, ((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V
+                ∂(latticeHaarMeasure L N) := MeasureTheory.integral_const_mul _ _
+    rw [hfactor]
+    have hreplace : ∫ V,
+        ((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * f V
+          ∂(latticeHaarMeasure L N) =
+        wilsonIntegralFn L N β Kχ w U := by
+      apply MeasureTheory.integral_congr_ae
+      filter_upwards [hf_ae] with V hV
+      rw [hV]
+    rw [hreplace]
+    have hfc : wilsonIntegralFn L N β Kχ w U = c * f U := by
+      dsimp [f]
+      field_simp [hc]
+    rw [hfc, hc_eq]
+    dsimp [φ]
+    have hωU_ne : (ω U : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ne_of_gt (hω_pos U))
+    field_simp [hωU_ne, hden_ne]
+    push_cast
+    ring
+  have hφ_sq_pos : 0 < ∫ V, ‖φ V‖ ^ 2 ∂ν := by
+    have hchange := integral_withDensity_eq_integral_toReal_smul
+      hdensity_meas hdensity_top (fun V => ‖φ V‖ ^ 2)
+    rw [hchange]
+    have hpoint : ∀ V, (density V).toReal • ‖φ V‖ ^ 2 = ‖f V‖ ^ 2 := by
+      intro V
+      dsimp [density, φ]
+      rw [ENNReal.toReal_ofReal (sq_nonneg (ω V))]
+      simp only [smul_eq_mul, norm_div, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos (hω_pos V)]
+      field_simp [(hω_pos V).ne']
+    have hval : (∫ V, (density V).toReal • ‖φ V‖ ^ 2
+        ∂(latticeHaarMeasure L N)) = ∫ V, ‖f V‖ ^ 2
+          ∂(latticeHaarMeasure L N) := by
+      apply MeasureTheory.integral_congr_ae
+      filter_upwards with V
+      exact hpoint V
+    rw [hval]
+    have hnorm : (∫ V, ‖f V‖ ^ 2 ∂(latticeHaarMeasure L N)) = ‖w‖ ^ 2 := by
+      calc
+        ∫ V, ‖f V‖ ^ 2 ∂(latticeHaarMeasure L N) =
+            ∫ V, ‖w V‖ ^ 2 ∂(latticeHaarMeasure L N) := by
+              apply MeasureTheory.integral_congr_ae
+              filter_upwards [hf_ae] with V hV
+              change w V = f V at hV
+              rw [← hV]
+        _ = ‖w‖ ^ 2 := (lp_norm_sq_eq_integral (latticeHaarMeasure L N) w).symm
+    rw [hnorm]
+    exact sq_pos_of_pos (norm_pos_iff.mpr hw_ne)
+  exact ⟨φ, hφ_cont, hφ_bd, hmean_zero, hφ_sq_pos, hP_eig⟩
+
+/-- The ground-state transform is a Markov kernel relative to the
+    ground-state weighted Haar measure `ω² dμ`. This is the pointwise
+    normalization identity needed to transfer Doeblin contraction to the
+    full-rank Wilson operator. -/
+theorem fullRankCubicDoobKernel_markov (L N : ℕ) [NeZero L]
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (β lam0 : ℝ)
+    (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hω_pos : ∀ U, 0 < ω U) (hlam0 : 0 < lam0)
+    (h_eigen : ∀ U,
+      ∫ V, wilsonKernel β (cubicPlaquettes L)
+        (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V * ω V
+          ∂(latticeHaarMeasure L N) = lam0 * ω U)
+    (h_integrable : ∀ U, MeasureTheory.Integrable
+      (fun V => wilsonKernel β (cubicPlaquettes L)
+        (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V * ω V)
+      (latticeHaarMeasure L N)) :
+    ∀ U, ∫ V, fullRankCubicDoobKernel L N β lam0 ω U V * ω V ^ 2
+      ∂(latticeHaarMeasure L N) = 1 := by
+  intro U
+  have hU : lam0 * ω U ≠ 0 := ne_of_gt (mul_pos hlam0 (hω_pos U))
+  have h_integrand : ∀ V,
+      fullRankCubicDoobKernel L N β lam0 ω U V * ω V ^ 2 =
+        (lam0 * ω U)⁻¹ *
+          (wilsonKernel β (cubicPlaquettes L)
+            (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V * ω V) := by
+    intro V
+    have hV : ω V ≠ 0 := (hω_pos V).ne'
+    unfold fullRankCubicDoobKernel
+    field_simp [hU, hV]
+  calc
+    ∫ V, fullRankCubicDoobKernel L N β lam0 ω U V * ω V ^ 2
+        ∂(latticeHaarMeasure L N) =
+      ∫ V, (lam0 * ω U)⁻¹ *
+        (wilsonKernel β (cubicPlaquettes L)
+          (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V * ω V)
+        ∂(latticeHaarMeasure L N) := by
+          apply MeasureTheory.integral_congr_ae
+          filter_upwards [] with V
+          exact h_integrand V
+    _ = (lam0 * ω U)⁻¹ *
+        ∫ V, wilsonKernel β (cubicPlaquettes L)
+          (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V * ω V
+          ∂(latticeHaarMeasure L N) := by
+            rw [MeasureTheory.integral_const_mul]
+    _ = 1 := by
+      rw [h_eigen U]
+      field_simp [(hω_pos U).ne']
+
+/-- Explicit Doeblin minorization for the ground-state transformed full rank
+    Wilson kernel. The constants are derived from the finite-volume Wilson action
+    and link-kernel bounds. -/
+theorem fullRankCubicDoobKernel_minorization (L N : ℕ) [NeZero L] [NeZero N]
+    (β lam0 : ℝ) (hβ : 0 ≤ β) (hlam0 : 0 < lam0)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hω_pos : ∀ U, 0 < ω U) (c_hi : ℝ) (hω_hi : ∀ U, ω U ≤ c_hi) :
+    let ε := min 1
+      (Real.exp (-(2 * β * (cubicPlaquettes L).length)) * (linkChiLb L β) ^ 2 /
+        (lam0 * c_hi ^ 2))
+    0 < ε ∧ ∀ U V, ε ≤ fullRankCubicDoobKernel L N β lam0 ω U V := by
+  intro ε
+  letI : Nonempty (GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ)) :=
+    ⟨fun _ => 1⟩
+  have hc_hi : 0 < c_hi := lt_of_lt_of_le (hω_pos (Classical.arbitrary _)) (hω_hi _)
+  have hnum_pos : 0 < Real.exp (-(2 * β * (cubicPlaquettes L).length)) *
+      (linkChiLb L β) ^ 2 :=
+    mul_pos (Real.exp_pos _) (sq_pos_of_pos (linkChiLb_pos L β))
+  have hden_pos : 0 < lam0 * c_hi ^ 2 := by positivity
+  refine ⟨lt_min one_pos (div_pos hnum_pos hden_pos), ?_⟩
+  intro U V
+  have hkernel := fullRankCubicWilsonKernel_lower_bound L N β hβ U V
+  have hden_le : lam0 * ω U * ω V ≤ lam0 * c_hi ^ 2 := by
+    have hprod : ω U * ω V ≤ c_hi * c_hi :=
+      mul_le_mul (hω_hi U) (hω_hi V) (hω_pos V).le hc_hi.le
+    nlinarith [mul_le_mul_of_nonneg_left hprod hlam0.le, sq_nonneg c_hi]
+  have hωU_pos := hω_pos U
+  have hωV_pos := hω_pos V
+  have hden : 0 < lam0 * ω U * ω V := by positivity
+  have hratio :
+      (Real.exp (-(2 * β * (cubicPlaquettes L).length)) * (linkChiLb L β) ^ 2) /
+        (lam0 * c_hi ^ 2) ≤ fullRankCubicDoobKernel L N β lam0 ω U V := by
+    unfold fullRankCubicDoobKernel
+    exact div_le_div₀ (hnum_pos.le.trans hkernel) hkernel hden hden_le
+  exact (min_le_right _ _).trans hratio
+
+/-- The full rank finite-volume Wilson transfer operator supplies its own positive
+    continuous ground state, compactness supplies a uniform upper bound, and the
+    preceding kernel estimate gives an explicit Doeblin minorization. -/
+theorem fullRankCubicDoobKernel_minorization_exists (L N : ℕ) [NeZero L]
+    (hN : 2 ≤ N) (β : ℝ) (hβ : 0 ≤ β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)] :
+    ∃ (Ω : HaarGaugeSpace (latticeHaarMeasure L N))
+      (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+      (lam0 c_lo c_hi ε : ℝ),
+      IsWilsonGroundState L N β hβ
+        (wilsonGramKernel L N (cubicLinkKineticKernel L N β))
+        (continuous_wilsonGramKernel L N (cubicLinkKineticKernel L N β)
+          (continuous_cubicLinkKineticKernel L N β)
+          (linkChi_nn L N hN β hβ)
+          (linkChiUb L β) (linkChiUb_nonneg L β)
+          (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)
+          )
+        (wilsonGramKernel_nonneg L N (cubicLinkKineticKernel L N β)
+          (linkChi_nn L N hN β hβ))
+        ((linkChiUb L β) ^ 2) (sq_nonneg (linkChiUb L β))
+        (wilsonGramKernel_le L N (cubicLinkKineticKernel L N β)
+          (continuous_cubicLinkKineticKernel L N β)
+          (linkChi_nn L N hN β hβ)
+          (linkChiUb L β) (linkChiUb_nonneg L β)
+          (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)
+          ) Ω ω ∧
+      lam0 = ‖fullRankTRaw L N β hβ (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChiLb L β) (linkChiLb_pos L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).1)
+        (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)‖ ∧
+      0 < lam0 ∧ 0 < c_lo ∧ 0 < c_hi ∧
+      (∀ U, c_lo ≤ ω U ∧ ω U ≤ c_hi) ∧ 0 < ε ∧ ε ≤ 1 ∧
+      (∀ U V, ε ≤ fullRankCubicDoobKernel L N β lam0 ω U V) ∧
+      (∀ U, ∫ V, fullRankCubicDoobKernel L N β lam0 ω U V * ω V ^ 2
+        ∂(latticeHaarMeasure L N) = 1) := by
+  letI : NeZero N := ⟨by omega⟩
+  have hNpos : 1 ≤ N := by omega
+  let χ := cubicLinkKineticKernel L N β
+  let Mχ := linkChiUb L β
+  have hχcont := continuous_cubicLinkKineticKernel L N β
+  have hχnn := linkChi_nn L N hN β hβ
+  have hχinv := cubicLinkKineticKernel_gauge_inv L N β
+  have hMχ := linkChiUb_nonneg L β
+  have hχbd : ∀ U W, χ U W ≤ Mχ := fun U W =>
+    (cubicLinkKineticKernel_bounds L N hNpos β hβ U W).2
+  let Kχ := wilsonGramKernel L N χ
+  have hKcont := continuous_wilsonGramKernel L N χ hχcont hχnn Mχ hMχ hχbd
+  have hKnn := wilsonGramKernel_nonneg L N χ hχnn
+  have hKbd := wilsonGramKernel_le L N χ hχcont hχnn Mχ hMχ hχbd
+  obtain ⟨Ω, ω, hgs⟩ := fullRankGS L N β hβ χ hχcont hχinv
+    (linkChiLb L β) (linkChiLb_pos L β) (fun U W =>
+      (cubicLinkKineticKernel_bounds L N hNpos β hβ U W).1)
+    Mχ hMχ hχbd
+  obtain ⟨c_lo, c_hi, hc_lo, hωbounds⟩ :=
+    wilsonGroundState_uniform_bounds (L := L) (N := N) β hβ Kχ hKcont hKnn
+      (Mχ ^ 2) (sq_nonneg Mχ) hKbd Ω ω hgs
+  let lam0 := ‖wilsonIntegralOp L N β hβ Kχ hKcont hKnn
+    (Mχ ^ 2) (sq_nonneg Mχ) hKbd‖
+  have hlam0 : 0 < lam0 := hgs.norm_pos
+  obtain ⟨hεpos, hminor⟩ := fullRankCubicDoobKernel_minorization L N β lam0 hβ hlam0
+    ω hgs.ω_pos c_hi (fun U => (hωbounds U).2)
+  let U0 : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) := fun _ => 1
+  have hc_hi : 0 < c_hi :=
+    lt_of_lt_of_le hc_lo ((hωbounds U0).1.trans (hωbounds U0).2)
+  let ε := min 1
+    (Real.exp (-(2 * β * (cubicPlaquettes L).length)) * (linkChiLb L β) ^ 2 /
+      (lam0 * c_hi ^ 2))
+  let T := wilsonIntegralOp L N β hβ Kχ hKcont hKnn (Mχ ^ 2) (sq_nonneg Mχ) hKbd
+  have hT_apply := wilsonIntegralOp_apply_ae L N β hβ Kχ hKcont hKnn
+    (Mχ ^ 2) (sq_nonneg Mχ) hKbd Ω
+  have hT_eigen : T Ω = (lam0 : ℂ) • Ω := by
+    dsimp [T, lam0]
+    exact hgs.eig
+  have hT_ae : ⇑(T Ω) =ᵐ[latticeHaarMeasure L N]
+      fun U => (lam0 : ℂ) * (ω U : ℂ) := by
+    have h1 : ⇑(T Ω) =ᵐ[latticeHaarMeasure L N] ⇑((lam0 : ℂ) • Ω) := by
+      rw [hT_eigen]
+    have h2 := MeasureTheory.Lp.coeFn_smul (lam0 : ℂ) Ω
+    filter_upwards [h1, h2, hgs.ae_eq] with U hU1 hU2 hU3
+    calc
+      ⇑(T Ω) U = ⇑((lam0 : ℂ) • Ω) U := hU1
+      _ = (lam0 : ℂ) • ⇑Ω U := hU2
+      _ = (lam0 : ℂ) * (ω U : ℂ) := by
+        rw [hU3]
+        simp only [smul_eq_mul]
+  have h_all_eq : ∀ U, wilsonIntegralFn L N β Kχ Ω U = (lam0 : ℂ) * (ω U : ℂ) :=
+    eq_of_ae_continuous (latticeHaarMeasure L N)
+      (wilsonIntegralFn_continuous L N β hβ Kχ hKcont hKnn
+        (Mχ ^ 2) hKbd Ω)
+      (continuous_const.mul (Complex.continuous_ofReal.comp hgs.ω_cont))
+      (hT_apply.symm.trans hT_ae)
+  have h_eigen : ∀ U, ∫ V,
+      wilsonKernel β (cubicPlaquettes L) Kχ U V * ω V
+        ∂(latticeHaarMeasure L N) = lam0 * ω U := by
+    intro U
+    have hi := wilsonKernel_mul_integrable L N β hβ Kχ hKcont hKnn
+      (Mχ ^ 2) hKbd Ω U
+    have h_eq := congrArg Complex.re (h_all_eq U)
+    dsimp [wilsonIntegralFn] at h_eq
+    change RCLike.re (∫ V, ((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * Ω V
+      ∂(latticeHaarMeasure L N)) = ((lam0 : ℂ) * (ω U : ℂ)).re at h_eq
+    rw [← integral_re hi] at h_eq
+    have h_lhs : ∫ V, RCLike.re (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * Ω V)
+        ∂(latticeHaarMeasure L N) =
+        ∫ V, wilsonKernel β (cubicPlaquettes L) Kχ U V * ω V
+          ∂(latticeHaarMeasure L N) := by
+      refine MeasureTheory.integral_congr_ae ?_
+      filter_upwards [hgs.ae_eq] with V hV
+      change (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * ⇑Ω V).re = _
+      rw [hV, ← Complex.ofReal_mul, Complex.ofReal_re]
+    have h_rhs : ((lam0 : ℂ) * (ω U : ℂ)).re = lam0 * ω U := by simp
+    rw [h_lhs, h_rhs] at h_eq
+    exact h_eq
+  haveI := latticeHaarMeasure_prob L N
+  have hKω_int : ∀ U, MeasureTheory.Integrable
+      (fun V => wilsonKernel β (cubicPlaquettes L) Kχ U V * ω V)
+      (latticeHaarMeasure L N) := by
+    intro U
+    exact integrable_of_continuous_compact (latticeHaarMeasure L N) _
+      ((continuous_cubicWilsonKernel_right L N β Kχ hKcont U).mul hgs.ω_cont)
+  have hmarkov := fullRankCubicDoobKernel_markov L N β lam0 ω
+    hgs.ω_pos hlam0 h_eigen hKω_int
+  exact ⟨Ω, ω, lam0, c_lo, c_hi, ε, hgs, rfl, hlam0, hc_lo, hc_hi,
+    hωbounds, hεpos, min_le_left _ _, hminor, hmarkov⟩
+
+/-- The normalized ground state turns `ω² dμ_Haar` into a probability measure,
+    and the full-rank Wilson Doob kernel contracts every bounded mean-zero
+    observable in L² by the explicit finite-volume Doeblin rate. -/
+theorem fullRankCubicDoeblin_l2_contraction
+    (L N : ℕ) [NeZero L] [NeZero N] (hN : 2 ≤ N) (β : ℝ) (hβ : 0 ≤ β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    (Ω : HaarGaugeSpace (latticeHaarMeasure L N))
+    (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+    (hgs : IsWilsonGroundState L N β hβ
+      (wilsonGramKernel L N (cubicLinkKineticKernel L N β))
+      (continuous_wilsonGramKernel L N (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ)
+        (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2))
+      (wilsonGramKernel_nonneg L N (cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ))
+      ((linkChiUb L β) ^ 2) (sq_nonneg (linkChiUb L β))
+      (wilsonGramKernel_le L N (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ)
+        (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)) Ω ω) :
+    ∃ (lam0 c_lo c_hi ε : ℝ),
+      lam0 = ‖fullRankTRaw L N β hβ (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChiLb L β) (linkChiLb_pos L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).1)
+        (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)‖ ∧
+      0 < lam0 ∧ 0 < c_lo ∧ 0 < c_hi ∧ 0 < ε ∧
+      (∀ U, c_lo ≤ ω U ∧ ω U ≤ c_hi) ∧
+      (∀ U, ∫ V, fullRankCubicDoobKernel L N β lam0 ω U V * ω V ^ 2
+        ∂(latticeHaarMeasure L N) = 1) ∧
+      (∀ U V, ε ≤ fullRankCubicDoobKernel L N β lam0 ω U V) ∧
+      (∀ (φ : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ)
+        (hφ_meas : Measurable φ) (Bφ : ℝ) (hφ_bound : ∀ V, ‖φ V‖ ≤ Bφ),
+        (∫ V, φ V * (ω V : ℂ) ^ 2 ∂(latticeHaarMeasure L N) = 0) →
+        ((∫ U, ‖∫ V,
+          (fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V
+            ∂(Measure.withDensity (latticeHaarMeasure L N)
+              (fun V => ENNReal.ofReal (ω V ^ 2)))‖ ^ 2
+          ∂(Measure.withDensity (latticeHaarMeasure L N)
+            (fun U => ENNReal.ofReal (ω U ^ 2)))) ≤
+          Real.exp (-2 * ε) *
+            ∫ V, ‖φ V‖ ^ 2
+              ∂(Measure.withDensity (latticeHaarMeasure L N)
+                (fun V => ENNReal.ofReal (ω V ^ 2))) ∧
+      (∀ {ρeig : ℝ},
+        0 < ρeig →
+        (∀ U, ∫ V, (fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V
+          ∂(Measure.withDensity (latticeHaarMeasure L N)
+            (fun V => ENNReal.ofReal (ω V ^ 2))) = (ρeig : ℂ) * φ U) →
+        0 < ∫ V, ‖φ V‖ ^ 2
+          ∂(Measure.withDensity (latticeHaarMeasure L N)
+            (fun V => ENNReal.ofReal (ω V ^ 2))) →
+        ρeig ≤ Real.exp (-ε)))) := by
+  let μ := latticeHaarMeasure L N
+  let χ := cubicLinkKineticKernel L N β
+  let Mχ := linkChiUb L β
+  have hχcont := continuous_cubicLinkKineticKernel L N β
+  have hχnn := linkChi_nn L N hN β hβ
+  have hχbd : ∀ U W, χ U W ≤ Mχ := fun U W =>
+    (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2
+  let Kχ := wilsonGramKernel L N χ
+  have hKcont := continuous_wilsonGramKernel L N χ hχcont hχnn Mχ
+    (linkChiUb_nonneg L β) hχbd
+  have hKnn := wilsonGramKernel_nonneg L N χ hχnn
+  have hKbd := wilsonGramKernel_le L N χ hχcont hχnn Mχ
+    (linkChiUb_nonneg L β) hχbd
+  obtain ⟨c_lo, c_hi, hc_lo, hωbounds⟩ :=
+    wilsonGroundState_uniform_bounds (L := L) (N := N) β hβ Kχ hKcont hKnn
+      (Mχ ^ 2) (sq_nonneg Mχ) hKbd Ω ω hgs
+  let lam0 := ‖wilsonIntegralOp L N β hβ Kχ hKcont hKnn
+    (Mχ ^ 2) (sq_nonneg Mχ) hKbd‖
+  have hlam0 : 0 < lam0 := hgs.norm_pos
+  obtain ⟨hεpos, hminor⟩ := fullRankCubicDoobKernel_minorization L N β lam0 hβ hlam0
+    ω hgs.ω_pos c_hi (fun U => (hωbounds U).2)
+  let U0 : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) := fun _ => 1
+  have hc_hi : 0 < c_hi :=
+    lt_of_lt_of_le hc_lo ((hωbounds U0).1.trans (hωbounds U0).2)
+  let ε := min 1
+    (Real.exp (-(2 * β * (cubicPlaquettes L).length)) * (linkChiLb L β) ^ 2 /
+      (lam0 * c_hi ^ 2))
+  let T := wilsonIntegralOp L N β hβ Kχ hKcont hKnn (Mχ ^ 2) (sq_nonneg Mχ) hKbd
+  have hT_apply := wilsonIntegralOp_apply_ae L N β hβ Kχ hKcont hKnn
+    (Mχ ^ 2) (sq_nonneg Mχ) hKbd Ω
+  have hT_eigen : T Ω = (lam0 : ℂ) • Ω := by
+    dsimp [T, lam0]
+    exact hgs.eig
+  have hT_ae : ⇑(T Ω) =ᵐ[μ] fun U => (lam0 : ℂ) * (ω U : ℂ) := by
+    have h1 : ⇑(T Ω) =ᵐ[μ] ⇑((lam0 : ℂ) • Ω) := by rw [hT_eigen]
+    have h2 := MeasureTheory.Lp.coeFn_smul (lam0 : ℂ) Ω
+    filter_upwards [h1, h2, hgs.ae_eq] with U hU1 hU2 hU3
+    calc
+      ⇑(T Ω) U = ⇑((lam0 : ℂ) • Ω) U := hU1
+      _ = (lam0 : ℂ) • ⇑Ω U := hU2
+      _ = (lam0 : ℂ) * (ω U : ℂ) := by rw [hU3]; simp only [smul_eq_mul]
+  have h_all_eq : ∀ U, wilsonIntegralFn L N β Kχ Ω U =
+      (lam0 : ℂ) * (ω U : ℂ) :=
+    eq_of_ae_continuous μ
+      (wilsonIntegralFn_continuous L N β hβ Kχ hKcont hKnn (Mχ ^ 2) hKbd Ω)
+      (continuous_const.mul (Complex.continuous_ofReal.comp hgs.ω_cont))
+      (hT_apply.symm.trans hT_ae)
+  have h_eigen : ∀ U, ∫ V,
+      wilsonKernel β (cubicPlaquettes L) Kχ U V * ω V ∂μ = lam0 * ω U := by
+    intro U
+    have hi := wilsonKernel_mul_integrable L N β hβ Kχ hKcont hKnn
+      (Mχ ^ 2) hKbd Ω U
+    have h_eq := congrArg Complex.re (h_all_eq U)
+    dsimp [wilsonIntegralFn] at h_eq
+    change RCLike.re (∫ V, ((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * Ω V ∂μ) =
+      ((lam0 : ℂ) * (ω U : ℂ)).re at h_eq
+    rw [← integral_re hi] at h_eq
+    have h_lhs : ∫ V, RCLike.re
+        (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * Ω V) ∂μ =
+        ∫ V, wilsonKernel β (cubicPlaquettes L) Kχ U V * ω V ∂μ := by
+      refine MeasureTheory.integral_congr_ae ?_
+      filter_upwards [hgs.ae_eq] with V hV
+      change (((wilsonKernel β (cubicPlaquettes L) Kχ U V : ℝ) : ℂ) * ⇑Ω V).re = _
+      rw [hV, ← Complex.ofReal_mul, Complex.ofReal_re]
+    have h_rhs : ((lam0 : ℂ) * (ω U : ℂ)).re = lam0 * ω U := by simp
+    rw [h_lhs, h_rhs] at h_eq
+    exact h_eq
+  haveI : MeasureTheory.IsProbabilityMeasure μ := latticeHaarMeasure_prob L N
+  have hKω_int : ∀ U, MeasureTheory.Integrable
+      (fun V => wilsonKernel β (cubicPlaquettes L) Kχ U V * ω V) μ := by
+    intro U
+    exact integrable_of_continuous_compact μ _
+      ((continuous_cubicWilsonKernel_right L N β Kχ hKcont U).mul hgs.ω_cont)
+  have hmarkov := fullRankCubicDoobKernel_markov L N β lam0 ω
+    hgs.ω_pos hlam0 h_eigen hKω_int
+  have hεle : ε ≤ 1 := min_le_left _ _
+  refine ⟨lam0, c_lo, c_hi, ε, rfl, hlam0, hc_lo, hc_hi,
+    hεpos, hωbounds, hmarkov, hminor, ?_⟩
+  intro φ hφ_meas Bφ hφ_bound h_mean_zero
+  let μ := latticeHaarMeasure L N
+  let ρ : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ENNReal :=
+    fun U => ENNReal.ofReal (ω U ^ 2)
+  let nuGS := Measure.withDensity μ ρ
+  haveI : MeasureTheory.IsProbabilityMeasure μ := latticeHaarMeasure_prob L N
+  have hω_sq_int : MeasureTheory.Integrable (fun U => ω U ^ 2) μ :=
+    integrable_of_continuous_compact μ _ (hgs.ω_cont.pow 2)
+  have hω_sq_nonneg : 0 ≤ᵐ[μ] fun U => ω U ^ 2 :=
+    Filter.Eventually.of_forall fun U => sq_nonneg (ω U)
+  have hω_sq_eq : ∫ U, ω U ^ 2 ∂μ = 1 := by
+    calc
+      ∫ U, ω U ^ 2 ∂μ = ∫ U, ‖(ω U : ℂ)‖ ^ 2 ∂μ := by
+        refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun U => ?_)
+        simp [Complex.norm_real, abs_of_pos (hgs.ω_pos U)]
+      _ = ∫ U, ‖Ω U‖ ^ 2 ∂μ := by
+        refine MeasureTheory.integral_congr_ae ?_
+        filter_upwards [hgs.ae_eq] with U hU
+        rw [hU]
+      _ = ‖Ω‖ ^ 2 := (lp_norm_sq_eq_integral μ Ω).symm
+      _ = 1 := by rw [hgs.unit]; norm_num
+  have hρ_meas : Measurable ρ := by
+    dsimp [ρ]
+    exact ENNReal.measurable_ofReal.comp (hgs.ω_cont.pow 2).measurable
+  have hρ_top : ∀ᵐ U ∂μ, ρ U < ⊤ := by
+    filter_upwards with U
+    dsimp [ρ]
+    exact ENNReal.ofReal_lt_top
+  have hnuGS_prob : MeasureTheory.IsProbabilityMeasure nuGS := by
+    constructor
+    change (μ.withDensity ρ) Set.univ = 1
+    rw [MeasureTheory.withDensity_apply _ MeasurableSet.univ, MeasureTheory.Measure.restrict_univ]
+    change (∫⁻ U, ENNReal.ofReal (ω U ^ 2) ∂μ) = 1
+    rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal hω_sq_int hω_sq_nonneg,
+      hω_sq_eq]
+    norm_num
+  letI : MeasureTheory.IsProbabilityMeasure nuGS := hnuGS_prob
+  let P := fullRankCubicDoobKernel L N β lam0 ω
+  have hP_meas : Measurable (Function.uncurry P) := by
+    dsimp [P, fullRankCubicDoobKernel]
+    have hK := continuous_cubicWilsonKernel L N β
+      (wilsonGramKernel L N (cubicLinkKineticKernel L N β))
+      (continuous_wilsonGramKernel L N (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ) (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2))
+    have hden : Continuous (fun p :
+        GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) ×
+          GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) =>
+        lam0 * ω p.1 * ω p.2) :=
+      (continuous_const.mul (hgs.ω_cont.comp continuous_fst)).mul
+        (hgs.ω_cont.comp continuous_snd)
+    exact (hK.div hden fun p => ne_of_gt
+      (mul_pos (mul_pos hlam0 (hgs.ω_pos p.1)) (hgs.ω_pos p.2))).measurable
+  have hP_symm : ∀ U V, P U V = P V U := by
+    intro U V
+    dsimp [P, fullRankCubicDoobKernel]
+    have hKsymm : ∀ U V,
+        wilsonGramKernel L N (cubicLinkKineticKernel L N β) V U =
+          wilsonGramKernel L N (cubicLinkKineticKernel L N β) U V :=
+      wilsonGramKernel_symm L N (cubicLinkKineticKernel L N β)
+    have hWsymm := wilsonKernel_symm β (cubicPlaquettes L)
+      (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) hKsymm V U
+    rw [hWsymm]
+    field_simp [ne_of_gt hlam0, (hgs.ω_pos U).ne', (hgs.ω_pos V).ne']
+  have hP_bound : ∀ U V, P U V ≤
+      (linkChiUb L β) ^ 2 / (lam0 * c_lo ^ 2) := by
+    intro U V
+    have hKupper := wilsonKernel_cubic_le L N β hβ
+      (wilsonGramKernel L N (cubicLinkKineticKernel L N β))
+      (wilsonGramKernel_nonneg L N (cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ))
+      ((linkChiUb L β) ^ 2)
+      (fun U W => wilsonGramKernel_le L N (cubicLinkKineticKernel L N β)
+        (continuous_cubicLinkKineticKernel L N β)
+        (linkChi_nn L N hN β hβ) (linkChiUb L β) (linkChiUb_nonneg L β)
+        (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ U W).2)
+        U W) U V
+    have hden_lo : lam0 * c_lo ^ 2 ≤ lam0 * ω U * ω V := by
+      have hprod : c_lo * c_lo ≤ ω U * ω V :=
+        mul_le_mul (hωbounds U).1 (hωbounds V).1 hc_lo.le
+          (le_trans hc_lo.le (hωbounds U).1)
+      nlinarith [sq_nonneg c_lo, sq_nonneg (ω U), sq_nonneg (ω V)]
+    have hden_pos : 0 < lam0 * ω U * ω V := by
+      exact mul_pos (mul_pos hlam0 (hgs.ω_pos U)) (hgs.ω_pos V)
+    have hnum_nonneg : 0 ≤ wilsonKernel β (cubicPlaquettes L)
+        (wilsonGramKernel L N (cubicLinkKineticKernel L N β)) U V := hKupper.1
+    have hdenlo_pos : 0 < lam0 * c_lo ^ 2 :=
+      mul_pos hlam0 (sq_pos_of_pos hc_lo)
+    dsimp [P, fullRankCubicDoobKernel]
+    apply (div_le_div_iff₀ hden_pos hdenlo_pos).2
+    have h1 := mul_le_mul_of_nonneg_right hKupper.2 (mul_nonneg hlam0.le (sq_nonneg c_lo))
+    have h2 := mul_le_mul_of_nonneg_left hden_lo ((sq_nonneg (linkChiUb L β)))
+    linarith
+  have hP_markov : ∀ U, ∫ V, P U V ∂nuGS = 1 := by
+    intro U
+    have hchange := integral_withDensity_eq_integral_toReal_smul
+      hρ_meas hρ_top (P U)
+    rw [hchange]
+    have hpoint : ∀ V, (ρ V).toReal • P U V = P U V * ω V ^ 2 := by
+      intro V
+      dsimp [ρ]
+      rw [ENNReal.toReal_ofReal (sq_nonneg (ω V))]
+      push_cast
+      ring
+    have hval : (∫ V, (ρ V).toReal • P U V ∂μ) =
+        ∫ V, P U V * ω V ^ 2 ∂μ := by
+      refine MeasureTheory.integral_congr_ae ?_
+      filter_upwards with V
+      exact hpoint V
+    rw [hval, hmarkov U]
+  have h_mean_zero_pi : ∫ V, φ V ∂nuGS = 0 := by
+    rw [integral_withDensity_eq_integral_toReal_smul hρ_meas hρ_top φ]
+    have hpoint : ∀ V, (ρ V).toReal • φ V = φ V * (ω V : ℂ) ^ 2 := by
+      intro V
+      dsimp [ρ]
+      rw [ENNReal.toReal_ofReal (sq_nonneg (ω V))]
+      push_cast
+      ring
+    have hval : (∫ V, (ρ V).toReal • φ V ∂μ) =
+        ∫ V, φ V * (ω V : ℂ) ^ 2 ∂μ := by
+      refine MeasureTheory.integral_congr_ae ?_
+      filter_upwards with V
+      exact hpoint V
+    rw [hval, h_mean_zero]
+  have hgap := Imscribing.YangMills.DoeblinGap.doeblin_markov_l2_contraction
+    nuGS P hP_meas ((linkChiUb L β) ^ 2 / (lam0 * c_lo ^ 2)) hP_bound
+    hP_symm hP_markov hεpos hεle hminor φ hφ_meas Bφ hφ_bound h_mean_zero_pi
+  constructor
+  · exact le_trans hgap.1 hgap.2
+  · intro ρeig hρ_pos h_eigen hφ_sq_pos
+    exact Imscribing.YangMills.DoeblinGap.doeblin_markov_eigenvalue_bound
+      nuGS P hP_meas ((linkChiUb L β) ^ 2 / (lam0 * c_lo ^ 2)) hP_bound
+      hP_symm hP_markov hεpos hεle hminor φ hφ_meas Bφ hφ_bound
+      h_mean_zero_pi h_eigen hρ_pos hφ_sq_pos
 
 /--
 **Full-rank `NonAbelianWilsonSetup` on `cubicTorus3 L`** with `L²(SU(N)^{3L³}, dμ_Haar)`,
@@ -6337,6 +7190,168 @@ theorem fullRankCubicNonAbelianWilsonSetup_exact_gap
     (linkChiUb L β) (linkChiUb_nonneg L β)
     (fun U W => (cubicLinkKineticKernel_bounds L N (by omega) β hβ.le U W).2)
     U₁ U₂ h_det
+
+theorem fullRankCubicNonAbelianWilsonSetup_Doob_eigenmode
+    (L N : ℕ) [NeZero L] (hN : 2 ≤ N) (β : ℝ) (hβ : 0 < β)
+    [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]
+    [BorelSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)] :
+    let S := (fullRankCubicNonAbelianWilsonSetup L N hN β hβ).gaugeSetup
+    ∃ (ω : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℝ)
+      (lam0 c_lo ρ : ℝ)
+      (φ : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ℂ),
+      0 < lam0 ∧ 0 < c_lo ∧ 0 < ρ ∧ (∀ U, c_lo ≤ ω U) ∧
+      Continuous φ ∧
+      (∀ U, ‖φ U‖ ≤
+        ((linkChiUb L β) ^ 2 / ‖((lam0 * ρ : ℝ) : ℂ)‖) / c_lo) ∧
+      (∫ V, φ V ∂((latticeHaarMeasure L N).withDensity
+        (fun V => ENNReal.ofReal (ω V ^ 2))) = 0) ∧
+      (0 < ∫ V, ‖φ V‖ ^ 2 ∂((latticeHaarMeasure L N).withDensity
+        (fun V => ENNReal.ofReal (ω V ^ 2)))) ∧
+      (∀ U, ∫ V, (fullRankCubicDoobKernel L N β lam0 ω U V : ℂ) * φ V
+        ∂((latticeHaarMeasure L N).withDensity
+          (fun V => ENNReal.ofReal (ω V ^ 2))) = (ρ : ℂ) * φ U) ∧
+      (∃ ε, 0 < ε ∧ ε ≤ S.Δ) := by
+  letI : NeZero N := ⟨by omega⟩
+  have hNpos : 1 ≤ N := by omega
+  let χ := cubicLinkKineticKernel L N β
+  have hχcont := continuous_cubicLinkKineticKernel L N β
+  have hχinv := cubicLinkKineticKernel_gauge_inv L N β
+  have hχlb : ∀ U W, linkChiLb L β ≤ χ U W := fun U W =>
+    (cubicLinkKineticKernel_bounds L N hNpos β hβ.le U W).1
+  have hχbd : ∀ U W, χ U W ≤ linkChiUb L β := fun U W =>
+    (cubicLinkKineticKernel_bounds L N hNpos β hβ.le U W).2
+  let gs := fullRankGS L N β hβ.le χ hχcont hχinv
+    (linkChiLb L β) (linkChiLb_pos L β) hχlb
+    (linkChiUb L β) (linkChiUb_nonneg L β) hχbd
+  let Ω := Classical.choose gs
+  let ω := Classical.choose (Classical.choose_spec gs)
+  let hgs := Classical.choose_spec (Classical.choose_spec gs)
+  let Traw := fullRankTRaw L N β hβ.le χ hχcont
+    (linkChiLb L β) (linkChiLb_pos L β) hχlb
+    (linkChiUb L β) (linkChiUb_nonneg L β) hχbd
+  let lam0 : ℝ := ‖Traw‖
+  have hlam0 : 0 < lam0 := hgs.norm_pos
+  obtain ⟨c_lo, c_hi, hc_lo, hωbounds⟩ :=
+    wilsonGroundState_uniform_bounds (L := L) (N := N) β hβ.le
+      (wilsonGramKernel L N χ)
+      (continuous_wilsonGramKernel L N χ hχcont
+        (linkChi_nn L N hN β hβ.le) (linkChiUb L β) (linkChiUb_nonneg L β) hχbd)
+      (wilsonGramKernel_nonneg L N χ (linkChi_nn L N hN β hβ.le))
+      ((linkChiUb L β) ^ 2) (sq_nonneg (linkChiUb L β))
+      (wilsonGramKernel_le L N χ hχcont
+        (linkChi_nn L N hN β hβ.le) (linkChiUb L β) (linkChiUb_nonneg L β) hχbd)
+      Ω ω hgs
+  obtain ⟨_, hgap_eq, ⟨w, hw_unit, hw_orth, hw_eig⟩⟩ :=
+    fullRankCubicNonAbelianWilsonSetup_exact_gap L N hN β hβ
+  let S := (fullRankCubicNonAbelianWilsonSetup L N hN β hβ).gaugeSetup
+  have hS_Ω : S.Ω = Ω := rfl
+  have hS_T : S.T = ((lam0⁻¹ : ℝ) : ℂ) • Traw := rfl
+  let ρ : ℝ := Real.exp (-S.Δ)
+  have hρ : 0 < ρ := Real.exp_pos _
+  have hraw_eig : Traw w = ((lam0 * ρ : ℝ) : ℂ) • w := by
+    have hcancel : (lam0 : ℂ) • (S.T w) = Traw w := by
+      rw [hS_T]
+      change (lam0 : ℂ) • (((lam0⁻¹ : ℝ) : ℂ) • Traw w) = Traw w
+      rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ hlam0.ne']
+      norm_num
+    calc
+      Traw w = (lam0 : ℂ) • (S.T w) := hcancel.symm
+      _ = (lam0 : ℂ) • ((ρ : ℂ) • w) := by rw [hw_eig]
+      _ = ((lam0 * ρ : ℝ) : ℂ) • w := by rw [smul_smul, ← Complex.ofReal_mul]
+  have hν_prob : MeasureTheory.IsProbabilityMeasure
+      ((latticeHaarMeasure L N).withDensity
+        (fun U => ENNReal.ofReal (ω U ^ 2))) := by
+    haveI : MeasureTheory.IsProbabilityMeasure (latticeHaarMeasure L N) :=
+      latticeHaarMeasure_prob L N
+    have hωsq_int : MeasureTheory.Integrable (fun U => ω U ^ 2)
+        (latticeHaarMeasure L N) :=
+      integrable_of_continuous_compact (latticeHaarMeasure L N) _ (hgs.ω_cont.pow 2)
+    have hωsq_nonneg : 0 ≤ᵐ[latticeHaarMeasure L N] fun U => ω U ^ 2 :=
+      Filter.Eventually.of_forall fun U => sq_nonneg _
+    have hωsq_eq : ∫ U, ω U ^ 2 ∂(latticeHaarMeasure L N) = 1 := by
+      calc
+        ∫ U, ω U ^ 2 ∂(latticeHaarMeasure L N) =
+            ∫ U, ‖(ω U : ℂ)‖ ^ 2 ∂(latticeHaarMeasure L N) := by
+              refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun U => ?_)
+              simp [Complex.norm_real, abs_of_pos (hgs.ω_pos U)]
+        _ = ∫ U, ‖Ω U‖ ^ 2 ∂(latticeHaarMeasure L N) := by
+              refine MeasureTheory.integral_congr_ae ?_
+              filter_upwards [hgs.ae_eq] with U hU
+              rw [hU]
+        _ = ‖Ω‖ ^ 2 := (lp_norm_sq_eq_integral (latticeHaarMeasure L N) Ω).symm
+        _ = 1 := by rw [hgs.unit]; norm_num
+    constructor
+    change ((latticeHaarMeasure L N).withDensity
+      (fun U => ENNReal.ofReal (ω U ^ 2))) Set.univ = 1
+    rw [MeasureTheory.withDensity_apply _ MeasurableSet.univ,
+      MeasureTheory.Measure.restrict_univ]
+    change (∫⁻ U, ENNReal.ofReal (ω U ^ 2) ∂(latticeHaarMeasure L N)) = 1
+    rw [← MeasureTheory.ofReal_integral_eq_lintegral_ofReal hωsq_int hωsq_nonneg,
+      hωsq_eq]
+    norm_num
+  have hw_ne : w ≠ 0 := by
+    intro hz
+    rw [hz, norm_zero] at hw_unit
+    norm_num at hw_unit
+  have hρeq : ((lam0 * ρ : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.mpr (mul_pos hlam0 hρ).ne'
+  obtain ⟨φ, hφ_cont, hφ_bd, hφ_mean_zero, hφ_sq_pos, hφ_eig⟩ :=
+    fullRankCubicDoobKernel_eigenfunction_of_transfer_eigenfunction
+      L N hN β hβ.le ω hgs.ω_cont hgs.ω_pos lam0 hlam0 c_lo hc_lo
+      (fun U => (hωbounds U).1) Ω hgs.ae_eq ρ hρ w
+      ((lam0 * ρ : ℝ) : ℂ) hρeq hw_ne hw_orth rfl hraw_eig hν_prob
+  have hφ_bd' : ∀ U, ‖φ U‖ ≤
+      ((linkChiUb L β) ^ 2 / ‖((lam0 * ρ : ℝ) : ℂ)‖) / c_lo := by
+    simpa [hw_unit] using hφ_bd
+  obtain ⟨lam0D, c_loD, c_hiD, ε, hEqLamD, hlam0D, hc_loD, hc_hiD,
+      hεpos, hωboundsD, hmarkovD, hminorD, hDoeblin⟩ :=
+    fullRankCubicDoeblin_l2_contraction L N hN β hβ.le Ω ω hgs
+  have hlam0D_eq : lam0D = lam0 := by
+    rw [hEqLamD]
+  let density : GaugeField (cubicTorus3 L) (Matrix.specialUnitaryGroup (Fin N) ℂ) → ENNReal :=
+    fun U => ENNReal.ofReal (ω U ^ 2)
+  have hdensity_meas : Measurable density := by
+    dsimp [density]
+    exact ENNReal.measurable_ofReal.comp (hgs.ω_cont.pow 2).measurable
+  have hdensity_top : ∀ᵐ U ∂(latticeHaarMeasure L N), density U < ⊤ := by
+    filter_upwards with U
+    exact ENNReal.ofReal_lt_top
+  have hmean_change := integral_withDensity_eq_integral_toReal_smul
+    hdensity_meas hdensity_top φ
+  have hφ_mean_zero' : ∫ V, (density V).toReal • φ V
+      ∂(latticeHaarMeasure L N) = 0 := by
+    rw [← hmean_change]
+    exact hφ_mean_zero
+  have hmean_point : ∀ V, (density V).toReal • φ V =
+      φ V * (ω V : ℂ) ^ 2 := by
+    intro V
+    dsimp [density]
+    rw [ENNReal.toReal_ofReal (sq_nonneg (ω V))]
+    push_cast
+    ring
+  have hmean_val : (∫ V, (density V).toReal • φ V
+      ∂(latticeHaarMeasure L N)) =
+      ∫ V, φ V * (ω V : ℂ) ^ 2 ∂(latticeHaarMeasure L N) := by
+    apply MeasureTheory.integral_congr_ae
+    filter_upwards with V
+    exact hmean_point V
+  have hmean_weighted : ∫ V, φ V * (ω V : ℂ) ^ 2
+      ∂(latticeHaarMeasure L N) = 0 := hmean_val.symm.trans hφ_mean_zero'
+  have hDoeblin' := hDoeblin φ hφ_cont.measurable
+    (((linkChiUb L β) ^ 2 / ‖((lam0 * ρ : ℝ) : ℂ)‖) / c_lo)
+    hφ_bd' hmean_weighted
+  have hφ_eigD : ∀ U, ∫ V,
+      (fullRankCubicDoobKernel L N β lam0D ω U V : ℂ) * φ V
+        ∂((latticeHaarMeasure L N).withDensity
+          (fun V => ENNReal.ofReal (ω V ^ 2))) = (ρ : ℂ) * φ U := by
+    simpa [hlam0D_eq] using hφ_eig
+  have hρ_bound := hDoeblin'.2 hρ hφ_eigD hφ_sq_pos
+  have hgap_le : ε ≤ S.Δ := by
+    have hlog := (Real.exp_le_exp).mp (by simpa [ρ] using hρ_bound)
+    linarith
+  refine ⟨ω, lam0, c_lo, ρ, φ, ?_⟩
+  exact ⟨hlam0, hc_lo, hρ, (fun U => (hωbounds U).1), hφ_cont,
+    hφ_bd', hφ_mean_zero, hφ_sq_pos, hφ_eig, ⟨ε, hεpos, hgap_le⟩⟩
 
 theorem fullRankCubic_clustering (L N : ℕ) [NeZero L] (hN : 2 ≤ N) (β : ℝ) (hβ : 0 < β)
     [MeasurableSpace (Matrix.specialUnitaryGroup (Fin N) ℂ)]

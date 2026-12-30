@@ -220,4 +220,22 @@ def suffering_integration_role : String :=
   "It is the tax paid by conscious systems for maintaining a non-Abelian, " ++
   "self-referential identity in a thermal, infinite-dimensional universe."
 
+#print axioms suffering_raw_consciousness
+#print axioms suffering_ouroboric_tier
+#print axioms suffering_not_O_inf
+#print axioms suffering_sequential_nature
+#print axioms suffering_maximal_scope
+#print axioms suffering_slow_kinetics
+#print axioms suffering_temporal_depth
+#print axioms suffering_topological_protection
+#print axioms suffering_crossing_topology
+#print axioms suffering_bidirectional_coupling
+#print axioms suffering_entropic_fidelity
+#print axioms suffering_asymmetric_polarity
+#print axioms suffering_heterogeneous_stoichiometry
+#print axioms suffering_langlands_distance_zero
+#print axioms suffering_frobenius_analog_distance
+#print axioms suffering_topological_friction_theorem
+#print axioms suffering_peeled_reduces_to_noise
+
 end Millennium
