@@ -454,25 +454,48 @@ theorem example_records_four_frames : (run 4 start).history.length = 4 := by
 theorem example_process_steps_are_strict (n : Nat) :
     run (n + 1) start ≠ run n start := run_step_strict n start
 
+#print axioms leI_refl
+#print axioms leI_trans
 #print axioms mu_delta
 #print axioms inc_noncommutative
 #print axioms inc_total_fixed
 #print axioms wind_information_monotone
 #print axioms wind_four_to_total
+#print axioms wind_stage_three
+#print axioms wind_four_void
+#print axioms missing_coordinates_le_four
+#print axioms wind_four_from_any
 #print axioms wind_threads_isomorphic_orders_differently
 #print axioms clone_TF_determined
 #print axioms wind_not_in_clone
+#print axioms winding_count_monotone
+#print axioms one_winding_cycle
 #print axioms frame_reassembles
+#print axioms prefix_append_one
+#print axioms prefix_refl
+#print axioms prefix_trans
 #print axioms processLe_refl
 #print axioms processLe_trans
 #print axioms advance_preserves_information
+#print axioms advance_history
+#print axioms advance_winding
+#print axioms advance_carrier_at_total
+#print axioms list_length_append_one
 #print axioms advance_ne_self
+#print axioms run_winding_projection
 #print axioms run_four_starts_new_winding
+#print axioms run_four_total_records_winding
+#print axioms run_step_strict
+#print axioms run_step_information
 #print axioms run_history_length
 #print axioms run_four_carrier_total
+#print axioms run_from_total_carrier
+#print axioms run_from_total_history_length
+#print axioms total_is_not_terminal
 #print axioms example_reaches_total
 #print axioms example_completes_winding
 #print axioms example_records_four_frames
+#print axioms example_process_steps_are_strict
 
 #eval show IO Unit from do
   for mask in [:16] do

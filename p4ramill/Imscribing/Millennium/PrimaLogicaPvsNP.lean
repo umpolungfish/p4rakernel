@@ -1,10 +1,11 @@
-import Init
+import Mathlib
 
 /-!
 # Prima Logica, Append-Only Unfolding, Imscription, and P vs NP Obstruction Kernel
 -/
 
 namespace PrimaLogicaAppendOnlyTemplate
+
 
 /-! ## Carrier and the three orders -/
 
@@ -1123,6 +1124,11 @@ def satDiag {n m : Nat} (φ : Fin m → Clause3 n) (a : Fin (2 ^ n)) : Int :=
 def satTrace (n m : Nat) (φ : Fin m → Clause3 n) : Int :=
   sumFin (· + ·) 0 (2 ^ n) (satDiag φ)
 
+private theorem andBool_indicator (X Y : Bool) :
+    (if X = true then (1 : Int) else 0) * (if Y = true then 1 else 0) =
+    if (X && Y) = true then 1 else 0 := by
+  cases X <;> cases Y <;> simp
+
 private theorem satDiag_eq_indicator {n m : Nat} (φ : Fin m → Clause3 n) (a : Fin (2 ^ n)) :
     satDiag φ a = if evalCNF3 φ (decodeAssignNat n a.val) then 1 else 0 := by
   unfold satDiag evalCNF3
@@ -1132,9 +1138,7 @@ private theorem satDiag_eq_indicator {n m : Nat} (φ : Fin m → Clause3 n) (a :
     simp only [prodFin, allFin]
     rw [ih (fun j => φ ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩)]
     unfold clauseDiag
-    cases hb1 : allFin m (fun i => evalClause3 (decodeAssignNat n a.val)
-        (φ ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)) <;>
-    cases hb2 : evalClause3 (decodeAssignNat n a.val) (φ ⟨m, Nat.lt_succ_self m⟩) <;> simp
+    exact andBool_indicator _ _
 
 theorem satTrace_pos_iff_IsSatisfiable3 (n m : Nat) (φ : Fin m → Clause3 n) :
     0 < satTrace n m φ ↔ IsSatisfiable3 n m φ := by
@@ -1203,13 +1207,17 @@ private theorem sumFin_mat_eval (n : Nat) (F : Fin n → Mat7) (i j : Fin 7) :
 theorem sic_49_scalar_dual (f : Fin 49 → Int)
     (hsum : sumFin (· + ·) 0 49 f = 7) (b : Fin 49) :
     sumFin (· + ·) 0 49 (fun a => (if a = b then 8 else 1) * (8 * f a - 1)) = 56 * f b := by
+  have key : ∀ (a : Fin 49),
+      (if a = b then 8 else 1) * (8 * f a - 1) =
+      ((if a = b then 7 * (8 * f b + -1) else 0) + (8 * f a + -1)) := by
+    intro a
+    by_cases ha : a = b
+    · subst ha; simp; omega
+    · simp only [if_neg ha]; omega
   rw [sumFin_congr (· + ·) 0 49
     (f := fun a => (if a = b then 8 else 1) * (8 * f a - 1))
     (g := fun a => (if a = b then 7 * (8 * f b + -1) else 0) + (8 * f a + -1))
-    (fun a => by
-      by_cases ha : a = b
-      · subst ha; simp only [if_pos rfl]; omega
-      · simp only [if_neg ha]; omega)]
+    key]
   rw [sumFin_int_add, sumFin_int_single 49 b (7 * (8 * f b + -1)), sumFin_int_add,
     sumFin_int_smul, hsum]
   have hconst : sumFin (· + ·) 0 49 (fun _ => (-1 : Int)) = -49 := rfl
@@ -1236,7 +1244,7 @@ theorem sic_49_dual_frame_identity (Pi : Fin 49 → Mat7)
       (8 * Pi a i j + -1 * matI i j))
     (fun a => by
       by_cases ha : a = b
-      · subst ha; simp only [if_pos rfl]; omega
+      · subst ha; simp; omega
       · simp only [if_neg ha]; omega)]
   rw [sumFin_int_add, sumFin_int_single 49 b (7 * (8 * Pi b i j + -1 * matI i j)),
     sumFin_int_add, sumFin_int_smul, sumFin_int_smul, hscalarSum]
@@ -1291,7 +1299,6 @@ theorem sic_49_tensor_dual_frame :
         pow56 k * prodReg (· * ·) 1 k (fun r => F r (b r))
   | 0, _, _, _ => rfl
   | k + 1, F, hsum, b => by
-    simp only [sumReg49, prodReg, pow56]
     have hprep0 : ∀ (a0 : Fin 49) (tail : Fin k → Fin 49),
         prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩ = a0 := fun _ _ => rfl
     have hprept : ∀ (a0 : Fin 49) (tail : Fin k → Fin 49) (r : Fin k),
@@ -1300,23 +1307,38 @@ theorem sic_49_tensor_dual_frame :
       intro u v w
       rw [Int.mul_assoc, Int.mul_left_comm v 56 w, ← Int.mul_assoc u 56 (v * w),
         Int.mul_comm u 56, Int.mul_comm v w]
-    rw [sumFin_congr (· + ·) 0 49
-      (f := fun a0 => sumReg49 k (fun tail =>
-        ((if prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩ = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
-            prodReg (· * ·) 1 k
-              (fun i => if prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ =
-                  b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1)) *
-          ((8 * F ⟨0, Nat.zero_lt_succ k⟩ (prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩) - 1) *
-            prodReg (· * ·) 1 k
-              (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
-                  (prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) - 1))))
-      (g := fun a0 => ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
-            (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
-          (pow56 k * prodReg (· * ·) 1 k (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
-            (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))))
-      (fun a0 => by
-        rw [sumReg49_congr k
-          (f := fun tail =>
+    have hrow0 : ∀ (a0 : Fin 49),
+        sumReg49 k (fun tail =>
+          ((if prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩ = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              prodReg (· * ·) 1 k
+                (fun i => if prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ =
+                    b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1)) *
+            ((8 * F ⟨0, Nat.zero_lt_succ k⟩ (prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩) - 1) *
+              prodReg (· * ·) 1 k
+                (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
+                    (prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) - 1))) =
+        (if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+          (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1) *
+          (pow56 k * prodReg (· * ·) 1 k
+            (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+              (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))) := by
+      intro a0
+      have hrow0aux : ∀ (a0 : Fin 49) (tail : Fin k → Fin 49),
+          ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              prodReg (· * ·) 1 k
+                (fun i => if tail i = b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1)) *
+            ((8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1) *
+              prodReg (· * ·) 1 k
+                (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ (tail i) - 1)) =
+            ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
+            (prodReg (· * ·) 1 k
+                (fun i => if tail i = b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1) *
+              prodReg (· * ·) 1 k
+                (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ (tail i) - 1)) := by
+        intro a0 tail
+        ring
+      calc sumReg49 k (fun tail =>
             ((if prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩ = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
                 prodReg (· * ·) 1 k
                   (fun i => if prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ =
@@ -1325,42 +1347,112 @@ theorem sic_49_tensor_dual_frame :
                 prodReg (· * ·) 1 k
                   (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
                       (prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) - 1)))
-          (g := fun tail =>
+        = sumReg49 k (fun tail =>
             ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
-                (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
-              (prodReg (· * ·) 1 k
-                  (fun r => if tail r = b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ then 8 else 1) *
                 prodReg (· * ·) 1 k
-                  (fun r => 8 * F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ (tail r) - 1)))
-          (fun tail => by
-            rw [hprep0 a0 tail, hprept a0 tail]
-            rw [Int.mul_assoc, Int.mul_left_comm
-              (prodReg (· * ·) 1 k
-                (fun r => if tail r = b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ then 8 else 1))
-              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)
-              (prodReg (· * ·) 1 k
-                (fun r => 8 * F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ (tail r) - 1)),
-              ← Int.mul_assoc]),
-          sumReg49_smul,
-          sic_49_tensor_dual_frame k F_tail (fun r => hsum _) b_tail])]
-    rw [sumFin_congr (· + ·) 0 49
-      (f := fun a0 => ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+                  (fun i => if tail i = b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1)) *
+              ((8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1) *
+                prodReg (· * ·) 1 k
+                  (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ (tail i) - 1))) :=
+          sumReg49_congr k (fun tail => by
+            simp only [hprep0 a0 tail, hprept a0 tail])
+        _ = sumReg49 k (fun tail =>
+            ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
+            (prodReg (· * ·) 1 k
+                (fun i => if tail i = b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1) *
+              prodReg (· * ·) 1 k
+                (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ (tail i) - 1))) :=
+          sumReg49_congr k (fun tail => hrow0aux a0 tail)
+        _ = ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
+            sumReg49 k (fun t =>
+              prodReg (· * ·) 1 k
+                  (fun i => if t i = b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1) *
+                prodReg (· * ·) 1 k
+                  (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ (t i) - 1)) :=
+          sumReg49_smul k _ _
+        _ = ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
+            (pow56 k * prodReg (· * ·) 1 k
+              (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+                (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))) := by
+          rw [sic_49_tensor_dual_frame k
+            (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
+            (fun r => hsum ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
+            (fun r => b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)]
+    calc sumReg49 (k + 1) (fun a =>
+          prodReg (· * ·) 1 (k + 1) (fun r => if a r = b r then 8 else 1) *
+          prodReg (· * ·) 1 (k + 1) (fun r => 8 * F r (a r) - 1))
+      = sumFin (· + ·) 0 49 (fun a0 => sumReg49 k (fun tail =>
+          ((if prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩ = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              prodReg (· * ·) 1 k
+                (fun i => if prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ =
+                    b ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ then 8 else 1)) *
+            ((8 * F ⟨0, Nat.zero_lt_succ k⟩ (prepend49 a0 tail ⟨0, Nat.zero_lt_succ k⟩) - 1) *
+              prodReg (· * ·) 1 k
+                (fun i => 8 * F ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
+                    (prepend49 a0 tail ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) - 1)))) := rfl
+    _ = sumFin (· + ·) 0 49 (fun a0 =>
+          ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
             (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
-          (pow56 k * prodReg (· * ·) 1 k (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
-            (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))))
-      (g := fun a0 => (pow56 k * prodReg (· * ·) 1 k (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
-            (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))) *
-          ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) * (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)))
-      (fun a0 => by dsimp only; exact Int.mul_comm _ _)]
-    rw [sumFin_int_smul,
-      sic_49_scalar_dual (F ⟨0, Nat.zero_lt_succ k⟩) (hsum ⟨0, Nat.zero_lt_succ k⟩)
-        (b ⟨0, Nat.zero_lt_succ k⟩)]
-    exact hswap (pow56 k)
-      (prodReg (· * ·) 1 k (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
-        (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)))
-      (F ⟨0, Nat.zero_lt_succ k⟩ (b ⟨0, Nat.zero_lt_succ k⟩))
-
-/-! ## Part 5 (T2): Sparse Gate-Operator Compilation of `BoolCircuit` -/
+          (pow56 k * prodReg (· * ·) 1 k
+            (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+              (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)))) := by
+        rw [sumFin_congr (· + ·) 0 49 hrow0]
+    _ = sumFin (· + ·) 0 49 (fun a0 => pow56 k *
+          prodReg (· * ·) 1 k
+            (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+              (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)) *
+          ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+            (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1))) := by
+        rw [sumFin_congr (· + ·) 0 49 (fun a0 => by
+          show ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) *
+            (pow56 k * prodReg (· * ·) 1 k
+              (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+                (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))) =
+            pow56 k * prodReg (· * ·) 1 k
+              (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+                (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)) *
+            ((if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+              (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1))
+          exact Int.mul_comm _ _)]
+    _ = pow56 k * prodReg (· * ·) 1 k
+          (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+            (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)) *
+        sumFin (· + ·) 0 49 (fun a0 =>
+          (if a0 = b ⟨0, Nat.zero_lt_succ k⟩ then 8 else 1) *
+            (8 * F ⟨0, Nat.zero_lt_succ k⟩ a0 - 1)) := by
+        rw [sumFin_int_smul]
+    _ = pow56 k * prodReg (· * ·) 1 k
+          (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+            (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)) *
+        (56 * F ⟨0, Nat.zero_lt_succ k⟩ (b ⟨0, Nat.zero_lt_succ k⟩)) := by
+        rw [sic_49_scalar_dual (F ⟨0, Nat.zero_lt_succ k⟩)
+          (hsum ⟨0, Nat.zero_lt_succ k⟩) (b ⟨0, Nat.zero_lt_succ k⟩)]
+    _ = 56 * pow56 k *
+          (F ⟨0, Nat.zero_lt_succ k⟩ (b ⟨0, Nat.zero_lt_succ k⟩) *
+            prodReg (· * ·) 1 k
+              (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+                (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))) :=
+        hswap (pow56 k)
+          (prodReg (· * ·) 1 k
+            (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+              (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)))
+          (F ⟨0, Nat.zero_lt_succ k⟩ (b ⟨0, Nat.zero_lt_succ k⟩))
+    _ = pow56 (k + 1) * prodReg (· * ·) 1 (k + 1)
+          (fun r => F r (b r)) := by
+        show 56 * pow56 k *
+            (F ⟨0, Nat.zero_lt_succ k⟩ (b ⟨0, Nat.zero_lt_succ k⟩) *
+              prodReg (· * ·) 1 k
+                (fun r => F ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+                  (b ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩))) =
+          (56 * pow56 k) *
+            ((fun r => F r (b r)) ⟨0, Nat.zero_lt_succ k⟩ *
+              prodReg (· * ·) 1 k
+                (fun i => (fun r => F r (b r)) ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩))
+        rfl
 
 def gateSupport {n m : Nat} : GateOp n m → List (GateRef n m)
   | .const _   => []
@@ -1394,7 +1486,9 @@ theorem matMulVec_basisVec (M : Nat) (stepFn : Fin (2 ^ M) → Fin (2 ^ M))
         · rw [if_pos ha]
         · rw [if_neg ha])]
   rw [sumFin_int_single (2 ^ M) b₀ (if stepFn b₀ = a then 1 else 0)]
-  by_cases ha : stepFn b₀ = a <;> simp [ha]
+  by_cases ha : stepFn b₀ = a
+  · rw [if_pos ha, if_pos ha.symm]
+  · rw [if_neg ha, if_neg (fun h => ha h.symm)]
 
 def writeWireNat {n M : Nat} (m : Nat) (hm : m < M) (op : GateOp n m)
     (x : Fin n → Bool) (a : Fin (2 ^ M)) : Fin (2 ^ M) :=
@@ -1464,6 +1558,12 @@ private theorem runCircuitVec_basis {n M : Nat} : {m : Nat} → (C : Circuit n m
           basisVec M ⟨encodeAssignNat M (runCircuitAssign (Nat.le_of_succ_le hm) C x w₀),
                       encodeAssignNat_lt M (runCircuitAssign (Nat.le_of_succ_le hm) C x w₀)⟩ b else 0)
         (fun b => by
+          show (if writeWireNat m hm op x b = a then
+            runCircuitVec (Nat.le_of_succ_le hm) C x
+              (basisVec M ⟨encodeAssignNat M w₀, encodeAssignNat_lt M w₀⟩) b else 0) =
+            (if writeWireNat m hm op x b = a then
+              basisVec M ⟨encodeAssignNat M (runCircuitAssign (Nat.le_of_succ_le hm) C x w₀),
+                          encodeAssignNat_lt M (runCircuitAssign (Nat.le_of_succ_le hm) C x w₀)⟩ b else 0)
           by_cases hw : writeWireNat m hm op x b = a
           · rw [if_pos hw, if_pos hw, hih b]
           · rw [if_neg hw, if_neg hw])
@@ -1503,6 +1603,12 @@ theorem evalCircuitTensorTrace_eq {n : Nat} (C : BoolCircuit n) (x : Fin n → B
     (g := fun a => if a = af then
       if evalRef x (decodeAssignNat C.size af.val) C.out = true then 1 else 0 else 0)
     (fun a => by
+      show (if evalRef x (decodeAssignNat C.size a.val) C.out = true then 1 else 0) *
+        runCircuitVec (Nat.le_refl C.size) C.gates x
+          (basisVec C.size ⟨encodeAssignNat C.size (fun _ => false),
+            encodeAssignNat_lt C.size (fun _ => false)⟩) a =
+        (if a = af then
+          if evalRef x (decodeAssignNat C.size af.val) C.out = true then 1 else 0 else 0)
       rw [runCircuitVec_basis C.gates (Nat.le_refl C.size) x (fun _ => false) a]
       simp only [basisVec]
       by_cases ha : a = af
@@ -1510,8 +1616,13 @@ theorem evalCircuitTensorTrace_eq {n : Nat} (C : BoolCircuit n) (x : Fin n → B
       · rw [if_neg ha, if_neg ha, Int.mul_zero])]
   rw [sumFin_int_single]
   have hw := (runCircuitAssign_spec C.gates (Nat.le_refl C.size) x (fun _ => false)).1
-  rw [evalRef_congr (fun _ => rfl) hw C.out]
-  rfl
+  show (if evalRef x (decodeAssignNat C.size (encodeAssignNat C.size wf)) C.out = true then 1 else 0) =
+    if evalRef x (evalWires C.gates x) C.out = true then 1 else 0
+  rw [show evalRef x (decodeAssignNat C.size (encodeAssignNat C.size wf)) C.out
+      = evalRef x (evalWires C.gates x) C.out from
+    evalRef_congr (x₁ := x) (x₂ := x) (w₁ := decodeAssignNat C.size (encodeAssignNat C.size wf))
+      (w₂ := evalWires C.gates x) (fun _ => rfl)
+      (fun j => (decode_encodeAssignNat C.size wf j).trans (hw j)) C.out]
 
 /-! ## Part 6 (T4): Uniform `TM`, Tableau Compiler `tmToCircuit`, and `P ⊆ P/poly` -/
 
@@ -1795,7 +1906,7 @@ private def buildInitLayer (M : TM) (N T : Nat) :
     (fun _ _ _ r hr hext hp x => (hext.evalRawRef r hr x).trans (hp x))
     (fun q s_cur _ =>
       let res := pushRaw s_cur (.const (decide (q.val = 0))) trivial
-      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun x => by
+      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun x => by
         rw [res.2.2.2.2 x]; apply bool_eq_of_true_iff
         exact ⟨fun h => decide_eq_true (Fin.ext (of_decide_eq_true h).symm),
                fun h => decide_eq_true (congrArg Fin.val (of_decide_eq_true h)).symm⟩⟩)
@@ -1804,7 +1915,7 @@ private def buildInitLayer (M : TM) (N T : Nat) :
     (fun _ _ _ r hr hext hp x => (hext.evalRawRef r hr x).trans (hp x))
     (fun p s_cur _ =>
       let res := pushRaw s_cur (.const (decide (p.val = 0))) trivial
-      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun x => by
+      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun x => by
         rw [res.2.2.2.2 x]; apply bool_eq_of_true_iff
         exact ⟨fun h => decide_eq_true (Fin.ext (of_decide_eq_true h).symm),
                fun h => decide_eq_true (congrArg Fin.val (of_decide_eq_true h)).symm⟩⟩)
@@ -1813,7 +1924,7 @@ private def buildInitLayer (M : TM) (N T : Nat) :
     (fun _ _ _ r hr hext hp x => (hext.evalRawRef r hr x).trans (hp x))
     (fun p s_cur _ =>
       let res := pushRaw s_cur (.const (decide (p.val < N))) trivial
-      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun x => by
+      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun x => by
         rw [res.2.2.2.2 x]; simp only [evalRawGate, initTMConfig]
         by_cases h : p.val < N
         · rw [dif_pos h, decide_eq_true h]; rfl
@@ -1827,7 +1938,7 @@ private def buildInitLayer (M : TM) (N T : Nat) :
          fun x => by simp [initTMConfig, h, evalRawRef]⟩
       else
         let res := pushRaw s_cur (.const false) trivial
-        ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _,
+        ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1],
          fun x => by rw [res.2.2.2.2 x]; simp [initTMConfig, h, evalRawGate]⟩)
   let ext14 := Extends.trans hdB.2.1 (Extends.trans prB.2.1 vlB.2.1)
   let ext24 := Extends.trans prB.2.1 vlB.2.1
@@ -1836,25 +1947,15 @@ private def buildInitLayer (M : TM) (N T : Nat) :
      fun p => RawRef.lt_mono _ (hdB.2.2.1 p) ext24.1,
      fun p => RawRef.lt_mono _ (prB.2.2.1 p) vlB.2.1.1, vlB.2.2.1⟩, ?_, ?_⟩
   · have hz : s0.rg.length = 0 := rfl
-    have h1 : stB.1.1.rg.length ≤ Q := by
-      have h := stB.2.2.2.1
-      rw [Nat.mul_one, hz] at h
-      exact h
-    have h2 : hdB.1.1.rg.length ≤ Q + W := by
-      have h := hdB.2.2.2.1
-      rw [Nat.mul_one] at h
-      exact Nat.le_trans h (Nat.add_le_add_right h1 W)
-    have h3 : prB.1.1.rg.length ≤ Q + 2 * W := by
-      have h := prB.2.2.2.1
-      rw [Nat.mul_one] at h
-      rw [Nat.two_mul, ← Nat.add_assoc]
-      exact Nat.le_trans h (Nat.add_le_add_right h2 W)
-    have h4 : vlB.1.1.rg.length ≤ Q + 3 * W := by
-      have h3w : 3 * W = 2 * W + W := by rw [Nat.succ_mul]
-      have h := vlB.2.2.2.1
-      rw [Nat.mul_one] at h
-      rw [h3w, ← Nat.add_assoc]
-      exact Nat.le_trans h (Nat.add_le_add_right h3 W)
+    have hb1 : stB.1.1.rg.length ≤ s0.rg.length + Q * 1 := stB.2.2.2.1
+    have hb2 : hdB.1.1.rg.length ≤ stB.1.1.rg.length + W * 1 := hdB.2.2.2.1
+    have hb3 : prB.1.1.rg.length ≤ hdB.1.1.rg.length + W * 1 := prB.2.2.2.1
+    have hb4 : vlB.1.1.rg.length ≤ prB.1.1.rg.length + W * 1 := vlB.2.2.2.1
+    have e1 : s0.rg.length + Q * 1 = Q := by simp [hz]
+    have h1 : stB.1.1.rg.length ≤ Q := Nat.le_trans hb1 (le_of_eq e1)
+    have h2 : hdB.1.1.rg.length ≤ Q + W := by omega
+    have h3 : prB.1.1.rg.length ≤ Q + 2 * W := by omega
+    have h4 : vlB.1.1.rg.length ≤ Q + 3 * W := by omega
     have hW1 : 1 ≤ W := by have hW : W = N + T + 1 := rfl; omega
     have hQW : Q + 3 * W ≤ (Q + 3) * W := by rw [Nat.add_mul]; exact Nat.add_le_add_right (Nat.le_mul_of_pos_right Q hW1) _
     have hc : Q + 3 ≤ stepCoeff Q := by simp only [stepCoeff]; omega
@@ -1955,7 +2056,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
     (fun p s_cur hext =>
       let res := pushRaw s_cur (.and (L.head p) (L.pres p))
         ⟨RawRef.lt_mono _ (hwf.2.1 p) hext.1, RawRef.lt_mono _ (hwf.2.2.1 p) hext.1⟩
-      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun cfg x hm => by
+      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun cfg x hm => by
         rw [res.2.2.2.2 x]; have hm' := hm.mono hwf hext; simp only [evalRawGate, hm'.2.1 p, hm'.2.2.1 p]⟩)
   let cpOr := buildOrList cpTerms.1.1 (finToList W cpTerms.1.2) (fun r hr => by
     rcases finToList_mem W cpTerms.1.2 r hr with ⟨p, rfl⟩; exact cpTerms.2.2.1 p)
@@ -1967,7 +2068,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
     (fun p s_cur hext =>
       let res := pushRaw s_cur (.and (L.head p) (L.val p))
         ⟨RawRef.lt_mono _ (hwf2.2.1 p) hext.1, RawRef.lt_mono _ (hwf2.2.2.2 p) hext.1⟩
-      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun cfg x hm => by
+      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun cfg x hm => by
         rw [res.2.2.2.2 x]; have hm' := hm.mono hwf (Extends.trans ext02 hext); simp only [evalRawGate, hm'.2.1 p, hm'.2.2.2 p]⟩)
   let cvOr := buildOrList cvTerms.1.1 (finToList W cvTerms.1.2) (fun r hr => by
     rcases finToList_mem W cvTerms.1.2 r hr with ⟨p, rfl⟩; exact cvTerms.2.2.1 p)
@@ -2040,7 +2141,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
       let si : Fin 3 := ⟨idx.val % 3, Nat.mod_lt idx.val (by decide)⟩
       let res := pushRaw s_cur (.and (L.state q) (symRef si))
         ⟨RawRef.lt_mono _ (hwf5.1 q) hext.1, RawRef.lt_mono _ (hsym_wf si) hext.1⟩
-      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun cfg x hm => by
+      ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun cfg x hm => by
         rw [res.2.2.2.2 x]; have hm' := hm.mono hwf (Extends.trans ext05 hext)
         have hsq := (hext.evalRawRef (symRef si) (hsym_wf si) x).trans (hsym_eq si cfg x hm)
         simp only [evalRawGate, hm'.1 q, hsq]⟩)
@@ -2112,7 +2213,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
         if hp0 : p.val = 0 then
           if h1W : 1 < W then
             let res := pushRaw s_cur (.or (L.head p) (L.head ⟨1, h1W⟩)) ⟨hp_cur, RawRef.lt_mono _ (hwf8.2.1 ⟨1, h1W⟩) hext.1⟩
-            ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun cfg x hm => by
+            ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun cfg x hm => by
               rw [res.2.2.2.2 x]; have hm' := hm.mono hwf (Extends.trans ext08 hext); simp only [evalRawGate, hm'.2.1 p, hm'.2.1 ⟨1, h1W⟩]
               apply bool_eq_of_true_iff; constructor
               · intro h; cases hL : decide (cfg.head = p)
@@ -2146,7 +2247,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
                 rw [congrArg Fin.val heq] at hadd; exact decide_eq_true (Fin.ext hadd.symm)⟩
         else
           let res := pushRaw s_cur (.const false) trivial
-          ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun cfg x _ => by
+          ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun cfg x _ => by
             rw [res.2.2.2.2 x]; simp only [evalRawGate]
             apply bool_eq_of_true_iff; constructor
             · intro hf; cases hf
@@ -2171,7 +2272,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
               · intro h; exact decide_eq_true (Fin.ext (by rw [← of_decide_eq_true h]; rfl))⟩
           else
             let res := pushRaw s_a (.const false) trivial
-            ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1]; exact Nat.le_refl _, fun cfg x _ => by
+            ⟨res.1, res.2.1, res.2.2.1, by rw [res.2.2.2.1], fun cfg x _ => by
               rw [res.2.2.2.2 x]; simp only [evalRawGate]
               apply bool_eq_of_true_iff; constructor
               · intro hf; cases hf
@@ -2260,7 +2361,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
       let gb  := pushRaw ga.1.1 (.and gnh.1.2 (L.pres p)) ⟨RawRef.lt_mono _ gnh.2.2.1 ga.2.1.1, RawRef.lt_mono _ (hwf9.2.2.1 p) (Extends.trans hext (Extends.trans gnh.2.1 ga.2.1)).1⟩
       let go  := pushRaw gb.1.1 (.or ga.1.2 gb.1.2) ⟨RawRef.lt_mono _ ga.2.2.1 gb.2.1.1, gb.2.2.1⟩
       ⟨go.1, Extends.trans gnh.2.1 (Extends.trans ga.2.1 (Extends.trans gb.2.1 go.2.1)), go.2.2.1,
-       by rw [go.2.2.2.1, gb.2.2.2.1, ga.2.2.2.1, gnh.2.2.2.1]; exact Nat.le_refl _, fun cfg x hm => by
+       by rw [go.2.2.2.1, gb.2.2.2.1, ga.2.2.2.1, gnh.2.2.2.1], fun cfg x hm => by
          have hm' := hm.mono hwf (Extends.trans ext09 hext)
          have hwp_cur : evalRawRef x (evalRev x s_cur.rg) writePres = (M.delta cfg.state (cfg.tape cfg.head)).2.1.isSome :=
            (Extends.trans (Extends.trans wvRes.2.1 (Extends.trans mLRes.2.1 (Extends.trans mSRes.2.1 mRRes.2.1)))
@@ -2290,7 +2391,7 @@ private def buildStepLayer (M : TM) (N T : Nat) (s : CSt N)
       let gb  := pushRaw ga.1.1 (.and gnh.1.2 (L.val p)) ⟨RawRef.lt_mono _ gnh.2.2.1 ga.2.1.1, RawRef.lt_mono _ (hwf10.2.2.2 p) (Extends.trans hext (Extends.trans gnh.2.1 ga.2.1)).1⟩
       let go  := pushRaw gb.1.1 (.or ga.1.2 gb.1.2) ⟨RawRef.lt_mono _ ga.2.2.1 gb.2.1.1, gb.2.2.1⟩
       ⟨go.1, Extends.trans gnh.2.1 (Extends.trans ga.2.1 (Extends.trans gb.2.1 go.2.1)), go.2.2.1,
-       by rw [go.2.2.2.1, gb.2.2.2.1, ga.2.2.2.1, gnh.2.2.2.1]; exact Nat.le_refl _, fun cfg x hm => by
+       by rw [go.2.2.2.1, gb.2.2.2.1, ga.2.2.2.1, gnh.2.2.2.1], fun cfg x hm => by
          have hm' := hm.mono hwf (Extends.trans ext0_10 hext)
          have hwv_cur : evalRawRef x (evalRev x s_cur.rg) writeVal = (M.delta cfg.state (cfg.tape cfg.head)).2.1.getD false :=
            (Extends.trans (Extends.trans mLRes.2.1 (Extends.trans mSRes.2.1 mRRes.2.1))

@@ -280,3 +280,12 @@ theorem cantor_theorem : ∀ (f : ℕ → Set ℕ), ∃ s, s ∉ Set.range f := 
 
 -- Central proposition.
 theorem central_proposition : True := True.intro
+
+#print axioms eight_binary_not_arith
+#print axioms thirteen_arith_not_binary
+#print axioms counts_equal_atoms_differ
+#print axioms empty_structures
+#print axioms zero_universal_fixed_point
+#print axioms common_atoms_eq_two
+#print axioms cantor_theorem
+#print axioms central_proposition

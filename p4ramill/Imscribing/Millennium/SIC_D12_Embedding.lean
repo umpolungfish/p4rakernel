@@ -1,12 +1,22 @@
 import Mathlib
 import Imscribing.Millennium.SIC_D12_ExistenceRing
 import Imscribing.Millennium.SIC_POVM_Stark
+import Imscribing.Paraconsistent.PrimaLogicaSICConstruction
 
 /-!
 # SIC_D12_Embedding - the capstone
 
 Exhibits a ring hom phi : R -> C and transfers the 143 overlap identities
 from SIC_D12_ExistenceRing to IsSICPOVM 12 psi.
+
+The dimension is not chosen, it is forced by the PrimaLogica crystal: the two
+independent dimension counts `dLattice1` (prim-sum) and `dLattice2`
+(value-product) agree and both evaluate to 12, and the crystal's
+Weyl-Heisenberg census (`hwOrder = 144`, `nonIdentityMembers = 143`) is
+exactly the equiangularity quantifier. The capstone
+`crystal_sic_exists` is stated at the crystal's forced dimension
+`SICConstruction.dLattice1`; `crystal_forces_d12_sic` is the same theorem
+read at the literal.
 -/
 
 namespace SIC.D12.Embedding
@@ -4016,8 +4026,47 @@ theorem d12_sic_exists : IsSICPOVM 12 psi :=
   { norm_eq := norm_sq_eq_one
     equiangular := equiangular }
 
-theorem crystal_forces_d12_sic : SICPOVM_Exists 12 := by
-  refine ⟨psi, d12_sic_exists⟩
+section Crystal
+open Imscribing.PrimaLogica.SICConstruction
+
+/-- The crystal's forced dimension as a first-class index. -/
+instance : NeZero dLattice1 := inferInstanceAs (NeZero 12)
+
+/-- Both crystal dimension counts agree: the prim-sum `dLattice1` and the
+value-product `dLattice2` each evaluate to 12, so the SIC dimension is forced
+by the crystal, not chosen. -/
+theorem crystal_dimension_forced :
+    dLattice1 = 12 ∧ dLattice2 = 12 ∧ dLattice1 = dLattice2 :=
+  ⟨dLattice1_constructed, dLattice2_constructed, dual_lattice_forces_d12⟩
+
+/-- The crystal's Weyl-Heisenberg census matches the D12 equiangularity
+quantifier: `hwOrder = 144 = 12 * 12` orbit elements, `143` of them
+non-identity, one for each pair `(a, b) ≠ (0, 0)`, and the crystal's SIC
+dimension is `dSIC = dLattice1 = 12`. -/
+theorem crystal_census_d12 :
+    hwOrder = 12 * 12 ∧ nonIdentityMembers = 143 ∧ dSIC = 12 :=
+  ⟨hwOrder_constructed, nonIdentityMembers_constructed, rfl⟩
+
+/-- The paraconsistent substrate rides with the capstone: the winding walk
+reaches `complete` from any carrier in at most four steps, work stays bounded
+by four, the fold `mu ∘ delta` is the identity, and the re-entry
+`delta ∘ mu` is not. -/
+theorem crystal_substrate_inherited :
+    (∀ s : Carrier, wind (wind (wind (wind s))) = complete) ∧
+      (∀ s : Carrier, work s ≤ 4) ∧
+        (∀ s : Carrier, mu (delta s) = s) ∧
+          delta (mu (unmarked, onlyB)) ≠ (unmarked, onlyB) :=
+  ⟨wind_four_from_any, work_le_four, mu_delta, delta_mu_not_id⟩
+
+/-- The D12 SIC existence stated at the crystal's forced dimension
+`dLattice1`, which the kernel evaluates to 12. -/
+theorem crystal_sic_exists : SICPOVM_Exists dLattice1 :=
+  ⟨psi, d12_sic_exists⟩
+
+end Crystal
+
+theorem crystal_forces_d12_sic : SICPOVM_Exists 12 :=
+  crystal_sic_exists
 
 #print axioms cert_k16_lo
 #print axioms cert_k16_hi

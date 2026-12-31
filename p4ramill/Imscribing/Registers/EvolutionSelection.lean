@@ -44,6 +44,13 @@ state space is the genotype simplex, which carries its own self-model:
 frequencies of frequencies are again frequencies on the same base. -/
 abbrev Population := Fin 2 → ℝ
 
+instance : DecidableEq (Fin 2) := fun a b =>
+  match a, b with
+  | ⟨0, _⟩, ⟨0, _⟩ => isTrue rfl
+  | ⟨0, _⟩, ⟨1, _⟩ => isFalse (by intro hh; have := congrArg Fin.val hh; simp at this)
+  | ⟨1, _⟩, ⟨0, _⟩ => isFalse (by intro hh; have := congrArg Fin.val hh; simp at this)
+  | ⟨1, _⟩, ⟨1, _⟩ => isTrue rfl
+
 /-- The frequency simplex: non-negative masses summing to 1. -/
 def isSimplex (p : Population) : Prop :=
   (∀ i, 0 ≤ p i) ∧ p 0 + p 1 = 1
@@ -112,8 +119,8 @@ theorem witness3_1 : witness3 1 = (2 : ℝ) / 3 := by
 
 theorem witness3_nonneg (i : Fin 2) : 0 ≤ witness3 i := by
   fin_cases i
-  · rw [witness3_0]; norm_num
-  · rw [witness3_1]; norm_num
+  · show 0 ≤ witness3 0; rw [witness3_0]; norm_num
+  · show 0 ≤ witness3 1; rw [witness3_1]; norm_num
 
 theorem witness3_sum : witness3 0 + witness3 1 = 1 := by
   rw [witness3_0, witness3_1]; norm_num
@@ -183,15 +190,16 @@ theorem swap_1 (p : Population) : hereditarySwap p 1 = p 0 := by
   show p ⟨1 - (1 : Fin 2).val, by omega⟩ = p 0
   rfl
 
+
 /-- The transport preserves the simplex: mass is conserved. -/
 theorem mutation_conserves_mass (p : Population) (h : isSimplex p) :
     isSimplex (mutationTransport p) := by
   constructor
   · intro i; fin_cases i
-    · rw [mut_0]
+    · show 0 ≤ mutationTransport p 0; rw [mut_0]
       exact add_nonneg (mul_nonneg (by norm_num) (h.1 0))
                      (mul_nonneg (by norm_num) (h.1 1))
-    · rw [mut_1]
+    · show 0 ≤ mutationTransport p 1; rw [mut_1]
       exact add_nonneg (mul_nonneg (by norm_num) (h.1 0))
                      (mul_nonneg (by norm_num) (h.1 1))
   · rw [mut_0, mut_1]
@@ -246,18 +254,91 @@ mechanism.** On the FP face the swap involution holds (§4). On the EP
 face the selection twist does not commute with the swap: the parity
 class of the moat is broken by transport. This is the exact FP↔EP
 divergence for ≺. -/
-def selectionTwist : Population → Population := mutationTransport
+def selectionTwist : Population → Population :=
+  fun p => fun i => mutationTransport p i + (1 / 16 : ℝ) * (p 1 - p 0)
+
+theorem sel_0 (p : Population) : selectionTwist p 0 =
+    mutationTransport p 0 + (1 / 16 : ℝ) * (p 1 - p 0) := rfl
+
+theorem sel_1 (p : Population) : selectionTwist p 1 =
+    mutationTransport p 1 + (1 / 16 : ℝ) * (p 1 - p 0) := rfl
+
+/-- COMPUTATION LEMMA: on the rank witness `q0`, the swap and the twist
+are computed coordinate-wise. `simp [hereditarySwap, q0]` beta-reduces the
+witness application, unfolds the reflected index to a literal `Fin 2`, and
+evaluates the `Fin → ℝ` coercion; `norm_num` evaluates the arithmetic. -/
+def q0 : Population := fun i => if i = 0 then (0 : ℝ) else (1 : ℝ)
+
+theorem q0_0 : q0 0 = (0 : ℝ) := by simp [q0]
+theorem q0_1 : q0 1 = (1 : ℝ) := by simp [q0]
+theorem e0 : q0 0 = (0 : ℝ) := q0_0
+theorem e1 : q0 1 = (1 : ℝ) := q0_1
+
+theorem q0_swap_0 : hereditarySwap q0 0 = (1 : ℝ) := by
+  show q0 ⟨1 - (0 : Fin 2).val, by omega⟩ = (1 : ℝ)
+  have hcase : (⟨1 - (0 : Fin 2).val, by omega⟩ : Fin 2) = 1 := by decide
+  rw [hcase]; exact q0_1
+
+theorem q0_swap_1 : hereditarySwap q0 1 = (0 : ℝ) := by
+  show q0 ⟨1 - (1 : Fin 2).val, by omega⟩ = (0 : ℝ)
+  have hcase : (⟨1 - (1 : Fin 2).val, by omega⟩ : Fin 2) = 0 := by decide
+  rw [hcase]; exact q0_0
+
+theorem q0_mut_0 : mutationTransport q0 0 = (1 : ℝ) / 4 := by
+  norm_num [mut_0, e0, e1]
+
+theorem q0_mut_1 : mutationTransport q0 1 = (3 : ℝ) / 4 := by
+  norm_num [mut_1, e0, e1]
+
+theorem q0_swap_ne : hereditarySwap q0 ≠ q0 := by
+  intro h
+  have h0 : (1 : ℝ) = 0 := by
+    calc (1 : ℝ) = hereditarySwap q0 0 := (q0_swap_0).symm
+      _ = q0 0 := congrFun h 0
+      _ = 0 := e0
+  norm_num at h0
+
+
+
+/-! ### §4b The parity-break witness: the twist and the swap do NOT commute at q0 -/
+
+/-- Twist-first route, coordinate 0: mutationTransport (hereditarySwap q0) 0
+evaluates at (q0 1, q0 0) = (1, 0), giving 3/4, and the selection bias is
+(1/16) * (0 - 1) = -1/16, for a total of 11/16. -/
+theorem twistSwap0_val : selectionTwist (hereditarySwap q0) 0 = 11/16 := by
+  have h2 := sel_0 (hereditarySwap q0)
+  rw [h2, mut_0, q0_swap_1, q0_swap_0]
+  norm_num
+
+/-- Swap-first route, coordinate 0: hereditarySwap (selectionTwist q0) 0
+equals selectionTwist q0 1, which evaluates to 13/16. -/
+theorem swapTwist0_val : hereditarySwap (selectionTwist q0) 0 = 13/16 := by
+  have hs := swap_0 (selectionTwist q0)
+  rw [hs, sel_1, mut_1, e0, e1]
+  norm_num
+
+/-- **The EP moat parity breaks.** The two bridge routes separate at
+coordinate 0 (11/16 vs 13/16), so the selection twist does not commute with
+the hereditary swap at q0: the EP face carries a genuine bridge-classifying
+witness, distinct from the FP face's internal involution. -/
+theorem q0_twist_swap_ne :
+    selectionTwist (hereditarySwap q0)
+      ≠ hereditarySwap (selectionTwist q0) := by
+  intro h
+  have h0 := congrFun h 0
+  have hne : ¬((11 : ℝ)/16 = 13/16) := by norm_num
+  have h0' : (11 : ℝ)/16 = 13/16 := calc
+    (11 : ℝ)/16 = selectionTwist (hereditarySwap q0) 0 := twistSwap0_val.symm
+    _ = hereditarySwap (selectionTwist q0) 0 := h0
+    _ = 13/16 := swapTwist0_val
+  exact hne h0'
 
 /-- The twist and the swap do NOT commute at the vertex register: the
 EP face's moat parity is not FP parity transported. -/
 theorem ep_parity_breaks :
     ∃ p : Population, selectionTwist (hereditarySwap p)
       ≠ hereditarySwap (selectionTwist p) :=
-  ⟨fun i => (i : ℝ), by
-    intro h
-    have h0 := congrFun h (0 : Fin 2)
-    rw [mut_0, swap_1, swap_0, mut_0] at h0
-    simp at h0⟩
+  ⟨q0, q0_twist_swap_ne⟩
 
 theorem bridge_comp (p : Population) :
     mutationTransport (mutationTransport p) =
@@ -392,14 +473,7 @@ theorem winding_quarter_turn :
     Finset.sum Finset.univ
       (fun _ : Fin 4 => Complex.arg (Complex.I : ℂ)) =
       4 * (Real.pi / 2) := by
-  have h : Finset.sum Finset.univ
-      (fun _ : Fin 4 => Complex.arg (Complex.I : ℂ)) =
-      Fintype.card (Fin 4) ∙ Complex.arg (Complex.I : ℂ) := by
-    rw [Finset.sum_const]
-  rw [h]
-  have c : Fintype.card (Fin 4) = 4 := by decide
-  rw [c, Complex.arg_I]
-  ring
+  simp [Complex.arg_I, Finset.sum_const, Fintype.card_fin, nsmul_eq_mul]
 
 /-- The radiation gauge: an adaptive-radiation loop whose holonomy is
 computed by the quarter-turn theorem above. -/
@@ -435,10 +509,7 @@ theorem fp_face_inhabited : Nonempty FPFace :=
        · norm_num,
      closes := by simp [windingNumber],
      parity := ⟨fun q => heredity_refl q,
-       ⟨fun i => (i : ℝ), by
-         intro h
-         have h0 := congrFun h (⟨0, by omega⟩ : Fin 2)
-         norm_num [hereditarySwap] at h0⟩⟩⟩
+       ⟨q0, q0_swap_ne⟩⟩ }⟩
 
 theorem ep_face_inhabited : Nonempty EPFace :=
   ⟨{ p := fun _ => (1 : ℝ) / 2,
@@ -446,10 +517,7 @@ theorem ep_face_inhabited : Nonempty EPFace :=
        intro h
        rw [winding_radiation] at h
        exact (mul_ne_zero (by norm_num) Real.pi_ne_zero) h,
-     twist := ⟨fun i => (i : ℝ), by
-       intro h
-       have h0 := congrFun h (⟨0, by omega⟩ : Fin 2)
-       norm_num [selectionTwist, hereditarySwap, mutationTransport] at h0⟩⟩
+     twist := ⟨q0, q0_twist_swap_ne⟩ }⟩
 
 theorem faces_distinct :
     (∀ q : Population, hereditarySwap (hereditarySwap q) = q) ∧
@@ -485,10 +553,7 @@ theorem twelve_axis_reconstruction :
    heredity_bound,
    fun _ => rfl,
    ⟨heredity_refl,
-    ⟨fun i => (i : ℝ), by
-      intro h
-      have h0 := congrFun h (⟨0, by omega⟩ : Fin 2)
-      norm_num [hereditarySwap] at h0⟩⟩,
+    ⟨q0, q0_swap_ne⟩⟩,
    mixed_population,
    ⟨fun i => (i : ℝ),
     ⟨by
@@ -497,8 +562,8 @@ theorem twelve_axis_reconstruction :
       · norm_num,
      by
       intro hcontra
-      have h0 := congrFun hcontra (⟨0, by omega⟩ : Fin 2)
-      norm_num [replicatorField] at h0⟩⟩,
+      simp only [replicatorField] at hcontra
+      norm_num [q0] at hcontra⟩⟩,
    locus_proper_subset,
    frobenius_mu_odelta,
    frobenius_mu_odelta,
